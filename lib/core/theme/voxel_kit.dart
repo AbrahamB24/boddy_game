@@ -289,7 +289,13 @@ class VoxelBar extends StatelessWidget {
     height: height,
     width: double.infinity,
     child: CustomPaint(
-      painter: _VoxelBarPainter(value.clamp(0.0, 1.0), color, block, onDark),
+      painter: _VoxelBarPainter(
+        value.clamp(0.0, 1.0),
+        color,
+        block,
+        onDark,
+        MediaQuery.devicePixelRatioOf(context),
+      ),
     ),
   );
 }
@@ -299,12 +305,28 @@ class _VoxelBarPainter extends CustomPainter {
   final Color color;
   final double block;
   final bool onDark;
-  _VoxelBarPainter(this.v, this.color, this.block, this.onDark);
+  final double dpr;
+  _VoxelBarPainter(this.v, this.color, this.block, this.onDark, this.dpr);
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final n = math.max(3, (size.width / block).floor());
-    const gap = 2.0;
+  void paint(Canvas canvas, Size logical) {
+    // Work in DEVICE pixels: whole logical pixels are fractional device pixels
+    // on a 1.25x / 1.5x / 2.625x screen, and without anti-aliasing that made
+    // some gaps 2 px and some 3 px (user 2026-11-17: "die Abstände zwischen den
+    // kleinen Balken sind nicht gleich").
+    canvas.save();
+    canvas.scale(1 / dpr);
+    final size = Size(
+      (logical.width * dpr).roundToDouble(),
+      (logical.height * dpr).roundToDouble(),
+    );
+    _paintPx(canvas, size);
+    canvas.restore();
+  }
+
+  void _paintPx(Canvas canvas, Size size) {
+    final n = math.max(3, (size.width / (block * dpr)).floor());
+    final gap = math.max(1.0, (2 * dpr).roundToDouble());
     // WHOLE-pixel blocks: a fractional width rounded per block gave 6 px and
     // 7 px blocks side by side, so a lit block never sat squarely on its socket
     // (user 2026-11-17). The few leftover pixels become a margin each side.
@@ -348,7 +370,11 @@ class _VoxelBarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_VoxelBarPainter o) =>
-      o.v != v || o.color != color || o.block != block || o.onDark != onDark;
+      o.v != v ||
+      o.color != color ||
+      o.block != block ||
+      o.onDark != onDark ||
+      o.dpr != dpr;
 }
 
 /// The page behind: flat square blocks in the element's hue with a stable,

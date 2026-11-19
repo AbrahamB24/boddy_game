@@ -229,23 +229,6 @@ class _CollectionScreenState extends State<CollectionScreen> {
     ],
   );
 
-  /// "14 · housing 12/16" at the right of the title card — how many monsters
-  /// you have and how many the settlement can shelter.
-  Widget _housingReadout() => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    // A recess in the card, like the cells of the main screen.
-    decoration: BoxDecoration(
-      color: Colors.black.withValues(alpha: 0.22),
-      borderRadius: vr(8),
-      border: Border.all(color: CreamPalette.tan.withValues(alpha: 0.6)),
-    ),
-    child: Text(
-      '${_ctrl.creatures.length} · housing '
-      '${_settlement.housingUsed}/${_settlement.housingCapacity}',
-      style: FoE.value(size: 12).copyWith(color: kBoxInk),
-    ),
-  );
-
   // ── The three hubs ─────────────────────────────────────────
   // All three read down to ONE stat now (user 2026-09-30: "n Teams" /
   // "n/n" / "13%", nothing else written) — each sits in the SAME slot
@@ -267,7 +250,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
           _hub(
             icon: Icons.shield,
             tip: teams.isEmpty ? 'Teams · none yet' : 'Teams · ${teams.length}',
-            stat: '${teams.length}',
+            stat: 'Teams',
             onTap: () async {
               await pushMenu(context, const TeamsScreen());
               if (mounted) setState(() {});
@@ -276,7 +259,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
           _hub(
             icon: Icons.egg,
             tip: 'Breeding · ${mating.length}/${_breeding.breedingSlots}',
-            stat: '${mating.length}/${_breeding.breedingSlots}',
+            stat: 'Breeding',
             // Something to collect: the gold button.
             highlight: ready > 0,
             onTap: () => pushMenu(
@@ -287,7 +270,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
           _hub(
             icon: Icons.castle,
             tip: 'Lairs · $lairs',
-            stat: lairs.split(' ').first,
+            stat: 'Lairs',
             onTap: () async {
               await pushMenu(context, const LairScreen());
               if (mounted) setState(() {});
@@ -296,7 +279,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
           _hub(
             icon: Icons.menu_book,
             tip: 'Bestiary · $bestiaryPct%',
-            stat: '$bestiaryPct%',
+            stat: 'Bestiary',
             onTap: () => pushMenu(context, const BestiaryScreen()),
           ),
         ],
@@ -483,7 +466,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
   }
 
   Widget _headerTools() {
-    if (_ctrl.creatures.isEmpty) return _housingReadout();
+    if (_ctrl.creatures.isEmpty) return const SizedBox.shrink();
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -501,15 +484,6 @@ class _CollectionScreenState extends State<CollectionScreen> {
         ),
         CompositedTransformTarget(link: _filterLink, child: _filterGlyphBtn()),
         _sortGlyphBtn(),
-        // What the order is, in words — the icon alone never said.
-        Padding(
-          padding: const EdgeInsets.only(right: 10),
-          child: Text(
-            '${_sort.label}${_sortReversed ? ' ↑' : ''}',
-            style: FoE.label(size: 12).copyWith(color: kBoxInkFaint),
-          ),
-        ),
-        _housingReadout(),
       ],
     );
   }
@@ -747,17 +721,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final e in elements)
-                    _filterRow(
-                      label: '${e.emoji} ${e.label}',
-                      active: _elementFilters.contains(e),
-                      onTap: () => toggle(() {
-                        if (!_elementFilters.remove(e)) _elementFilters.add(e);
-                      }),
-                    ),
+                  // Types live on the left rail now (user 2026-11-17).
                   // A single-rarity collection can't be narrowed by rarity.
-                  if (elements.isNotEmpty && rarities.length > 1)
-                    _menuDivider(),
                   if (rarities.length > 1)
                     for (final r in rarities)
                       _filterRow(
@@ -834,24 +799,16 @@ class _CollectionScreenState extends State<CollectionScreen> {
   /// shrinking with them.
   Widget _elementRail() {
     final entries = <(String, String, bool, VoidCallback)>[
-      (
-        'All',
-        'star',
-        _elementFilters.isEmpty,
-        () {
-          setState(_elementFilters.clear);
-        },
-      ),
+      // No "All" star: several types can be switched on at once; none on =
+      // everything shows (user 2026-11-17).
       for (final e in CreatureElement.values)
         if (e != CreatureElement.neutral)
           (
             e.label,
             _elementIconKey(e),
-            _elementFilters.length == 1 && _elementFilters.contains(e),
+            _elementFilters.contains(e),
             () => setState(() {
-              _elementFilters
-                ..clear()
-                ..add(e);
+              if (!_elementFilters.remove(e)) _elementFilters.add(e);
             }),
           ),
     ];

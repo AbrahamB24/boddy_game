@@ -56,20 +56,8 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
   @override
   Widget build(BuildContext context) => MenuScaffold(
     title: '${widget.emoji}  ${widget.title}',
-    trailing: AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, _) {
-        final total = _ctrl.hourlyRates[widget.resourceId] ?? 0;
-        return Text(
-          _perHour(total),
-          // A net loss is red, the rule the header's own cell follows (user
-          // 2026-08-01).
-          style: FoE.value(
-            size: 14,
-          ).copyWith(color: total < 0 ? CreamPalette.warn : kBoxInk),
-        );
-      },
-    ),
+    // No rate next to the close button any more (user 2026-11-18): the hero
+    // and the Total line carry it.
     child: AnimatedBuilder(animation: _ctrl, builder: (context, _) => _body()),
   );
 
@@ -104,8 +92,13 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
     final energy = _ctrl.energy;
     final mult = energy?.multiplier ?? 1.0;
     final energyDelta = madeSum > 0 ? madeSum * (mult - 1) : 0.0;
-    final net =
+    final rawNet =
         madeSum + energyDelta + eaten.fold<double>(0, (a, s) => a + s.amount);
+    // A FULL STORE IS AN EFFECT of its own (user 2026-11-18): whatever would
+    // still be made is cancelled by a row in the middle, so the Total is 0.
+    final full = hasCap && stored >= capacity;
+    final fullDelta = full && rawNet > 0 ? -rawNet : 0.0;
+    final net = rawNet + fullDelta;
 
     // The hero pile is a different KIND of thing from the two lists beside
     // it — a big readout, not a row list (user 2026-09-29, "Trennlinien und
@@ -116,14 +109,19 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          width: 210,
-          child: zoneBox(
-            padding: const EdgeInsets.all(6),
-            child: _hero(stored, capacity, rate),
+        // The hero pile only where there is NO storage column (user
+        // 2026-11-18: with a store on the right it repeated the same numbers);
+        // the production list gets the room instead.
+        if (!hasCap) ...[
+          SizedBox(
+            width: 210,
+            child: zoneBox(
+              padding: const EdgeInsets.all(6),
+              child: _hero(stored, capacity, rate),
+            ),
           ),
-        ),
-        const SizedBox(width: 14),
+          const SizedBox(width: 14),
+        ],
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -146,6 +144,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
                   energyDelta: energyDelta,
                   energyPercent: energy?.percent,
                   energyMult: mult,
+                  fullDelta: fullDelta,
                 ),
               ),
             ],
@@ -247,6 +246,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
     required double energyDelta,
     required double? energyPercent,
     required double energyMult,
+    required double fullDelta,
   }) => made.isEmpty && eaten.isEmpty
       ? Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -267,53 +267,161 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
             ),
           ],
         )
-      : ListView(
-          padding: EdgeInsets.zero,
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final s in made)
-              !s.$1.isComplete
-                  ? _builtRow(
-                      s.$1,
-                      s.$2,
-                      '0/h',
-                      sub: 'Lv ${s.$1.level} · Under construction',
-                      color: kBoxInkFaint,
-                    )
-                  : s.$1.isPaused
-                  ? _builtRow(
-                      s.$1,
-                      s.$2,
-                      '0/h',
-                      sub: 'Lv ${s.$1.level} · Paused',
-                      color: kBoxInkFaint,
-                    )
-                  : _builtRow(s.$1, s.$2, '+${_amt(s.$3)}/h'),
-            // A MODIFIER on the buildings above, not a producer — the same
-            // row, but bare (no tile) so it reads as a different kind of
-            // line (user 2026-09-28).
-            if (energyDelta.abs() >= 0.05)
-              _row(
-                tile: false,
-                icon: const Text('⚡', style: TextStyle(fontSize: 24)),
-                name: 'Energy ${(energyPercent ?? 0).round()} %',
-                sub: energyDelta > 0
-                    ? 'bonus: +${((energyMult - 1) * 100).round()} % on production'
-                    : 'malus: ${((energyMult - 1) * 100).round()} % on production',
-                value:
-                    '${energyDelta > 0 ? '+' : '−'}${_amt(energyDelta.abs())}/h',
-                color: energyDelta > 0
-                    ? CreamPalette.better
-                    : CreamPalette.warn,
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  // The producers as TILES (user 2026-11-18, pick 4 of 10):
+                  // three across, art on top, the figure under it.
+                  LayoutBuilder(
+                    builder: (context, c) {
+                      const gap = 6.0;
+                      final w = ((c.maxWidth - gap * 2) / 3).floorToDouble();
+                      return Wrap(
+                        spacing: gap,
+                        runSpacing: gap,
+                        children: [
+                          for (final s in made) _tile(s.$1, s.$2, s.$3, w),
+                        ],
+                      );
+                    },
+                  ),
+                  // The MODIFIERS on those figures are chips, not producers.
+                  if (energyDelta.abs() >= 0.05 || fullDelta < 0) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        if (energyDelta.abs() >= 0.05)
+                          _chip(
+                            '⚡ Energy ${(energyPercent ?? 0).round()} % · '
+                            '${energyDelta > 0 ? '+' : ''}'
+                            '${((energyMult - 1) * 100).round()} % · '
+                            '${energyDelta > 0 ? '+' : '−'}'
+                            '${_amt(energyDelta.abs())}/h',
+                            energyDelta > 0
+                                ? CreamPalette.better
+                                : CreamPalette.warn,
+                          ),
+                        if (fullDelta < 0)
+                          _chip(
+                            '📦 Storage full · −${_amt(-fullDelta)}/h',
+                            CreamPalette.gold,
+                          ),
+                      ],
+                    ),
+                  ],
+                  if (eaten.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    _subheading('Consumed by'),
+                    const SizedBox(height: 6),
+                    for (final s in eaten) _drainRow(s),
+                  ],
+                ],
               ),
-            if (eaten.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              _subheading('Consumed by'),
-              const SizedBox(height: 6),
-              for (final s in eaten) _drainRow(s),
-            ],
-            _totalRow(net),
+            ),
+            _totalBadge(net, fullDelta < 0),
           ],
         );
+
+  /// A producer as a tile: art, name, level, figure.
+  Widget _tile(PlacedBuilding b, BuildingDef def, double amount, double width) {
+    final building = !b.isComplete;
+    final off = building || b.isPaused;
+    return Pressable(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showBuildingDetailDialog(context, _ctrl, b),
+      child: Container(
+        width: width,
+        padding: const EdgeInsets.all(6),
+        decoration: raisedTile(radius: 10),
+        child: Column(
+          children: [
+            BuildingIcon(imageUrl: def.imageUrl, defId: def.id, size: 56),
+            const SizedBox(height: 2),
+            Text(
+              def.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: FoE.label(
+                size: 12,
+              ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+            ),
+            Text(
+              off
+                  ? 'Lv ${b.level} · ${building ? 'Building' : 'Paused'}'
+                  : 'Lv ${b.level}',
+              style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+            ),
+            Text(
+              off ? '0/h' : '+${_amt(amount)}/h',
+              style: FoE.value(
+                size: 14,
+              ).copyWith(color: off ? kBoxInkFaint : CreamPalette.better),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(String text, Color color) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.18),
+      border: Border.all(color: color, width: 1.5),
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Text(
+      text,
+      style: FoE.label(
+        size: 12,
+      ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+    ),
+  );
+
+  /// WHAT IS ACTUALLY PRODUCED — the sum of every figure above, arrived at
+  /// rather than asserted (if it ever disagrees with the header rate, a
+  /// source is missing). A ring in gold, the figure inside.
+  Widget _totalBadge(double net, bool stoppedByStore) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Row(
+      children: [
+        Container(
+          width: 64,
+          height: 64,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: CreamPalette.gold, width: 3),
+          ),
+          child: Text(
+            '${net < 0 ? '−' : ''}${_amt(net.abs())}',
+            style: FoE.value(size: 18).copyWith(
+              color: net < 0
+                  ? CreamPalette.warn
+                  : net > 0
+                  ? CreamPalette.better
+                  : kBoxInkFaint,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            stoppedByStore
+                ? 'Total per hour — the store is full, so nothing more is made.'
+                : 'Total per hour',
+            style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _subheading(String text) => Text(
     text.toUpperCase(),
@@ -359,38 +467,6 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
         }
       });
     },
-  );
-
-  /// WHAT IS ACTUALLY PRODUCED — the sum of every row above it, arrived at rather
-  /// than asserted (if it ever disagrees with the header rate, a row is missing).
-  Widget _totalRow(double net) => Container(
-    margin: const EdgeInsets.only(top: 6),
-    padding: const EdgeInsets.fromLTRB(4, 8, 4, 2),
-    decoration: BoxDecoration(
-      border: Border(
-        top: BorderSide(color: kBoxInk.withValues(alpha: 0.3), width: 2),
-      ),
-    ),
-    child: Row(
-      children: [
-        // "Total", not "Net gain"/"Net loss" (user 2026-08-31) — one label
-        // regardless of sign; the number and its colour already say which.
-        Expanded(
-          child: Text(
-            'Total',
-            style: FoE.label(
-              size: 13,
-            ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
-          ),
-        ),
-        Text(
-          _perHour(net),
-          style: FoE.value(
-            size: 14,
-          ).copyWith(color: net < 0 ? CreamPalette.warn : CreamPalette.better),
-        ),
-      ],
-    ),
   );
 
   // ── Storage ───────────────────────────────────────────────

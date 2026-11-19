@@ -9,6 +9,7 @@ import '../../core/ui/pressable.dart';
 import '../settlement/widgets/building_icon.dart';
 import '../../core/theme/strategy_theme.dart' show voxelButtonDecoration;
 import '../../core/theme/voxel_kit.dart' show Voxel, VoxelShape;
+import '../../core/theme/voxel_icons.dart' show PixelIcon;
 import '../../core/ui/game_text.dart';
 
 // ── The front door ──────────────────────────────────────────
@@ -131,7 +132,7 @@ class _Brand extends StatelessWidget {
         ),
         // One centred axis: name, castle, tagline.
         const SizedBox(height: 6),
-        const BuildingIcon(defId: 'castle', emoji: '🏰', size: 250),
+        const BuildingIcon(defId: 'castle', emoji: '🏠', size: 250),
         const SizedBox(height: 4),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),
@@ -232,7 +233,7 @@ class _CreamFieldState extends State<_CreamField> {
                 onTap: () => setState(() => _revealed = !_revealed),
                 child: Padding(
                   padding: const EdgeInsets.only(left: 8),
-                  child: Icon(
+                  child: PixelIcon(
                     _revealed
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,

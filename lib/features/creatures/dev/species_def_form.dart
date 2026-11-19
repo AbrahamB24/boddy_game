@@ -594,7 +594,7 @@ class _SpeciesDefFormState extends State<SpeciesDefForm>
           ),
           const SizedBox(height: 8),
           Text(
-            '🐣 Frühstarter  ↔  Spätzünder 🐢  ·  ${_maturityLabel(_maturityBias)}',
+            '🥚 Frühstarter  ↔  Spätzünder 🐢  ·  ${_maturityLabel(_maturityBias)}',
             style: FoE.label(size: 12).copyWith(color: FoE.textDim),
           ),
           Slider(

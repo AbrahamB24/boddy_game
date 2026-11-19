@@ -480,12 +480,12 @@ const Map<MainStatusKind, String> _kCureEmoji = {
   MainStatusKind.frost: '☀️',
   MainStatusKind.freeze: '🔥',
   MainStatusKind.poison: '💉',
-  MainStatusKind.fear: '🕯️',
+  MainStatusKind.fear: '😨',
   MainStatusKind.sleep: '⏰',
   MainStatusKind.petrify: '🔨',
   MainStatusKind.paralysis: '🔋',
-  MainStatusKind.soaked: '🧺',
-  MainStatusKind.dazzled: '🕶️',
+  MainStatusKind.soaked: '💧',
+  MainStatusKind.dazzled: '✨',
   MainStatusKind.confusion: '🎯',
 };
 
@@ -577,7 +577,7 @@ Map<String, ItemDef> buildCureItemDefs() {
   out['cleanse_weak'] = const ItemDef(
     id: 'cleanse_weak',
     name: 'Cleansing Herb',
-    emoji: '🧽',
+    emoji: '🌱',
     description:
         '60% chance to clear every stacked debuff (blind/slow/weakened/'
         'exposed/regressed) at once.',
@@ -592,7 +592,7 @@ Map<String, ItemDef> buildCureItemDefs() {
   out['cleanse_strong'] = const ItemDef(
     id: 'cleanse_strong',
     name: 'Cleansing Charm',
-    emoji: '🪄',
+    emoji: '✨',
     description:
         'Always clears every stacked debuff (blind/slow/weakened/exposed/'
         'regressed) at once.',
@@ -705,7 +705,7 @@ String packEmoji(int amount) => amount >= 10000
     ? '🛒'
     : amount >= 100
     ? '📦'
-    : '🧺';
+    : '🎒';
 
 /// One package as an item def.
 ItemDef packDef(

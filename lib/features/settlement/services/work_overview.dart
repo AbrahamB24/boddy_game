@@ -78,7 +78,7 @@ class WorkSite {
         e.key == WorkshopRole.kConstruction
             ? '${buildPointsLabel(e.value)} 🔨'
             : '+${e.value.toStringAsFixed(1)}/h ${resourceEmoji(e.key)}',
-    if (xpPerHour > 0) '+${xpPerHour.toStringAsFixed(0)} XP/h 🏋️',
+    if (xpPerHour > 0) '+${xpPerHour.toStringAsFixed(0)} XP/h ⭐',
     for (final e in system.entries)
       if (e.value != 0)
         '${workshopRoleEffect(e.key, e.value)} ${workshopRoleEmoji(e.key)}',

@@ -296,15 +296,13 @@ class _CraftingScreenState extends State<CraftingScreen> {
       child: Container(
         height: 56,
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: raisedTile().copyWith(
-          border: selected
-              ? Border.all(color: CreamPalette.gold, width: 3)
+        decoration: raisedTile(
+          edge: selected
+              ? CreamPalette.gold
               : making > 0
-              ? Border.all(
-                  color: CreamPalette.gold.withValues(alpha: 0.7),
-                  width: 1.5,
-                )
+              ? CreamPalette.gold.withValues(alpha: 0.7)
               : null,
+          lines: selected ? 2 : 1,
         ),
         child: Row(
           children: [

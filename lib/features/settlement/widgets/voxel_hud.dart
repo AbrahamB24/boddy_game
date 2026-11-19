@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/ui_art.dart';
+import '../../../core/theme/voxel_icons.dart' show GameIcon;
 import '../../../core/theme/voxel_kit.dart';
 import '../../../core/ui/pressable.dart';
 
@@ -116,7 +117,7 @@ class VoxelEnergyBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final over = percent > 100;
-    final bar = over ? const Color(0xFFFFD96A) : VoxelHud.good;
+    const bar = Color(0xFFFFD96A); // always gold (user 2026-11-17)
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -128,17 +129,8 @@ class VoxelEnergyBlock extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
             child: Row(
               children: [
-                DecoratedBox(
-                  decoration: ShapeDecoration(
-                    color: const Color(0xFF175034),
-                    shape: const VoxelShape(notch: 1),
-                  ),
-                  child: SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Center(child: VoxelHud.px('badge_bolt_bare', 36)),
-                  ),
-                ),
+                // The battery icon on its own, no green box (user 2026-11-17).
+                const GameIcon('battery', size: 48),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -164,6 +156,21 @@ class VoxelEnergyBlock extends StatelessWidget {
                               color: VoxelHud.inkSoft,
                             ),
                           ),
+                          // "left" now stands in the top row, next to the time
+                          // (user 2026-11-17), the bar runs full width below.
+                          const Spacer(),
+                          Text(
+                            timeLeft,
+                            style: Voxel.text(size: 16, color: VoxelHud.ink),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            'left',
+                            style: Voxel.text(
+                              size: 13,
+                              color: VoxelHud.inkSoft,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 1),
@@ -176,21 +183,6 @@ class VoxelEnergyBlock extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      timeLeft,
-                      style: Voxel.text(size: 16, color: VoxelHud.ink),
-                    ),
-                    Text(
-                      'left',
-                      style: Voxel.text(size: 13, color: VoxelHud.inkSoft),
-                    ),
-                  ],
                 ),
               ],
             ),

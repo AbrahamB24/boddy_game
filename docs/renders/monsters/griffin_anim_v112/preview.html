@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>Griffin animations</title>
+<body style="margin:0;background:#1a1d24;color:#ddd;font:15px system-ui;text-align:center">
+<h2>Griffin – Animationen (front)</h2>
+<div id="b"></div><br><canvas id="c" width="560" height="448" style="background:#242830;border-radius:8px"></canvas>
+<p id="t"></p>
+<script>
+const S={ 'Stufe 1 Küken':{idle:['s0b/front_idle.webp',40,12],attack:['s0/front_attack.webp',20,16],hurt:['s0/front_hurt.webp',10,14]},
+ 'Stufe 2 Jungtier':{idle:['s1b/front_idle.webp',36,12],attack:['s1/front_attack.webp',20,16],hurt:['s1/front_hurt.webp',10,14]},
+ 'Stufe 3 Erwachsener':{idle:['s2b/front_idle.webp',36,12],attack:['s2/front_attack.webp',20,16],hurt:['s2/front_hurt.webp',10,14]}};
+const c=document.getElementById('c'),x=c.getContext('2d');let cur,img,f=0,last=0;
+function play(st,an){const [src,n,fps]=S[st][an];img=new Image();img.src=src;cur={n,fps};f=0;document.getElementById('t').textContent=st+' – '+an+(an=='idle'?' (Schleife)':' (Schleife zur Ansicht)');}
+const B=document.getElementById('b');
+for(const st in S){for(const an in S[st]){const e=document.createElement('button');e.textContent=st.split(' ')[1]+' '+an;e.style.cssText='margin:3px;padding:6px 10px';e.onclick=()=>play(st,an);B.appendChild(e);}B.appendChild(document.createElement('br'));}
+function loop(t){requestAnimationFrame(loop);if(!cur||!img.complete||!img.naturalWidth)return;if(t-last<1000/cur.fps)return;last=t;
+x.clearRect(0,0,560,448);x.drawImage(img,(f%8)*560,Math.floor(f/8)*448,560,448,0,0,560,448);f=(f+1)%cur.n;}
+play('Stufe 1 Küken','idle');requestAnimationFrame(loop);
+</script>

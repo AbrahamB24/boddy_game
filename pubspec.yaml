@@ -87,6 +87,9 @@ flutter:
     - assets/images/monsters/leafwing_s0/
     - assets/images/monsters/leafwing_s1/
     - assets/images/monsters/leafwing_s2/
+    - assets/images/monsters/penguin_s0/
+    - assets/images/monsters/penguin_s1/
+    - assets/images/monsters/penguin_s2/
     - assets/images/terrain/
     - assets/sfx/
     - assets/music/

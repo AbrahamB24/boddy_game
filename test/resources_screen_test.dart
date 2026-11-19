@@ -80,10 +80,10 @@ void main() {
       ),
     );
     await t.pump(const Duration(milliseconds: 300));
-    // Three cards, each with its heading (the hero has none: it is the pile).
+    // Two cards (the hero pile is gone while a store shows the same numbers).
     expect(find.text('PRODUCED BY'), findsOneWidget);
     expect(find.text('STORAGE'), findsOneWidget);
-    expect(find.text('1,240'), findsOneWidget);
+    expect(find.textContaining('1,240'), findsOneWidget);
     // Nothing produces wood in this settlement: the card says what to do next.
     final before = BuildMenuRequest.requests.value;
     expect(find.text('Build a producer'), findsOneWidget);

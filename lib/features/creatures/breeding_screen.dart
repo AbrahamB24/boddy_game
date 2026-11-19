@@ -929,11 +929,10 @@ class _BreedingPaneState extends State<BreedingPane> {
     // Tapping a candidate only PREVIEWS it here (user 2026-10-05, "Konzept
     // 4") — the detail panel's own button is what actually picks it.
     CreatureInstance? preview;
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (ctx) => StatefulBuilder(
+    // A full screen, not an overlay (user 2026-11-18).
+    final picked = await pushMenu<String>(
+      context,
+      StatefulBuilder(
         builder: (ctx, setSheet) {
           final all = _candidatesFor(otherId);
           final options = _sortedCandidates(
@@ -942,38 +941,20 @@ class _BreedingPaneState extends State<BreedingPane> {
             sortStat,
             descending,
           );
-          return Container(
-            margin: const EdgeInsets.all(12),
-            constraints: const BoxConstraints(maxHeight: 560),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [CreamPalette.paperTop, CreamPalette.paperBottom],
-              ),
-              borderRadius: vr(16),
-              border: Border.all(
-                color: CreamPalette.tan.withValues(alpha: 0.6),
-              ),
-            ),
+          return MenuScaffold(
+            // Which gender is left is a CONSEQUENCE of the other slot, not a
+            // choice you make (user 2026-07-27), so the title states it
+            // instead of asking for it.
+            title: other == null
+                ? 'Pick a parent'
+                : 'Pick the ${other.gender == CreatureGender.male ? '♀' : '♂'} partner',
             child: Stack(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                  padding: const EdgeInsets.fromLTRB(0, 10, 0, 0),
                   child: Column(
-                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        // Which gender is left is a CONSEQUENCE of the other
-                        // slot, not a choice you make (user 2026-07-27), so the
-                        // title states it instead of asking for it.
-                        other == null
-                            ? 'Pick a parent'
-                            : 'Pick the ${other.gender == CreatureGender.male ? '♀' : '♂'} partner',
-                        style: FoE.title(size: 15).copyWith(color: _ink),
-                      ),
-                      const SizedBox(height: 10),
                       Row(
                         children: [
                           Expanded(
@@ -1020,8 +1001,10 @@ class _BreedingPaneState extends State<BreedingPane> {
                                   showHp: false,
                                   atLevel: _refLevel,
                                 ),
+                          currentCreature: _byId(chosenId),
+                          previewCreature: preview,
                           plateTitle: preview?.displayName,
-                          placeholder: 'Tap a card below to see its genes.',
+                          placeholder: 'Tap a card to see its genes.',
                           rows: preview == null
                               ? null
                               : [
@@ -1031,10 +1014,6 @@ class _BreedingPaneState extends State<BreedingPane> {
                                         ? null
                                         : _geneScore(_byId(chosenId)!).round(),
                                     to: _geneScore(preview!).round(),
-                                  ),
-                                  pickerPlateRow(
-                                    'Type',
-                                    preview!.species?.element.label ?? '—',
                                   ),
                                 ],
                           action: preview == null
@@ -1059,6 +1038,9 @@ class _BreedingPaneState extends State<BreedingPane> {
                                 sortStat,
                                 (p) => setSheet(() => preview = p),
                               ),
+                          ],
+                          tileElements: [
+                            for (final c in options) c.species?.element,
                           ],
                         ),
                       ),

@@ -60,14 +60,15 @@ void main() {
     return c;
   }
 
-  testWidgets('level sits on the picture, power in the name band', (t) async {
-    await show(t, level: 8);
+  testWidgets('power sits top right, the level right under it', (t) async {
+    final c = await show(t, level: 8);
     final lv = t.getRect(find.text('Lv 8'));
-    final power = t.getRect(find.textContaining(kPowerIcon));
+    final power = t.getRect(find.text('${totalPower(c)}'));
     final card = t.getRect(find.byType(CreatureCard));
-    expect(lv.left, lessThan(card.center.dx));
-    expect(lv.top, lessThan(card.top + card.height * 0.25));
-    expect(power.top, greaterThan(card.top + card.height * 0.6));
+    expect(power.left, greaterThan(card.center.dx));
+    expect(power.top, lessThan(card.top + card.height * 0.25));
+    expect(lv.top, greaterThan(power.top));
+    expect(lv.right, closeTo(power.right, 3));
     expect(t.takeException(), isNull);
   });
 

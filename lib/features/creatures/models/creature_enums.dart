@@ -224,6 +224,26 @@ enum CreatureStat {
   /// Box erscheinen, welche zeigt, für was der Stat gebraucht wird"). Kept in
   /// sync with this enum's own doc comment above, which is the source of
   /// truth for what each stat is for.
+  /// The stat's own picture in assets/images/icons (user picks 2026-11-17), or
+  /// ONE picture per stat, wherever it is shown. Where the game already had a
+  /// fitting icon (hammer, egg, medical, crate, backpack) it is reused.
+  String get iconKey => switch (this) {
+    CreatureStat.hp => 'statHp',
+    CreatureStat.attack => 'statAttack',
+    CreatureStat.defense => 'statDefense',
+    CreatureStat.speed => 'statSpeed',
+    CreatureStat.catchRate => 'statCatch',
+    CreatureStat.gathering => 'statGathering',
+    CreatureStat.production => 'statProduction',
+    CreatureStat.construction => 'hammer',
+    CreatureStat.crafting => 'statCrafting',
+    CreatureStat.breeding => 'egg',
+    CreatureStat.medicine => 'medical',
+    CreatureStat.trade => 'statTrade',
+    CreatureStat.logistics => 'crate',
+    CreatureStat.carry => 'backpack',
+  };
+
   String get description => switch (this) {
     CreatureStat.hp =>
       'How much damage this monster can take before it goes down.',

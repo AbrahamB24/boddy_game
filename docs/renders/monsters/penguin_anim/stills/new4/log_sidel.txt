@@ -1,0 +1,5 @@
+06:52.469  cycles           | WARNING CUEW initialization failed: Error opening the library
+07:17.859  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\penguin_anim\stills\new4\rest_sidel_0.png'
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

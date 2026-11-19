@@ -204,7 +204,7 @@ void main() {
       expect(parts, hasLength(3));
       expect(parts[0], '+1 % 🎒');
       expect(parts[1], '+7 % 📦');
-      expect(parts[2], '−5 % 🥾');
+      expect(parts[2], '−5 % ⏱');
     });
 
     test('a dial turned off gets no line of its own', () {

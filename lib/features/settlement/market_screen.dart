@@ -1240,7 +1240,7 @@ class _MarketScreenState extends State<MarketScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '🏋 ${caravanCarry(_caravan)}   🥾 ${caravanSpeed(_caravan)}',
+                '🎒 ${caravanCarry(_caravan)}   ⏱ ${caravanSpeed(_caravan)}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -1305,7 +1305,7 @@ class _MarketScreenState extends State<MarketScreen> {
               ),
             ),
             Text(
-              '🐫 ${_exp.caravanCount}/${_exp.maxCaravanSlots}',
+              '🛒 ${_exp.caravanCount}/${_exp.maxCaravanSlots}',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w400,

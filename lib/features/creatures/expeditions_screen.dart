@@ -10,7 +10,6 @@ import '../../core/ui/snack.dart';
 import '../common/widgets/parchment_kit.dart' show parchmentConfirm;
 import '../onboarding/intro_flow.dart';
 import '../onboarding/intro_spotlight.dart';
-import '../settlement/resources_screen.dart' show romanNumeral;
 import '../settlement/settlement_controller.dart';
 import 'capture_encounter_screen.dart';
 import 'expedition_launch_sheet.dart';
@@ -701,7 +700,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: raisedTile(radius: 8, locked: !active),
       child: Text(
-        '${a.emoji} Level ${romanNumeral(a.order)}',
+        '${a.emoji} ${a.name}',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(

@@ -8,7 +8,6 @@ import '../../core/theme/strategy_theme.dart'
 import '../../core/ui/snack.dart';
 import '../common/widgets/filter_pills.dart';
 import '../settlement/settlement_controller.dart';
-import 'models/creature_enums.dart';
 import 'models/creature_instance.dart';
 import 'models/saved_team.dart';
 import 'services/creature_power.dart';
@@ -486,7 +485,6 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
   // list's own row already prints.
   final _search = TextEditingController();
   String _query = '';
-  CreatureElement? _filterElement;
   String? _sortKey; // null = total power
   bool _descending = true;
 
@@ -501,9 +499,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
     final q = _query.trim().toLowerCase();
     final list = [
       for (final c in ctrl.creatures)
-        if ((_filterElement == null || c.species?.element == _filterElement) &&
-            (q.isEmpty || c.displayName.toLowerCase().contains(q)))
-          c,
+        if (q.isEmpty || c.displayName.toLowerCase().contains(q)) c,
     ];
     int cmp(CreatureInstance a, CreatureInstance b) {
       final r = switch (_sortKey) {
@@ -713,27 +709,6 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
           }),
         ),
       ),
-      const SizedBox(width: 8),
-      Expanded(
-        flex: 2,
-        child: MenuPill<String>(
-          palette: PillPalette.cream,
-          icon: Icons.filter_alt_outlined,
-          label: _filterElement?.label ?? 'Every type',
-          engaged: _filterElement != null,
-          value: _filterElement?.name ?? '',
-          entries: [
-            const MapEntry('', 'Every type'),
-            for (final e in CreatureElement.values)
-              if (e != CreatureElement.neutral)
-                MapEntry(e.name, '${e.emoji} ${e.label}'),
-          ],
-          onSelected: (v) => setState(
-            () =>
-                _filterElement = v.isEmpty ? null : CreatureElement.fromName(v),
-          ),
-        ),
-      ),
     ],
   );
 
@@ -903,15 +878,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
           : picked
           ? 'Remove from team'
           : 'Add to team';
-      rows = [
-        pickerCompareRow(
-          'Power',
-          from: now == null ? null : totalPower(now),
-          to: totalPower(c),
-        ),
-        pickerCompareRow('Level', from: now?.level, to: c.level),
-        pickerPlateRow('Status', status, valueColor: statusColor),
-      ];
+      rows = [pickerPlateRow('Status', status, valueColor: statusColor)];
       action = pickerChooseButton(
         label: label,
         onTap: blocked
@@ -925,13 +892,18 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
     final roster = _roster(ctrl);
     return PickerStage(
       currentLabel: target == null ? 'FREE SLOT' : 'SLOT ${target + 1}',
-      current: now == null ? null : CreatureCard(creature: now),
-      preview: c == null ? null : CreatureCard(creature: c),
+      current: now == null
+          ? null
+          : CreatureCard(creature: now, showHp: true),
+      preview: c == null ? null : CreatureCard(creature: c, showHp: true),
+      currentCreature: now,
+      previewCreature: c,
       plateTitle: c?.displayName,
       rows: rows,
       action: action,
       emptyText: 'No monsters.',
       tiles: [for (final m in roster) _stageTile(m, cap)],
+      tileElements: [for (final m in roster) m.species?.element],
     );
   }
 
@@ -951,6 +923,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
               opacity: blocked ? 0.4 : 1,
               child: CreatureCard(
                 creature: c,
+                showHp: true,
                 extras: [TileValue('Power', totalPower(c))],
                 onTap: () => setState(() => _preview = c),
               ),

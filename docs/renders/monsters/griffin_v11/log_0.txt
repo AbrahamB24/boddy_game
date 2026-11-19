@@ -1,0 +1,22 @@
+Traceback (most recent call last):
+  File "C:\Users\hirschi\Documents\GitHub\boddy_game\tool\blender\griffin.py", line 278, in main
+    render_all(st, a.out, a.views.split(','), a.samples, a.size)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\hirschi\Documents\GitHub\boddy_game\tool\blender\griffin.py", line 237, in render_all
+    STAGES[st](b)
+    ~~~~~~~~~~^^^
+  File "C:\Users\hirschi\Documents\GitHub\boddy_game\tool\blender\griffin.py", line 175, in stage0
+    edge_wing(b, sg, [(-.02, .20, .56), (-.08, .27, .66)], [(-.30, .29, .60), (-.16, .39, .76)], 4, .05, rows=1,
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+              norms=((0, .2, 1),), arm_r=.04)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\hirschi\Documents\GitHub\boddy_game\tool\blender\griffin.py", line 129, in edge_wing
+    nm = lerp_poly(norms, u)
+  File "C:\Users\hirschi\Documents\GitHub\boddy_game\tool\blender\griffin.py", line 60, in lerp_poly
+    return V(pts[i]).lerp(V(pts[i + 1]), f)
+                            ~~~^^^^^^^
+IndexError: tuple index out of range
+FAILED 0
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

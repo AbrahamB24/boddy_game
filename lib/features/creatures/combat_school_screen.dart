@@ -157,7 +157,7 @@ class _CombatSchoolScreenState extends State<CombatSchoolScreen> {
     final skip = _creatures.trainSkipCost(c);
     final key = 'skip_${c.id}';
     return SlotCard(
-      avatar: CreatureAvatar.of(c, size: 44),
+      avatar: CreatureAvatar.of(c, size: 44, showHp: false),
       name: c.displayName,
       sub: 'Learning ${ability?.name ?? c.trainingAbilityId}',
       progress: progress,
@@ -203,7 +203,7 @@ class _CombatSchoolScreenState extends State<CombatSchoolScreen> {
               children: [
                 for (final c in queued)
                   SlotChip(
-                    avatar: CreatureAvatar.of(c, size: 22),
+                    avatar: CreatureAvatar.of(c, size: 22, showHp: false),
                     name: c.displayName,
                     onRemove: _busy == 'unqueue_${c.id}'
                         ? null
@@ -223,7 +223,7 @@ class _CombatSchoolScreenState extends State<CombatSchoolScreen> {
   // ── Everyone who can learn something ──────────────────────────────────
 
   Widget _tile(CreatureInstance c) => SlotTile(
-    avatar: CreatureAvatar.of(c, size: 40),
+    avatar: CreatureAvatar.of(c, size: 40, showHp: false),
     name: c.displayName,
     sub: '${c.equippedAbilityIds.length}/$kMaxAbilitiesTotal moves',
     actionLabel: 'Learn…',
@@ -282,7 +282,7 @@ class _MovePickerScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(8),
                 child: Column(
                     children: [
-                      CreatureAvatar.of(creature, size: 76),
+                      CreatureAvatar.of(creature, size: 76, showHp: false),
                       const SizedBox(height: 8),
                       Text(
                         creature.displayName,

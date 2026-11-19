@@ -417,10 +417,10 @@ abstract final class MonsterSheets {
   // adult with spread feathered wings). ONE idle per stage: s0 looks around and
   // pecks the ground, s1 ruffles and flutters its wings, s2 rears up and beats
   // its wings once. Folders: assets/images/monsters/griffin_s<stage>/.
-  // The griffin takes over the rare lightning species 'voltglider' (my choice,
-  // the user named no species); the id stays, supabase/rename_voltglider_to_griffin.sql
+  // The griffin is a STONE monster (user 2026-11-17) and takes over the species 'cragmole' (
+  // uncommon tank); the id stays, supabase/rename_cragmole_to_griffin.sql
   // renames the three stages.
-  static const String _griffinId = 'voltglider';
+  static const String _griffinId = 'cragmole';
   static const List<int> _gfIdleFrames = [40, 36, 36];
   static const List<double> _gfBattleScale = [1.0, 1.15, 1.35];
   static const List<double> _gfMapScale = [1.0, 1.15, 1.3];
@@ -526,6 +526,63 @@ abstract final class MonsterSheets {
   static final List<Map<String, MonsterSheetSet>> _lwMap = [
     for (var s = 0; s < 3; s++) _lwWalkSets(s),
   ];
+
+  // ── Ice penguin line (tool/blender/penguin_anim.py) ──
+  // Stufe 1 round chick, Stufe 2 crystal penguin with a feather crown, Stufe 3
+  // ice sovereign with spread feather wings. ONE idle per stage. Wired to the
+  // ice species 'glacielle' (my choice, the user named no species;
+  // supabase/rename_glacielle_to_penguin.sql renames it). Folders:
+  // assets/images/monsters/penguin_s<stage>/.
+  static const String _penguinId = 'glacielle';
+  static const List<int> _pgIdleFrames = [40, 40, 40];
+  static const List<double> _pgBattleScale = [1.0, 1.1, 1.15];
+  static const List<double> _pgMapScale = [1.0, 1.1, 1.15];
+
+  static MonsterSheetSet _pgView(int stage, bool back) {
+    final d = 'assets/images/monsters/penguin_s$stage';
+    final v = back ? 'back' : 'front';
+    return MonsterSheetSet(
+      frameW: 560,
+      frameH: 448,
+      decodeScale: _battleDecode,
+      scale: _pgBattleScale[stage],
+      anims: {
+        'idle': SheetAnim('$d/${v}_idle.webp', _pgIdleFrames[stage], 12),
+        if (!back) ...{
+          'attack': SheetAnim('$d/front_attack.webp', 20, 16, loop: false),
+          'hurt': SheetAnim('$d/front_hurt.webp', 10, 14, loop: false),
+        },
+      },
+    );
+  }
+
+  static final List<MonsterSheetSet> _pgFront = [
+    for (var s = 0; s < 3; s++) _pgView(s, false),
+  ];
+  static final List<MonsterSheetSet> _pgBack = [
+    for (var s = 0; s < 3; s++) _pgView(s, true),
+  ];
+
+  static Map<String, MonsterSheetSet> _pgWalkSets(int stage) {
+    final d = 'assets/images/monsters/penguin_s$stage';
+    return {
+      for (final h in const ['se', 'ne', 'nw', 'sw'])
+        h: MonsterSheetSet(
+          frameW: 544,
+          frameH: 435,
+          decodeScale: 0.5,
+          scale: _pgMapScale[stage],
+          anims: {
+            'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
+            'idle': SheetAnim('$d/${h}_idle.webp', _pgIdleFrames[stage], 12),
+          },
+        ),
+    };
+  }
+
+  static final List<Map<String, MonsterSheetSet>> _pgMap = [
+    for (var s = 0; s < 3; s++) _pgWalkSets(s),
+  ];
   /// Species that have baked, animated art (battle, lists, map).
   static bool hasBaked(String? speciesId) =>
       speciesId == 'tidelord' ||
@@ -535,7 +592,8 @@ abstract final class MonsterSheets {
       speciesId == _duckId ||
       speciesId == _owlId ||
       speciesId == _griffinId ||
-      speciesId == _leafId;
+      speciesId == _leafId ||
+      speciesId == _penguinId;
 
   /// The map headings, named by the screen direction of the world axis they
   /// walk along: se = +x, ne = +y, nw = -x, sw = -y.
@@ -602,6 +660,9 @@ abstract final class MonsterSheets {
     }
     if (speciesId == _leafId && stage >= 0 && stage < 3) {
       return (back ? _lwBack : _lwFront)[stage];
+    }
+    if (speciesId == _penguinId && stage >= 0 && stage < 3) {
+      return (back ? _pgBack : _pgFront)[stage];
     }
     return null;
   }
@@ -673,6 +734,12 @@ abstract final class MonsterSheets {
       if (url.contains('creature-images/${_leafId}_$s.png')) {
         return (set: _lwFront[s], back: false);
       }
+      if (url.contains('creature-images/${_penguinId}_${s}_back.png')) {
+        return (set: _pgBack[s], back: true);
+      }
+      if (url.contains('creature-images/${_penguinId}_$s.png')) {
+        return (set: _pgFront[s], back: false);
+      }
     }
     return null;
   }
@@ -703,6 +770,9 @@ abstract final class MonsterSheets {
     }
     if (speciesId == _leafId && stage >= 0 && stage < _lwMap.length) {
       return _lwMap[stage][heading];
+    }
+    if (speciesId == _penguinId && stage >= 0 && stage < _pgMap.length) {
+      return _pgMap[stage][heading];
     }
     return null;
   }

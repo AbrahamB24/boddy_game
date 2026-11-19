@@ -8,7 +8,7 @@ import '../creatures/models/creature_enums.dart';
 import '../creatures/models/creature_instance.dart';
 import '../creatures/services/creatures_controller.dart';
 import '../creatures/widgets/creature_card.dart';
-import '../creatures/widgets/picker_detail_panel.dart';
+import '../creatures/widgets/picker_detail_panel.dart';
 import '../creatures/widgets/picker_stage.dart';
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
@@ -59,10 +59,6 @@ class _CaravanPickerScreenState extends State<CaravanPickerScreen> {
   /// whether a trade is worth sending at all.
   CreatureStat _sortStat = CreatureStat.carry;
 
-  /// Filter, added alongside search+sort everywhere a monster is picked (user
-  /// 2026-09-11).
-  CreatureElement? _filterElement;
-
   /// Tapping a tile only PREVIEWS it here (user 2026-10-05, "Konzept 4") —
   /// the detail panel's own button is what actually loads it.
   CreatureInstance? _preview;
@@ -82,9 +78,7 @@ class _CaravanPickerScreenState extends State<CaravanPickerScreen> {
     final q = _query.trim().toLowerCase();
     final list = [
       for (final c in _creatures.availableForExpedition())
-        if ((_filterElement == null || c.species?.element == _filterElement) &&
-            (q.isEmpty || c.displayName.toLowerCase().contains(q)))
-          c,
+        if (q.isEmpty || c.displayName.toLowerCase().contains(q)) c,
     ];
     // Best first — a hauler is picked on one number, and scrolling for it is
     // the job the sort exists to save.
@@ -121,8 +115,6 @@ class _CaravanPickerScreenState extends State<CaravanPickerScreen> {
                   Expanded(flex: 3, child: _searchPill()),
                   const SizedBox(width: 8),
                   Expanded(flex: 2, child: _sortPill()),
-                  const SizedBox(width: 8),
-                  Expanded(flex: 2, child: _filterPill()),
                 ],
               ),
               const SizedBox(height: 12),
@@ -163,6 +155,7 @@ class _CaravanPickerScreenState extends State<CaravanPickerScreen> {
                     // against here has to be too.
                     child: CreatureCard(
                       creature: c,
+                      showHp: false,
                       onTap: loaded
                           ? null
                           : () => setState(() => _preview = c),
@@ -186,8 +179,8 @@ class _CaravanPickerScreenState extends State<CaravanPickerScreen> {
             height: _kCaptionHeight,
             child: Center(
               child: Text(
-                '🏋 ${c.statValue(CreatureStat.carry)}   '
-                '🥾 ${c.statValue(CreatureStat.speed)}',
+                '🎒 ${c.statValue(CreatureStat.carry)}   '
+                '⏱ ${c.statValue(CreatureStat.speed)}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: FoE.dim(size: 10).copyWith(color: _inkSoft),
@@ -207,14 +200,12 @@ class _CaravanPickerScreenState extends State<CaravanPickerScreen> {
     return PickerStage(
       currentLabel: 'NEXT HAULER',
       preview: c == null ? null : CreatureCard(creature: c, showHp: false),
+      previewCreature: c,
+      tileElements: [for (final o in options) o.species?.element],
       plateTitle: c?.displayName,
       rows: c == null
           ? null
-          : [
-              pickerPlateRow('Carry', '${c.statValue(CreatureStat.carry)}'),
-              pickerPlateRow('Speed', '${c.statValue(CreatureStat.speed)}'),
-              pickerPlateRow('Level', '${c.level}'),
-            ],
+          : [pickerPlateRow('Carry', '${c.statValue(CreatureStat.carry)}')],
       action: c == null
           ? null
           : pickerChooseButton(
@@ -249,22 +240,4 @@ class _CaravanPickerScreenState extends State<CaravanPickerScreen> {
         setState(() => _sortStat = CreatureStat.values.byName(v)),
   );
 
-  /// Filter, added alongside search+sort everywhere a monster is picked
-  /// (user 2026-09-11).
-  Widget _filterPill() => MenuPill<String>(
-    palette: _pills,
-    icon: Icons.filter_alt_outlined,
-    label: _filterElement?.label ?? 'Every type',
-    engaged: _filterElement != null,
-    value: _filterElement?.name ?? '',
-    entries: [
-      const MapEntry('', 'Every type'),
-      for (final e in CreatureElement.values)
-        if (e != CreatureElement.neutral)
-          MapEntry(e.name, '${e.emoji} ${e.label}'),
-    ],
-    onSelected: (v) => setState(
-      () => _filterElement = v.isEmpty ? null : CreatureElement.fromName(v),
-    ),
-  );
 }

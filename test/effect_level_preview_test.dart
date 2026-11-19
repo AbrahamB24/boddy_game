@@ -290,7 +290,7 @@ void main() {
         expect(find.text('−50 %'), findsOneWidget);
         expect(find.text('💞 Mating time'), findsOneWidget);
         expect(find.text('4h'), findsOneWidget); // 8h × 0.5
-        expect(find.text('🐣 Incubation time'), findsNothing);
+        expect(find.text('🥚 Incubation time'), findsNothing);
         expect(find.text('6h'), findsNothing); // the hatchery's 12h × 0.5
         // And no invented "60 breeding/h" line anywhere.
         expect(find.textContaining('breeding/h'), findsNothing);
@@ -314,7 +314,7 @@ void main() {
         );
         debugSetPreviewStat(130); // 2 slots × 130 = kBreedingK — see above.
         await pump(tester, post(WorkshopRole.kHatching), maxLevel: 1);
-        expect(find.text('🐣 Incubation time'), findsOneWidget);
+        expect(find.text('🥚 Incubation time'), findsOneWidget);
         expect(find.text('6h'), findsOneWidget); // 12h × 0.5
         expect(find.text('💞 Mating time'), findsNothing);
         expect(find.text('4h'), findsNothing);

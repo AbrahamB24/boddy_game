@@ -116,7 +116,7 @@ class _RotatePrompt extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            PixelIcon(Icons.screen_rotation, size: 56, color: Color(0xFFF5B83A)),
+            PixelIcon(Icons.screen_rotation, size: 56, color: Color(0xFFEBB752)),
             SizedBox(height: 16),
             Text(
               'Turn your phone',

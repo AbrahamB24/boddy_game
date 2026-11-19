@@ -1461,7 +1461,7 @@ class _LevelPreviewState extends State<_LevelPreview> {
             (l) => workshopRoleEffect(role.resource, power(l)),
           ),
           _chipRow(
-            mating ? '💞 Mating time' : '🐣 Incubation time',
+            mating ? '💞 Mating time' : '🥚 Incubation time',
             levels,
             (l) => _fmtHours(breedingHours(base, power(l))),
             trailing: _rarityField(),

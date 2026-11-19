@@ -58,9 +58,10 @@ double monsterTileHeight(BuildContext context) =>
 Widget monsterTileGrid(
   List<Widget> tiles, {
   WrapAlignment alignment = WrapAlignment.start,
+  double? tileWidth,
 }) => Builder(
   builder: (context) {
-    final w = monsterTileWidth(context);
+    final w = tileWidth ?? monsterTileWidth(context);
     final h = w / kMonsterTileAspect;
     return Wrap(
       alignment: alignment,

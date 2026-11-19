@@ -7,7 +7,7 @@ import '../settlement/data/item_definitions.dart';
 final ItemDef practiceBait = ItemDef(
   id: 'practice_bait',
   name: 'Practice Bait',
-  emoji: '🥅',
+  emoji: '🎯',
   description: 'Tutorial only — never leaves the bag.',
   kind: ItemKind.catchBoost,
   magnitude: 0.10,

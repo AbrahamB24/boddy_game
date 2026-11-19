@@ -19,6 +19,7 @@ import 'guild_boss.dart';
 import 'guild_models.dart';
 import 'guild_studs.dart';
 import '../creatures/models/creature_instance.dart';
+import '../creatures/monster_picker_screen.dart';
 import '../creatures/models/species_def.dart';
 import '../creatures/services/breeding_controller.dart';
 import '../creatures/services/creatures_controller.dart';
@@ -754,51 +755,10 @@ class _GuildScreenState extends State<GuildScreen> {
   ) async {
     final list = CreaturesController().creatures.where(ok).toList()
       ..sort((a, b) => b.level.compareTo(a.level));
-    return showDialog<CreatureInstance>(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420, maxHeight: 420),
-          child: creamCard(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              socialSection(title),
-              if (list.isEmpty) socialHint('None of your monsters fit.'),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final c in list)
-                      _gap(
-                        socialRow(
-                          onTap: () => Navigator.pop(ctx, c),
-                          child: Row(
-                            children: [
-                              _name(
-                                '${c.displayName} ${c.gender.symbol}',
-                                '${_speciesName(c.speciesId)} · level ${c.level}',
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerRight,
-                child: SocialTileButton('Cancel', onTap: () => Navigator.pop(ctx)),
-              ),
-            ],
-          ),
-          ),
-        ),
-      ),
+    // A full screen with the shared picker, not an overlay (user 2026-11-18).
+    return pushMenu<CreatureInstance>(
+      context,
+      MonsterPickerScreen(title: title, options: list),
     );
   }
 

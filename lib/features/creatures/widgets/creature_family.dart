@@ -7,8 +7,11 @@ import '../models/combatant.dart';
 import '../models/creature_enums.dart';
 import '../models/creature_instance.dart';
 import 'battle_scene.dart' show TypePodium;
-import '../../../core/theme/voxel_kit.dart' show VoxelBackdrop;
+import '../../../core/theme/voxel_kit.dart'
+    show Voxel, VoxelBackdrop, VoxelBar, VoxelShape, vr;
+import 'creature_head_tile.dart' show CreatureHeadTile, kTileTextEdge;
 import 'creature_sprite.dart';
+import 'rarity_frame.dart';
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/ui/game_text.dart';
 
@@ -38,10 +41,14 @@ class CreatureFace {
   /// 0..1 of its health.
   final double hp;
 
+  /// Its rarity: the colour of the frame every small tile wears.
+  final CreatureRarity rarity;
+
   const CreatureFace({
     required this.imageUrl,
     required this.element,
     required this.hp,
+    this.rarity = CreatureRarity.common,
   });
 
   bool get ko => hp <= 0;
@@ -50,12 +57,14 @@ class CreatureFace {
     imageUrl: c.imageUrl,
     element: c.species?.element ?? CreatureElement.neutral,
     hp: c.maxHp <= 0 ? 0.0 : (c.hp / c.maxHp).clamp(0.0, 1.0),
+    rarity: c.species?.rarity ?? CreatureRarity.common,
   );
 
   factory CreatureFace.combatant(Combatant c) => CreatureFace(
     imageUrl: c.imageUrl,
     element: c.element,
     hp: c.maxHp <= 0 ? 0.0 : (c.hp / c.maxHp).clamp(0.0, 1.0),
+    rarity: c.rarity,
   );
 }
 
@@ -259,13 +268,19 @@ class SockelAvatar extends StatelessWidget {
 class CreatureCrewCard extends StatelessWidget {
   final CreatureFace face;
   final String? name;
+
+  /// What this monster makes here, or why it is not working.
   final String figure;
 
   /// 0..1, how full the stat bar is.
   final double stat;
 
-  /// The stat's number, printed beside the figure while there is room.
+  /// The stat's number: top right of the card (the value the post reads), and
+  /// the only thing the compact tile prints.
   final String? statLabel;
+
+  /// The asset key (`assets/images/icons/KEY.webp`) of that stat's glyph.
+  final String? statIcon;
   final double u;
 
   const CreatureCrewCard({
@@ -275,171 +290,194 @@ class CreatureCrewCard extends StatelessWidget {
     required this.stat,
     this.name,
     this.statLabel,
+    this.statIcon,
     this.u = 1,
     this.compact = false,
   });
 
-  /// Natural size at u = 1: the card itself, and the strip above it the
-  /// monster's head rises into.
-  /// The COMPACT form (monster, podium, figure — no card): what 20+ seats use.
-  static const double compactWidth = 46;
-  static const double compactHeight = 64;
+  /// Natural size at u = 1. The COMPACT form is the bare head tile
+  /// ([CreatureHeadTile]) with the post's value in its corner: what 20+ seats
+  /// use.
+  static const double compactWidth = 44;
+  static const double compactHeight = 44;
   final bool compact;
 
-  static const double width = 104;
-  static const double height = 96;
-  static const double rise = 16;
+  static const double width = 84;
+  static const double height = 116;
+  static const double rise = 0;
 
   @override
   Widget build(BuildContext context) {
     if (compact) return _buildCompact();
+    return _buildCard();
+  }
+
+  /// The post's value as a corner chip: its glyph and the number, outlined, no
+  /// plate. Null when the seat has no number to show.
+  Widget? _valueChip(double fontSize) {
+    final v = statLabel;
+    if (v == null) return null;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (statIcon != null) ...[
+          GameIcon(statIcon!, size: fontSize * 0.85),
+          SizedBox(width: fontSize * 0.12),
+        ],
+        Text(
+          v,
+          maxLines: 1,
+          style: FoE.value(
+            size: fontSize,
+          ).copyWith(color: Colors.white, shadows: kTileTextEdge),
+        ),
+      ],
+    );
+  }
+
+  /// THE SEAT AS A CARD (user 2026-11-18, design 45 "Arbeitsplatz"): the trading
+  /// card's frame and tiles at 84 × 116, the type top left, the value this post
+  /// reads top right, the name and what the monster makes here at the foot with
+  /// the stat bar under it.
+  Widget _buildCard() {
     final w = width * u;
+    final h = height * u;
+    final rim = (4 * u).clamp(2.5, 5.0);
     return SizedBox(
       width: w,
-      height: (height + rise) * u,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            top: rise * u,
-            // The trading card's foot: dark element base, the element
-            // backdrop with its symbol at the top, a shade toward the text.
-            child: Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: ShapeDecoration(
-                color: Color.lerp(face.element.color, Colors.black, 0.36),
-                shape: FoE.facet(radius: 14 * u),
-                shadows: const [
-                  BoxShadow(color: Color(0x4D000000), offset: Offset(0, 3)),
-                ],
-              ),
+      height: h,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          shape: VoxelShape(notch: 2, light: Voxel.rim),
+          gradient: rarityFrameGradient(face.rarity),
+          shadows: const [
+            BoxShadow(color: Color(0x73000000), offset: Offset(2, 2)),
+          ],
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(rim),
+          child: ClipRRect(
+            borderRadius: vr(3),
+            child: DecoratedBox(
+              decoration: const BoxDecoration(color: Color(0xFF05161A)),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  // Same block-tile wall as the Monsters screen's trading card.
-                  VoxelBackdrop(
-                    color: face.element.color,
-                    vignette: 0.7,
-                    darken: 0.22,
-                    cell: 18 * u,
+                  Positioned.fill(
+                    child: VoxelBackdrop(
+                      color: face.element.color,
+                      vignette: 0.7,
+                      darken: 0.22,
+                      cell: 11 * u,
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Opacity(
+                        opacity: face.ko ? 0.35 : 1,
+                        child: Transform.scale(
+                          scale: 1.5,
+                          alignment: Alignment.bottomCenter,
+                          child: FractionalTranslation(
+                            translation: const Offset(0, 0.1),
+                            child: CreatureFigure(
+                              imageUrl: face.imageUrl,
+                              element: face.element,
+                              decodeSize: 120 * u,
+                              tight: true,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 3 * u,
+                    top: 2 * u,
+                    child: Text(
+                      face.element.emoji,
+                      style: TextStyle(fontSize: 14 * u),
+                    ),
+                  ),
+                  if (_valueChip(15 * u) case final chip?)
+                    Positioned(right: 4 * u, top: 2 * u, child: chip),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: DecoratedBox(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0x00040E14), Color(0xF2040E14)],
+                          stops: [0, 0.42],
+                        ),
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          5 * u,
+                          14 * u,
+                          5 * u,
+                          4 * u,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (name != null)
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  name!,
+                                  maxLines: 1,
+                                  style: FoE.title(size: 12.5 * u).copyWith(
+                                    color: Colors.white,
+                                    shadows: kTileTextEdge,
+                                  ),
+                                ),
+                              ),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                figure,
+                                maxLines: 1,
+                                style: FoE.value(
+                                  size: (11 * u).clamp(8.0, 14.0),
+                                ).copyWith(color: const Color(0xFFFFD45A)),
+                              ),
+                            ),
+                            SizedBox(height: 2 * u),
+                            VoxelBar(
+                              value: stat.clamp(0.0, 1.0),
+                              color: const Color(0xFFF5C84A),
+                              height: (3 * u).clamp(2.0, 4.0),
+                              block: 4,
+                              onDark: true,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: 58 * u,
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: face.ko ? 0.35 : 1,
-                child: CreatureFigure(
-                  imageUrl: face.imageUrl,
-                  element: face.element,
-                  decodeSize: 58 * u,
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 7 * u,
-            right: 7 * u,
-            bottom: 6 * u,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (name != null)
-                  Text(
-                    name!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: FoE.label(
-                      size: 10.5 * u,
-                    ).copyWith(color: Colors.white, fontWeight: FontWeight.w400),
-                    textAlign: TextAlign.center,
-                  ),
-                SizedBox(height: 3 * u),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    figure,
-                    maxLines: 1,
-                    textAlign: TextAlign.center,
-                    style: FoE.value(
-                      size: (12 * u).clamp(8.0, 15.0),
-                    ).copyWith(color: Colors.white),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
-}
 
-extension on CreatureCrewCard {
-  Widget _buildCompact() {
-    final w = CreatureCrewCard.compactWidth * u;
-    return SizedBox(
-      width: w,
-      height: CreatureCrewCard.compactHeight * u,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            left: 0,
-            top: 28 * u,
-            child: TypePodium(
-              element: face.element,
-              width: w,
-              hpFraction: null,
-              hpColor: kBoxInk,
-              gauge: (2.4 * u).clamp(1.5, 3.5),
-            ),
-          ),
-          Positioned(
-            left: -3 * u,
-            right: -3 * u,
-            top: 0,
-            height: 42 * u,
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: face.ko ? 0.35 : 1,
-                child: CreatureFigure(
-                  imageUrl: face.imageUrl,
-                  element: face.element,
-                  decodeSize: 42 * u,
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                figure,
-                maxLines: 1,
-                style: FoE.value(
-                  size: (12 * u).clamp(8.0, 14.0),
-                ).copyWith(color: kBoxInk),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  /// The compact seat: the head tile, the post's value where the type used to
+  /// be, no health bar.
+  Widget _buildCompact() => CreatureHeadTile(
+    face: face,
+    size: compactWidth * u,
+    corner: _valueChip((11 * u).clamp(8.0, 14.0)),
+  );
 }
 
 class CreatureSeatTile extends StatelessWidget {

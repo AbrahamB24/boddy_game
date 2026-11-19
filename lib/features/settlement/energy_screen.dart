@@ -249,17 +249,7 @@ class EnergyBattery extends StatelessWidget {
   final double borderWidth;
   final bool showLabels;
 
-  /// One solid fill spanning the whole bar instead of discrete cells, on a
-  /// dark backing that covers the full width regardless of how much is
-  /// filled (user 2026-09-30: the cell grid left most of the header's compact
-  /// bar showing its pale, mostly-empty background at low percentages, and
-  /// the light overlay text read poorly against it — "braucht wieder eine
-  /// gesamtheitliche Füllung"). No [showLabels] marks make sense at this
-  /// scale, and the contact reads as the wrong shape glued onto a plain bar
-  /// ("der Batteriekopf... sonst passt die Form nicht") — see [showContact].
-  final bool continuous;
-
-  /// The knob at the bar's end. Off for [continuous] — it belongs to the
+  /// The knob at the bar's end. It belongs to the
   /// segmented-cell shape, not a plain fill bar.
   final bool showContact;
 
@@ -275,7 +265,6 @@ class EnergyBattery extends StatelessWidget {
     this.borderColor = kBoxInk,
     this.borderWidth = 3.5,
     this.showLabels = true,
-    this.continuous = false,
     this.showContact = true,
   });
 
@@ -320,147 +309,68 @@ class EnergyBattery extends StatelessWidget {
         ],
         SizedBox(
           height: height,
-          child: continuous
-              ? _continuousBar()
-              : Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        padding: EdgeInsets.all(cellPadding),
-                        decoration: BoxDecoration(
-                          borderRadius: vr(radius),
-                          border: Border.all(
-                            color: borderColor,
-                            width: borderWidth,
-                          ),
-                          color: kBoxInk.withValues(alpha: 0.05),
-                        ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: EdgeInsets.all(cellPadding),
+                  decoration: BoxDecoration(
+                    borderRadius: vr(radius),
+                    border: Border.all(color: borderColor, width: borderWidth),
+                    color: kBoxInk.withValues(alpha: 0.05),
+                  ),
+                  // Whole device pixels per cell and gap, so every gap is
+                  // the same width (user 2026-11-17).
+                  child: LayoutBuilder(
+                    builder: (context, c) {
+                      final dpr = MediaQuery.devicePixelRatioOf(context);
+                      final gapPx = (3 * dpr).roundToDouble();
+                      final cellPx =
+                          (((c.maxWidth * dpr) - gapPx * (cells - 1)) / cells)
+                              .floorToDouble();
+                      final usedPx = cellPx * cells + gapPx * (cells - 1);
+                      final margin =
+                          ((c.maxWidth * dpr - usedPx) / 2).floorToDouble() /
+                          dpr;
+                      return Padding(
+                        padding: EdgeInsets.symmetric(horizontal: margin),
                         child: Row(
                           children: [
                             for (var i = 0; i < cells; i++) ...[
-                              if (i > 0) const SizedBox(width: 3),
-                              Expanded(child: _cell(i * per, per)),
+                              if (i > 0) SizedBox(width: gapPx / dpr),
+                              SizedBox(
+                                width: cellPx / dpr,
+                                child: _cell(i * per, per),
+                              ),
                             ],
                           ],
                         ),
-                      ),
-                    ),
-                    // The battery's contact, in the same colour as its rim.
-                    if (showContact)
-                      Container(
-                        width: contactWidth,
-                        height: contactHeight,
-                        decoration: BoxDecoration(
-                          color: borderColor,
-                          borderRadius: const BorderRadius.horizontal(
-                            right: Radius.circular(2),
-                          ),
-                        ),
-                      ),
-                  ],
+                      );
+                    },
+                  ),
                 ),
+              ),
+              // The battery's contact, in the same colour as its rim.
+              if (showContact)
+                Container(
+                  width: contactWidth,
+                  height: contactHeight,
+                  decoration: BoxDecoration(
+                    color: borderColor,
+                    borderRadius: const BorderRadius.horizontal(
+                      right: Radius.circular(2),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ],
     );
   }
 
-  /// 100 % is the whole bar — the amber fill reaches the border at a full,
-  /// non-bonus pool, full stop (user 2026-10-01: "100% ist die ganze
-  /// Füllung"). The old scale ran 0–[kEnergyMaxPercent], so a genuinely full
-  /// pool only ever reached 100/125 of the width and never looked full. What
-  /// is earned past 100 now shows as a second, thinner fill in cyan, inset
-  /// inside the first rather than claiming width of its own (user, same
-  /// message: "ich kann aber eine 'zweite' Füllung in einer anderen Farbe
-  /// machen um zu zeigen, dass ich über 100 bin").
-  ///
-  /// The fill paints to the FULL bounds, edge to edge — no padding inset off
-  /// the border — and the border is drawn LAST, as its own ring on top of
-  /// everything, sharing the exact same outer radius as the clip that bounds
-  /// the fill. One shape, one radius: there is no second, separately-inset
-  /// rounded rect for the fill to line up against, so there is no seam left
-  /// for the page's own background to show through (user 2026-10-01: "der
-  /// Rahmen soll komplett ausgefüllt werden und zwischen Rahmen und Füllung
-  /// sollte der braune Hintergrund nicht durchschimmern können"). The
-  /// previous version padded the fill off the border by [borderWidth] and
-  /// clipped it to a separately-computed inner radius (user 2026-09-30: "an
-  /// den Ecken tritt die Füllung über den Rand" — that was itself a fix for
-  /// a plain Container clip using the OUTER rounded rect, which let the
-  /// fill's flat corners paint over the border ring at the tightest part of
-  /// the curve) — painting the border on top instead makes both problems
-  /// structurally impossible rather than two radii that must stay in sync.
-  Widget _continuousBar() => ClipRRect(
-    borderRadius: vr(radius),
-    child: Stack(
-      children: [
-        Positioned.fill(
-          child: ColoredBox(color: Colors.black.withValues(alpha: 0.4)),
-        ),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final w = constraints.maxWidth;
-            final base = (percent.clamp(0.0, 100.0) / 100.0 * w).clamp(0.0, w);
-            final bonusRange = kEnergyMaxPercent - 100.0;
-            final bonusFrac = bonusRange <= 0
-                ? 0.0
-                : ((percent - 100.0) / bonusRange).clamp(0.0, 1.0);
-            final bonusWidth = bonusFrac * w;
-            final inset = height * 0.27;
-            return Stack(
-              children: [
-                if (base > 0)
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: base,
-                    child: const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0xFFFFD46B), Color(0xFFD9921A)],
-                        ),
-                      ),
-                    ),
-                  ),
-                if (bonusWidth > 0)
-                  Positioned(
-                    left: 0,
-                    top: inset,
-                    bottom: inset,
-                    width: bonusWidth,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: vr(radius),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0xFFA6ECFF), Color(0xFF2FA9D0)],
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: vr(radius),
-                border: Border.all(color: borderColor, width: borderWidth),
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-
   Widget _cell(double from, double size) {
     final fill = ((percent - from) / size).clamp(0.0, 1.0);
-    final bonus = from >= 100 - 1e-6;
     return ClipRRect(
       borderRadius: vr(4),
       child: Stack(
@@ -482,9 +392,9 @@ class EnergyBattery extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: bonus
-                          ? const [Color(0xFFA6ECFF), Color(0xFF2FA9D0)]
-                          : const [Color(0xFFFFD46B), Color(0xFFD9921A)],
+                      // Energy stays lightning-yellow, NOT the kit's gold
+                      // (user 2026-11-17).
+                      colors: const [Color(0xFFFFE45C), Color(0xFFF2B705)],
                     ),
                   ),
                 ),
@@ -556,7 +466,7 @@ class _StepsCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               _rule(
-                '👟',
+                '🐾',
                 '${_group(kEnergyFullSteps.round())} steps fill it from 0 to 100 %. '
                     'Every 1 000 after that add '
                     '${(kEnergyBoostPerThousandSteps * 100).round()} %, up to $maxPct % '
@@ -574,7 +484,7 @@ class _StepsCard extends StatelessWidget {
                     '${(kEnergyFullHours * maxPct / 100).round()} h.',
               ),
               _rule(
-                '🏭',
+                '🔨',
                 kEnergyFloorMultiplier <= 0
                     ? 'What the settlement PRODUCES is multiplied by it. '
                           'Empty, production stands still. Building, breeding, healing, '

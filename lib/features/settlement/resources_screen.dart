@@ -235,10 +235,10 @@ class ResourceTile extends StatelessWidget {
         ),
         child: Container(
           padding: const EdgeInsets.fromLTRB(8, 3, 8, 3),
-          decoration: raisedTile(radius: 10).copyWith(
-            border: full
-                ? Border.all(color: CreamPalette.warn, width: 1.6)
-                : null,
+          decoration: raisedTile(
+            radius: 10,
+            edge: full ? CreamPalette.warn : null,
+            lines: full ? 1.5 : 1,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

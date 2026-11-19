@@ -419,12 +419,17 @@ Widget zoneBox({
   Color? tint,
 }) => Container(
   padding: padding,
-  decoration: BoxDecoration(
+  // The kit's stair-cut pixel corners and a one-block outline (user
+  // 2026-11-17: "viele Kacheln sind noch nicht im neuen UI-Stil"). The fill
+  // stays translucent, so there is no shadow slab behind it.
+  decoration: ShapeDecoration(
     color: tint ?? CreamPalette.tan.withValues(alpha: 0.18),
-    borderRadius: vr(12),
-    // (No shadow ring here: the fill is translucent and a ring behind it would
-    // show through as mud.)
-    border: Border.all(color: CreamPalette.tan.withValues(alpha: 0.9)),
+    shape: VoxelShape(
+      notch: 2,
+      bevel: false,
+      shade: false,
+      edge: CreamPalette.tan.withValues(alpha: 0.9),
+    ),
   ),
   child: child,
 );
@@ -451,35 +456,28 @@ ShapeDecoration voxelBlock({
 /// A small light tile standing on a [creamCard] — lighter than the card, with a
 /// hard tan shadow: a trip, a target, a monster. [lit] gives it a gold rim (a
 /// trip that is READY); [locked] greys it (a spot you cannot use).
-BoxDecoration raisedTile({
+ShapeDecoration raisedTile({
   bool lit = false,
   bool locked = false,
   double radius = 12,
-}) => BoxDecoration(
-  // One flat tone, a two-pixel outline and a hard slab of shadow: a block
-  // standing on the card.
-  gradient: Voxel.shaded(
-    locked ? CreamPalette.lockedTop : CreamPalette.tileTop,
-    up: 0.12,
-    down: 0.22,
+  Color? edge,
+  double lines = 1,
+}) => ShapeDecoration(
+  // One shaded tone, a stair-cut pixel outline and a hard slab of shadow: a
+  // block standing on the card, the same finish as every other tile. [edge] /
+  // [lines] recolour and thicken the outline (a selected or flagged tile).
+  color: locked ? CreamPalette.lockedTop : CreamPalette.tileTop,
+  shape: VoxelShape(
+    notch: radius <= 9 ? 1 : 2,
+    edge: edge ?? (lit ? CreamPalette.goldDeep : null),
+    lines: lines,
+    light: Voxel.rim,
+    shade: true,
   ),
-  borderRadius: vr(radius),
-  border: Border.all(
-    color: lit
-        ? CreamPalette.goldDeep
-        : CreamPalette.tan.withValues(alpha: 0.5),
+  shadows: voxelDrop(
+    depth: 3,
+    color: lit ? CreamPalette.goldDeep : CreamPalette.tanShadow,
   ),
-  boxShadow: [
-    BoxShadow(
-      color: lit ? CreamPalette.goldDeep : Voxel.outline.withValues(alpha: 0.8),
-      spreadRadius: 1.5,
-      blurRadius: 0,
-    ),
-    BoxShadow(
-      color: CreamPalette.tanShadow,
-      offset: const Offset(0, 3),
-    ),
-  ],
 );
 
 /// The one button look: a chunky GOLD pill like the build menu's active
@@ -977,24 +975,12 @@ class EmptySeat extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 26,
-              height: 26,
-              decoration: BoxDecoration(
-                shape: BoxShape.rectangle,
-                color: CreamPalette.gold,
-                boxShadow: [
-                  BoxShadow(
-                    color: CreamPalette.goldDeep,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: const PixelIcon(
-                Icons.add,
-                size: 18,
-                color: CreamPalette.ink,
-              ),
+            // The gold "+" picture on its own, no plate behind it (user
+            // 2026-11-17: "Gelben hintergrund beim plus löschen").
+            const PixelIcon(
+              Icons.add,
+              size: 28,
+              color: CreamPalette.ink,
             ),
             if (label != null) ...[
               const SizedBox(height: 5),

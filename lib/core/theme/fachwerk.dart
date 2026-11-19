@@ -356,7 +356,7 @@ abstract final class HudBlocks {
 // ───────────────────────────────────────────────────────────────────────────
 
 const Color _kGoldLight = Color(0xFFFFF2B8);
-const Color _kGold = Color(0xFFE8BF4A);
+const Color _kGold = Color(0xFFEBB752);
 const Color _kGoldDeep = Color(0xFF9A6A1C);
 const Color _kGoldDark = Color(0xFF5A3D10);
 

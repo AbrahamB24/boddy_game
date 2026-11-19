@@ -1,0 +1,11 @@
+04:36.547  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_v12\griffin_s1_front.png'
+04:49.547  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_v12\griffin_s1_q.png'
+05:00.906  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_v12\griffin_s1_side.png'
+05:08.828  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_v12\griffin_s1_back.png'
+wrote docs/renders/monsters/griffin_v12\griffin_s1_front.png 320 x 320
+wrote docs/renders/monsters/griffin_v12\griffin_s1_q.png 320 x 320
+wrote docs/renders/monsters/griffin_v12\griffin_s1_side.png 320 x 320
+wrote docs/renders/monsters/griffin_v12\griffin_s1_back.png 320 x 320
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart' hide Text;
 import '../../../core/theme/cream_kit.dart'
     show CreamPalette, kBoxAccent, kBoxInk, kBoxInkFaint;
 import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/voxel_kit.dart' show VoxelShape, voxelDrop;
+import '../../settlement/widgets/voxel_hud.dart' show VoxelHud;
 import '../../settlement/widgets/scroll_paper.dart'
     show kParchmentInk, kParchmentLight;
 import '../../../core/ui/pressable.dart';
@@ -73,15 +75,18 @@ class PillPalette {
 
   /// One pill's surface. ENGAGED — something typed, something filtered, a
   /// non-default order — is the accent; idle is the plain recess.
+  ///
+  /// The main menu's button look (pixel corners, plate, hard shadow); an
+  /// engaged pill keeps the plate and takes the accent as its outline.
   ShapeDecoration skin(bool engaged) => ShapeDecoration(
-    color: engaged ? accent.withValues(alpha: 0.14) : fill,
-    shape: FoE.facet(
-      radius: 19,
-      side: BorderSide(
-        color: engaged ? accent : border,
-        width: engaged ? 1.4 : 1,
-      ),
+    gradient: VoxelHud.gradient,
+    shape: VoxelShape(
+      notch: 2,
+      light: VoxelHud.rim,
+      shade: true,
+      edge: engaged ? accent : null,
     ),
+    shadows: voxelDrop(depth: 2),
   );
 }
 

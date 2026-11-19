@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leafwing Stufe 3 Animationen</title>
+<style>
+body{margin:0;background:#2a2d2a;color:#e8f0e0;font:14px system-ui,sans-serif;padding:16px}
+h1{font-size:18px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{background:#fff;border-radius:8px;overflow:hidden;color:#222}
+.card canvas{width:100%;display:block}
+.card .l{padding:6px 10px;background:#3b4a36;color:#e8f0e0;font-size:13px}
+</style></head><body>
+<h1>Leafwing Stufe 3 (s2) – alle Animationen</h1>
+<div class="grid" id="g"></div>
+<script>
+const clips=[];
+const F={w:560,h:448,cols:8},M={w:544,h:435,cols:8};
+for(const [n,fr,fps,loop] of [["idle",40,12,1],["attack",20,16,0],["hurt",10,14,0]]) clips.push({label:"Kampf: "+n,sheet:"front_"+n+".webp",frames:fr,fps,loop,...F});
+for(const h of ["se","ne","nw","sw"]) for(const [n,fr,fps,loop] of [["idle",40,12,1],["walk",8,10,1],["walk_in",6,10,0],["walk_out",6,10,0]]) clips.push({label:"Karte "+h.toUpperCase()+": "+n,sheet:h+"_"+n+".webp",frames:fr,fps,loop,...M});
+start();
+function start(){
+  const g=document.getElementById('g');
+  for(const c of clips){
+    const d=document.createElement('div');d.className='card';
+    const cv=document.createElement('canvas');cv.width=c.w;cv.height=c.h;
+    const l=document.createElement('div');l.className='l';l.textContent=c.label+' ('+c.frames+' Bilder, '+c.fps+' fps'+(c.loop?', Schleife':'')+')';
+    d.append(cv,l);g.append(d);
+    const img=new Image();img.src=c.sheet;
+    img.onload=()=>{
+      const ctx=cv.getContext('2d');let i=0,last=0,hold=0;
+      function tick(t){
+        if(t-last>=1000/c.fps){
+          last=t;
+          const col=i%c.cols,row=Math.floor(i/c.cols);
+          ctx.clearRect(0,0,c.w,c.h);ctx.fillStyle='#fff';ctx.fillRect(0,0,c.w,c.h);
+          ctx.drawImage(img,col*c.w,row*c.h,c.w,c.h,0,0,c.w,c.h);
+          if(c.loop) i=(i+1)%c.frames;
+          else if(i<c.frames-1) i++;
+          else if(++hold>c.fps){hold=0;i=0;}   // one-shot clips: pause ~1 s, then repeat
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    };
+  }
+}
+</script></body></html>

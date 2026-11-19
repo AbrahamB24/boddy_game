@@ -92,7 +92,6 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
 
   final _search = TextEditingController();
   String _query = '';
-  CreatureElement? _filterElement;
 
   /// Tapping a roster row only PREVIEWS it here (user 2026-10-05, "Konzept
   /// 4") — the detail panel's own button is what actually posts or swaps it.
@@ -163,8 +162,6 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
         .where(
           (c) =>
               !hereIds.contains(c.id) &&
-              (_filterElement == null ||
-                  c.species?.element == _filterElement) &&
               (q.isEmpty || c.displayName.toLowerCase().contains(q)),
         )
         .toList()
@@ -554,8 +551,6 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
               Expanded(flex: 3, child: _searchPill()),
               const SizedBox(width: 8),
               Expanded(flex: 2, child: _sortPill()),
-              const SizedBox(width: 8),
-              Expanded(flex: 2, child: _filterPill()),
             ],
           ),
           const SizedBox(height: 6),
@@ -631,6 +626,8 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
           ? null
           : CreatureCard(creature: swapping, showHp: false),
       preview: c == null ? null : CreatureCard(creature: c, showHp: false),
+      currentCreature: swapping,
+      previewCreature: c,
       plateTitle: c?.displayName,
       rows: rows,
       action: action,
@@ -639,6 +636,7 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
         for (var i = 0; i < candidates.length; i++)
           _stageTile(candidates[i], i),
       ],
+      tileElements: [for (final m in candidates) m.species?.element],
     );
   }
 
@@ -737,21 +735,4 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
       }),
     );
   }
-
-  Widget _filterPill() => MenuPill<String>(
-    palette: PillPalette.cream,
-    icon: Icons.filter_alt_outlined,
-    label: _filterElement?.label ?? 'Every type',
-    engaged: _filterElement != null,
-    value: _filterElement?.name ?? '',
-    entries: [
-      const MapEntry('', 'Every type'),
-      for (final e in CreatureElement.values)
-        if (e != CreatureElement.neutral)
-          MapEntry(e.name, '${e.emoji} ${e.label}'),
-    ],
-    onSelected: (v) => setState(
-      () => _filterElement = v.isEmpty ? null : CreatureElement.fromName(v),
-    ),
-  );
 }

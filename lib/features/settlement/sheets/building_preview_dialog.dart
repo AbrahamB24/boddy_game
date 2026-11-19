@@ -633,7 +633,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
   String _resEmoji(String res) => switch (res) {
     WorkshopRole.kConstruction => '🔨',
     WorkshopRole.kCrafting => '⚗️',
-    WorkshopRole.kTraining => '🏋️',
+    WorkshopRole.kTraining => '⚔️',
     _ => resourceEmoji(res),
   };
 

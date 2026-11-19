@@ -1,0 +1,7 @@
+03:25.578  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_v19\griffin_s2_front.png'
+03:26.328  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_v19\griffin_s2_side.png'
+wrote docs/renders/monsters/griffin_v19\griffin_s2_front.png 320 x 320
+wrote docs/renders/monsters/griffin_v19\griffin_s2_side.png 320 x 320
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

@@ -1,0 +1,16 @@
+{
+  "monster": "leafwing",
+  "stage": 1,
+  "view": "front",
+  "frame_w": 560,
+  "frame_h": 448,
+  "cols": 8,
+  "anims": {
+    "idle": {
+      "sheet": "front_idle.webp",
+      "frames": 40,
+      "fps": 12,
+      "loop": true
+    }
+  }
+}

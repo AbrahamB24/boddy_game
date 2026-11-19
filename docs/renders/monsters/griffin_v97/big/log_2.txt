@@ -1,0 +1,8 @@
+00:01.594  blend            | Read blend: "C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_v97\big\vox_s2.blend"
+00:09.125  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_v97\big\griffin_s2_front.png'
+00:15.344  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_v97\big\griffin_s2_q.png'
+wrote docs/renders/monsters/griffin_v97/big\griffin_s2_front.png 900 x 900
+wrote docs/renders/monsters/griffin_v97/big\griffin_s2_q.png 900 x 900
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

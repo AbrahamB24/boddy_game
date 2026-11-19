@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ressourcen-Ansicht, 10 Vorschläge</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1d3440;--panel:#2c5164;--panel2:#25465a;--row:#2c6169;--rowb:#1b3d45;--line:#6fa3b3;--tx:#eaf4f4;--dim:#9fc0c8;--grn:#58dd8f;--org:#f48b62;--gold:#ecbc4e;--gold2:#c88f2a}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px 60px;background:#0c1519;color:var(--tx);font-family:'Pixelify Sans',ui-monospace,monospace}
+h1{font-size:22px;margin:0 0 4px}.lead{color:var(--dim);margin:0 0 22px;max-width:70ch;font-family:system-ui,sans-serif;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(620px,1fr));gap:26px}
+.card h2{font-size:15px;margin:0 0 6px;color:var(--gold)} .card p{margin:0 0 8px;color:var(--dim);font:13px system-ui,sans-serif}
+.win{width:600px;height:330px;background:linear-gradient(135deg,#335a6e,#264559);border:2px solid #4b7f92;border-radius:6px;padding:10px;display:flex;flex-direction:column;font-size:12px;overflow:hidden;position:relative}
+.hd{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;padding-bottom:6px;border-bottom:2px solid #4f8294;margin-bottom:8px}
+.hd .x{margin-left:auto;width:24px;height:24px;background:linear-gradient(#f2c862,#c58e2b);border:2px solid #5b3d0f;color:#6a3a10;text-align:center;line-height:20px;font-size:14px}
+.log{width:20px;height:9px;background:linear-gradient(#f1d9b0,#b9763c 60%,#6b3f1e);border-radius:3px;border:1px solid #2b1a0c}
+.body{flex:1;display:flex;gap:10px;min-height:0}
+.col{display:flex;flex-direction:column;gap:5px;min-height:0}
+.lab{font-size:10px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+.row{display:flex;align-items:center;gap:8px;background:linear-gradient(#34717a,#285a62);border:1px solid var(--rowb);box-shadow:inset 0 1px 0 #5ea0a6;padding:4px 8px;height:36px;position:relative}
+.row .ic{width:26px;height:22px;display:grid;place-items:center;font-size:16px}
+.row b{font-weight:600;font-size:12px;display:block;line-height:1.1}.row small{color:var(--dim);font-size:10px}
+.row .v{margin-left:auto;font-weight:600}
+.g{color:var(--grn)}.o{color:var(--org)}.d{color:var(--dim)}.gd{color:var(--gold)}
+.bar{height:8px;background:#1a3039;display:flex;gap:1px;padding:1px}.bar i{flex:1;background:var(--org)}.bar i.e{background:#27414c}.bar.gold i{background:var(--gold)}
+.pill{background:#1b3d45;border:1px solid #4b8190;padding:2px 7px;border-radius:2px;font-size:11px;white-space:nowrap}
+.tot{display:flex;justify-content:space-between;border-top:2px solid #4f8294;padding-top:5px;margin-top:auto;font-weight:600;font-size:13px}
+.btn{background:linear-gradient(#f2c862,#d49b30);color:#3a2408;text-align:center;padding:6px;font-weight:600;border:1px solid #6b4812}
+.sm{height:28px}.sm .ic{width:20px}
+.fill{position:absolute;left:0;top:0;bottom:0;background:rgba(88,221,143,.22);pointer-events:none}
+.strike{text-decoration:line-through;color:var(--dim);font-weight:400;margin-right:6px}
+.chip{display:inline-flex;gap:4px;align-items:center;padding:2px 7px;border:1px solid;font-size:11px;border-radius:2px}
+.chip.o{background:#4a2a24;border-color:#a65a3e}.chip.g{background:#1d4a3a;border-color:#3d9a6c}.chip.y{background:#4a3b18;border-color:#a37d28;color:var(--gold)}
+</style></head><body>
+<h1>Ressourcen-Ansicht (Holz), 10 Vorschläge</h1>
+<p class="lead">Alle zeigen dieselben Zahlen wie dein Screenshot: drei Produzenten (62.0 + 23.4 + 20.0 = 105.4/h), Energie −74.2, Lager voll −31.2, Total 0, Lager 1558 / 1558 mit Lagerhaus und Schloss. Die Mockups sind nur Bilder, nichts davon ist im Spiel.</p>
+<div class="grid">
+
+<!-- 1 -->
+<div class="card"><h2>1 · Wasserfall</h2><p>Oben eine Waagerechte vom Rohwert bis zur Null: jeder Malus nagt sichtbar einen Teil ab.</p>
+<div class="win"><div class="hd"><span class="log"></span>Wood<span class="x">✕</span></div>
+<div class="body"><div class="col" style="flex:1">
+<div class="lab"><span>Von 105.4 bis 0</span></div>
+<div style="display:flex;height:26px;gap:2px"><div style="flex:105;background:var(--grn);color:#0a2a18;padding:4px 6px">105.4</div><div style="flex:74;background:var(--org);color:#3a1208;padding:4px 6px;margin-left:-2px">−74.2 Energie</div></div>
+<div style="display:flex;height:26px;gap:2px;margin-left:calc(100% * 74/179)"><div style="flex:31;background:#d9b13f;color:#3a2a06;padding:4px 6px;white-space:nowrap">−31.3 Lager voll</div></div>
+<div class="lab" style="margin-top:6px"><span>Produziert von</span><span class="pill">Menge ↓</span></div>
+<div class="row sm"><span class="ic">🏕</span><b>Small Wood Camp <small>Lv 1</small></b><span class="v g">+62.0/h</span></div>
+<div class="row sm"><span class="ic">🏕</span><b>Small Wood Camp <small>Lv 5</small></b><span class="v g">+23.4/h</span></div>
+<div class="row sm"><span class="ic">🏰</span><b>Castle <small>Lv 1</small></b><span class="v g">+20.0/h</span></div>
+<div class="tot"><span>Total</span><span class="g">0.0/h</span></div></div>
+<div class="col" style="width:190px;border-left:2px solid #3f6f80;padding-left:10px"><div class="lab"><span>Lager</span><span class="o">1,558 / 1,558</span></div><div class="bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="d">Voll — Produktion steht</div>
+<div class="row sm"><span class="ic">🏠</span><b>Storehouse <small>Lv 3</small></b><span class="v">+1058</span></div><div class="row sm"><span class="ic">🏰</span><b>Castle <small>Lv 1</small></b><span class="v">+500</span></div><div class="btn">Mehr Lager bauen</div></div></div></div></div>
+
+<!-- 2 -->
+<div class="card"><h2>2 · Kassenbon</h2><p>Eine Rechnung mit Punktlinien: Posten, Abzüge, doppelt unterstrichenes Total. Lager als Fass-Anzeige daneben.</p>
+<div class="win"><div class="hd"><span class="log"></span>Wood<span class="x">✕</span></div>
+<div class="body"><div class="col" style="flex:1;background:#e9dcb6;color:#3a2a14;padding:10px 14px;font-family:ui-monospace,monospace;gap:3px;box-shadow:2px 3px 0 #0006">
+<div style="text-align:center;letter-spacing:.2em;font-size:11px">— HOLZ PRO STUNDE —</div>
+<div style="display:flex">Small Wood Camp Lv 1<span style="flex:1;border-bottom:2px dotted #8a6f3f;margin:0 4px 4px"></span>+62.0</div>
+<div style="display:flex">Small Wood Camp Lv 5<span style="flex:1;border-bottom:2px dotted #8a6f3f;margin:0 4px 4px"></span>+23.4</div>
+<div style="display:flex">Castle Lv 1<span style="flex:1;border-bottom:2px dotted #8a6f3f;margin:0 4px 4px"></span>+20.0</div>
+<div style="display:flex;color:#8a2a14">⚡ Energie 30 %<span style="flex:1;border-bottom:2px dotted #b98a6a;margin:0 4px 4px"></span>−74.2</div>
+<div style="display:flex;color:#8a2a14">▣ Lager voll<span style="flex:1;border-bottom:2px dotted #b98a6a;margin:0 4px 4px"></span>−31.3</div>
+<div style="display:flex;margin-top:auto;border-top:2px solid #3a2a14;border-bottom:4px double #3a2a14;padding:3px 0;font-weight:700;font-size:14px">SUMME<span style="margin-left:auto">0.0/h</span></div></div>
+<div class="col" style="width:170px;align-items:center"><div class="lab" style="align-self:stretch"><span>Lager</span></div>
+<div style="width:90px;height:120px;border:3px solid #5b3d1c;border-radius:10px 10px 18px 18px;background:linear-gradient(#a8662c,#c98a45);position:relative;overflow:hidden"><div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 22px,#3b2410 22px 25px)"></div></div>
+<div class="o" style="font-size:14px">1,558 / 1,558</div><div class="d">+1058 Lagerhaus · +500 Schloss</div><div class="btn" style="align-self:stretch;margin-top:auto">Mehr Lager</div></div></div></div></div>
+
+<!-- 3 -->
+<div class="card"><h2>3 · Eine gestapelte Leiste</h2><p>Ein Balken, in Gebäude-Anteile geteilt; verlorene Anteile schraffiert. Darunter die Zeilen.</p>
+<div class="win"><div class="hd"><span class="log"></span>Wood<span class="x">✕</span></div>
+<div style="display:flex;height:30px;margin-bottom:4px"><div style="flex:62;background:#3fae72;padding:6px">Camp 1</div><div style="flex:23;background:#58c985;padding:6px">Camp 5</div><div style="flex:20;background:#7ad79c;padding:6px;color:#0a2a18">Castle</div><div style="flex:74;background:repeating-linear-gradient(45deg,#7a3a28 0 5px,#5a281c 5px 10px);padding:6px;color:#ffd6c6">⚡ Energie −74.2</div><div style="flex:31;background:repeating-linear-gradient(45deg,#7a6320 0 5px,#5a4814 5px 10px);padding:6px;color:#ffe9a8;white-space:nowrap;overflow:hidden">▣ −31.3</div></div>
+<div class="d" style="font-size:10px;margin-bottom:6px;display:flex;justify-content:space-between"><span>105.4/h Rohwert</span><span class="g">→ 0.0/h tatsächlich</span></div>
+<div class="body"><div class="col" style="flex:1"><div class="row sm"><span class="ic">🏕</span><b>Small Wood Camp <small>Lv 1</small></b><span class="v g">+62.0</span></div><div class="row sm"><span class="ic">🏕</span><b>Small Wood Camp <small>Lv 5</small></b><span class="v g">+23.4</span></div><div class="row sm"><span class="ic">🏰</span><b>Castle <small>Lv 1</small></b><span class="v g">+20.0</span></div></div>
+<div class="col" style="width:200px"><div class="lab"><span>Lager</span><span class="o">1,558 / 1,558</span></div><div class="bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="row sm"><span class="ic">🏠</span><b>Storehouse</b><span class="v">+1058</span></div><div class="row sm"><span class="ic">🏰</span><b>Castle</b><span class="v">+500</span></div></div></div></div></div>
+
+<!-- 4 -->
+<div class="card"><h2>4 · Kacheln + Wirkungs-Chips</h2><p>Gebäude als große Kacheln mit Zahl; Energie und „Lager voll“ als Chips, das Total als Siegel.</p>
+<div class="win"><div class="hd"><span class="log"></span>Wood<span class="x">✕</span></div>
+<div class="body"><div class="col" style="flex:1"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+<div class="row" style="flex-direction:column;height:96px;justify-content:center;gap:2px"><span style="font-size:26px">🏕</span><b>Wood Camp · Lv 1</b><span class="g" style="font-size:16px">+62.0</span></div>
+<div class="row" style="flex-direction:column;height:96px;justify-content:center;gap:2px"><span style="font-size:26px">🏕</span><b>Wood Camp · Lv 5</b><span class="g" style="font-size:16px">+23.4</span></div>
+<div class="row" style="flex-direction:column;height:96px;justify-content:center;gap:2px"><span style="font-size:26px">🏰</span><b>Castle · Lv 1</b><span class="g" style="font-size:16px">+20.0</span></div></div>
+<div style="display:flex;gap:6px;margin-top:6px"><span class="chip o">⚡ Energie 30 % · −74.2</span><span class="chip y">▣ Lager voll · −31.3</span></div>
+<div style="margin-top:auto;display:flex;align-items:center;gap:10px"><div style="width:62px;height:62px;border-radius:50%;border:3px solid var(--gold);display:grid;place-items:center;text-align:center;background:#1b3d45"><div><div style="font-size:16px" class="g">0.0</div><div class="d" style="font-size:9px">pro Std.</div></div></div><span class="d">Lager voll: nichts wird mehr produziert.</span></div></div>
+<div class="col" style="width:190px;border-left:2px solid #3f6f80;padding-left:10px"><div class="lab"><span>Lager</span><span class="o">1,558 / 1,558</span></div><div class="bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="row sm"><span class="ic">🏠</span><b>Storehouse <small>Lv 3</small></b><span class="v">+1058</span></div><div class="row sm"><span class="ic">🏰</span><b>Castle <small>Lv 1</small></b><span class="v">+500</span></div><div class="btn" style="margin-top:auto">Mehr Lager bauen</div></div></div></div></div>
+
+<!-- 5 -->
+<div class="card"><h2>5 · Durchgestrichene Zeilen</h2><p>Jede Zeile zeigt Rohwert → tatsächlich. Ein Banner oben nennt die Faktoren, keine eigenen Malus-Zeilen.</p>
+<div class="win"><div class="hd"><span class="log"></span>Wood<span class="x">✕</span></div>
+<div style="display:flex;gap:8px;margin-bottom:8px"><span class="chip o">⚡ Energie ×0.30</span><span class="chip y">▣ Lager voll ×0</span><span class="d" style="margin-left:auto;align-self:center">Faktor gesamt ×0</span></div>
+<div class="body"><div class="col" style="flex:1"><div class="row"><span class="ic">🏕</span><b>Small Wood Camp <small>Lv 1</small></b><span class="v"><span class="strike">+62.0</span><span class="o">0.0/h</span></span></div><div class="row"><span class="ic">🏕</span><b>Small Wood Camp <small>Lv 5</small></b><span class="v"><span class="strike">+23.4</span><span class="o">0.0/h</span></span></div><div class="row"><span class="ic">🏰</span><b>Castle <small>Lv 1</small></b><span class="v"><span class="strike">+20.0</span><span class="o">0.0/h</span></span></div><div class="tot"><span>Total</span><span>0.0/h</span></div></div>
+<div class="col" style="width:190px"><div class="lab"><span>Lager</span><span class="o">1,558 / 1,558</span></div><div class="bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="row sm"><span class="ic">🏠</span><b>Storehouse</b><span class="v">+1058</span></div><div class="row sm"><span class="ic">🏰</span><b>Castle</b><span class="v">+500</span></div><div class="btn" style="margin-top:auto">Mehr Lager bauen</div></div></div></div></div>
+
+<!-- 6 -->
+<div class="card"><h2>6 · Reiter</h2><p>Drei Reiter (Produktion, Lager, Verbrauch); oben eine feste Kennzahlenleiste, die immer sichtbar bleibt.</p>
+<div class="win"><div class="hd"><span class="log"></span>Wood<span class="x">✕</span></div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px"><div class="row" style="flex-direction:column;height:46px;justify-content:center;gap:0"><span class="d" style="font-size:9px">BESTAND</span><b class="o" style="font-size:14px">1,558</b></div><div class="row" style="flex-direction:column;height:46px;justify-content:center;gap:0"><span class="d" style="font-size:9px">PRO STUNDE</span><b class="g" style="font-size:14px">0.0</b></div><div class="row" style="flex-direction:column;height:46px;justify-content:center;gap:0"><span class="d" style="font-size:9px">STATUS</span><b class="o" style="font-size:14px">Voll</b></div></div>
+<div style="display:flex;gap:2px"><span style="padding:5px 14px;background:#2c6169;border:1px solid #5ea0a6;border-bottom:0">Produktion</span><span class="d" style="padding:5px 14px;background:#1b3d45">Lager</span><span class="d" style="padding:5px 14px;background:#1b3d45">Verbrauch</span></div>
+<div class="col" style="flex:1;border:1px solid #5ea0a6;padding:6px;background:#244b57"><div class="row sm"><span class="ic">🏕</span><b>Small Wood Camp <small>Lv 1</small></b><span class="v g">+62.0/h</span></div><div class="row sm"><span class="ic">🏕</span><b>Small Wood Camp <small>Lv 5</small></b><span class="v g">+23.4/h</span></div><div class="row sm"><span class="ic">🏰</span><b>Castle <small>Lv 1</small></b><span class="v g">+20.0/h</span></div><div class="row sm" style="background:#3d2c2a"><span class="ic">⚡</span><b>Energie 30 %</b><span class="v o">−74.2</span></div><div class="row sm" style="background:#3d352a"><span class="ic">▣</span><b>Lager voll</b><span class="v o">−31.3</span></div></div></div></div>
+
+<!-- 7 -->
+<div class="card"><h2>7 · Anteile als Füllbalken</h2><p>Jede Gebäudezeile hat einen Balken im Hintergrund, proportional zu ihrem Anteil am Rohwert.</p>
+<div class="win"><div class="hd"><span class="log"></span>Wood<span class="x">✕</span></div>
+<div class="body"><div class="col" style="flex:1"><div class="lab"><span>Produziert von</span><span class="pill">Menge ↓</span></div>
+<div class="row"><i class="fill" style="width:59%"></i><span class="ic">🏕</span><b>Small Wood Camp <small>Lv 1 · 59 %</small></b><span class="v g">+62.0/h</span></div>
+<div class="row"><i class="fill" style="width:22%"></i><span class="ic">🏕</span><b>Small Wood Camp <small>Lv 5 · 22 %</small></b><span class="v g">+23.4/h</span></div>
+<div class="row"><i class="fill" style="width:19%"></i><span class="ic">🏰</span><b>Castle <small>Lv 1 · 19 %</small></b><span class="v g">+20.0/h</span></div>
+<div class="row" style="background:linear-gradient(#5b3a34,#432b27)"><span class="ic">⚡</span><b>Energie 30 % <small>Malus −70 %</small></b><span class="v o">−74.2/h</span></div>
+<div class="row" style="background:linear-gradient(#5b4c2a,#43391f)"><span class="ic">▣</span><b>Lager voll <small>Produktion steht</small></b><span class="v o">−31.3/h</span></div>
+<div class="tot"><span>Total</span><span class="g">0.0/h</span></div></div>
+<div class="col" style="width:180px"><div class="lab"><span>Lager</span></div><div style="font-size:20px" class="o">1,558<span class="d" style="font-size:12px"> / 1,558</span></div><div class="bar" style="height:12px"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="row sm"><span class="ic">🏠</span><b>Storehouse</b><span class="v">+1058</span></div><div class="row sm"><span class="ic">🏰</span><b>Castle</b><span class="v">+500</span></div><div class="btn" style="margin-top:auto">Mehr Lager bauen</div></div></div></div></div>
+
+<!-- 8 -->
+<div class="card"><h2>8 · Rechenkette</h2><p>Eine Formel aus Chips: Rohwert × Energie × Lager = tatsächlich. Darunter nur noch die Gebäude.</p>
+<div class="win"><div class="hd"><span class="log"></span>Wood<span class="x">✕</span></div>
+<div style="display:flex;align-items:center;gap:6px;justify-content:center;margin:2px 0 10px">
+<div class="row" style="flex-direction:column;height:54px;width:100px;justify-content:center;gap:0"><span class="d" style="font-size:9px">GEBÄUDE</span><b class="g" style="font-size:15px">105.4</b></div><span style="font-size:18px">×</span>
+<div class="row" style="flex-direction:column;height:54px;width:100px;justify-content:center;gap:0;background:linear-gradient(#5b3a34,#432b27)"><span class="d" style="font-size:9px">⚡ ENERGIE 30 %</span><b class="o" style="font-size:15px">0.30</b></div><span style="font-size:18px">×</span>
+<div class="row" style="flex-direction:column;height:54px;width:100px;justify-content:center;gap:0;background:linear-gradient(#5b4c2a,#43391f)"><span class="d" style="font-size:9px">▣ LAGER VOLL</span><b class="gd" style="font-size:15px">0</b></div><span style="font-size:18px">=</span>
+<div class="row" style="flex-direction:column;height:54px;width:90px;justify-content:center;gap:0;border-color:var(--gold)"><span class="d" style="font-size:9px">PRO STD.</span><b style="font-size:15px">0.0</b></div></div>
+<div class="body"><div class="col" style="flex:1"><div class="row sm"><span class="ic">🏕</span><b>Small Wood Camp <small>Lv 1</small></b><span class="v g">+62.0/h</span></div><div class="row sm"><span class="ic">🏕</span><b>Small Wood Camp <small>Lv 5</small></b><span class="v g">+23.4/h</span></div><div class="row sm"><span class="ic">🏰</span><b>Castle <small>Lv 1</small></b><span class="v g">+20.0/h</span></div></div>
+<div class="col" style="width:200px"><div class="lab"><span>Lager</span><span class="o">1,558 / 1,558</span></div><div class="bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="row sm"><span class="ic">🏠</span><b>Storehouse</b><span class="v">+1058</span></div><div class="row sm"><span class="ic">🏰</span><b>Castle</b><span class="v">+500</span></div></div></div></div></div>
+
+<!-- 9 -->
+<div class="card"><h2>9 · Ringe</h2><p>Zwei Ringe oben links: Anteile der Produktion und Lagerfüllung. Rechts die Gebäude als schlanke Liste.</p>
+<div class="win"><div class="hd"><span class="log"></span>Wood<span class="x">✕</span></div>
+<div class="body"><div class="col" style="width:150px;align-items:center;gap:10px">
+<div style="width:100px;height:100px;border-radius:50%;background:conic-gradient(#3fae72 0 59%,#58c985 59% 78%,#7ad79c 78% 100%);display:grid;place-items:center"><div style="width:62px;height:62px;border-radius:50%;background:#26495a;text-align:center;padding-top:14px"><div class="g">105.4</div><div class="d" style="font-size:9px">roh/h</div></div></div>
+<div style="width:100px;height:100px;border-radius:50%;background:conic-gradient(var(--org) 0 100%);display:grid;place-items:center"><div style="width:62px;height:62px;border-radius:50%;background:#26495a;text-align:center;padding-top:14px"><div class="o">100 %</div><div class="d" style="font-size:9px">Lager</div></div></div></div>
+<div class="col" style="flex:1"><div class="row sm"><span class="ic">🏕</span><b>Small Wood Camp <small>Lv 1</small></b><span class="v g">+62.0</span></div><div class="row sm"><span class="ic">🏕</span><b>Small Wood Camp <small>Lv 5</small></b><span class="v g">+23.4</span></div><div class="row sm"><span class="ic">🏰</span><b>Castle <small>Lv 1</small></b><span class="v g">+20.0</span></div>
+<div class="row sm" style="background:linear-gradient(#5b3a34,#432b27)"><span class="ic">⚡</span><b>Energie 30 %</b><span class="v o">−74.2</span></div><div class="row sm" style="background:linear-gradient(#5b4c2a,#43391f)"><span class="ic">▣</span><b>Lager voll</b><span class="v o">−31.3</span></div>
+<div class="tot"><span>Total</span><span class="g">0.0/h</span></div></div>
+<div class="col" style="width:150px;border-left:2px solid #3f6f80;padding-left:10px"><div class="lab"><span>Lager</span></div><div class="row sm"><span class="ic">🏠</span><b>Storehouse</b><span class="v">+1058</span></div><div class="row sm"><span class="ic">🏰</span><b>Castle</b><span class="v">+500</span></div><div class="btn" style="margin-top:auto">Mehr Lager</div></div></div></div></div>
+
+<!-- 10 -->
+<div class="card"><h2>10 · Eine Spalte, Lager unten</h2><p>Nur eine breite Liste (Gebäude, dann Wirkungen, dann Total), das Lager als durchgehende Leiste ganz unten mit den Lagergebäuden als kleine Chips.</p>
+<div class="win"><div class="hd"><span class="log"></span>Wood<span class="x">✕</span><span class="pill" style="margin-left:0">Menge ↓</span></div>
+<div class="col" style="flex:1"><div class="row sm"><span class="ic">🏕</span><b>Small Wood Camp <small>Lv 1</small></b><span class="v g">+62.0/h</span></div><div class="row sm"><span class="ic">🏕</span><b>Small Wood Camp <small>Lv 5</small></b><span class="v g">+23.4/h</span></div><div class="row sm"><span class="ic">🏰</span><b>Castle <small>Lv 1</small></b><span class="v g">+20.0/h</span></div>
+<div style="display:flex;gap:8px"><div class="row sm" style="flex:1;background:linear-gradient(#5b3a34,#432b27)"><span class="ic">⚡</span><b>Energie 30 %</b><span class="v o">−74.2</span></div><div class="row sm" style="flex:1;background:linear-gradient(#5b4c2a,#43391f)"><span class="ic">▣</span><b>Lager voll</b><span class="v o">−31.3</span></div></div>
+<div class="tot" style="margin-top:2px"><span>Total</span><span class="g">0.0/h</span></div>
+<div style="background:#1b3d45;border:1px solid #4b8190;padding:6px 8px;margin-top:auto"><div class="lab" style="margin:0 0 3px"><span>Lager · Voll, Produktion steht</span><span class="o">1,558 / 1,558</span></div><div class="bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div style="display:flex;gap:6px;margin-top:5px;align-items:center"><span class="chip g" style="background:#2c6169;border-color:#5ea0a6;color:var(--tx)">🏠 Storehouse Lv 3 · +1058</span><span class="chip g" style="background:#2c6169;border-color:#5ea0a6;color:var(--tx)">🏰 Castle Lv 1 · +500</span><span class="btn" style="margin-left:auto;padding:3px 10px">Mehr Lager bauen</span></div></div></div></div></div>
+
+</div></body></html>

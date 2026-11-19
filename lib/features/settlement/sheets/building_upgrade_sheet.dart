@@ -35,7 +35,7 @@ Future<void> showBuildingUpgradeSheet(BuildContext context, BuildingDef def) {
 String _resEmoji(String res) => switch (res) {
   WorkshopRole.kConstruction => '🔨',
   WorkshopRole.kCrafting => '⚗️',
-  WorkshopRole.kTraining => '🏋️',
+  WorkshopRole.kTraining => '⚔️',
   _ => kResourceEmoji[res] ?? kGoodsDefs[res]?.emoji ?? '📦',
 };
 
@@ -275,7 +275,7 @@ class _BuildingUpgradeSheet extends StatelessWidget {
       final slots = effectiveSlots(role, maxLevel);
       if (role.resource == WorkshopRole.kTraining) {
         row(
-          '🏋️',
+          '⚔️',
           'Training · $slots slot${slots == 1 ? '' : 's'}',
           '+${kTrainingXpPerHour.toStringAsFixed(0)} XP/h',
         );

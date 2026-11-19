@@ -5,17 +5,24 @@ import '../../../core/theme/foe_theme.dart';
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/theme/voxel_kit.dart' show vr;
 import '../../../core/ui/game_text.dart';
+import '../../../core/ui/pressable.dart';
 import '../../../core/ui/scroll_cue.dart';
 import '../../common/widgets/monster_tile_grid.dart';
+import '../models/creature_enums.dart';
+import '../models/creature_instance.dart';
+import '../services/creature_power.dart';
 import 'picker_detail_panel.dart';
 
-// The card stage (user 2026-11-11: "mit den Trading Cards arbeiten, überall
-// dort wo ein Monster eingesetzt wird"). What every monster picker looks like
-// now: the seat on the LEFT (the monster standing in it, or a dashed empty
-// seat), the previewed candidate as a card on the RIGHT, a plate between them
-// with what the swap does (old → new, green or red), and the whole roster as a
-// strip of cards along the bottom. Tapping a card in the strip only previews
-// it; the plate's gold button commits, as before ([pickerChooseButton]).
+// THE monster picker, one layout for every place a monster is put into a seat
+// (user 2026-11-18, mock-up "1 Raster + Detailleiste" with the Monsters
+// library's type rail on the left). Left: the element rail (like the library:
+// several types at once, none on = everyone), then the roster as a wrapping
+// grid of trading cards. Right: a sidebar with the seat's current monster
+// (small card) → the previewed one (card), its name / rarity / level / power,
+// the four combat figures with their change against the seat, its best work
+// roles, then the rows the screen itself adds (what THIS seat is judged on),
+// and the gold button. Tapping a card only previews it; the button commits
+// ([pickerChooseButton]).
 
 /// One "old → new" line on the stage's plate, with a green/red change chip.
 /// [from] null = nothing in the seat yet, so only the new figure shows.
@@ -140,7 +147,20 @@ Widget pickerBanner(String label, String text, {Widget? trailing}) => Container(
   ),
 );
 
-class PickerStage extends StatelessWidget {
+/// The library's picture key for an element's rail button.
+String pickerElementIconKey(CreatureElement e) => switch (e) {
+  CreatureElement.fire => 'flame',
+  CreatureElement.ice => 'ice',
+  CreatureElement.plant => 'sprout',
+  CreatureElement.lightning => 'bolt',
+  CreatureElement.water => 'drop',
+  CreatureElement.stone => 'stone',
+  CreatureElement.light => 'sun',
+  CreatureElement.shadow => 'moon',
+  CreatureElement.neutral => 'star',
+};
+
+class PickerStage extends StatefulWidget {
   /// The monster standing in the seat now, as a [CreatureCard]; null shows the
   /// dashed empty seat.
   final Widget? current;
@@ -150,8 +170,14 @@ class PickerStage extends StatelessWidget {
   final Widget? preview;
   final String previewLabel;
 
-  /// The plate's lines (use [pickerCompareRow] / [pickerPlateRow]); null shows
-  /// [placeholder].
+  /// The creatures behind [current] / [preview]. With [previewCreature] the
+  /// sidebar adds name, rarity, level, power, the combat figures (against
+  /// [currentCreature]) and the best work roles by itself.
+  final CreatureInstance? currentCreature;
+  final CreatureInstance? previewCreature;
+
+  /// Extra lines for THIS seat (use [pickerCompareRow] / [pickerPlateRow]); null
+  /// shows [placeholder] while nothing is previewed.
   final List<Widget>? rows;
   final String? plateTitle;
   final Widget? action;
@@ -161,18 +187,22 @@ class PickerStage extends StatelessWidget {
   /// stage sizes them.
   final List<Widget> tiles;
 
-  /// Search/sort/filter pills above everything.
+  /// The element of each tile, same order as [tiles]. Switches the library's
+  /// type rail on; null = no rail.
+  final List<CreatureElement?>? tileElements;
+
+  /// Search/sort pills above the grid.
   final Widget? controls;
 
   /// Height each tile adds BELOW its card (a caption), so the strip can size
   /// the card to leave room for it.
   final double tileExtra;
 
-  /// Shown in the strip when [tiles] is empty.
+  /// Shown in the grid when [tiles] is empty.
   final String emptyText;
 
-  /// False drops the left-hand seat entirely (the screen already shows its
-  /// seats elsewhere), giving the plate the room.
+  /// False drops the small "now" card in the sidebar (the screen already shows
+  /// its seats elsewhere).
   final bool showCurrent;
 
   /// What the screen needs from the pick (requirement, enemy, route…), shown
@@ -183,40 +213,66 @@ class PickerStage extends StatelessWidget {
     this.banner,
     super.key,
     this.current,
-    this.currentLabel = 'IN THE SEAT',
+    this.currentLabel = 'NOW',
     this.preview,
     this.previewLabel = 'NEW',
+    this.currentCreature,
+    this.previewCreature,
     this.rows,
     this.plateTitle,
     this.action,
-    this.placeholder = 'Tap a card below to see how it changes the seat.',
+    this.placeholder = 'Tap a card to see how it changes the seat.',
     required this.tiles,
+    this.tileElements,
     this.controls,
     this.tileExtra = 0,
     this.emptyText = 'No monsters.',
     this.showCurrent = true,
   });
 
-  // Layout (user 2026-11-13, mockup "03 Raster + Detail-Seitenleiste"): the
-  // roster is a wrapping GRID of cards on the left (scrolls vertically), the
-  // right-hand sidebar holds the previewed card (with the seat's current
-  // monster as a small card before it), the plate rows and the commit button.
+  @override
+  State<PickerStage> createState() => _PickerStageState();
+}
+
+class _PickerStageState extends State<PickerStage> {
+  /// Several types at once; empty = no constraint (as in the library).
+  final Set<CreatureElement> _filters = {};
+
+  static const _railElements = [
+    CreatureElement.fire,
+    CreatureElement.ice,
+    CreatureElement.plant,
+    CreatureElement.lightning,
+    CreatureElement.water,
+    CreatureElement.stone,
+    CreatureElement.light,
+    CreatureElement.shadow,
+  ];
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final w = box.maxWidth.isFinite ? box.maxWidth : 700.0;
       final h = box.maxHeight.isFinite ? box.maxHeight : 330.0;
-      final sideW = (w * 0.34).clamp(210.0, 340.0);
+      final sideW = (w * 0.37).clamp(230.0, 340.0);
       final tileW = h < 300 ? 66.0 : 78.0;
+      final hasRail = widget.tileElements != null;
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (hasRail) ...[
+            SizedBox(width: 46, child: _rail()),
+            const SizedBox(width: 8),
+          ],
           Expanded(
             child: Column(
               children: [
-                if (banner != null) ...[banner!, const SizedBox(height: 8)],
-                if (controls != null) ...[
-                  SizedBox(height: 36, child: controls),
+                if (widget.banner != null) ...[
+                  widget.banner!,
+                  const SizedBox(height: 8),
+                ],
+                if (widget.controls != null) ...[
+                  SizedBox(height: 36, child: widget.controls),
                   const SizedBox(height: 8),
                 ],
                 Expanded(child: _grid(tileW)),
@@ -230,52 +286,106 @@ class PickerStage extends StatelessWidget {
     },
   );
 
-  Widget _grid(double tileW) => Container(
-    padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-    decoration: BoxDecoration(
-      color: CreamPalette.tan.withValues(alpha: 0.18),
-      borderRadius: vr(10),
-      border: Border.all(color: CreamPalette.tan.withValues(alpha: 0.9)),
-    ),
-    child: tiles.isEmpty
-        ? Center(
-            child: Text(
-              emptyText,
-              style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
-            ),
-          )
-        : ScrollCue(
-            axis: Axis.vertical,
-            builder: (context, controller) => SingleChildScrollView(
-              controller: controller,
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final t in tiles) SizedBox(width: tileW, child: t),
-                ],
+  /// The library's rail: eight pixel-icon buttons that share the height.
+  Widget _rail() => LayoutBuilder(
+    builder: (context, box) {
+      const gap = 4.0;
+      final n = _railElements.length;
+      final side = ((box.maxHeight - gap * (n - 1)) / n).clamp(22.0, 40.0);
+      final icon = side >= 34 ? 24.0 : 16.0;
+      return Column(
+        children: [
+          for (var i = 0; i < n; i++) ...[
+            if (i > 0) const SizedBox(height: gap),
+            Tooltip(
+              message: _railElements[i].label,
+              child: Pressable(
+                onTap: () => setState(() {
+                  final e = _railElements[i];
+                  if (!_filters.remove(e)) _filters.add(e);
+                }),
+                child: Container(
+                  width: side + 4,
+                  height: side,
+                  alignment: Alignment.center,
+                  decoration: _filters.contains(_railElements[i])
+                      ? goldButton()
+                      : menuButton(),
+                  child: GameIcon(
+                    pickerElementIconKey(_railElements[i]),
+                    size: icon,
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
+        ],
+      );
+    },
   );
+
+  List<Widget> get _visibleTiles {
+    final els = widget.tileElements;
+    if (els == null || _filters.isEmpty) return widget.tiles;
+    return [
+      for (var i = 0; i < widget.tiles.length; i++)
+        // A tile without an element (the "Empty" seat) stays visible.
+        if (i >= els.length || els[i] == null || _filters.contains(els[i]))
+          widget.tiles[i],
+    ];
+  }
+
+  Widget _grid(double tileW) {
+    final tiles = _visibleTiles;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+      decoration: BoxDecoration(
+        color: CreamPalette.tan.withValues(alpha: 0.18),
+        borderRadius: vr(10),
+        border: Border.all(color: CreamPalette.tan.withValues(alpha: 0.9)),
+      ),
+      child: tiles.isEmpty
+          ? Center(
+              child: Text(
+                widget.tiles.isEmpty
+                    ? widget.emptyText
+                    : 'Nothing matches the filter.',
+                style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+              ),
+            )
+          : ScrollCue(
+              axis: Axis.vertical,
+              builder: (context, controller) => SingleChildScrollView(
+                controller: controller,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final t in tiles) SizedBox(width: tileW, child: t),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
 
   Widget _sidebar(double w, double h) {
     const pad = 10.0;
-    final hasRows = rows != null;
-    final rowsH = hasRows
-        ? (plateTitle != null ? 22.0 : 0.0) + rows!.length * 24.0
-        : 40.0;
-    final actionH = action != null ? 46.0 : 0.0;
-    // label 16 + gaps ~ 24.
-    final cardAvail = h - 2 * pad - 16 - rowsH - actionH - 24;
-    final maxByWidth = showCurrent ? (w - 2 * pad - 30) / 1.7 : w - 2 * pad;
-    final cardW = (cardAvail * kMonsterTileAspect).clamp(
-      56.0,
-      maxByWidth.clamp(56.0, 124.0),
-    );
-    final cardH = cardW / kMonsterTileAspect;
-    final miniW = cardW * 0.7;
-    final miniH = miniW / kMonsterTileAspect;
+    final c = widget.previewCreature;
+    final now = widget.currentCreature;
+    var cardH = (h * 0.40).clamp(96.0, 150.0);
+    // Leave the info column (name, power) at least 88 px beside the cards.
+    final inner = w - 2 * pad;
+    double used(double ch) =>
+        ch * kMonsterTileAspect +
+        (widget.showCurrent ? ch * 0.7 * kMonsterTileAspect + 32 : 0) +
+        10;
+    while (cardH > 70 && used(cardH) > inner - 88) {
+      cardH -= 4;
+    }
+    final cardW = cardH * kMonsterTileAspect;
+    final miniH = cardH * 0.7;
+    final miniW = miniH * kMonsterTileAspect;
     return Container(
       padding: const EdgeInsets.all(pad),
       decoration: BoxDecoration(
@@ -286,128 +396,253 @@ class PickerStage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              if (showCurrent)
-                SizedBox(
-                  width: miniW,
-                  child: Text(
-                    currentLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: FoE.label(size: 10).copyWith(color: kBoxInkSoft),
-                  ),
-                ),
-              if (showCurrent) const SizedBox(width: 30),
-              Expanded(
-                child: Text(
-                  previewLabel,
-                  maxLines: 1,
-                  style: FoE.label(size: 12).copyWith(color: CreamPalette.gold),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
           Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
+            child: SingleChildScrollView(
               child: Column(
-                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        if (showCurrent) ...[
-                          SizedBox(
-                            width: miniW,
-                            height: miniH,
-                            child: current != null
-                                ? FittedBox(
-                                    child: SizedBox(
-                                      width: 84,
-                                      height: 84 / kMonsterTileAspect,
-                                      child: current,
-                                    ),
-                                  )
-                                : Padding(
-                                    padding: EdgeInsets.only(top: miniH * 0.17),
-                                    child: const EmptySeat(
-                                      radius: 10,
-                                      label: 'Free',
-                                    ),
-                                  ),
-                          ),
-                          SizedBox(
-                            width: 30,
-                            child: PixelIcon(
-                              Icons.arrow_forward,
-                              size: 20,
-                              color: CreamPalette.gold,
-                            ),
-                          ),
-                        ],
-                        preview == null
-                            ? SizedBox(
-                                width: cardW,
-                                height: cardH,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    borderRadius: vr(14),
-                                    color: CreamPalette.tan.withValues(
-                                      alpha: 0.12,
-                                    ),
-                                  ),
-                                ),
-                              )
-                            : pickerPreviewFrame(
-                                active: true,
-                                child: SizedBox(
-                                  width: cardW,
-                                  height: cardH,
-                                  child: preview,
-                                ),
-                              ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (!hasRows)
-                    Text(
-                      placeholder,
-                      textAlign: TextAlign.center,
-                      style: FoE.dim(size: 12).copyWith(color: kBoxInkFaint),
-                    )
-                  else
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (plateTitle != null)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: Text(
-                                plateTitle!,
-                                style: FoE.title(
-                                  size: 14,
-                                ).copyWith(color: kBoxInk),
-                              ),
-                            ),
-                          ...rows!,
-                        ],
+                  _cardRow(cardW, cardH, miniW, miniH, c, now),
+                  if (c != null) ...[
+                    const SizedBox(height: 8),
+                    _combatGrid(c, now),
+                    const SizedBox(height: 6),
+                    _bestRoles(c),
+                  ],
+                  if (widget.rows != null) ...[
+                    const SizedBox(height: 6),
+                    if (widget.plateTitle != null && c == null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          widget.plateTitle!,
+                          style: FoE.title(size: 14).copyWith(color: kBoxInk),
+                        ),
+                      ),
+                    for (final r in widget.rows!)
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: r,
+                      ),
+                  ] else if (c == null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        widget.placeholder,
+                        textAlign: TextAlign.center,
+                        style: FoE.dim(size: 12).copyWith(color: kBoxInkFaint),
                       ),
                     ),
                 ],
               ),
             ),
           ),
-          if (action != null) ...[const SizedBox(height: 8), action!],
+          if (widget.action != null) ...[
+            const SizedBox(height: 8),
+            widget.action!,
+          ],
         ],
       ),
+    );
+  }
+
+  /// "now" card → "new" card, then who the new one is.
+  Widget _cardRow(
+    double cardW,
+    double cardH,
+    double miniW,
+    double miniH,
+    CreatureInstance? c,
+    CreatureInstance? now,
+  ) {
+    final rarity = c?.species?.rarity;
+    final power = c == null ? null : totalPower(c);
+    final dPower = (c != null && now != null) ? power! - totalPower(now) : null;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        if (widget.showCurrent) ...[
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                widget.currentLabel,
+                maxLines: 1,
+                style: FoE.label(size: 10).copyWith(color: kBoxInkSoft),
+              ),
+              const SizedBox(height: 3),
+              SizedBox(
+                width: miniW,
+                height: miniH,
+                child: widget.current != null
+                    ? FittedBox(
+                        child: SizedBox(
+                          width: 84,
+                          height: 84 / kMonsterTileAspect,
+                          child: widget.current,
+                        ),
+                      )
+                    : const EmptySeat(radius: 10, label: 'Free'),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: PixelIcon(
+              Icons.arrow_forward,
+              size: 20,
+              color: CreamPalette.gold,
+            ),
+          ),
+        ],
+        widget.preview == null
+            ? SizedBox(
+                width: cardW,
+                height: cardH,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: vr(14),
+                    color: CreamPalette.tan.withValues(alpha: 0.12),
+                  ),
+                ),
+              )
+            : pickerPreviewFrame(
+                active: true,
+                child: SizedBox(
+                  width: cardW,
+                  height: cardH,
+                  child: widget.preview,
+                ),
+              ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: c == null
+              ? const SizedBox.shrink()
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      c.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: FoE.title(size: 17).copyWith(color: kBoxInk),
+                    ),
+                    Text(
+                      '${rarity?.label ?? ''} · ${c.species?.element.label ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: FoE.dim(size: 13).copyWith(
+                        color: rarity?.color ?? kBoxInkSoft,
+                      ),
+                    ),
+                    Text(
+                      'Lv ${c.level}',
+                      style: FoE.dim(size: 13).copyWith(color: kBoxInkSoft),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'POWER',
+                      style: FoE.label(size: 10).copyWith(color: kBoxInkSoft),
+                    ),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 4,
+                      children: [
+                        Text(
+                          '$power',
+                          style: FoE.value(size: 22).copyWith(color: kBoxInk),
+                        ),
+                        if (dPower != null && dPower != 0) _pickerDelta(dPower),
+                      ],
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
+  /// HP / Attack / Defense / Speed as a 2x2 grid with the change against the
+  /// seat.
+  Widget _combatGrid(CreatureInstance c, CreatureInstance? now) {
+    const stats = [
+      CreatureStat.hp,
+      CreatureStat.attack,
+      CreatureStat.defense,
+      CreatureStat.speed,
+    ];
+    Widget cell(CreatureStat s) {
+      final v = c.statValue(s);
+      final d = now == null ? 0 : v - now.statValue(s);
+      return Row(
+        children: [
+          GameIcon(s.iconKey, size: 16),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              s.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: FoE.dim(size: 13).copyWith(color: kBoxInkSoft),
+            ),
+          ),
+          Text('$v', style: FoE.value(size: 15).copyWith(color: kBoxInk)),
+          if (d != 0) ...[const SizedBox(width: 3), _pickerDelta(d)],
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        for (var i = 0; i < stats.length; i += 2)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 1),
+            child: Row(
+              children: [
+                Expanded(child: cell(stats[i])),
+                const SizedBox(width: 12),
+                Expanded(child: cell(stats[i + 1])),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// The three work roles this monster is best at, as "building bonuses":
+  /// the stat a post reads decides how much it adds there.
+  Widget _bestRoles(CreatureInstance c) {
+    final roles = [...kCivilianStats]
+      ..sort((a, b) => c.statValue(b).compareTo(c.statValue(a)));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'BEST AT (BUILDING BONUS)',
+          style: FoE.label(size: 10).copyWith(color: kBoxInkSoft),
+        ),
+        for (final s in roles.take(3))
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 1),
+            child: Row(
+              children: [
+                GameIcon(s.iconKey, size: 16),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    s.label,
+                    style: FoE.dim(size: 13).copyWith(color: kBoxInk),
+                  ),
+                ),
+                Text(
+                  '${c.statValue(s)}',
+                  style: FoE.value(size: 15).copyWith(color: CreamPalette.gold),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

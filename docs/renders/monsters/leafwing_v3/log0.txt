@@ -1,0 +1,13 @@
+00:21.922  render           | Saved: 'c:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\leafwing_v3\leafwing_s0_front.png'
+00:23.282  render           | Saved: 'c:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\leafwing_v3\leafwing_s0_q.png'
+00:24.813  render           | Saved: 'c:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\leafwing_v3\leafwing_s0_side.png'
+00:26.188  render           | Saved: 'c:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\leafwing_v3\leafwing_s0_back.png'
+TIME build 0.3
+TIME voxelise 18.1
+wrote docs/renders/monsters/leafwing_v3\leafwing_s0_front.png 360 x 360
+wrote docs/renders/monsters/leafwing_v3\leafwing_s0_q.png 360 x 360
+wrote docs/renders/monsters/leafwing_v3\leafwing_s0_side.png 360 x 360
+wrote docs/renders/monsters/leafwing_v3\leafwing_s0_back.png 360 x 360
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

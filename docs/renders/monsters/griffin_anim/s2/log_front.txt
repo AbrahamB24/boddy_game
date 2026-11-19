@@ -1,0 +1,140 @@
+02:37.172  cycles           | WARNING CUEW initialization failed: Error opening the library
+03:06.000  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_00.png'
+frame front idle 0
+03:26.625  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_01.png'
+frame front idle 1
+03:48.531  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_02.png'
+frame front idle 2
+04:08.203  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_03.png'
+frame front idle 3
+04:28.641  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_04.png'
+frame front idle 4
+04:49.891  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_05.png'
+frame front idle 5
+05:11.328  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_06.png'
+frame front idle 6
+05:33.609  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_07.png'
+frame front idle 7
+05:56.281  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_08.png'
+frame front idle 8
+06:18.016  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_09.png'
+frame front idle 9
+06:40.313  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_10.png'
+frame front idle 10
+07:02.703  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_11.png'
+frame front idle 11
+07:24.875  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_12.png'
+frame front idle 12
+07:47.594  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_13.png'
+frame front idle 13
+08:12.266  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_14.png'
+frame front idle 14
+08:35.391  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_15.png'
+frame front idle 15
+08:57.625  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_16.png'
+frame front idle 16
+09:20.047  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_17.png'
+frame front idle 17
+09:43.594  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_18.png'
+frame front idle 18
+10:06.594  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_19.png'
+frame front idle 19
+10:29.156  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_20.png'
+frame front idle 20
+10:52.125  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_21.png'
+frame front idle 21
+11:15.172  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_22.png'
+frame front idle 22
+11:38.188  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_23.png'
+frame front idle 23
+12:00.563  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_24.png'
+frame front idle 24
+12:26.500  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_25.png'
+frame front idle 25
+12:49.172  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_26.png'
+frame front idle 26
+13:12.109  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_27.png'
+frame front idle 27
+13:34.922  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_28.png'
+frame front idle 28
+13:55.984  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_29.png'
+frame front idle 29
+14:11.547  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_30.png'
+frame front idle 30
+14:25.875  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_31.png'
+frame front idle 31
+14:44.406  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_32.png'
+frame front idle 32
+15:03.625  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_33.png'
+frame front idle 33
+15:24.250  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_34.png'
+frame front idle 34
+15:45.500  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_idle_35.png'
+frame front idle 35
+WARNING front_idle: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'LR'), (4, 'LR'), (5, 'LR'), (6, 'LR'), (7, 'LR'), (8, 'LR'), (9, 'LR'), (10, 'LR'), (11, 'LR'), (12, 'R'), (13, 'R'), (14, 'R'), (15, 'R'), (16, 'R'), (17, 'LR'), (18, 'R'), (19, 'R'), (20, 'LR'), (21, 'LR'), (22, 'R'), (23, 'R'), (24, 'R'), (25, 'R'), (26, 'LR'), (27, 'LR'), (28, 'LR'), (29, 'LR'), (30, 'LR'), (31, 'LR'), (32, 'LR'), (33, 'LR'), (34, 'R'), (35, 'R')]
+16:25.688  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_00.png'
+frame front attack 0
+16:52.422  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_01.png'
+frame front attack 1
+17:16.016  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_02.png'
+frame front attack 2
+02:05:13.844  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_03.png'
+frame front attack 3
+09:18:07.797  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_04.png'
+frame front attack 4
+11:16:37.188  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_05.png'
+frame front attack 5
+11:17:01.813  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_06.png'
+frame front attack 6
+11:17:25.766  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_07.png'
+frame front attack 7
+11:17:52.031  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_08.png'
+frame front attack 8
+11:18:23.750  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_09.png'
+frame front attack 9
+11:18:55.531  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_10.png'
+frame front attack 10
+11:20:18.938  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_11.png'
+frame front attack 11
+11:22:04.891  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_12.png'
+frame front attack 12
+11:23:46.531  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_13.png'
+frame front attack 13
+11:25:19.016  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_14.png'
+frame front attack 14
+11:27:05.797  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_15.png'
+frame front attack 15
+11:28:09.938  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_16.png'
+frame front attack 16
+11:29:26.484  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_17.png'
+frame front attack 17
+11:30:41.313  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_18.png'
+frame front attack 18
+11:31:58.063  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_attack_19.png'
+frame front attack 19
+WARNING front_attack: art touches the cell edge (cut off): [(0, 'R'), (1, 'LR'), (2, 'LR'), (3, 'LR'), (4, 'LR'), (5, 'LR'), (6, 'LR'), (7, 'LR'), (8, 'LR'), (9, 'LR'), (10, 'LR'), (11, 'LR'), (12, 'LR'), (13, 'LR'), (14, 'LR'), (15, 'LR'), (16, 'LR'), (17, 'LR'), (18, 'R'), (19, 'R')]
+11:34:08.234  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_hurt_00.png'
+frame front hurt 0
+11:35:34.063  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_hurt_01.png'
+frame front hurt 1
+11:37:02.078  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_hurt_02.png'
+frame front hurt 2
+11:38:21.859  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_hurt_03.png'
+frame front hurt 3
+11:39:39.094  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_hurt_04.png'
+frame front hurt 4
+11:40:50.969  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_hurt_05.png'
+frame front hurt 5
+11:41:36.703  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_hurt_06.png'
+frame front hurt 6
+11:42:24.031  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_hurt_07.png'
+frame front hurt 7
+11:43:09.516  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_hurt_08.png'
+frame front hurt 8
+11:43:50.266  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2\_frames\front_hurt_09.png'
+frame front hurt 9
+WARNING front_hurt: art touches the cell edge (cut off): [(1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R'), (6, 'R'), (7, 'LR'), (8, 'LR'), (9, 'LR')]
+done C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_anim\s2
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

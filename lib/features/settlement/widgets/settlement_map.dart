@@ -3787,7 +3787,7 @@ class _EntrancePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final (cx, cy, dx, dy) = entrance;
-    const gold = Color(0xFFFFC83D);
+    const gold = Color(0xFFEBB752);
     final cell = _cell(cx, cy);
     canvas
       ..drawPath(cell, Paint()..color = gold.withValues(alpha: 0.45))

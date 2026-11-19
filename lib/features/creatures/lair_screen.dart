@@ -1,4 +1,3 @@
-import '../common/widgets/parchment_kit.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart' hide Text;
@@ -16,6 +15,8 @@ import 'models/legendary_math.dart';
 import 'models/species_def.dart';
 import 'services/creatures_controller.dart';
 import 'services/lair_controller.dart';
+import 'monster_picker_screen.dart';
+import 'widgets/picker_stage.dart' show pickerPlateRow;
 
 /// The lairs of the legendaries (user 2026-11-07).
 ///
@@ -378,17 +379,21 @@ class _LairScreenState extends State<LairScreen> {
       );
       return;
     }
-    final picked = await parchmentChoose<CreatureInstance>(
+    final picked = await pushMenu<CreatureInstance>(
       context,
-      title: 'Who trains? It stays until the upgrade is done.',
-      options: [
-        for (final c in free)
-          (
-            c,
-            '${c.displayName} · Lv ${c.level} · '
-                '+${(_lairs.trainerEffectOf(c) * 100).round()} % speed',
+      MonsterPickerScreen(
+        title: 'Who trains?',
+        bannerLabel: 'TRAINER',
+        bannerText: 'It stays until the upgrade is done.',
+        actionLabel: 'Train here',
+        options: free,
+        rowsFor: (c) => [
+          pickerPlateRow(
+            'Speed',
+            '+${(_lairs.trainerEffectOf(c) * 100).round()} %',
           ),
-      ],
+        ],
+      ),
     );
     if (picked == null || !mounted) return;
     final err = await _lairs.joinAsTrainer(s, picked);

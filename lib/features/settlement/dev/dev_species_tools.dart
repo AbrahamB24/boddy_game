@@ -37,7 +37,7 @@ Future<void> normalizeSpeciesBudgets(BuildContext context) async {
       content: Text(
         fixed == 0
             ? 'Every species is already on budget.'
-            : '⚖️ $fixed species rebalanced onto their budgets.',
+            : '🛠 $fixed species rebalanced onto their budgets.',
       ),
     ),
   );

@@ -365,7 +365,11 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
               ),
             ],
           ),
-          child: const PixelIcon(Icons.close, size: 18, color: CreamPalette.ink),
+          child: const PixelIcon(
+            Icons.close,
+            size: 18,
+            color: CreamPalette.ink,
+          ),
         ),
       ),
     ),
@@ -474,10 +478,16 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
             width: _kDot,
             height: _kDot,
             decoration: _tabDecoration(active),
-            child: PixelIcon(
-              cat.icon,
-              size: 24,
-              color: active ? CreamPalette.ink : kBoxInk,
+            // 18 (< 20) draws the 24 px art shrunk with a margin inside the
+            // 36 px tile; at 24 the picture filled the whole tile.
+            // Center: the tile gives its child TIGHT 36 px constraints, which
+            // stretched the icon to the whole tile whatever size it asked for.
+            child: Center(
+              child: PixelIcon(
+                cat.icon,
+                size: 18,
+                color: active ? CreamPalette.ink : kBoxInk,
+              ),
             ),
           ),
         ),
@@ -701,9 +711,7 @@ class _SlotChips extends StatelessWidget {
     );
   }
 
-  static const _edge = [
-    Shadow(color: Color(0xCC000000), offset: Offset(0, 1)),
-  ];
+  static const _edge = [Shadow(color: Color(0xCC000000), offset: Offset(0, 1))];
 
   Widget _chip(IconData icon, String count, bool full) {
     final tint = full ? FoE.coral : CreamPalette.paperTop;
@@ -858,7 +866,7 @@ class _CarouselCard extends StatelessWidget {
   });
 
   /// Height of the written band: name + facts row + cost/reason + padding.
-  static const double _textH = 78;
+  static const double _textH = 84;
 
   @override
   Widget build(BuildContext context) {
@@ -890,14 +898,13 @@ class _CarouselCard extends StatelessWidget {
               bottom: 0,
               // Keeps the diamond lattice, same reasoning as the other
               // build card above.
-              child: enabled
-                  ? creamCard(
-                      pattern: CreamPatternStyle.blocks,
-                      child: const SizedBox.expand(),
-                    )
-                  : DecoratedBox(
-                      decoration: raisedTile(locked: true, radius: 14),
-                    ),
+              // The same card whether buildable or not, so a maxed building is
+              // exactly as tall and in the same UI as its neighbours (user
+              // 2026-11-17); only its art and text are dimmed.
+              child: creamCard(
+                pattern: CreamPatternStyle.blocks,
+                child: const SizedBox.expand(),
+              ),
             ),
             Positioned(
               left: 0,
@@ -969,28 +976,14 @@ class _CarouselCard extends StatelessWidget {
                       width: 32,
                       height: 32,
                       child: Center(
-                        child: Container(
-                          width: 20,
-                          height: 20,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.rectangle,
-                            color: CreamPalette.gold,
-                            boxShadow: [
-                              BoxShadow(
-                                color: CreamPalette.goldDeep,
-                                offset: const Offset(0, 1.5),
-                              ),
-                            ],
-                          ),
-                          child: const Text(
-                            'i',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400,
-                              color: CreamPalette.ink,
-                              height: 1,
-                            ),
+                        // The pixel info icon on its own, no box (user
+                        // 2026-11-17: the plate made the "i" unreadable). At
+                        // 24 it is drawn crisp, with its dark outline.
+                        child: const Center(
+                          child: PixelIcon(
+                            Icons.info_outline,
+                            size: 24,
+                            color: kBoxInk,
                           ),
                         ),
                       ),
@@ -1021,16 +1014,16 @@ class _CarouselCard extends StatelessWidget {
   /// when there is one — roads are laid freely, so they show none).
   Widget _factsRow(Color ink, {required int placed, required int? max}) {
     // Icon ABOVE its figure (user 2026-11-11), easier to read at a glance.
-    Widget fact(IconData icon, String text) => Column(
+    Widget fact(Widget icon, String text) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        PixelIcon(icon, size: 11, color: ink),
+        icon,
         const SizedBox(height: 1),
         Text(
           text,
           maxLines: 1,
           style: TextStyle(
-            fontSize: 10,
+            fontSize: 12,
             fontWeight: FontWeight.w400,
             color: ink,
           ),
@@ -1042,12 +1035,22 @@ class _CarouselCard extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          fact(Icons.schedule, fmtDuration(def.constructionSeconds)),
+          fact(
+            PixelIcon(Icons.crop_square, size: 15, color: ink),
+            '${def.gridW}×${def.gridH}',
+          ),
           const SizedBox(width: 6),
-          fact(Icons.crop_square, '${def.gridW}×${def.gridH}'),
+          fact(
+            PixelIcon(Icons.schedule, size: 15, color: ink),
+            fmtDuration(def.constructionSeconds),
+          ),
           if (!def.isRoad) ...[
             const SizedBox(width: 6),
-            fact(Icons.home_work, max == null ? '$placed' : '$placed/$max'),
+            // The gold house: PixelIcon ignores colour, the picture is the colour.
+            fact(
+              const GameIcon('grass', size: 15),
+              max == null ? '$placed' : '$placed/$max',
+            ),
           ],
         ],
       ),

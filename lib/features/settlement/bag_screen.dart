@@ -347,10 +347,10 @@ class _BagScreenState extends State<BagScreen>
     return Pressable(
       onTap: () => onSelect(id),
       child: Container(
-        decoration: raisedTile(radius: 14).copyWith(
-          border: selected
-              ? Border.all(color: CreamPalette.gold, width: 3)
-              : null,
+        decoration: raisedTile(
+          radius: 14,
+          edge: selected ? CreamPalette.gold : null,
+          lines: selected ? 2 : 1,
         ),
         child: Stack(
           children: [

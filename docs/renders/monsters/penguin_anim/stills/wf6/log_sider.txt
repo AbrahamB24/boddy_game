@@ -1,0 +1,8 @@
+01:07.734  cycles           | WARNING CUEW initialization failed: Error opening the library
+01:13.453  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\penguin_anim\stills\wf6\sider_0.png'
+01:16.828  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\penguin_anim\stills\wf6\sider_1.png'
+01:21.062  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\penguin_anim\stills\wf6\sider_2.png'
+01:24.984  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\penguin_anim\stills\wf6\sider_3.png'
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

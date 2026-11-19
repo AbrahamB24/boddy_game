@@ -10,7 +10,6 @@ import '../onboarding/intro_spotlight.dart';
 import '../settlement/settlement_controller.dart';
 import '../social/widgets/social_kit.dart';
 import 'models/combatant.dart';
-import 'models/creature_enums.dart';
 import 'models/creature_instance.dart';
 import 'models/saved_team.dart';
 import 'services/battle_rewards.dart';
@@ -311,6 +310,7 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
         i < team.length
             ? TradingCard(
                 team[i],
+                showHp: true,
                 onTap: () => _openPicker(ready, slotIndex: i),
               )
             : _emptySlot(ready, isNext: i == team.length),
@@ -607,7 +607,6 @@ class _TeamPickerScreen extends StatefulWidget {
 class _TeamPickerScreenState extends State<_TeamPickerScreen> {
   final _search = TextEditingController();
   String _query = '';
-  CreatureElement? _filterElement;
   String? _sortKey; // null = combat power
   bool _descending = true;
 
@@ -628,9 +627,7 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
     final q = _query.trim().toLowerCase();
     final list = [
       for (final c in widget.ready)
-        if ((_filterElement == null || c.species?.element == _filterElement) &&
-            (q.isEmpty || c.displayName.toLowerCase().contains(q)))
-          c,
+        if (q.isEmpty || c.displayName.toLowerCase().contains(q)) c,
     ];
     int cmp(CreatureInstance a, CreatureInstance b) {
       final r = switch (_sortKey) {
@@ -693,20 +690,21 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
       currentLabel: widget.seat == null
           ? 'NEXT SEAT'
           : 'SEAT ${widget.seat! + 1}',
-      current: now == null ? null : CreatureCard(creature: now),
-      preview: c == null ? null : CreatureCard(creature: c),
+      current: now == null
+          ? null
+          : CreatureCard(creature: now, showHp: true),
+      preview: c == null ? null : CreatureCard(creature: c, showHp: true),
+      currentCreature: now,
+      previewCreature: c,
       plateTitle: c?.displayName,
       rows: c == null
           ? null
           : [
               pickerCompareRow(
-                'Power',
+                'Combat',
                 from: now == null ? null : combatPower(now),
                 to: combatPower(c),
               ),
-              pickerCompareRow('HP', from: now?.maxHp, to: c.maxHp),
-              pickerCompareRow('Level', from: now?.level, to: c.level),
-              pickerPlateRow('Type', c.species?.element.label ?? '—'),
             ],
       action: c == null
           ? null
@@ -730,11 +728,10 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
           ),
           const SizedBox(width: 8),
           Expanded(flex: 2, child: _sortPill()),
-          const SizedBox(width: 8),
-          Expanded(flex: 2, child: _filterPill()),
         ],
       ),
       tiles: [for (final c in _filtered) _tile(c)],
+      tileElements: [for (final c in _filtered) c.species?.element],
     );
   }
 
@@ -752,6 +749,7 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
             active: previewed,
             child: CreatureCard(
               creature: c,
+              showHp: true,
               onTap: () {
                 if (widget.isTutorial) {
                   final close = widget.onPick(c);
@@ -817,22 +815,5 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
         _descending = true;
       }
     }),
-  );
-
-  Widget _filterPill() => MenuPill<String>(
-    palette: _pills,
-    icon: Icons.filter_alt_outlined,
-    label: _filterElement?.label ?? 'Every type',
-    engaged: _filterElement != null,
-    value: _filterElement?.name ?? '',
-    entries: [
-      const MapEntry('', 'Every type'),
-      for (final e in CreatureElement.values)
-        if (e != CreatureElement.neutral)
-          MapEntry(e.name, '${e.emoji} ${e.label}'),
-    ],
-    onSelected: (v) => setState(
-      () => _filterElement = v.isEmpty ? null : CreatureElement.fromName(v),
-    ),
   );
 }

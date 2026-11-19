@@ -319,7 +319,7 @@ class _PvpLobbyScreenState extends State<PvpLobbyScreen> {
         if (ctrl.byId(j['instanceId'] as String) case final c?) c,
     ];
     return VersusFan(
-      cards: [for (final c in team) CreatureCard(creature: c)],
+      cards: [for (final c in team) CreatureCard(creature: c, showHp: true)],
       tileW: 60,
       tileH: 100,
       down: true,

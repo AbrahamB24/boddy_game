@@ -66,7 +66,7 @@ enum ExpeditionType {
   battle('Battle', '⚔️'),
   // A trade is a TRIP now (user 2026-07-26). Its cargo is paid in at send and
   // its return is paid out on arrival — see ExpeditionController.startTrade.
-  trade('Trade', '🐎');
+  trade('Trade', '💱');
 
   final String label;
   final String emoji;

@@ -1064,7 +1064,7 @@ class _SettlementScreenState extends State<SettlementScreen>
               value: _progress,
               height: 10,
               block: 8,
-              color: VoxelHud.good,
+              color: CreamPalette.gold,
               onDark: true,
             ),
           ),
@@ -1222,6 +1222,9 @@ class _SettlementScreenState extends State<SettlementScreen>
       // Hangs from the header beam's underside (user 2026-11-05), a little in
       // from the edge, its mounting block tucked up under the eave.
       Positioned(top: _mapTop - 4, right: 14, child: _newsButton()),
+      // The Resources chest hangs the same way on the left (user 2026-11-17),
+      // as a blue tile like the bell.
+      Positioned(top: _mapTop - 4, left: 14, child: _resourcesButton()),
       if (kDebugMode || _ctrl.isDev)
         Positioned(top: _mapTop + 44, right: 14, child: _nightTestButton()),
       // One bottom stack instead of three things fighting for the corner: at
@@ -2355,6 +2358,35 @@ class _SettlementScreenState extends State<SettlementScreen>
     },
   );
 
+  /// RESOURCES: the treasure chest, the bell's twin on the left under the
+  /// header beam — the same blue voxel block, straight to the Resources page.
+  Widget _resourcesButton() => Semantics(
+    label: 'Resources',
+    button: true,
+    child: VoxelCell(
+      onTap: _openResources,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+      child: SizedBox(
+        width: 22,
+        height: 26,
+        // The chest is brown art; its light/shade is remapped onto the kit's
+        // gold so it reads as golden like the bell (user 2026-11-17).
+        child: Center(
+          child: ColorFiltered(
+            colorFilter: const ColorFilter.matrix(<double>[
+              // r,g,b,a,offset  — luma × gold (235,183,82) × 1.7 headroom
+              0.47, 0.93, 0.18, 0, 0,
+              0.37, 0.72, 0.14, 0, 0,
+              0.16, 0.32, 0.06, 0, 0,
+              0, 0, 0, 1, 0,
+            ]),
+            child: VoxelHud.px('chest_s', 24),
+          ),
+        ),
+      ),
+    ),
+  );
+
   /// NEWS: the bell, out of the strip again (user 2026-09-19) — a small round kit
   /// button under the header at the right, with the unread count on its corner.
   /// The same sheet on tap, and the same "mark read on open" rule
@@ -2603,8 +2635,6 @@ class _SettlementScreenState extends State<SettlementScreen>
         // quick way to move just that one.
         // The account settings — a tile like Manage (user 2026-09-18).
         QuickPadItem(Icons.person, 'Profile', _showProfile),
-        // The treasure chest: straight to the Resources page (user 2026-11-12).
-        QuickPadItem(Icons.inventory_2, 'Resources', _openResources),
         QuickPadItem(
           Icons.backpack,
           'Bag',

@@ -22,11 +22,11 @@ enum DailyTaskKind {
   catchMonsters('Catch monsters', '🪤'),
   winBattles('Win battles', '⚔️'),
   haulWood('Haul wood home from trips', '🪵'),
-  walkSteps('Walk steps', '👟'),
+  walkSteps('Walk steps', '🐾'),
   hatchEggs('Hatch eggs', '🥚'),
   healMonsters('Heal monsters', '🩹'),
   craftItems('Craft items', '⚒️'),
-  finishBuildings('Finish buildings', '🏗'),
+  finishBuildings('Finish buildings', '🔨'),
   levelUpMonsters('Level up monsters', '⬆️');
 
   final String label;

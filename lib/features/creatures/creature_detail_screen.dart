@@ -1430,11 +1430,19 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
               behavior: HitTestBehavior.opaque,
               onTapDown: (details) =>
                   _showStatInfo(details.globalPosition, stat, element),
-              child: Text(
-                stat.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: _ink, fontSize: 12),
+              child: Row(
+                children: [
+                  GameIcon(stat.iconKey, size: 16),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      stat.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: _ink, fontSize: 12),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -1535,7 +1543,45 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [group('Work', kCivilianStats)],
+                  children: [
+                    group('Work', kCivilianStats),
+                    // A legendary's own stat (user 2026-11-17): how well it
+                    // speeds up another player's lair as a trainer. Fixed per
+                    // species, so no growth column.
+                    if (creature.species?.rarity == CreatureRarity.legendary) ...[
+                      const SizedBox(height: 9),
+                      _fillPanel(
+                        flex: 26,
+                        header: _panelTitle(
+                          'Trainer',
+                          trailing: Text(
+                            creature.species!.trainerPower.toStringAsFixed(2),
+                            style: const TextStyle(
+                              color: _ink,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        ),
+                        child: Center(
+                          child: _vox
+                              ? VoxelBar(
+                                  value: (creature.species!.trainerPower / 2)
+                                      .clamp(0.0, 1.0),
+                                  color: barColor,
+                                  height: 9,
+                                  block: 7,
+                                )
+                              : RecessBar(
+                                  value: (creature.species!.trainerPower / 2)
+                                      .clamp(0.0, 1.0),
+                                  color: barColor,
+                                  height: 9,
+                                ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],

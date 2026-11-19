@@ -47,7 +47,8 @@ import 'widgets/battle_scene.dart';
 import 'widgets/creature_backdrop.dart';
 import 'widgets/creature_card.dart';
 import 'widgets/creature_family.dart'
-    show CreatureFace, CreatureFigure, SockelAvatar;
+    show CreatureFace, SockelAvatar;
+import 'widgets/creature_head_tile.dart' show CreatureHeadTile;
 import 'widgets/monster_sheet.dart';
 import 'widgets/creature_sprite.dart' show CreatureSprite, decodeWidthFor;
 import 'widgets/type_chart_screen.dart';
@@ -3861,60 +3862,17 @@ class _BattleScreenState extends State<BattleScreen>
   Widget _queueCard(Combatant c, {required bool acting}) {
     final mine = c.isPlayerSide;
     final face = CreatureFace.combatant(c);
-    final s = acting ? 54.0 : 42.0;
-    // The tile is the monster's TYPE colour (user 2026-11-17); the side is
-    // said by the rim: green for mine, red for the enemy (the power bar's
-    // colours); the one acting is larger with a thicker rim.
-    final fill = face.element.color;
-    return SizedBox(
-      width: s,
-      height: s,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: fill,
-          shape: VoxelShape(
-            notch: 2,
-            edge: mine ? CreamPalette.better : CreamPalette.warn,
-            lines: acting ? 3 : 2,
-          ),
-          shadows: const [
-            BoxShadow(color: Color(0x73000000), offset: Offset(2, 2)),
-          ],
-        ),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              bottom: 5,
-              child: IgnorePointer(
-                child: Opacity(
-                  opacity: face.ko ? 0.35 : 1,
-                  child: Padding(
-                    padding: const EdgeInsets.all(2),
-                    child: CreatureFigure(
-                      imageUrl: face.imageUrl,
-                      element: face.element,
-                      decodeSize: s,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: 3,
-              right: 3,
-              bottom: 3,
-              height: 4,
-              child: VoxelBar(
-                value: face.hp,
-                color: _hpColor(face.hp),
-                height: 4,
-                block: 6,
-                onDark: true,
-              ),
-            ),
-          ],
-        ),
-      ),
+    // The head tile of the monster family (user 2026-11-18, design 53): the
+    // rarity frame, the type's tiles, the monster big — with the health bar
+    // INSIDE the tile, which is the one place the bare tile carries it. The
+    // side is the stripe under it (green mine, red the enemy's), the one acting
+    // is larger and shines gold.
+    return CreatureHeadTile(
+      face: face,
+      size: acting ? 54.0 : 42.0,
+      showHp: true,
+      glow: acting,
+      sideColor: mine ? CreamPalette.better : CreamPalette.warn,
     );
   }
 

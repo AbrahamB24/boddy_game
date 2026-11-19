@@ -321,7 +321,7 @@ class _DevActionsPageState extends State<DevActionsPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _action(
-          '⚖️ Rote Budgets reparieren',
+          '🛠 Rote Budgets reparieren',
           'Bringt jede Art ausser Budget auf ihr Gesamtbudget; Verteilung und Evolutionsschübe bleiben.',
           () => normalizeSpeciesBudgets(context),
         ),

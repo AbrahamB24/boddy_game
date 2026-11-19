@@ -291,8 +291,8 @@ class _HatcheryPaneState extends State<HatcheryPane> {
     Feel.fanfare();
     context.snack(
       blocked
-          ? '🐣 ${names.length} hatched — then the settlement ran out of room.'
-          : '🐣 ${names.length} hatched: ${names.join(', ')}',
+          ? '🥚 ${names.length} hatched — then the settlement ran out of room.'
+          : '🥚 ${names.length} hatched: ${names.join(', ')}',
     );
   }
 
@@ -313,7 +313,7 @@ class _HatcheryPaneState extends State<HatcheryPane> {
       return;
     }
     Feel.fanfare();
-    context.snack('🐣 ${baby.displayName} hatched!');
+    context.snack('🥚 ${baby.displayName} hatched!');
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -523,9 +523,7 @@ class _HatcheryPaneState extends State<HatcheryPane> {
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 6, 8, 6),
       decoration: ready
-          ? raisedTile(
-              radius: 12,
-            ).copyWith(border: Border.all(color: CreamPalette.better, width: 2))
+          ? raisedTile(radius: 12, edge: CreamPalette.better, lines: 2)
           : raisedTile(radius: 12),
       child: Row(
         children: [

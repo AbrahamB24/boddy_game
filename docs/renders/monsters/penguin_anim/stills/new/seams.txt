@@ -1,0 +1,16 @@
+idle      start max deviation = 0.000 
+idle      end   max deviation = 0.000 head[4]
+attack    start max deviation = 0.000 
+attack    end   max deviation = 0.000 root[2]
+hurt      start max deviation = 0.000 
+hurt      end   max deviation = 0.000 
+walk      start max deviation = 0.000 tail[5]
+walk      end   max deviation = 0.000 tail[5]
+walk_in   start max deviation = 0.000 
+walk_in   end   max deviation = 0.000 
+walk_out  start max deviation = 0.000 
+walk_out  end   max deviation = 0.000 tail[4]
+WORST 0.0
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

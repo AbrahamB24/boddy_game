@@ -1,3 +1,4 @@
+import '../../core/theme/voxel_kit.dart' show VoxelBackdrop;
 import 'package:flutter/material.dart' hide Text;
 
 import '../../core/theme/foe_theme.dart';
@@ -300,15 +301,36 @@ class _BestiaryScreenState extends State<BestiaryScreen> {
         AspectRatio(
           aspectRatio: 1,
           child: Container(
-            padding: const EdgeInsets.all(4),
-            decoration: ShapeDecoration(
-              color: CreamPalette.tan.withValues(alpha: seen ? 0.12 : 0.2),
-              shape: FoE.facet(radius: 10),
-            ),
+            padding: seen ? EdgeInsets.zero : const EdgeInsets.all(4),
+            decoration: seen
+                ? null
+                : ShapeDecoration(
+                    color: CreamPalette.tan.withValues(alpha: 0.2),
+                    shape: FoE.facet(radius: 10),
+                  ),
             child: url == null
                 ? PixelIcon(Icons.help_outline, size: 20, color: kBoxInkFaint)
                 : seen
-                ? CreatureSprite(url: url)
+                // The type's backdrop behind a stage you have reached, as on
+                // the monster cards (user 2026-11-17).
+                ? ClipRRect(
+                    borderRadius: vr(8),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        VoxelBackdrop(
+                          color: species.element.color,
+                          vignette: 0.7,
+                          darken: 0.22,
+                          cell: 18,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: CreatureSprite(url: url),
+                        ),
+                      ],
+                    ),
+                  )
                 : ColorFiltered(
                     // Flat black, no blur: the same hard-edged treatment
                     // the rest of the app gives a silhouette.

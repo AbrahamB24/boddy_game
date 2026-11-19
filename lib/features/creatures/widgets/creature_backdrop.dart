@@ -102,7 +102,7 @@ class CreatureBackdrop extends StatelessWidget {
   /// everywhere else): water reads better as a wave than a droplet at this
   /// scale (user 2026-07-18).
   static String _backdropSymbol(CreatureElement element) =>
-      element == CreatureElement.water ? '🌊' : element.emoji;
+      element.emoji;
 
   /// The watermark symbol as a low-relief 3D emboss (user 2026-07-18): the same
   /// silhouette drawn in three tones — a dark face nudged down-right, a light

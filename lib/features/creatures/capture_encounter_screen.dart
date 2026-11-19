@@ -401,7 +401,7 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
       );
     }
     final parts = <String>[
-      if (_caughtCount > 0) '🎉 $_caughtCount caught',
+      if (_caughtCount > 0) '🏆 $_caughtCount caught',
       if (_defeatedCount > 0) '⚔️ $_defeatedCount defeated for XP',
       if (_lostCount > 0) '💨 $_lostCount lost',
     ];

@@ -1,0 +1,18 @@
+TIME build 0.6
+TIME voxelise 16.6
+Info: Saved as "vox_s0.blend"
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit
+00:01.672  blend            | Read blend: "C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_v80\vox_s0.blend"
+00:02.437  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_v80\griffin_s0_front.png'
+00:03.094  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_v80\griffin_s0_q.png'
+00:03.812  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_v80\griffin_s0_side.png'
+00:04.515  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\griffin_v80\griffin_s0_back.png'
+wrote docs/renders/monsters/griffin_v80\griffin_s0_front.png 320 x 320
+wrote docs/renders/monsters/griffin_v80\griffin_s0_q.png 320 x 320
+wrote docs/renders/monsters/griffin_v80\griffin_s0_side.png 320 x 320
+wrote docs/renders/monsters/griffin_v80\griffin_s0_back.png 320 x 320
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

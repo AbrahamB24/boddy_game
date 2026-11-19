@@ -7,9 +7,8 @@ import 'package:boddygame/features/creatures/models/creature_instance.dart';
 import 'package:boddygame/features/creatures/models/species_def.dart';
 import 'package:boddygame/features/creatures/widgets/creature_card.dart';
 
-// The rarity word on a monster tile sits between two hairlines and must be
-// centred on the tile (user 2026-09-22: "die Seltenheit ist nicht mittig, bei
-// epic gut zu sehen") — a short word used to sit left of centre.
+// The RARITY is the card's frame (user 2026-11-18): every rarity builds, and the
+// name stands in the lower part of the card, large, left aligned.
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
@@ -26,7 +25,7 @@ void main() {
   );
 
   for (final rarity in CreatureRarity.values) {
-    testWidgets('${rarity.label} is named in the card band', (t) async {
+    testWidgets('${rarity.label} frame builds and the name stands at the foot', (t) async {
       final def = species('rar_${rarity.name}', rarity);
       kSpeciesDefs[def.id] = def;
       addTearDown(() => kSpeciesDefs.remove(def.id));
@@ -55,7 +54,7 @@ void main() {
         ),
       );
       await t.pump(const Duration(milliseconds: 200));
-      final word = t.getRect(find.text(rarity.label.toUpperCase()));
+      final word = t.getRect(find.text('Kit'));
       final card = t.getRect(find.byType(CreatureCard));
       expect(word.left, greaterThanOrEqualTo(card.left));
       expect(word.right, lessThanOrEqualTo(card.right));

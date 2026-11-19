@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>Griffin walk (map)</title>
+<body style="margin:0;background:#2b3a2a;color:#ddd;font:15px system-ui;text-align:center">
+<h2>Griffin – Laufen auf der Karte (aus assets/images/monsters)</h2>
+<div id="g" style="display:grid;grid-template-columns:repeat(4,272px);gap:4px;justify-content:center"></div>
+<script>
+const W=[544,543,544],H=[435,434,435];
+for(let s=0;s<3;s++)for(const h of ['se','ne','nw','sw']){const c=document.createElement('canvas');c.width=W[s]/2;c.height=H[s]/2;c.style.cssText='background:#34462f';document.getElementById('g').appendChild(c);
+const x=c.getContext('2d'),img=new Image();img.src='../../../../assets/images/monsters/griffin_s'+s+'/'+h+'_walk.webp';let f=0;
+setInterval(()=>{if(!img.complete)return;x.clearRect(0,0,c.width,c.height);x.drawImage(img,(f%8)*W[s],Math.floor(f/8)*H[s],W[s],H[s],0,0,c.width,c.height);f=(f+1)%8;},100);}
+</script>

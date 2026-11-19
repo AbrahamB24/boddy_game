@@ -4,6 +4,15 @@
 const Set<String> kGameIconKeys = {
   'scroll',
   'statBars',
+  'statHp',
+  'statAttack',
+  'statDefense',
+  'statSpeed',
+  'statCatch',
+  'statGathering',
+  'statProduction',
+  'statCrafting',
+  'statTrade',
   'sparkle',
   'male',
   'female',
@@ -34,17 +43,14 @@ const Set<String> kGameIconKeys = {
   'tree',
   'grass',
   'sparkles',
-  'balance',
   'chat',
   'medical',
-  'bookmark',
   'road',
   'roadOff',
   'map',
   'book',
   'globe',
   'ball',
-  'tag',
   'coin',
   'wood',
   'stone',
@@ -68,25 +74,16 @@ const Set<String> kGameIconKeys = {
   'heartGreen',
   'trap',
   'bandage',
-  'stethoscope',
   'syringe',
-  'microscope',
   'dna',
   'compass',
   'cycle',
-  'crane',
-  'factory',
-  'castle',
-  'tent',
   'worker',
   'trash',
   'wind',
   'drop',
   'blood',
   'sprout',
-  'herb',
-  'beaver',
-  'gi',
   'cart',
   'exchange',
   'boom',
@@ -103,7 +100,6 @@ const Set<String> kGameIconKeys = {
   'eye',
   'snail',
   'question',
-  'horse',
   'meat',
   'wine',
   'chili',
@@ -111,41 +107,26 @@ const Set<String> kGameIconKeys = {
   'coffee',
   'tea',
   'flower',
-  'basket',
-  'goal',
-  'fox',
-  'camel',
   'fish',
   'ice',
   'moon',
-  'wave',
   'sun',
-  'candle',
   'battery',
-  'shades',
   'target',
-  'sponge',
-  'wand',
   'train',
   'truck',
   'truckSmall',
-  'gradcap',
   'tasks',
   'banned',
   'warning',
   'stopwatch',
-  'chick',
   'derelict',
   'skull',
   'skullBones',
   'zzz',
-  'party',
   'gift',
   'alembic',
   'testtube',
-  'boot',
-  'shoe',
-  'dumbbell',
   'clipboard',
   'faceFear',
   'faceSleep',
@@ -182,7 +163,6 @@ const Set<String> kGameIconKeys = {
   'grid',
   'hex',
   'move',
-  'door',
   'box',
   'boxOn',
   'ring',
@@ -224,28 +204,19 @@ const Map<String, String> kEmojiToIcon = {
   '\u{1F31F}': 'star', // star
   '\u{1FAA4}': 'trap', // trap
   '\u{1FA79}': 'bandage', // bandage
-  '\u{1FA7A}': 'stethoscope', // stethoscope
   '\u{1F489}': 'syringe', // syringe
-  '\u{1F52C}': 'microscope', // microscope
   '\u{1F9EC}': 'dna', // dna
   '\u{1F9EA}': 'testtube', // testtube
   '\u{2697}': 'alembic', // alembic
   '\u{1F9ED}': 'compass', // compass
   '\u{1F504}': 'cycle', // cycle
   '\u{1F501}': 'cycle', // cycle
-  '\u{1F3D7}': 'crane', // crane
-  '\u{1F3ED}': 'factory', // factory
-  '\u{1F3F0}': 'castle', // castle
-  '\u{1F3D5}': 'tent', // tent
   '\u{1F477}': 'worker', // worker
   '\u{1F5D1}': 'trash', // trash
   '\u{1F4A8}': 'wind', // wind
   '\u{1F4A7}': 'drop', // drop
   '\u{1FA78}': 'blood', // blood
   '\u{1F331}': 'sprout', // sprout
-  '\u{1F33F}': 'herb', // herb
-  '\u{1F9AB}': 'beaver', // beaver
-  '\u{1F94B}': 'gi', // gi
   '\u{1F6D2}': 'cart', // cart
   '\u{1F4B1}': 'exchange', // exchange
   '\u{1F4A5}': 'boom', // boom
@@ -267,7 +238,6 @@ const Map<String, String> kEmojiToIcon = {
   '\u{1F40C}': 'snail', // snail
   '\u{1F4A2}': 'anger', // anger
   '\u{2754}': 'question', // question
-  '\u{1F40E}': 'horse', // horse
   '\u{1F969}': 'meat', // meat
   '\u{1F377}': 'wine', // wine
   '\u{1F336}': 'chili', // chili
@@ -275,44 +245,28 @@ const Map<String, String> kEmojiToIcon = {
   '\u{2615}': 'coffee', // coffee
   '\u{1F375}': 'tea', // tea
   '\u{1F338}': 'flower', // flower
-  '\u{1F9FA}': 'basket', // basket
-  '\u{1F45F}': 'shoe', // shoe
-  '\u{1F97E}': 'boot', // boot
-  '\u{1F945}': 'goal', // goal
-  '\u{1F98A}': 'fox', // fox
-  '\u{1F42B}': 'camel', // camel
   '\u{1F41F}': 'fish', // fish
   '\u{1F9CA}': 'ice', // ice
   '\u{1F311}': 'moon', // moon
-  '\u{1F30A}': 'wave', // wave
   '\u{2600}': 'sun', // sun
-  '\u{1F56F}': 'candle', // candle
   '\u{1F50B}': 'battery', // battery
-  '\u{1F576}': 'shades', // shades
   '\u{1F3AF}': 'target', // target
-  '\u{1F9FD}': 'sponge', // sponge
-  '\u{1FA84}': 'wand', // wand
   '\u{1F682}': 'train', // train
   '\u{1F69B}': 'truck', // truck
   '\u{1F69A}': 'truckSmall', // truckSmall
-  '\u{1F393}': 'gradcap', // gradcap
   '\u{1F356}': 'meat', // meat
   '\u{1F6AB}': 'banned', // banned
   '\u{26A0}': 'warning', // warning
   '\u{23F1}': 'stopwatch', // stopwatch
-  '\u{1F423}': 'chick', // chick
   '\u{1F3DA}': 'derelict', // derelict
   '\u{1F480}': 'skull', // skull
   '\u{2620}': 'skullBones', // skullBones
   '\u{1F4A4}': 'zzz', // zzz
-  '\u{1F389}': 'party', // party
   '\u{1F381}': 'gift', // gift
-  '\u{1F3CB}': 'dumbbell', // dumbbell
   '\u{1F4CB}': 'clipboard', // clipboard
   '\u{23F3}': 'hourglass', // hourglass
   '\u{23F0}': 'clock', // clock
   '\u{1F552}': 'clock', // clock
-  '\u{2696}': 'balance', // balance
   '\u{1F512}': 'lock', // lock
   '\u{1F95A}': 'egg', // egg
   '\u{1F392}': 'backpack', // backpack

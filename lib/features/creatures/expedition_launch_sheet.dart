@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart' hide Text;
 
 import '../../core/theme/cream_kit.dart'
-    show CreamPalette, goldButton, sectionLabel, zoneBox;
+    show CreamPalette, MenuScaffold, goldButton, pushMenu, sectionLabel, zoneBox;
 import '../../core/theme/foe_theme.dart';
 import '../../core/ui/feel.dart';
-import '../settlement/resources_screen.dart' show romanNumeral;
 import '../settlement/settlement_controller.dart';
 import '../settlement/widgets/parchment_sheet.dart';
 import 'models/area.dart';
@@ -226,7 +225,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '${_area.emoji} Level ${romanNumeral(_area.order)}',
+              '${_area.emoji} ${_area.name}',
               style: FoE.dim(size: 11).copyWith(color: ParchmentSheet.inkSoft),
             ),
           ),
@@ -296,30 +295,46 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
   /// the step already carries.
   Widget _groupStep() {
     if (_isHunt && _pool.isEmpty) return _body();
-    final sections = _isHunt
-        ? _groupSection(
-            header: false,
-            caption: (c) => '🪤 ${c.statValue(CreatureStat.catchRate)}',
-          )
-        : _groupSection(
-            header: false,
-            hint: 'Mining speed is the group\'s gather stat.',
-            caption: (c) =>
-                '⛏️ ${gatherPowerOf(c)}   🎒 ${c.statValue(CreatureStat.carry)}',
-          );
     return LayoutBuilder(
-      builder: (context, constraints) => FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.topCenter,
-        child: SizedBox(
-          width: constraints.maxWidth,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: sections,
+      builder: (context, constraints) {
+        // The tiles take the room the step has (user 2026-11-17: "die Kacheln
+        // grösser machen"): as many columns as fit up to three, the width
+        // that fits both the row and the rows' height, never below the shared
+        // size and not absurdly big.
+        final cols = _groupCap.clamp(1, 3);
+        final rows = (_groupCap / cols).ceil();
+        const gap = kMonsterTileSpacing;
+        final byW = (constraints.maxWidth - (cols - 1) * gap) / cols;
+        final byH = constraints.hasBoundedHeight
+            ? ((constraints.maxHeight - (rows - 1) * gap) / rows) *
+                  kMonsterTileAspect
+            : byW;
+        final tileW = (byW < byH ? byW : byH).clamp(kMonsterTileWidth, 150.0);
+        final sections = _isHunt
+            ? _groupSection(
+                header: false,
+                tileWidth: tileW,
+                caption: (c) => '🪤 ${c.statValue(CreatureStat.catchRate)}',
+              )
+            : _groupSection(
+                header: false,
+                tileWidth: tileW,
+                caption: (c) =>
+                    '⛏️ ${gatherPowerOf(c)}   🎒 ${c.statValue(CreatureStat.carry)}',
+              );
+        return FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            width: constraints.maxWidth,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: sections,
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -328,16 +343,6 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
   Widget _startStep() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (!_isHunt)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Text(
-            '${_area.emoji} Level ${romanNumeral(_area.order)}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: FoE.dim(size: 11).copyWith(color: kInkFaint),
-          ),
-        ),
       for (final s in _statPairs()) _kv(s.$1, s.$2),
       Align(alignment: Alignment.centerRight, child: _infoButton()),
       const Spacer(),
@@ -493,15 +498,9 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
         ),
         const SizedBox(height: 8),
         _kv('Regrows', '${dials.regenPerHour.toStringAsFixed(0)}/h'),
-        _kv(
-          'Carry point',
-          '${_fmtNum(dials.unitsPerCarry)} ${spot.resource}',
-        ),
+        _kv('Carry point', '${_fmtNum(dials.unitsPerCarry)} ${spot.resource}'),
         const SizedBox(height: 8),
-        _kv(
-          'Mining rate',
-          '${plan?.ratePerHour.toStringAsFixed(1) ?? '0'}/h',
-        ),
+        _kv('Mining rate', '${plan?.ratePerHour.toStringAsFixed(1) ?? '0'}/h'),
       ],
     );
   }
@@ -614,6 +613,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
   List<Widget> _groupSection({
     String? hint,
     bool header = true,
+    double? tileWidth,
     required String Function(CreatureInstance) caption,
   }) => [
     if (header)
@@ -638,12 +638,16 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
     // 2026-09-11: "das '+' Feld zentrieren") — the 10 min hunt (and Gather,
     // early on) still caps at a single hunter, and a lone tile pinned to the
     // left of a full-width row reads as stranded.
-    monsterTileGrid([
-      for (var i = 0; i < _groupCap; i++)
-        i < _members.length
-            ? _filledPlace(_members[i])
-            : _emptyPlace(isNext: i == _members.length),
-    ], alignment: _groupCap == 1 ? WrapAlignment.center : WrapAlignment.start),
+    monsterTileGrid(
+      [
+        for (var i = 0; i < _groupCap; i++)
+          i < _members.length
+              ? _filledPlace(_members[i])
+              : _emptyPlace(isNext: i == _members.length),
+      ],
+      alignment: _groupCap == 1 ? WrapAlignment.center : WrapAlignment.start,
+      tileWidth: tileWidth,
+    ),
   ];
 
   /// A place waiting to be filled. A tap opens the roster.
@@ -651,7 +655,13 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
   /// Only the NEXT one to be filled says "Add" — six copies of the word is
   /// noise, and one is a caption for the whole rank.
   Widget _emptyPlace({required bool isNext}) =>
-      EmptyMonsterSlot(label: isNext ? 'Add' : null, onTap: _openPicker);
+      // When nobody is free (everyone out on a trip, K.O., breeding ...) the
+      // tap can only explain itself in a short-lived toast, which read as "es
+      // passiert nichts" — so the seat says it up front.
+      EmptyMonsterSlot(
+        label: _available.isEmpty ? 'No one free' : (isNext ? 'Add' : null),
+        onTap: _openPicker,
+      );
 
   /// A filled place: THE monster tile, unchanged from every other screen.
   ///
@@ -662,6 +672,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
   /// EMPTY tile for the case that used to be this tap's whole job.
   Widget _filledPlace(CreatureInstance c) => CreatureCard(
     creature: c,
+    showHp: false,
     onTap: () => _openPicker(swapTargetId: c.id),
   );
 
@@ -764,7 +775,6 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
     // open (see that field's own comment for why that crashed).
     _pickerSearch.clear();
     String query = '';
-    CreatureElement? filterElement;
     String? sortKey; // null = the trip's own stat (catch rate / mining power)
     bool descending = true;
     // Tapping a candidate only PREVIEWS it here (user 2026-10-05, "Konzept
@@ -780,9 +790,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
       final q = query.trim().toLowerCase();
       final list = [
         for (final c in _pickerCandidates)
-          if ((filterElement == null || c.species?.element == filterElement) &&
-              (q.isEmpty || c.displayName.toLowerCase().contains(q)))
-            c,
+          if (q.isEmpty || c.displayName.toLowerCase().contains(q)) c,
       ];
       int cmp(CreatureInstance a, CreatureInstance b) {
         final r = switch (sortKey) {
@@ -797,17 +805,16 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
       return list;
     }
 
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => ParchmentSheet(
+    // A full screen, not an overlay (user 2026-11-18: "auch dort wo noch ein
+    // overlay auftaucht").
+    await pushMenu<void>(
+      context,
+      MenuScaffold(
         // Named for what it picks, not the question that opens it (user
         // 2026-08-31: "dieser Screen heisst Group") — the same word the
         // section above it already carries.
         title: 'Group',
-        initialSize: 0.7,
-        builder: (sheetCtx, scrollCtrl) => StatefulBuilder(
+        child: StatefulBuilder(
           // Its own builder so a pick repaints the picker; the places behind it
           // catch up when it closes.
           builder: (sheetCtx, setSheetState) {
@@ -868,28 +875,6 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
                           }),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 2,
-                        child: MenuPill<String>(
-                          palette: PillPalette.cream,
-                          icon: Icons.filter_alt_outlined,
-                          label: filterElement?.label ?? 'Every type',
-                          engaged: filterElement != null,
-                          value: filterElement?.name ?? '',
-                          entries: [
-                            const MapEntry('', 'Every type'),
-                            for (final e in CreatureElement.values)
-                              if (e != CreatureElement.neutral)
-                                MapEntry(e.name, '${e.emoji} ${e.label}'),
-                          ],
-                          onSelected: (v) => setSheetState(
-                            () => filterElement = v.isEmpty
-                                ? null
-                                : CreatureElement.fromName(v),
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -939,10 +924,9 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
               .where((m) => m.id == _swapTargetId)
               .firstOrNull
         : null;
-    int stat(CreatureInstance m) => (_isHunt
-            ? m.statValue(CreatureStat.catchRate)
-            : gatherPowerOf(m))
-        .round();
+    int stat(CreatureInstance m) =>
+        (_isHunt ? m.statValue(CreatureStat.catchRate) : gatherPowerOf(m))
+            .round();
     List<Widget>? rows;
     Widget? action;
     if (c != null) {
@@ -992,11 +976,19 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
         ),
       ),
       currentLabel: swapping ? 'SWAPPING OUT' : 'FREE SEAT',
-      current: now == null ? null : CreatureCard(creature: now),
-      preview: c == null ? null : CreatureCard(creature: c, showHp: true),
+      current: now == null
+          ? null
+          : CreatureCard(creature: now, showHp: false),
+      preview: c == null ? null : CreatureCard(creature: c, showHp: false),
+      currentCreature: now,
+      previewCreature: c,
       plateTitle: c?.displayName,
       rows: rows,
       action: action,
+      tileElements: [
+        if (swapping) null,
+        for (final m in candidates) m.species?.element,
+      ],
       tiles: [
         if (swapping)
           EmptyMonsterSlot(
@@ -1019,36 +1011,44 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
     final picked = _selected.contains(c.id);
     return pickerPreviewFrame(
       active: preview?.id == c.id,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Opacity(
-              opacity: picked ? 0.45 : 1,
-              child: CreatureCard(
-                creature: c,
-                // The stat this trip is actually judged on, in the tile
-                // itself (user 2026-08-31: "den gleichen Stil übernehmen" —
-                // the work-post picker's flag on the tile)
-                // instead of a caption line below it.
-                extras: [
-                  TileValue(
-                    _isHunt ? 'Catch' : 'Mining',
-                    _isHunt
-                        ? c.statValue(CreatureStat.catchRate)
-                        : gatherPowerOf(c),
-                  ),
-                ],
-                onTap: () => onPreview(c),
+      // The strip's Wrap gives a tile a width and no height; this Stack only
+      // holds positioned children, so without a shape of its own it had
+      // infinite height and the picker never opened ("wenn ich auf das plus
+      // drücke, kommt nichts").
+      child: AspectRatio(
+        aspectRatio: kMonsterTileAspect,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Opacity(
+                opacity: picked ? 0.45 : 1,
+                child: CreatureCard(
+                  creature: c,
+                  showHp: false,
+                  // The stat this trip is actually judged on, in the tile
+                  // itself (user 2026-08-31: "den gleichen Stil übernehmen" —
+                  // the work-post picker's flag on the tile)
+                  // instead of a caption line below it.
+                  extras: [
+                    TileValue(
+                      _isHunt ? 'Catch' : 'Mining',
+                      _isHunt
+                          ? c.statValue(CreatureStat.catchRate)
+                          : gatherPowerOf(c),
+                    ),
+                  ],
+                  onTap: () => onPreview(c),
+                ),
               ),
             ),
-          ),
-          if (picked)
-            const Positioned(
-              top: 2,
-              left: 2,
-              child: PixelIcon(Icons.check_circle, size: 18, color: kAccent),
-            ),
-        ],
+            if (picked)
+              const Positioned(
+                top: 2,
+                left: 2,
+                child: PixelIcon(Icons.check_circle, size: 18, color: kAccent),
+              ),
+          ],
+        ),
       ),
     );
   }

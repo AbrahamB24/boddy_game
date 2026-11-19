@@ -24,8 +24,8 @@ enum GameEventKind {
   levelUp('⭐'),
   expedition('🎒'),
   caught('🐾'),
-  research('🔬'),
-  building('🏕'),
+  research('🧬'),
+  building('🏠'),
   breeding('🥚'),
   craft('🔨');
 

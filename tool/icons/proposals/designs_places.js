@@ -11,8 +11,8 @@ const house = [
     c.shape(rect(16, 3, 18, 9), 'iron', 'diag'); c.shape(rect(5, 11, 19, 20), 'wall', 'diag'); c.shape(poly([[2, 12], [12, 3], [22, 12]]), 'roof', 'vert'); c.shape(rect(10, 14, 13, 20), 'door', 'vert'); c.px(12, 17, 'gold', 4); c.shape(rect(6.5, 13.5, 9, 16), 'bolt', 'flat'); c.shape(rect(15, 13.5, 17.5, 16), 'bolt', 'flat');
   }],
   ['Fachwerk', 'Balken und rotes Dach', (c) => {
-    c.shape(rect(4, 11, 20, 20), 'wall', 'diag'); for (const x of [4, 11.5, 19]) c.shape(rect(x - 0.6, 11, x + 0.8, 20), 'bark', 'diag'); c.shape(rect(4, 15, 20, 16), 'bark', 'diag'); c.line(5, 12, 10, 15, 'bark', 1); c.line(19, 12, 14, 15, 'bark', 1);
-    c.shape(poly([[1, 12], [12, 2], [23, 12]]), 'roof', 'vert'); c.shape(rect(10, 16, 13, 20), 'door', 'vert');
+    c.shape(rect(4, 11, 20, 20), 'wall', 'diag'); c.shape(rect(4, 11, 5.8, 20), 'bark', 'vert', -0.1); c.shape(rect(18.2, 11, 20, 20), 'bark', 'vert', -0.1);
+    c.shape(poly([[1, 12], [12, 2], [23, 12]]), 'roof', 'vert'); c.shape(rect(9.6, 15, 14.4, 20), 'door', 'vert', -0.25);
   }],
   ['Zweistöckig', 'Hohes Haus', (c) => {
     c.shape(rect(6, 8, 18, 21), 'wall', 'diag'); c.shape(poly([[4, 9], [12, 2], [20, 9]]), 'roof', 'vert'); c.shape(rect(10, 16, 14, 21), 'door', 'vert'); for (const [x, y] of [[8, 10], [14, 10], [8, 14.5], [15, 14.5]]) c.shape(rect(x, y, x + 2.4, y + 2.6), 'bolt', 'flat');

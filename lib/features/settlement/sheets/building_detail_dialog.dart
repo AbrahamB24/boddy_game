@@ -5,7 +5,6 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../../../core/theme/foe_theme.dart';
 import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/fachwerk.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/duration_format.dart';
 import '../../../core/ui/number_format.dart';
@@ -19,6 +18,7 @@ import '../../creatures/healing_hut_screen.dart';
 import '../../creatures/models/combatant.dart';
 import '../../creatures/models/creature_enums.dart'
     show
+        CreatureStat,
         kBuilderCampBuildingId,
         kScoutPostBuildingId,
         kWorkshopBuildingId,
@@ -633,7 +633,7 @@ Widget _pill(String text, {IconData? icon, Color? color}) => Container(
   ),
 );
 
-/// The kit's round amber button (pause, "what does the max level look like").
+/// The kit's blue menu plate (pause, "what does the max level look like").
 Widget _circleBtn(IconData icon, VoidCallback onTap, {double size = 32}) =>
     Pressable(
       behavior: HitTestBehavior.opaque,
@@ -641,21 +641,11 @@ Widget _circleBtn(IconData icon, VoidCallback onTap, {double size = 32}) =>
       child: Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(-0.35, -0.5),
-            colors: [
-              Color.lerp(CreamPalette.gold, Colors.white, 0.35)!,
-              CreamPalette.gold,
-            ],
-          ),
-          shape: BoxShape.rectangle,
-          // Timber ring, like the kit's close button (Fachwerk).
-          border: Border.all(color: Fachwerk.timber, width: 2),
-          // No hard shadow underneath (user 2026-11-11: the line under the
-          // pause and statistics buttons goes).
-        ),
-        child: PixelIcon(icon, size: size * 0.55, color: CreamPalette.ink),
+        alignment: Alignment.center,
+        // The main menu's blue plate, as the header buttons everywhere else
+        // (user 2026-11-17: pause + statistics were still the old amber).
+        decoration: menuButton(),
+        child: PixelIcon(icon, size: size * 0.55, color: kBoxInk),
       ),
     );
 
@@ -940,7 +930,7 @@ Widget _artPanel(BuildingDef def) => SizedBox(
 String _resEmoji(String res) => switch (res) {
   WorkshopRole.kConstruction => '🔨',
   WorkshopRole.kCrafting => '⚗️',
-  WorkshopRole.kTraining => '🏋️',
+  WorkshopRole.kTraining => '⚔️',
   // ONE table decides (user 2026-07-30) — see resource_icons.dart for why
   // this used to disagree with the header for `fur`.
   _ => resourceEmoji(res),
@@ -1493,7 +1483,7 @@ _Panels _buildPanels(
         'Training',
         [
           trainees > 0
-              ? '🏋️ +${(trainees * kTrainingXpPerHour).toStringAsFixed(0)} XP/h'
+              ? '⭐ +${(trainees * kTrainingXpPerHour).toStringAsFixed(0)} XP/h'
               : 'Trains for XP',
         ],
         icons: const [null],
@@ -1537,7 +1527,7 @@ _Panels _buildPanels(
     final parts = <String>[
       if (functional && total.isNotEmpty) ...amounts(total),
       if (functional && trainees > 0)
-        '🏋️ +${(trainees * kTrainingXpPerHour).toStringAsFixed(0)} XP/h',
+        '⭐ +${(trainees * kTrainingXpPerHour).toStringAsFixed(0)} XP/h',
     ];
     // THE TOP BAR AND THIS CARD MUST AGREE (user 2026-07-30): low energy shows
     // up as a reduced (not zeroed) Total.
@@ -1803,7 +1793,7 @@ class _StorageTile extends StatelessWidget {
 
   static const double width = 84;
   static const double height = 26;
-  static const double heightWith = 38;
+  static const double heightWith = 42;
 
   @override
   Widget build(BuildContext context) => Tooltip(
@@ -2141,6 +2131,7 @@ Widget _workerTile(
             figure: label,
             stat: c.statValue(role.stat) / 120,
             statLabel: "${c.statValue(role.stat)}",
+            statIcon: _statIconKey(role.stat),
             u: u,
           ),
         ),
@@ -2148,6 +2139,10 @@ Widget _workerTile(
     ),
   );
 }
+
+/// The glyph of the stat a post reads (what the seat's corner shows beside the
+/// number, user 2026-11-18) — the stat's one picture, [CreatureStat.iconKey].
+String _statIconKey(CreatureStat s) => s.iconKey;
 
 /// A free seat: the same card at the same scale, dashed and empty, with an
 /// amber "+".
@@ -2168,7 +2163,7 @@ Widget _emptyWorkerTile({
         height: _tileH(compact) * u,
         child: Padding(
           padding: EdgeInsets.only(
-            top: compact ? 12 * u : _kWorkerTileRise * u,
+            top: compact ? 0 : _kWorkerTileRise * u,
           ),
           child: CustomPaint(
             painter: DashedRRectPainter(

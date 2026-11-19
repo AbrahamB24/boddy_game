@@ -26,7 +26,8 @@ class CreatureCard extends StatelessWidget {
 
   /// The HP bar along the card's bottom. Off where health is beside the point
   /// (Breeding picks a parent on its genes, not its wounds).
-  final bool showHp;
+  /// null = the health bar only where it is relevant (see [TradingCard.showHp]).
+  final bool? showHp;
 
   /// Up to three extra figures, as flags on the picture.
   final List<TileValue> extras;
@@ -43,7 +44,7 @@ class CreatureCard extends StatelessWidget {
     super.key,
     required CreatureInstance this.creature,
     this.onTap,
-    this.showHp = true,
+    this.showHp,
     this.extras = const [],
     this.atLevel,
     this.rarityFrame = false,

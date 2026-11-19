@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "64511352863",
+    "project_id": "boddygame-588f9",
+    "storage_bucket": "boddygame-588f9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:64511352863:android:336cfdc52e4848d37df52a",
+        "android_client_info": {
+          "package_name": "com.boddy.boddygame"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBUXDjcYj4qw-d4iC4W_XA0c6aePyHpmx8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1523,7 +1523,7 @@ class UiEnergyHalf extends StatelessWidget {
           Positioned.fill(
             child: VoxelBar(
               value: fraction.clamp(0.0, 1.0),
-              color: bonus ? const Color(0xFF7DB83A) : const Color(0xFFE0A030),
+              color: UiWood.gold,
               onDark: true,
             ),
           ),

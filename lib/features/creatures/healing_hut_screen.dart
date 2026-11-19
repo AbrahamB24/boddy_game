@@ -242,7 +242,7 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
     final skip = _creatures.healSkipCost(c);
     final key = 'skip_${c.id}';
     return SlotCard(
-      avatar: CreatureAvatar.of(c, size: 44),
+      avatar: CreatureAvatar.of(c, size: 44, showHp: false),
       name: c.displayName,
       sub: _hp(c),
       progress: progress,
@@ -303,7 +303,7 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
               children: [
                 for (final c in queued)
                   SlotChip(
-                    avatar: CreatureAvatar.of(c, size: 22),
+                    avatar: CreatureAvatar.of(c, size: 22, showHp: false),
                     name: c.displayName,
                     onRemove: _busy == 'unqueue_${c.id}'
                         ? null
@@ -335,7 +335,7 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
     final live = _busy == null && !lineFull && (queueing || affordable);
     final hpFrac = c.maxHp <= 0 ? 0.0 : (c.hp / c.maxHp).clamp(0.0, 1.0);
     return SlotTile(
-      avatar: CreatureAvatar.of(c, size: 40),
+      avatar: CreatureAvatar.of(c, size: 40, showHp: false),
       name: c.displayName,
       sub: _hp(c),
       bar: hpFrac,

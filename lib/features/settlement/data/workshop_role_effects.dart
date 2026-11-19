@@ -189,14 +189,14 @@ String formatBuildingEffect(
 String buildingEffectEmoji(String type) => switch (type) {
   'housing' => '🏠',
   'queueSlots' => '⏳',
-  'buildSlots' => '🏗',
+  'buildSlots' => '🔨',
   'expeditionSlots' => '🧭',
-  'caravanSlots' => '🐫',
-  'caravan' => '🐫',
-  'huntOptions' => '🏕',
-  'healSlots' => '🩺',
+  'caravanSlots' => '🛒',
+  'caravan' => '🛒',
+  'huntOptions' => '🪤',
+  'healSlots' => '🩹',
   'healQueue' => '⏳',
-  'trainSlots' => '🥋',
+  'trainSlots' => '⚔️',
   'trainQueue' => '⏳',
   'heal' => '🩹',
   'trade' => '💱',
@@ -204,7 +204,7 @@ String buildingEffectEmoji(String type) => switch (type) {
   'craftQueue' => '⏳',
   'storage' => '🏚',
   'breeding' => '🥚',
-  'hatching' => '🐣',
+  'hatching' => '🥚',
   _ => '📦',
 };
 
@@ -249,11 +249,11 @@ class EffectCardRow {
   /// "Build sites", "Expedition bonus · carry" — the effect, named.
   final String label;
 
-  /// Its value in its own unit, glyph included: "2 🏗", "−5 % 💱".
+  /// Its value in its own unit, glyph included: "2 🔨", "−5 % 💱".
   final String value;
 
   /// True when the effect is authored but worth nothing at this level, and
-  /// [value] therefore says WHEN it starts ("from Lv 3 🏗") instead of what it
+  /// [value] therefore says WHEN it starts ("from Lv 3 🔨") instead of what it
   /// gives. Renders faint.
   final bool pending;
 
@@ -470,15 +470,15 @@ String? workshopRoleName(String resource) => switch (resource) {
 /// The glyph that goes with [workshopRoleEffect].
 String workshopRoleEmoji(String resource) => switch (resource) {
   WorkshopRole.kBreeding => '🥚',
-  WorkshopRole.kHatching => '🐣',
+  WorkshopRole.kHatching => '🥚',
   WorkshopRole.kHealSpeed => '🩹',
   WorkshopRole.kTradeRate => '💱',
-  WorkshopRole.kExpTravel => '🥾',
+  WorkshopRole.kExpTravel => '⏱',
   WorkshopRole.kExpCarry => '🎒',
   WorkshopRole.kExpGoods => '📦',
   WorkshopRole.kExpedition => '🧭',
-  WorkshopRole.kCaravan => '🐫',
-  WorkshopRole.kCarTravel => '🐫',
+  WorkshopRole.kCaravan => '🛒',
+  WorkshopRole.kCarTravel => '🛒',
   WorkshopRole.kCarCarry => '🛒',
   // The same glyph the `storage` EFFECT wears — the post and the ceiling it
   // raises are the same fact, so they must not wear different icons.
@@ -487,7 +487,7 @@ String workshopRoleEmoji(String resource) => switch (resource) {
 };
 
 /// What a whole CONTRIBUTION MAP is worth, in words — one clause per output,
-/// joined: "+3 % 🎒 · +3 % 📦 · −5 % 🥾".
+/// joined: "+3 % 🎒 · +3 % 📦 · −5 % ⏱".
 ///
 /// A plain post has exactly one entry and reads as it always did; a COMBINED
 /// post (WorkshopRole.kExpedition) has three, which is the only reason this
