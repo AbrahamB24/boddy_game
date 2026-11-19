@@ -77,7 +77,7 @@ class _PvpPaneState extends State<PvpPane> {
           child: Text(
             'No pending challenges.\nChallenge a friend from their chat.',
             textAlign: TextAlign.center,
-            style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+            style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
           ),
         );
       }
@@ -112,14 +112,14 @@ class _PvpPaneState extends State<PvpPane> {
           overflow: TextOverflow.ellipsis,
           style: FoE.label(
             size: 13,
-          ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+          ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
         ),
         if (sub != null)
           Text(
             sub,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+            style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
           ),
       ],
     ),

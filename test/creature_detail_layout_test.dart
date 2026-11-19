@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:boddygame/features/creatures/creature_detail_screen.dart';
 import 'package:boddygame/features/creatures/models/ability_def.dart';
@@ -32,9 +31,7 @@ void main() {
     ],
   );
 
-  setUpAll(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
-    kSpeciesDefs[species.id] = species;
+  setUpAll(() {    kSpeciesDefs[species.id] = species;
     kAbilityDefs['attack'] = const AbilityDef(
       id: 'attack',
       name: 'Attack',

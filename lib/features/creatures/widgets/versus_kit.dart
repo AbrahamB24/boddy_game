@@ -87,7 +87,7 @@ class VsBadge extends StatelessWidget {
       style: TextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w400,
-        color: kBoxInk,
+        color: CreamPalette.text,
       ),
     ),
   );
@@ -157,7 +157,7 @@ class PowerVersusBar extends StatelessWidget {
       fontSize: 10,
       height: 1,
       letterSpacing: 0.9,
-      color: kBoxAccent,
+      color: CreamPalette.accent,
     );
     // Distance from the bar's centre line to the middle of a caption: the same
     // above (opponent) and below (own team).
@@ -287,7 +287,7 @@ class VersusSide extends StatelessWidget {
                 fontSize: 10,
                 fontWeight: FontWeight.w400,
                 letterSpacing: 0.9,
-                color: kBoxAccent,
+                color: CreamPalette.accent,
               ),
             ),
             if (power != null)
@@ -296,7 +296,7 @@ class VersusSide extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w400,
-                  color: kBoxInk,
+                  color: CreamPalette.text,
                 ),
               ),
           ],
@@ -380,5 +380,5 @@ int combatantPower(Combatant e) =>
 Widget versusHint(String text) => Text(
   text,
   textAlign: TextAlign.center,
-  style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+  style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
 );

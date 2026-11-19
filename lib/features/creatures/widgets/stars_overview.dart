@@ -34,7 +34,7 @@ Future<void> showStarsOverview(
           const SizedBox(width: 3),
           Text(
             '${totals.earned} / ${totals.max}',
-            style: FoE.value(size: 14).copyWith(color: kBoxInk),
+            style: FoE.value(size: 14).copyWith(color: CreamPalette.text),
           ),
         ],
       ),
@@ -72,7 +72,7 @@ class StarsOverviewBody extends StatelessWidget {
           '★★★ your team keeps $need % of its HP.  '
           'More stars pay more XP, and a star reached for the first time pays '
           'a little gold.',
-          style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+          style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
         ),
       ],
     );
@@ -96,7 +96,7 @@ class StarsOverviewBody extends StatelessWidget {
                     r.reached ? r.name : 'Region ${r.region} · not reached yet',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: FoE.title(size: 14).copyWith(color: kBoxInk),
+                    style: FoE.title(size: 14).copyWith(color: CreamPalette.text),
                   ),
                 ),
                 const PixelIcon(
@@ -107,7 +107,7 @@ class StarsOverviewBody extends StatelessWidget {
                 const SizedBox(width: 3),
                 Text(
                   '${r.earned} / ${r.max}',
-                  style: FoE.value(size: 13).copyWith(color: kBoxInk),
+                  style: FoE.value(size: 13).copyWith(color: CreamPalette.text),
                 ),
               ],
             ),
@@ -132,8 +132,8 @@ class StarsOverviewBody extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 4),
     decoration: BoxDecoration(
       color: b.cleared
-          ? kBoxInk.withValues(alpha: 0.07)
-          : kBoxInk.withValues(alpha: 0.03),
+          ? CreamPalette.text.withValues(alpha: 0.07)
+          : CreamPalette.text.withValues(alpha: 0.03),
       borderRadius: vr(8),
     ),
     child: Column(
@@ -143,7 +143,7 @@ class StarsOverviewBody extends StatelessWidget {
           b.isBoss ? '👑 ${b.battle}' : '${b.battle}',
           style: FoE.value(
             size: 11,
-          ).copyWith(color: b.cleared ? kBoxInk : kBoxInkFaint),
+          ).copyWith(color: b.cleared ? CreamPalette.text : CreamPalette.textFaint),
         ),
         const SizedBox(height: 1),
         StarRow(count: b.stars, size: 11),

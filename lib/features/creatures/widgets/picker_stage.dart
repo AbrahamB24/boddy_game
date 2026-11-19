@@ -37,7 +37,7 @@ Widget pickerCompareRow(String label, {int? from, required int to}) {
           width: 68,
           child: Text(
             label,
-            style: FoE.dim(size: 13).copyWith(color: kBoxInkSoft),
+            style: FoE.dim(size: 13).copyWith(color: CreamPalette.textSoft),
           ),
         ),
         if (from != null) ...[
@@ -46,19 +46,19 @@ Widget pickerCompareRow(String label, {int? from, required int to}) {
             child: Text(
               '$from',
               textAlign: TextAlign.right,
-              style: FoE.value(size: 14).copyWith(color: kBoxInkFaint),
+              style: FoE.value(size: 14).copyWith(color: CreamPalette.textFaint),
             ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: PixelIcon(Icons.arrow_forward, size: 15, color: kBoxInkSoft),
+            child: PixelIcon(Icons.arrow_forward, size: 15, color: CreamPalette.textSoft),
           ),
         ],
         SizedBox(
           width: 42,
           child: Text(
             '$to',
-            style: FoE.value(size: 16).copyWith(color: kBoxInk),
+            style: FoE.value(size: 16).copyWith(color: CreamPalette.text),
           ),
         ),
         if (d != null && d != 0) _pickerDelta(d),
@@ -100,12 +100,12 @@ Widget pickerPlateRow(String label, String value, {Color? valueColor}) =>
             width: 68,
             child: Text(
               label,
-              style: FoE.dim(size: 13).copyWith(color: kBoxInkSoft),
+              style: FoE.dim(size: 13).copyWith(color: CreamPalette.textSoft),
             ),
           ),
           Text(
             value,
-            style: FoE.value(size: 15).copyWith(color: valueColor ?? kBoxInk),
+            style: FoE.value(size: 15).copyWith(color: valueColor ?? CreamPalette.text),
           ),
         ],
       ),
@@ -131,13 +131,13 @@ Widget pickerBanner(String label, String text, {Widget? trailing}) => Container(
             Text(
               label,
               maxLines: 1,
-              style: FoE.label(size: 10).copyWith(color: kBoxInkSoft),
+              style: FoE.label(size: 10).copyWith(color: CreamPalette.textSoft),
             ),
             Text(
               text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: FoE.value(size: 14).copyWith(color: kBoxInk),
+              style: FoE.value(size: 14).copyWith(color: CreamPalette.text),
             ),
           ],
         ),
@@ -350,7 +350,7 @@ class _PickerStageState extends State<PickerStage> {
                 widget.tiles.isEmpty
                     ? widget.emptyText
                     : 'Nothing matches the filter.',
-                style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+                style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
               ),
             )
           : ScrollCue(
@@ -415,7 +415,7 @@ class _PickerStageState extends State<PickerStage> {
                         padding: const EdgeInsets.only(bottom: 4),
                         child: Text(
                           widget.plateTitle!,
-                          style: FoE.title(size: 14).copyWith(color: kBoxInk),
+                          style: FoE.title(size: 14).copyWith(color: CreamPalette.text),
                         ),
                       ),
                     for (final r in widget.rows!)
@@ -430,7 +430,7 @@ class _PickerStageState extends State<PickerStage> {
                       child: Text(
                         widget.placeholder,
                         textAlign: TextAlign.center,
-                        style: FoE.dim(size: 12).copyWith(color: kBoxInkFaint),
+                        style: FoE.dim(size: 12).copyWith(color: CreamPalette.textFaint),
                       ),
                     ),
                 ],
@@ -468,7 +468,7 @@ class _PickerStageState extends State<PickerStage> {
               Text(
                 widget.currentLabel,
                 maxLines: 1,
-                style: FoE.label(size: 10).copyWith(color: kBoxInkSoft),
+                style: FoE.label(size: 10).copyWith(color: CreamPalette.textSoft),
               ),
               const SizedBox(height: 3),
               SizedBox(
@@ -526,24 +526,24 @@ class _PickerStageState extends State<PickerStage> {
                       c.displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: FoE.title(size: 17).copyWith(color: kBoxInk),
+                      style: FoE.title(size: 17).copyWith(color: CreamPalette.text),
                     ),
                     Text(
                       '${rarity?.label ?? ''} · ${c.species?.element.label ?? ''}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: FoE.dim(size: 13).copyWith(
-                        color: rarity?.color ?? kBoxInkSoft,
+                        color: rarity?.color ?? CreamPalette.textSoft,
                       ),
                     ),
                     Text(
                       'Lv ${c.level}',
-                      style: FoE.dim(size: 13).copyWith(color: kBoxInkSoft),
+                      style: FoE.dim(size: 13).copyWith(color: CreamPalette.textSoft),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'POWER',
-                      style: FoE.label(size: 10).copyWith(color: kBoxInkSoft),
+                      style: FoE.label(size: 10).copyWith(color: CreamPalette.textSoft),
                     ),
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -551,7 +551,7 @@ class _PickerStageState extends State<PickerStage> {
                       children: [
                         Text(
                           '$power',
-                          style: FoE.value(size: 22).copyWith(color: kBoxInk),
+                          style: FoE.value(size: 22).copyWith(color: CreamPalette.text),
                         ),
                         if (dPower != null && dPower != 0) _pickerDelta(dPower),
                       ],
@@ -584,10 +584,10 @@ class _PickerStageState extends State<PickerStage> {
               s.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: FoE.dim(size: 13).copyWith(color: kBoxInkSoft),
+              style: FoE.dim(size: 13).copyWith(color: CreamPalette.textSoft),
             ),
           ),
-          Text('$v', style: FoE.value(size: 15).copyWith(color: kBoxInk)),
+          Text('$v', style: FoE.value(size: 15).copyWith(color: CreamPalette.text)),
           if (d != 0) ...[const SizedBox(width: 3), _pickerDelta(d)],
         ],
       );
@@ -620,7 +620,7 @@ class _PickerStageState extends State<PickerStage> {
       children: [
         Text(
           'BEST AT (BUILDING BONUS)',
-          style: FoE.label(size: 10).copyWith(color: kBoxInkSoft),
+          style: FoE.label(size: 10).copyWith(color: CreamPalette.textSoft),
         ),
         for (final s in roles.take(3))
           Padding(
@@ -632,7 +632,7 @@ class _PickerStageState extends State<PickerStage> {
                 Expanded(
                   child: Text(
                     s.label,
-                    style: FoE.dim(size: 13).copyWith(color: kBoxInk),
+                    style: FoE.dim(size: 13).copyWith(color: CreamPalette.text),
                   ),
                 ),
                 Text(

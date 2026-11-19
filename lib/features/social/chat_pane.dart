@@ -151,14 +151,14 @@ class _ChatPaneState extends State<ChatPane> {
                   overflow: TextOverflow.ellipsis,
                   style: FoE.label(
                     size: 14,
-                  ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+                  ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
                 ),
                 if (stats != null)
                   Text(
                     'Rating ${recordLine(stats.rating, stats.wins, stats.losses)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+                    style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
                   ),
               ],
             ),
@@ -201,7 +201,7 @@ class _ChatPaneState extends State<ChatPane> {
         child: Text(
           'No messages yet — say hello to ${widget.friend.name}.',
           textAlign: TextAlign.center,
-          style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+          style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
         ),
       );
     }
@@ -307,7 +307,7 @@ class _ChatPaneState extends State<ChatPane> {
             text,
             style: FoE.label(
               size: 12,
-            ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+            ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
           ),
           if (chip != null) ...[const SizedBox(width: 8), chip],
           const SizedBox(width: 12),
@@ -328,7 +328,7 @@ class _ChatPaneState extends State<ChatPane> {
         ),
         child: Text(
           _dayLabel(day),
-          style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+          style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
         ),
       ),
     ),
@@ -372,13 +372,13 @@ class _ChatPaneState extends State<ChatPane> {
               alignment: Alignment.centerLeft,
               child: Text(
                 m.body,
-                style: FoE.label(size: 12.5).copyWith(color: kBoxInk),
+                style: FoE.label(size: 12.5).copyWith(color: CreamPalette.text),
               ),
             ),
             const SizedBox(height: 1),
             Text(
               _hhmm(m.createdAt),
-              style: FoE.dim(size: 9.5).copyWith(color: kBoxInkFaint),
+              style: FoE.dim(size: 9.5).copyWith(color: CreamPalette.textFaint),
             ),
           ],
         ),

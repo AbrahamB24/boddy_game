@@ -1492,13 +1492,13 @@ class _BattleScreenState extends State<BattleScreen>
     var scale = 1.0;
     if (e.miss) {
       text = 'Miss';
-      color = FoE.textDim;
+      color = CreamPalette.textSoft;
     } else if (e.heal) {
       text = '+${e.amount}';
-      color = FoE.positive;
+      color = CreamPalette.better;
     } else {
       text = '-${e.amount}';
-      color = e.crit ? FoE.goldBright : FoE.danger;
+      color = e.crit ? CreamPalette.goldInk : CreamPalette.warn;
       if (e.crit) scale = 1.45;
     }
     // "Critical!" alongside the effectiveness tag, not instead of it (user
@@ -2077,7 +2077,7 @@ class _BattleScreenState extends State<BattleScreen>
       child: Scaffold(
         // The battlefield (see BattleScene) is painted behind the whole screen
         // by [body]; this is only what shows before it does.
-        backgroundColor: FoE.bg,
+        backgroundColor: CreamPalette.well,
         // A small camera shake on every hit (user request) — rides
         // [_fxReact], the struck monster's OWN flinch pulse, so it needs no
         // timer of its own and lands in lockstep with it. Was [_fx] (the
@@ -2314,7 +2314,7 @@ class _BattleScreenState extends State<BattleScreen>
       bar = const Center(
         child: Text(
           'Get ready…',
-          style: TextStyle(fontSize: 15, color: kBoxInk),
+          style: TextStyle(fontSize: 15, color: CreamPalette.text),
         ),
       );
     } else if (_choosingBait) {
@@ -2564,7 +2564,7 @@ class _BattleScreenState extends State<BattleScreen>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                PixelIcon(icon, size: 14, color: on ? kBoxInk : kBoxInkSoft),
+                PixelIcon(icon, size: 14, color: on ? CreamPalette.text : CreamPalette.textSoft),
                 const SizedBox(width: 4),
                 Text(
                   label,
@@ -2572,7 +2572,7 @@ class _BattleScreenState extends State<BattleScreen>
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
-                    color: on ? kBoxInk : kBoxInkSoft,
+                    color: on ? CreamPalette.text : CreamPalette.textSoft,
                   ),
                 ),
               ],
@@ -2620,7 +2620,7 @@ class _BattleScreenState extends State<BattleScreen>
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w400,
-          color: kBoxInkSoft,
+          color: CreamPalette.textSoft,
         ),
       ),
     ],
@@ -2637,7 +2637,7 @@ class _BattleScreenState extends State<BattleScreen>
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w400,
-          color: kBoxAccent,
+          color: CreamPalette.accent,
         ),
       ),
       const SizedBox(width: 6),
@@ -2681,7 +2681,7 @@ class _BattleScreenState extends State<BattleScreen>
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w400,
-                      color: kBoxInkSoft,
+                      color: CreamPalette.textSoft,
                     ),
                   ),
                   action: 'Throw',
@@ -2723,7 +2723,7 @@ class _BattleScreenState extends State<BattleScreen>
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w400,
-                          color: kBoxInkSoft,
+                          color: CreamPalette.textSoft,
                         ),
                       ),
                       action: 'Throw',
@@ -2753,7 +2753,7 @@ class _BattleScreenState extends State<BattleScreen>
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w400,
-            color: kBoxInkSoft,
+            color: CreamPalette.textSoft,
           ),
         ),
       ),
@@ -2780,7 +2780,7 @@ class _BattleScreenState extends State<BattleScreen>
               ? Center(
                   child: Text(
                     'No reserves left.',
-                    style: TextStyle(fontSize: 12, color: kBoxInkSoft),
+                    style: TextStyle(fontSize: 12, color: CreamPalette.textSoft),
                   ),
                 )
               : ListView(
@@ -2866,7 +2866,7 @@ class _BattleScreenState extends State<BattleScreen>
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
-                      color: kBoxInk,
+                      color: CreamPalette.text,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -3079,7 +3079,7 @@ class _BattleScreenState extends State<BattleScreen>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            PixelIcon(icon, size: 15, color: enabled ? kBoxInk : kBoxInkFaint),
+            PixelIcon(icon, size: 15, color: enabled ? CreamPalette.text : CreamPalette.textFaint),
             const SizedBox(width: 6),
             Text(
               label,
@@ -3087,7 +3087,7 @@ class _BattleScreenState extends State<BattleScreen>
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
-                color: enabled ? kBoxInk : kBoxInkFaint,
+                color: enabled ? CreamPalette.text : CreamPalette.textFaint,
               ),
             ),
           ],
@@ -3111,7 +3111,7 @@ class _BattleScreenState extends State<BattleScreen>
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.1,
-                color: kBoxAccent,
+                color: CreamPalette.accent,
               ),
             ),
           ),
@@ -3122,7 +3122,7 @@ class _BattleScreenState extends State<BattleScreen>
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: kBoxInkSoft,
+              color: CreamPalette.textSoft,
             ),
           ),
         ],
@@ -3149,7 +3149,7 @@ class _BattleScreenState extends State<BattleScreen>
               ? Center(
                   child: Text(
                     'No usable items in your bag.',
-                    style: TextStyle(fontSize: 12, color: kBoxInkSoft),
+                    style: TextStyle(fontSize: 12, color: CreamPalette.textSoft),
                   ),
                 )
               : ListView(
@@ -3169,7 +3169,7 @@ class _BattleScreenState extends State<BattleScreen>
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: kBoxInkSoft,
+                            color: CreamPalette.textSoft,
                           ),
                         ),
                         action: 'Use',
@@ -3237,7 +3237,7 @@ class _BattleScreenState extends State<BattleScreen>
     final enemy = _target;
     final isDamage = a.kind == AbilityKind.damage;
     String? effText;
-    Color effColor = kBoxInkFaint;
+    Color effColor = CreamPalette.textFaint;
     if (isDamage && enemy != null && a.element != CreatureElement.neutral) {
       final mult = _effectivenessVsEnemy(a.element);
       // Short (user 2026-09-28): the verdict and the number, nothing else — a
@@ -3254,7 +3254,7 @@ class _BattleScreenState extends State<BattleScreen>
     final soft = TextStyle(
       fontSize: 12,
       fontWeight: FontWeight.w600,
-      color: kBoxInkSoft,
+      color: CreamPalette.textSoft,
       height: 1.25,
     );
     // In the ability's own element colour, like its tile (user 2026-09-21).
@@ -3312,7 +3312,7 @@ class _BattleScreenState extends State<BattleScreen>
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
-                            color: kBoxInk,
+                            color: CreamPalette.text,
                           ),
                         ),
                       ),
@@ -3331,7 +3331,7 @@ class _BattleScreenState extends State<BattleScreen>
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: kBoxInk,
+                            color: CreamPalette.text,
                           ),
                         ),
                       ),
@@ -3355,12 +3355,12 @@ class _BattleScreenState extends State<BattleScreen>
                       ),
                     ),
                   for (final n in notes)
-                    Text(n, style: soft.copyWith(color: kBoxInk)),
+                    Text(n, style: soft.copyWith(color: CreamPalette.text)),
                   if (a.description.isNotEmpty)
                     Text(
                       shortAbilityDescription(a.description),
                       style: soft.copyWith(
-                        color: kBoxInk,
+                        color: CreamPalette.text,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -3373,7 +3373,7 @@ class _BattleScreenState extends State<BattleScreen>
             padding: const EdgeInsets.only(top: 4),
             child: Row(
               children: [
-                PixelIcon(Icons.info_outline, size: 11, color: kBoxInkFaint),
+                PixelIcon(Icons.info_outline, size: 11, color: CreamPalette.textFaint),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -3383,7 +3383,7 @@ class _BattleScreenState extends State<BattleScreen>
                     style: TextStyle(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w600,
-                      color: kBoxInkFaint,
+                      color: CreamPalette.textFaint,
                     ),
                   ),
                 ),
@@ -3621,14 +3621,14 @@ class _BattleScreenState extends State<BattleScreen>
             PixelIcon(
               online ? Icons.hourglass_top : Icons.wifi_off,
               size: 13,
-              color: kBoxInk,
+              color: CreamPalette.text,
             ),
             const SizedBox(width: 6),
             Text(
               online
                   ? 'Waiting for opponent… ${secondsLeft}s'
                   : 'Opponent disconnected — reconnecting… ${secondsLeft}s',
-              style: FoE.dim(size: 11).copyWith(color: kBoxInk),
+              style: FoE.dim(size: 11).copyWith(color: CreamPalette.text),
             ),
           ],
         ),
@@ -3777,7 +3777,7 @@ class _BattleScreenState extends State<BattleScreen>
             child: PixelIcon(
               icon,
               size: 17,
-              color: onTap == null ? kBoxInkFaint : kBoxInk,
+              color: onTap == null ? CreamPalette.textFaint : CreamPalette.text,
             ),
           ),
         ),
@@ -4017,8 +4017,8 @@ class _BattleScreenState extends State<BattleScreen>
                                     builder: (context, _) => CustomPaint(
                                       painter: _FieldMarkPainter(
                                         color: targeted
-                                            ? FoE.danger
-                                            : FoE.goldBright,
+                                            ? CreamPalette.warn
+                                            : CreamPalette.goldInk,
                                         target: targeted,
                                         feetPad: feetPad,
                                         t: _idle.value,
@@ -4139,7 +4139,7 @@ class _BattleScreenState extends State<BattleScreen>
                       vertical: 1,
                     ),
                     decoration: ShapeDecoration(
-                      color: FoE.bg.withValues(alpha: 0.65),
+                      color: CreamPalette.well.withValues(alpha: 0.65),
                       shape: FoE.facet(radius: 5),
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: marks),
@@ -4283,7 +4283,7 @@ class _BattleScreenState extends State<BattleScreen>
           color: const Color(0x80000000),
           shape: VoxelShape(
             notch: 1,
-            edge: canSwitchTo ? FoE.goldBright : const Color(0x55FFFFFF),
+            edge: canSwitchTo ? CreamPalette.goldInk : const Color(0x55FFFFFF),
             lines: canSwitchTo ? 2 : 1,
           ),
         ),
@@ -4519,7 +4519,7 @@ class _BattleScreenState extends State<BattleScreen>
         // acting, red for targeted; the two never coincide on one monster
         // (targeting only applies to enemies, acting only to whoever the
         // engine has up).
-        final baseGlow = targeted ? FoE.danger : (acting ? FoE.gold : null);
+        final baseGlow = targeted ? CreamPalette.warn : (acting ? CreamPalette.gold : null);
         final glowColor = baseGlow == null
             ? null
             : Color.lerp(
@@ -4592,7 +4592,7 @@ class _BattleScreenState extends State<BattleScreen>
                           child: CustomPaint(
                             painter: _StatusSweepPainter(
                               t: _fxStatus.value,
-                              color: buffSweep ? Colors.white : FoE.danger,
+                              color: buffSweep ? Colors.white : CreamPalette.warn,
                               upward: buffSweep,
                             ),
                           ),
@@ -4701,7 +4701,7 @@ class _BattleScreenState extends State<BattleScreen>
     double? decodeH,
   }) {
     Widget img(FilterQuality quality) => url == null
-        ? PixelIcon(Icons.pets, color: FoE.gold, size: imgH * 0.6)
+        ? PixelIcon(Icons.pets, color: CreamPalette.gold, size: imgH * 0.6)
         : Image.network(
             url,
             height: imgH,
@@ -4721,13 +4721,13 @@ class _BattleScreenState extends State<BattleScreen>
                     child: Center(
                       child: PixelIcon(
                         Icons.pets,
-                        color: FoE.gold.withValues(alpha: 0.25),
+                        color: CreamPalette.gold.withValues(alpha: 0.25),
                         size: imgH * 0.6,
                       ),
                     ),
                   ),
             errorBuilder: (_, _, _) =>
-                PixelIcon(Icons.pets, color: FoE.gold, size: imgH * 0.6),
+                PixelIcon(Icons.pets, color: CreamPalette.gold, size: imgH * 0.6),
           );
     // The element-coloured silhouette that used to sit behind the sprite is gone
     // (user 2026-11-08: "den gelben Schatten rechts von dem Fuss"); [shadowColor]
@@ -4747,20 +4747,20 @@ class _BattleScreenState extends State<BattleScreen>
   }
 
   static Color _hpColor(double frac) => frac <= 0
-      ? FoE.danger
+      ? CreamPalette.warn
       : frac < 0.3
-      ? FoE.danger
+      ? CreamPalette.warn
       : frac < 0.6
-      ? FoE.gold
-      : FoE.positive;
+      ? CreamPalette.gold
+      : CreamPalette.better;
 
   Widget _portrait(Combatant c, {required double size}) => c.imageUrl == null
-      ? PixelIcon(Icons.pets, color: FoE.gold, size: size)
+      ? PixelIcon(Icons.pets, color: CreamPalette.gold, size: size)
       : CreatureSprite(
           url: c.imageUrl!,
           width: size,
           height: size,
-          fallback: PixelIcon(Icons.pets, color: FoE.gold, size: size),
+          fallback: PixelIcon(Icons.pets, color: CreamPalette.gold, size: size),
         );
 
   // The battle log's fixed height. The log is centred on the seam, so its
@@ -4825,7 +4825,7 @@ class _BattleScreenState extends State<BattleScreen>
                       for (var i = lines.length - 1; i >= 0; i--)
                         _logRow(
                           lines[i],
-                          color: i == lines.length - 1 ? kBoxInk : kBoxInkSoft,
+                          color: i == lines.length - 1 ? CreamPalette.text : CreamPalette.textSoft,
                         ),
                     ],
                   ),
@@ -4834,7 +4834,7 @@ class _BattleScreenState extends State<BattleScreen>
               Positioned(
                 right: 2,
                 bottom: 1,
-                child: PixelIcon(Icons.unfold_more, size: 11, color: kBoxInkFaint),
+                child: PixelIcon(Icons.unfold_more, size: 11, color: CreamPalette.textFaint),
               ),
           ],
         ),
@@ -4908,7 +4908,7 @@ class _BattleScreenState extends State<BattleScreen>
                 children: [
                   Text(
                     'Battle log',
-                    style: FoE.title(size: 15).copyWith(color: kBoxInk),
+                    style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
                   ),
                   const SizedBox(height: 4),
                   Container(
@@ -4948,7 +4948,7 @@ class _BattleScreenState extends State<BattleScreen>
                                 child: Text(
                                   line.text,
                                   style: FoE.label(size: 12).copyWith(
-                                    color: newest ? kBoxInk : kBoxInkSoft,
+                                    color: newest ? CreamPalette.text : CreamPalette.textSoft,
                                     fontWeight: newest
                                         ? FontWeight.w400
                                         : FontWeight.w400,
@@ -5070,9 +5070,9 @@ class _BattleScreenState extends State<BattleScreen>
     // werden") — the facet-edge border this used to also draw is gone; the
     // corner mark below is now the ONE signal for it.
     final effColor = mult > 1.0
-        ? FoE.positive
+        ? CreamPalette.better
         : mult < 1.0
-        ? FoE.danger
+        ? CreamPalette.warn
         : null;
 
     return SizedBox(
@@ -5096,7 +5096,7 @@ class _BattleScreenState extends State<BattleScreen>
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       borderRadius: vr(10),
-                      border: Border.all(color: kBoxInk, width: 2),
+                      border: Border.all(color: CreamPalette.text, width: 2),
                     ),
                   ),
                 ),
@@ -5114,14 +5114,14 @@ class _BattleScreenState extends State<BattleScreen>
                 padding: const EdgeInsets.fromLTRB(8, 3, 7, 4),
                 decoration: ShapeDecoration(
                   color: enabled
-                      ? FoE.gold
+                      ? CreamPalette.gold
                       : CreamPalette.tan.withValues(alpha: 0.28),
                   shape: const VoxelShape(notch: 1),
                 ),
                 child: Text(
                   '$ap',
                   style: FoE.value(size: 13).copyWith(
-                    color: enabled ? const Color(0xFF1A1300) : kBoxInkFaint,
+                    color: enabled ? const Color(0xFF1A1300) : CreamPalette.textFaint,
                     fontWeight: FontWeight.w400,
                   ),
                 ),
@@ -5181,12 +5181,12 @@ class _BattleScreenState extends State<BattleScreen>
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        PixelIcon(icon, size: 16, color: color ?? FoE.textDim),
+        PixelIcon(icon, size: 16, color: color ?? CreamPalette.textSoft),
         const SizedBox(width: 9),
         Expanded(
           child: Text(
             text,
-            style: FoE.label(size: 13).copyWith(color: color ?? FoE.parchment),
+            style: FoE.label(size: 13).copyWith(color: color ?? CreamPalette.text),
           ),
         ),
       ],
@@ -5222,7 +5222,7 @@ class _BattleScreenState extends State<BattleScreen>
           Icons.shield,
           '${e.key.emoji} ${e.key.label}\n'
           '${activeLines(AbilityEffect(kind: AbilityEffectKind.ofSelfBuff(e.key), turns: e.value.turnsRemaining, value: e.value.value)).join('\n')}',
-          color: FoE.positive,
+          color: CreamPalette.better,
         ),
       for (final e in c.secondaryDebuffs.entries)
         _previewRow(
@@ -5235,7 +5235,7 @@ class _BattleScreenState extends State<BattleScreen>
 
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: FoE.panelDark,
+      backgroundColor: CreamPalette.paperBottom,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(3)),
       ),
@@ -5254,7 +5254,7 @@ class _BattleScreenState extends State<BattleScreen>
               '${c.name} — active effects',
               style: FoE.label(
                 size: 14,
-              ).copyWith(color: FoE.parchment, fontWeight: FontWeight.w400),
+              ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
             ),
             const SizedBox(height: 10),
             ...rows,
@@ -5267,7 +5267,7 @@ class _BattleScreenState extends State<BattleScreen>
   /// The top band's AUTO switch: a light Holz tile on the wood; the check marks
   /// it on. [enabled] is false for the tutorial's scripted fight and for PvP.
   Widget _autoButton({required bool enabled, required VoidCallback onTap}) {
-    final ink = enabled ? kBoxInk : kBoxInkFaint;
+    final ink = enabled ? CreamPalette.text : CreamPalette.textFaint;
     return Pressable(
       onTap: enabled ? onTap : null,
       child: Container(
@@ -5368,7 +5368,7 @@ class _BattleScreenState extends State<BattleScreen>
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w400,
-                          color: kBoxInk,
+                          color: CreamPalette.text,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -5382,7 +5382,7 @@ class _BattleScreenState extends State<BattleScreen>
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w400,
-                                color: kBoxInkSoft,
+                                color: CreamPalette.textSoft,
                               ),
                             ),
                           ),
@@ -5566,14 +5566,14 @@ class _BattleScreenState extends State<BattleScreen>
                   style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w400,
-                    color: kBoxInk,
+                    color: CreamPalette.text,
                   ),
                 ),
                 if (subtitle != null) ...[
                   const SizedBox(height: 8),
                   Text(
                     subtitle,
-                    style: TextStyle(fontSize: 13, color: kBoxInkSoft),
+                    style: TextStyle(fontSize: 13, color: CreamPalette.textSoft),
                   ),
                 ],
                 // PvP has no XP/level-up/unlock pool — its reward is the
@@ -5667,7 +5667,7 @@ class _BattleScreenState extends State<BattleScreen>
           size: 48,
           color: i < s.count
               ? CreamPalette.gold
-              : kBoxInk.withValues(alpha: 0.16),
+              : CreamPalette.text.withValues(alpha: 0.16),
         ),
       ),
     );
@@ -5678,7 +5678,7 @@ class _BattleScreenState extends State<BattleScreen>
           PixelIcon(
             ok ? Icons.check_circle : Icons.radio_button_unchecked,
             size: 18,
-            color: ok ? CreamPalette.better : kBoxInkFaint,
+            color: ok ? CreamPalette.better : CreamPalette.textFaint,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -5686,7 +5686,7 @@ class _BattleScreenState extends State<BattleScreen>
               text,
               style: FoE.label(
                 size: 12.5,
-              ).copyWith(color: ok ? kBoxInk : kBoxInkSoft),
+              ).copyWith(color: ok ? CreamPalette.text : CreamPalette.textSoft),
             ),
           ),
           if (trail != null)
@@ -5707,7 +5707,7 @@ class _BattleScreenState extends State<BattleScreen>
         text,
         style: FoE.label(
           size: 12,
-        ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+        ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
       ),
     );
     return Column(
@@ -5721,7 +5721,7 @@ class _BattleScreenState extends State<BattleScreen>
         Text(
           '${s.count} of 3',
           textAlign: TextAlign.center,
-          style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+          style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
         ),
         const SizedBox(height: 10),
         CreamHeading(title: 'How you did'),
@@ -5760,14 +5760,14 @@ class _BattleScreenState extends State<BattleScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const PixelIcon(Icons.military_tech, size: 15, color: kBoxAccent),
+            const PixelIcon(Icons.military_tech, size: 15, color: CreamPalette.accent),
             const SizedBox(width: 6),
             Text(
               'Defeated $foes ${foes == 1 ? 'foe' : 'foes'}',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
-                color: kBoxInkSoft,
+                color: CreamPalette.textSoft,
               ),
             ),
           ],
@@ -5817,10 +5817,10 @@ class _BattleScreenState extends State<BattleScreen>
                 : Container(
                     padding: const EdgeInsets.all(3),
                     decoration: ShapeDecoration(
-                      color: FoE.panelDark,
+                      color: CreamPalette.paperBottom,
                       shape: FoE.facet(
                         radius: 8,
-                        side: BorderSide(color: FoE.border),
+                        side: BorderSide(color: CreamPalette.hairline),
                       ),
                     ),
                     child: _portrait(p, size: 30),
@@ -5857,7 +5857,7 @@ class _BattleScreenState extends State<BattleScreen>
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w400,
-              color: kBoxAccent,
+              color: CreamPalette.accent,
             ),
           ),
         ],
@@ -5899,7 +5899,7 @@ class _BattleScreenState extends State<BattleScreen>
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
-                color: kBoxAccent,
+                color: CreamPalette.accent,
               ),
             ),
           ),
@@ -5942,7 +5942,7 @@ class _BattleScreenState extends State<BattleScreen>
           style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w400,
-            color: kBoxInk,
+            color: CreamPalette.text,
           ),
         ),
       ),
@@ -5992,14 +5992,14 @@ class _BattleScreenState extends State<BattleScreen>
               width: 34,
               height: 34,
               child: up.imageUrl == null
-                  ? const PixelIcon(Icons.pets, color: FoE.gold, size: 24)
+                  ? const PixelIcon(Icons.pets, color: CreamPalette.gold, size: 24)
                   : CreatureSprite(
                       url: up.imageUrl!,
                       width: 34,
                       height: 34,
                       fallback: const PixelIcon(
                         Icons.pets,
-                        color: FoE.gold,
+                        color: CreamPalette.gold,
                         size: 24,
                       ),
                     ),
@@ -6020,25 +6020,25 @@ class _BattleScreenState extends State<BattleScreen>
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w400,
-                            color: kBoxInk,
+                            color: CreamPalette.text,
                           ),
                         ),
                       ),
                       const SizedBox(width: 6),
                       Text(
                         'Lv ${up.fromLevel}',
-                        style: TextStyle(fontSize: 11, color: kBoxInkSoft),
+                        style: TextStyle(fontSize: 11, color: CreamPalette.textSoft),
                       ),
                       Text(
                         '  →  ',
-                        style: TextStyle(color: kBoxInkSoft, fontSize: 11),
+                        style: TextStyle(color: CreamPalette.textSoft, fontSize: 11),
                       ),
                       Text(
                         '${up.toLevel}',
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w400,
-                          color: kBoxAccent,
+                          color: CreamPalette.accent,
                         ),
                       ),
                     ],
@@ -6284,7 +6284,7 @@ class _RisingCrossState extends State<_RisingCross>
               child: Text(
                 '✚',
                 style: FoE.title(size: 16).copyWith(
-                  color: FoE.positive,
+                  color: CreamPalette.better,
                   fontWeight: FontWeight.w400,
                   shadows: const [
                     Shadow(
@@ -6441,7 +6441,7 @@ class _ChargingRingPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = width
-          ..color = FoE.gold.withValues(alpha: (1 - p * 0.2).clamp(0.0, 1.0)),
+          ..color = CreamPalette.gold.withValues(alpha: (1 - p * 0.2).clamp(0.0, 1.0)),
       );
       return;
     }
@@ -6456,7 +6456,7 @@ class _ChargingRingPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = (7.0 * (1 - p)).clamp(0.5, 7.0)
-        ..color = FoE.goldBright.withValues(alpha: (1 - p).clamp(0.0, 1.0)),
+        ..color = CreamPalette.goldInk.withValues(alpha: (1 - p).clamp(0.0, 1.0)),
     );
   }
 

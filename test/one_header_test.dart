@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boddygame/core/theme/cream_kit.dart' show KitCloseButton;
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:boddygame/core/theme/parchment_theme.dart';
 import 'package:boddygame/core/theme/voxel_kit.dart';
@@ -27,9 +26,7 @@ void main() {
   // zone and the whole file fails to load.
   TestWidgetsFlutterBinding.ensureInitialized();
   // No network in a test: google_fonts otherwise fires an HTTP fetch for the
-  // app's typeface and fails whichever test happens to be running when it lands.
-  GoogleFonts.config.allowRuntimeFetching = false;
-
+  // app's typeface and fails whichever test happens to be running when it lands.
   testWidgets('the Material app bar IS the app band', (tester) async {
     // A widget test, not a plain one: building the theme touches the app's
     // Google font, and outside a widget test's zone that fetch takes the whole

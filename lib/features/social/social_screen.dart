@@ -122,7 +122,7 @@ class _SocialScreenState extends State<SocialScreen> {
         color: CreamPalette.tan.withValues(alpha: 0.18),
         borderRadius: vr(9),
       ),
-      child: Text(text, style: FoE.value(size: 11).copyWith(color: kBoxInk)),
+      child: Text(text, style: FoE.value(size: 11).copyWith(color: CreamPalette.text)),
     );
   }
 
@@ -205,7 +205,7 @@ class _SocialScreenState extends State<SocialScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
-                color: on ? kBoxInk : kBoxInkSoft,
+                color: on ? CreamPalette.text : CreamPalette.textSoft,
               ),
             ),
             if (badge > 0) ...[const SizedBox(width: 6), CountBadge(badge)],
@@ -226,7 +226,7 @@ class _SocialScreenState extends State<SocialScreen> {
         child: Text(
           'Could not load Social.\n${_ctrl.error}',
           textAlign: TextAlign.center,
-          style: FoE.label(size: 12).copyWith(color: kBoxInkSoft),
+          style: FoE.label(size: 12).copyWith(color: CreamPalette.textSoft),
         ),
       );
     }
@@ -238,7 +238,7 @@ class _SocialScreenState extends State<SocialScreen> {
           child: Text(
             'No friends yet.\nTap the friends button to search for one.',
             textAlign: TextAlign.center,
-            style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+            style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
           ),
         ),
       );
@@ -295,13 +295,13 @@ class _SocialScreenState extends State<SocialScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: FoE.label(
                           size: 13,
-                        ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+                        ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
                       ),
                     ),
                     if (t != null)
                       Text(
                         _when(t.lastMessage.createdAt),
-                        style: FoE.dim(size: 9.5).copyWith(color: kBoxInkFaint),
+                        style: FoE.dim(size: 9.5).copyWith(color: CreamPalette.textFaint),
                       ),
                   ],
                 ),
@@ -311,7 +311,7 @@ class _SocialScreenState extends State<SocialScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: FoE.dim(
                     size: 11,
-                  ).copyWith(color: t == null ? kBoxInkFaint : kBoxInkSoft),
+                  ).copyWith(color: t == null ? CreamPalette.textFaint : CreamPalette.textSoft),
                 ),
               ],
             ),

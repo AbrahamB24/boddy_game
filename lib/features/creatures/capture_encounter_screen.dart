@@ -241,13 +241,13 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
       children: [
         Text(
           _wilds.length == 1 ? 'A wild encounter!' : 'A wild hunt!',
-          style: FoE.title(size: 17).copyWith(color: kBoxInk),
+          style: FoE.title(size: 17).copyWith(color: CreamPalette.text),
         ),
         Text(
           _wilds.length == 1
               ? '1 find, Lv $_level'
               : '${_wilds.length} finds, Lv $_level',
-          style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+          style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
         ),
         Expanded(child: Center(child: _finds())),
         Center(
@@ -277,7 +277,7 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
             padding: const EdgeInsets.only(left: 12),
             child: Text(
               '+$more more',
-              style: FoE.dim(size: 13).copyWith(color: kBoxInkSoft),
+              style: FoE.dim(size: 13).copyWith(color: CreamPalette.textSoft),
             ),
           ),
       ],
@@ -320,7 +320,7 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
                 style: TextStyle(
                   fontSize: 9,
                   fontWeight: FontWeight.w400,
-                  color: kBoxInk,
+                  color: CreamPalette.text,
                   letterSpacing: 0.3,
                 ),
               ),
@@ -345,7 +345,7 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
               'the fight goes on, same as attacking. Catch what you want, '
               'fight the rest down for XP.',
               textAlign: TextAlign.center,
-              style: FoE.dim(size: 11.5).copyWith(color: kBoxInkSoft),
+              style: FoE.dim(size: 11.5).copyWith(color: CreamPalette.textSoft),
             ),
             const SizedBox(height: 10),
             _bigBtn('Face them!', _startBattle),
@@ -375,7 +375,7 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
                 child: Text(
                   'Leave ${_pendingWilds.length > 1 ? 'them' : 'it'} behind '
                   '· Head home',
-                  style: FoE.dim(size: 12).copyWith(color: kBoxInkFaint),
+                  style: FoE.dim(size: 12).copyWith(color: CreamPalette.textFaint),
                 ),
               ),
             ],
@@ -410,7 +410,7 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
       textAlign: TextAlign.center,
       style: FoE.title(
         size: 15,
-      ).copyWith(color: _caughtCount > 0 ? CreamPalette.better : kBoxInk),
+      ).copyWith(color: _caughtCount > 0 ? CreamPalette.better : CreamPalette.text),
     );
   }
 
@@ -426,13 +426,13 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
           children: [
             Text(
               'The trail went cold…',
-              style: FoE.title(size: 15).copyWith(color: kBoxInk),
+              style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
             ),
             const SizedBox(height: 8),
             Text(
               'Whatever left these tracks is gone (species removed).',
               textAlign: TextAlign.center,
-              style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+              style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
             ),
             const SizedBox(height: 14),
             _bigBtn('Head home', () => Navigator.of(context).pop()),

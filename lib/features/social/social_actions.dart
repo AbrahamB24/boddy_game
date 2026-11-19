@@ -171,13 +171,13 @@ Future<bool> confirmDialog(
             children: [
               Text(
                 title,
-                style: FoE.title(size: 15).copyWith(color: kBoxInk),
+                style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 6),
               Text(
                 body,
-                style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+                style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
@@ -192,7 +192,7 @@ Future<bool> confirmDialog(
                         decoration: raisedTile(radius: 12),
                         child: Text(
                           cancelLabel,
-                          style: FoE.label(size: 13).copyWith(color: kBoxInk),
+                          style: FoE.label(size: 13).copyWith(color: CreamPalette.text),
                         ),
                       ),
                     ),
@@ -207,7 +207,7 @@ Future<bool> confirmDialog(
                         decoration: goldButton(),
                         child: Text(
                           confirmLabel,
-                          style: FoE.label(size: 13).copyWith(color: kBoxInk),
+                          style: FoE.label(size: 13).copyWith(color: CreamPalette.text),
                         ),
                       ),
                     ),

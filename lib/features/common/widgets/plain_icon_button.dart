@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/cream_kit.dart';
 
 import '../../../core/theme/foe_theme.dart';
 import 'tap_button.dart';
@@ -22,7 +23,7 @@ class PlainIconButton extends StatelessWidget {
     super.key,
     required this.icon,
     required this.onTap,
-    this.color = FoE.parchment,
+    this.color = CreamPalette.text,
     this.size = 26,
     this.shadows,
   });

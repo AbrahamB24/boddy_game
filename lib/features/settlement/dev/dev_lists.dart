@@ -95,7 +95,7 @@ class _DevMasterDetailState extends State<DevMasterDetail> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
-                        color: kBoxInkSoft,
+                        color: CreamPalette.textSoft,
                       ),
                     ),
                   ),
@@ -142,20 +142,20 @@ class DevSearch extends StatelessWidget {
     ),
     child: Row(
       children: [
-        PixelIcon(Icons.search, size: 15, color: kBoxInkFaint),
+        PixelIcon(Icons.search, size: 15, color: CreamPalette.textFaint),
         const SizedBox(width: 6),
         Expanded(
           child: TextField(
             onChanged: onChanged,
-            cursorColor: kBoxInk,
+            cursorColor: CreamPalette.text,
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
-              color: kBoxInk,
+              color: CreamPalette.text,
             ),
             decoration: InputDecoration.collapsed(
               hintText: 'Search name or id…',
-              hintStyle: TextStyle(fontSize: 12, color: kBoxInkFaint),
+              hintStyle: TextStyle(fontSize: 12, color: CreamPalette.textFaint),
             ),
           ),
         ),
@@ -196,12 +196,12 @@ class DevDrop<T> extends StatelessWidget {
         isDense: true,
         isExpanded: true,
         iconSize: 18,
-        icon: PixelIcon(Icons.arrow_drop_down, color: kBoxInkFaint),
+        icon: PixelIcon(Icons.arrow_drop_down, color: CreamPalette.textFaint),
         dropdownColor: CreamPalette.paperBottom,
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w400,
-          color: kBoxInk,
+          color: CreamPalette.text,
         ),
       ),
     ),
@@ -265,7 +265,7 @@ Widget devRow({
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
-                    color: kBoxInk,
+                    color: CreamPalette.text,
                   ),
                 ),
               ),
@@ -279,11 +279,11 @@ Widget devRow({
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w400,
-              color: noteColor ?? kBoxInkSoft,
+              color: noteColor ?? CreamPalette.textSoft,
             ),
           ),
         const SizedBox(width: 2),
-        PixelIcon(Icons.chevron_right, size: 16, color: kBoxInkFaint),
+        PixelIcon(Icons.chevron_right, size: 16, color: CreamPalette.textFaint),
       ],
     ),
   ),
@@ -299,7 +299,7 @@ const Widget devRedDot = SizedBox(
 );
 
 Widget _emptyNote(String text) => Center(
-  child: Text(text, style: TextStyle(fontSize: 12, color: kBoxInkSoft)),
+  child: Text(text, style: TextStyle(fontSize: 12, color: CreamPalette.textSoft)),
 );
 
 // ── Species ─────────────────────────────────────────────────
@@ -427,7 +427,7 @@ class _SpeciesListPaneState extends State<SpeciesListPane> {
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w400,
-              color: kBoxAccent,
+              color: CreamPalette.accent,
             ),
           ),
         ),
@@ -561,7 +561,7 @@ class _BuildingsListPaneState extends State<BuildingsListPane> {
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w400,
-              color: kBoxAccent,
+              color: CreamPalette.accent,
             ),
           ),
         ),
@@ -610,7 +610,7 @@ class _BuildingsListPaneState extends State<BuildingsListPane> {
         children: [
           Text(
             'Gelöscht (${ids.length}) — tippen zum Zurückholen',
-            style: TextStyle(fontSize: 11, color: kBoxInkSoft),
+            style: TextStyle(fontSize: 11, color: CreamPalette.textSoft),
           ),
           const SizedBox(height: 4),
           Wrap(
@@ -631,7 +631,7 @@ class _BuildingsListPaneState extends State<BuildingsListPane> {
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w400,
-                        color: kBoxInk,
+                        color: CreamPalette.text,
                       ),
                     ),
                   ),
@@ -736,7 +736,7 @@ class _ApplyModelsButtonState extends State<_ApplyModelsButton> {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w400,
-                  color: n == 0 ? kBoxInkFaint : kBoxInk,
+                  color: n == 0 ? CreamPalette.textFaint : CreamPalette.text,
                 ),
               ),
       ),
@@ -810,7 +810,7 @@ class _DefListPaneState extends State<DefListPane> {
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w400,
-              color: kBoxAccent,
+              color: CreamPalette.accent,
             ),
           ),
         ),

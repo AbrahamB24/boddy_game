@@ -227,7 +227,7 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
       ' treating · '
       '${qCap == null ? queued : '$queued/${qCap < queued ? queued : qCap}'}'
       ' in line',
-      style: FoE.value(size: 11).copyWith(color: kBoxInk),
+      style: FoE.value(size: 11).copyWith(color: CreamPalette.text),
     ),
   );
 
@@ -292,7 +292,7 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
       if (queued.isEmpty)
         Text(
           'Nobody is waiting.',
-          style: FoE.dim(size: 11).copyWith(color: kBoxInkFaint),
+          style: FoE.dim(size: 11).copyWith(color: CreamPalette.textFaint),
         )
       else
         Expanded(
@@ -378,7 +378,7 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
               : takes < waiting.length
               ? 'only $takes fit for now'
               : _goodsLabel(cost),
-          style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+          style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
         ),
         const SizedBox(width: 8),
         GoldButton(

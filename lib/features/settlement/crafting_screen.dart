@@ -64,9 +64,9 @@ class _CraftingScreenState extends State<CraftingScreen> {
   int _qty = 1;
   bool _busy = false;
 
-  static const _ink = kBoxInk;
-  static final _inkSoft = kBoxInkSoft;
-  static final _inkFaint = kBoxInkFaint;
+  static const _ink = CreamPalette.text;
+  static final _inkSoft = CreamPalette.textSoft;
+  static final _inkFaint = CreamPalette.textFaint;
 
   @override
   void initState() {
@@ -163,7 +163,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
             '⚒️ $crafters ${crafters == 1 ? 'crafter' : 'crafters'}',
             style: FoE.value(
               size: 11,
-            ).copyWith(color: crafters == 0 ? CreamPalette.warn : kBoxInk),
+            ).copyWith(color: crafters == 0 ? CreamPalette.warn : CreamPalette.text),
           ),
         ),
         child: def == null
@@ -266,7 +266,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                 fontSize: 10,
                 fontWeight: FontWeight.w400,
                 letterSpacing: 0.9,
-                color: kBoxAccent,
+                color: CreamPalette.accent,
               ),
             ),
           ),
@@ -536,7 +536,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
       fontSize: 10,
       fontWeight: FontWeight.w400,
       letterSpacing: 0.9,
-      color: kBoxAccent,
+      color: CreamPalette.accent,
     ),
   );
 
@@ -715,13 +715,13 @@ class _CraftingScreenState extends State<CraftingScreen> {
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: FoE.title(size: 15).copyWith(color: kBoxInk),
+                    style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     body,
                     textAlign: TextAlign.center,
-                    style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+                    style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
                   ),
                   const SizedBox(height: 10),
                   Wrap(
@@ -738,7 +738,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                     'You can still put it in the line — the bar waits until the '
                     'goods are there.',
                     textAlign: TextAlign.center,
-                    style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+                    style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
                   ),
                   const SizedBox(height: 14),
                   GoldButton(
@@ -888,7 +888,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                           fontSize: 10,
                           fontWeight: FontWeight.w400,
                           letterSpacing: 0.9,
-                          color: kBoxAccent,
+                          color: CreamPalette.accent,
                         ),
                       ),
                       const SizedBox(height: 4),

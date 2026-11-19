@@ -85,12 +85,12 @@ class IntroCardPanel extends StatelessWidget {
           // "pressable", and the title is not (see cream_kit.dart).
           Text(
             card.title,
-            style: FoE.title(size: 16).copyWith(color: kBoxInk),
+            style: FoE.title(size: 16).copyWith(color: CreamPalette.text),
           ),
           const SizedBox(height: 7),
           Text(
             card.body,
-            style: FoE.label(size: 12).copyWith(color: kBoxInkSoft, height: 1.3),
+            style: FoE.label(size: 12).copyWith(color: CreamPalette.textSoft, height: 1.3),
           ),
           if (ctaLabel != null && destination != null) ...[
             const SizedBox(height: 14),
@@ -115,7 +115,7 @@ class IntroCardPanel extends StatelessWidget {
             fontSize: 10,
             fontWeight: FontWeight.w400,
             letterSpacing: 1.1,
-            color: kBoxAccent,
+            color: CreamPalette.accent,
           ),
         ),
         const SizedBox(width: 10),

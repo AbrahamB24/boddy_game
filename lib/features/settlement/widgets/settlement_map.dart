@@ -1296,7 +1296,7 @@ class SettlementMapState extends State<SettlementMap>
                     Flexible(
                       child: Text(
                         'Delete ${def.name}?',
-                        style: FoE.title(size: 15).copyWith(color: kBoxInk),
+                        style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
                       ),
                     ),
                   ],
@@ -1304,7 +1304,7 @@ class SettlementMapState extends State<SettlementMap>
                 const SizedBox(height: 8),
                 Text(
                   'This cannot be undone.',
-                  style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+                  style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
                 ),
                 const SizedBox(height: 18),
                 Row(
@@ -1352,7 +1352,7 @@ class SettlementMapState extends State<SettlementMap>
           child: Text(
             label,
             style: FoE.label(size: 14).copyWith(
-              color: danger ? CreamPalette.paperTop : kBoxInk,
+              color: danger ? CreamPalette.paperTop : CreamPalette.text,
               fontWeight: FontWeight.w400,
             ),
           ),
@@ -2198,7 +2198,7 @@ class SettlementMapState extends State<SettlementMap>
               child: const PixelIcon(
                 Icons.remove_road,
                 size: 11,
-                color: FoE.danger,
+                color: CreamPalette.warn,
               ),
             ),
           ),
@@ -2537,7 +2537,7 @@ class SettlementMapState extends State<SettlementMap>
             size: 22,
             color: !enabled
                 ? CreamPalette.ink.withValues(alpha: 0.4)
-                : (ink ?? (primary ? CreamPalette.ink : VoxelHud.ink)),
+                : (ink ?? (primary ? CreamPalette.ink : CreamPalette.text)),
           ),
         ),
       ),
@@ -2548,14 +2548,14 @@ class SettlementMapState extends State<SettlementMap>
   Widget _tagFact(IconData icon, String text, {Color? colour}) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      PixelIcon(icon, size: 12, color: colour ?? kBoxInkSoft),
+      PixelIcon(icon, size: 12, color: colour ?? CreamPalette.textSoft),
       const SizedBox(width: 3),
       Text(
         text,
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w400,
-          color: colour ?? kBoxInkSoft,
+          color: colour ?? CreamPalette.textSoft,
         ),
       ),
     ],
@@ -2573,7 +2573,7 @@ class SettlementMapState extends State<SettlementMap>
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w400,
-          color: (stock[key] ?? 0) >= value ? kBoxInk : CreamPalette.warn,
+          color: (stock[key] ?? 0) >= value ? CreamPalette.text : CreamPalette.warn,
         ),
       ),
     ],
@@ -2681,7 +2681,7 @@ class SettlementMapState extends State<SettlementMap>
                             overflow: TextOverflow.ellipsis,
                             style: FoE.title(
                               size: 14.5,
-                            ).copyWith(color: kBoxInk),
+                            ).copyWith(color: CreamPalette.text),
                           ),
                           const SizedBox(height: 3),
                           // ONE line, always (user 2026-09-19: "immer die drei
@@ -3005,12 +3005,12 @@ class SettlementMapState extends State<SettlementMap>
         children: [
           Row(
             children: [
-              PixelIcon(Icons.open_with, size: 18, color: kBoxAccent),
+              PixelIcon(Icons.open_with, size: 18, color: CreamPalette.accent),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Tap a building to pick it up',
-                  style: FoE.label(size: 13).copyWith(color: kBoxInk),
+                  style: FoE.label(size: 13).copyWith(color: CreamPalette.text),
                 ),
               ),
               if (!widget.persistentEditMode) ...[
@@ -3115,9 +3115,9 @@ class SettlementMapState extends State<SettlementMap>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          PixelIcon(icon, size: 15, color: kBoxAccent),
+          PixelIcon(icon, size: 15, color: CreamPalette.accent),
           const SizedBox(width: 6),
-          Text(label, style: FoE.label(size: 12).copyWith(color: kBoxInk)),
+          Text(label, style: FoE.label(size: 12).copyWith(color: CreamPalette.text)),
         ],
       ),
     ),
@@ -3325,7 +3325,7 @@ class _BuildingTile extends StatelessWidget {
 
     final statusColor = done
         ? FoE.borderGold
-        : (queued ? const Color(0xFFFF8C00) : FoE.border);
+        : (queued ? const Color(0xFFFF8C00) : CreamPalette.hairline);
     return Container(
       margin: const EdgeInsets.all(1),
       decoration: BoxDecoration(
@@ -3339,8 +3339,8 @@ class _BuildingTile extends StatelessWidget {
         border: Border(
           top: BorderSide(color: statusColor, width: 1.5),
           left: BorderSide(color: statusColor, width: 1.5),
-          right: BorderSide(color: FoE.border, width: 1),
-          bottom: BorderSide(color: FoE.border, width: 1),
+          right: BorderSide(color: CreamPalette.hairline, width: 1),
+          bottom: BorderSide(color: CreamPalette.hairline, width: 1),
         ),
       ),
       child: Stack(
@@ -3386,12 +3386,12 @@ class _BuildingTile extends StatelessWidget {
                 children: [
                   Text(
                     '${(building.constructionProgress * 100).floor()} %',
-                    style: Voxel.text(size: 14, color: VoxelHud.ink),
+                    style: Voxel.text(size: 14, color: CreamPalette.text),
                   ),
                   const SizedBox(height: 3),
                   VoxelBar(
                     value: building.constructionProgress,
-                    color: VoxelHud.good,
+                    color: CreamPalette.better,
                     height: 8,
                     block: 7,
                     onDark: true,

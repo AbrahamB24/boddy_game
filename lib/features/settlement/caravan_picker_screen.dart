@@ -41,7 +41,7 @@ class CaravanPickerScreen extends StatefulWidget {
 }
 
 class _CaravanPickerScreenState extends State<CaravanPickerScreen> {
-  static final Color _inkSoft = kBoxInkSoft;
+  static final Color _inkSoft = CreamPalette.textSoft;
   static const Color _accent = CreamPalette.goldDeep;
 
   /// Room UNDER a tile for its carry/speed line, on top of the tile's own
@@ -100,7 +100,7 @@ class _CaravanPickerScreenState extends State<CaravanPickerScreen> {
         // stops appearing.
         trailing: Text(
           '${widget.selected.length}/$_cap',
-          style: FoE.value(size: 12).copyWith(color: kBoxInk),
+          style: FoE.value(size: 12).copyWith(color: CreamPalette.text),
         ),
         // No card of its own any more (user 2026-09-30, "hier und
         // andernorts sind noch die alten Kästchen vorhanden") —

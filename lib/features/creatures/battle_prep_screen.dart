@@ -192,7 +192,7 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
               children: [
                 Text(
                   'Before you fight',
-                  style: FoE.title(size: 15).copyWith(color: kBoxInk),
+                  style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -203,14 +203,14 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
                   // hides.
                   'You can see what you face, and set your team to earn '
                   'great rewards.',
-                  style: FoE.label(size: 12).copyWith(color: kBoxInk),
+                  style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
                 ),
                 const SizedBox(height: 12),
                 Align(
                   alignment: Alignment.centerRight,
                   child: Text(
                     'Tap anywhere to continue',
-                    style: FoE.dim(size: 11).copyWith(color: kBoxAccent),
+                    style: FoE.dim(size: 11).copyWith(color: CreamPalette.accent),
                   ),
                 ),
               ],
@@ -287,12 +287,12 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
             fontSize: 10,
             fontWeight: FontWeight.w400,
             letterSpacing: 0.9,
-            color: kBoxAccent,
+            color: CreamPalette.accent,
           ),
         ),
         if (sub != null) ...[
           const SizedBox(width: 8),
-          Text(sub, style: FoE.dim(size: 11.5).copyWith(color: kBoxInkSoft)),
+          Text(sub, style: FoE.dim(size: 11.5).copyWith(color: CreamPalette.textSoft)),
         ],
       ],
     ),
@@ -500,7 +500,7 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
-              color: kBoxInk,
+              color: CreamPalette.text,
             ),
           ),
         ),
@@ -649,7 +649,7 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
         title: 'Who fights?',
         trailing: Text(
           '${widget.chosen()} of ${widget.partySize} chosen',
-          style: FoE.value(size: 11).copyWith(color: kBoxInkSoft),
+          style: FoE.value(size: 11).copyWith(color: CreamPalette.textSoft),
         ),
         // No card of its own any more (user 2026-09-30, "hier und
         // andernorts sind noch die alten Kästchen vorhanden") —

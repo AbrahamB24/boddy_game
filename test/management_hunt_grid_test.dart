@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:boddygame/features/creatures/expedition_launch_sheet.dart';
 import 'package:boddygame/features/creatures/expeditions_screen.dart';
@@ -17,9 +16,7 @@ import 'package:boddygame/features/settlement/settlement_controller.dart';
 // and the SAME [ExpeditionLaunchPanel] every tile used to open as a sheet
 // renders right below it, inline — see expedition_launch_sheet.dart's own
 // doc comment. "Out now" only shows up once something IS out.
-void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
-
+void main() {
   AreaDef area(String id, int stage, {int order = 1}) => AreaDef(
     id: id,
     name: 'Region $id',

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/cream_kit.dart';
 
-import '../../../core/theme/foe_theme.dart';
 import 'plain_icon_button.dart';
 
 // THE back button for the whole game — a chrome-less chevron, no floating
@@ -18,7 +18,7 @@ class AppBackButton extends StatelessWidget {
   const AppBackButton({
     super.key,
     required this.onTap,
-    this.color = FoE.parchment,
+    this.color = CreamPalette.text,
     this.shadows,
   });
 

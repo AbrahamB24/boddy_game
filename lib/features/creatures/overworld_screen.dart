@@ -240,7 +240,7 @@ class _OverworldScreenState extends State<OverworldScreen> {
         : current
         ? const Color(0xFFF6EFE0)
         : CreamPalette.lockedTop;
-    final Color ink = done || current ? CreamPalette.ink : kBoxInkFaint;
+    final Color ink = done || current ? CreamPalette.ink : CreamPalette.textFaint;
     final chip = Pressable(
       key: ValueKey('battle-chip-${node.battleNumber}'),
       behavior: HitTestBehavior.opaque,
@@ -264,7 +264,7 @@ class _OverworldScreenState extends State<OverworldScreen> {
                 ? PixelIcon(
                     Icons.workspace_premium_rounded,
                     size: 20,
-                    color: locked ? kBoxInkFaint : Fachwerk.windowGlow,
+                    color: locked ? CreamPalette.textFaint : Fachwerk.windowGlow,
                   )
                 : Text(
                     '${node.battleNumber}',
@@ -360,7 +360,7 @@ class _OverworldScreenState extends State<OverworldScreen> {
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w400,
-              color: kBoxInk,
+              color: CreamPalette.text,
             ),
           ),
           const Spacer(),
@@ -391,7 +391,7 @@ class _OverworldScreenState extends State<OverworldScreen> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
-                        color: kBoxInk,
+                        color: CreamPalette.text,
                       ),
                     ),
                   ],
@@ -439,7 +439,7 @@ class _OverworldScreenState extends State<OverworldScreen> {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
-                color: kBoxInk,
+                color: CreamPalette.text,
               ),
             ),
           ],
@@ -643,18 +643,18 @@ class _OverworldScreenState extends State<OverworldScreen> {
                     if (caught != null)
                       Text(
                         '${caught.displayName} joins you!',
-                        style: FoE.title(size: 16).copyWith(color: kBoxInk),
+                        style: FoE.title(size: 16).copyWith(color: CreamPalette.text),
                       ),
                     const SizedBox(height: 6),
                     Text(
                       'The next region is open, with new monsters and new '
                       'buildings.',
-                      style: FoE.label(size: 12).copyWith(color: kBoxInk),
+                      style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Your monsters can now grow to level $cap.',
-                      style: FoE.label(size: 12).copyWith(color: kBoxInk),
+                      style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
                     ),
                   ],
                 ),

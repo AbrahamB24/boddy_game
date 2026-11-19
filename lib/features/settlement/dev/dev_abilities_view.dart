@@ -59,7 +59,7 @@ class _DevAbilitiesViewState extends State<DevAbilitiesView> {
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w400,
-                      color: kBoxAccent,
+                      color: CreamPalette.accent,
                     ),
                   ),
                 ),
@@ -95,7 +95,7 @@ class _DevAbilitiesViewState extends State<DevAbilitiesView> {
                 ? Center(
                     child: Text(
                       'Keine Abilities.',
-                      style: TextStyle(color: kBoxInkSoft),
+                      style: TextStyle(color: CreamPalette.textSoft),
                     ),
                   )
                 : _Explanation(a: picked),
@@ -158,7 +158,7 @@ class _Explanation extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w400,
-                    color: kBoxInk,
+                    color: CreamPalette.text,
                   ),
                 ),
               ),
@@ -168,12 +168,12 @@ class _Explanation extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 2),
-          Text(a.id, style: TextStyle(fontSize: 11, color: kBoxInkFaint)),
+          Text(a.id, style: TextStyle(fontSize: 11, color: CreamPalette.textFaint)),
           if (a.description.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
               a.description,
-              style: TextStyle(fontSize: 13, height: 1.45, color: kBoxInkSoft),
+              style: TextStyle(fontSize: 13, height: 1.45, color: CreamPalette.textSoft),
             ),
           ],
           _section('Was sie tut'),
@@ -228,7 +228,7 @@ class _Explanation extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
-                color: kBoxInkSoft,
+                color: CreamPalette.textSoft,
               ),
             ),
           ),
@@ -248,7 +248,7 @@ class _Explanation extends StatelessWidget {
       style: const TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w400,
-        color: kBoxInk,
+        color: CreamPalette.text,
       ),
     ),
   );
@@ -263,7 +263,7 @@ class _Explanation extends StatelessWidget {
             fontSize: 11,
             fontWeight: FontWeight.w400,
             letterSpacing: 1.1,
-            color: kBoxAccent,
+            color: CreamPalette.accent,
           ),
         ),
         const SizedBox(width: 8),
@@ -285,7 +285,7 @@ class _Explanation extends StatelessWidget {
         fontSize: 13,
         height: 1.45,
         fontWeight: FontWeight.w400,
-        color: warn ? CreamPalette.warn : kBoxInkSoft,
+        color: warn ? CreamPalette.warn : CreamPalette.textSoft,
       ),
     ),
   );
@@ -295,7 +295,7 @@ class _Explanation extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('•  ', style: TextStyle(color: kBoxAccent)),
+        const Text('•  ', style: TextStyle(color: CreamPalette.accent)),
         Expanded(
           child: Text(
             t,
@@ -303,7 +303,7 @@ class _Explanation extends StatelessWidget {
               fontSize: 13,
               height: 1.4,
               fontWeight: FontWeight.w400,
-              color: kBoxInkSoft,
+              color: CreamPalette.textSoft,
             ),
           ),
         ),

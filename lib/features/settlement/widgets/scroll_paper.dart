@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/cream_kit.dart';
 import '../../../core/theme/foe_theme.dart';
 
 // ── Die Schriftrolle ist weg (user 2026-07-31) ──
@@ -27,13 +28,13 @@ import '../../../core/theme/foe_theme.dart';
 // time (user: "es gibt noch sehr viele Hintergründe, mäanderband und buttons,
 // welche nicht übernommen wurden"). ONE PLACE means this file asks FoE for the
 // role instead of owning a competing answer.
-const Color kParchmentLight = FoE.panelMid; // the sheet
-const Color kParchmentMid = FoE.bg; // its shade / the page ground
-const Color kParchmentDeep = FoE.panelLight; // the band, the roller
+const Color kParchmentLight = CreamPalette.paperTop; // the sheet
+const Color kParchmentMid = CreamPalette.well; // its shade / the page ground
+const Color kParchmentDeep = CreamPalette.tileTop; // the band, the roller
 const Color kParchmentShade = Color(
   0xFF0C2841,
-); // FoE.bg, shaded — deepest, under an edge
-const Color kParchmentInk = FoE.parchment; // what you write with
+); // CreamPalette.well, shaded — deepest, under an edge
+const Color kParchmentInk = CreamPalette.text; // what you write with
 
 /// WHAT A RAISED THING CASTS. Its own constant since the theme went dark (user
 /// 2026-07-31): every shadow in the app used to be [kParchmentInk] at a low
@@ -48,8 +49,8 @@ const Color kPageShadow = Color(0xFF000000);
 // border — just the fill), faded parchment when not. Use [parchmentButton] for
 // the surface and [parchmentButtonInk] for whatever sits on it.
 /// The settlement's action colour — the button fill (was the lawn green of
-/// the map, then cyan-blue; green again since 2026-09-22, [FoE.positive]).
-const Color kActionGreen = FoE.positive;
+/// the map, then cyan-blue; green again since 2026-09-22, [CreamPalette.better]).
+const Color kActionGreen = CreamPalette.better;
 
 ShapeDecoration parchmentButton({bool active = true}) => ShapeDecoration(
   color: active ? kActionGreen : kParchmentInk.withValues(alpha: 0.10),
@@ -61,7 +62,7 @@ ShapeDecoration parchmentButton({bool active = true}) => ShapeDecoration(
 /// it originally paired with, tuned for a much darker olive green, would
 /// read as low-contrast light-on-light), faint brown when not.
 Color parchmentButtonInk({bool active = true}) =>
-    active ? FoE.bg : kParchmentInk.withValues(alpha: 0.45);
+    active ? CreamPalette.well : kParchmentInk.withValues(alpha: 0.45);
 
 // kNavRollerDrop lived here: how far the nav bar's foot was clipped off the
 // bottom edge, shared so the fixed bar and the Build popup's copy of it stayed

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:boddygame/features/creatures/services/creature_power.dart';
 import 'package:boddygame/features/creatures/models/creature_enums.dart';
@@ -11,7 +10,6 @@ import 'package:boddygame/features/creatures/widgets/creature_card.dart';
 // The tile's text (user 2026-09-28): level and power sit TOGETHER in the middle,
 // and a monster that can evolve wears a proper stamp on its corner.
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   final def = SpeciesDef(
     id: 'layout_test',

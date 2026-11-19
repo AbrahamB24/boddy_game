@@ -256,7 +256,7 @@ class GuildHelpButton extends StatelessWidget {
                 : (asked ? 'Asked · $helps helped' : 'Ask guild'),
             style: TextStyle(
               fontSize: 12,
-              color: asked ? kBoxInkSoft : goldButtonInk(),
+              color: asked ? CreamPalette.textSoft : goldButtonInk(),
             ),
           ),
         ),

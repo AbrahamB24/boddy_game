@@ -136,7 +136,7 @@ class _DevModeScreenState extends State<DevModeScreen> {
               child: const PixelIcon(
                 Icons.chevron_left_rounded,
                 size: 22,
-                color: kBoxInk,
+                color: CreamPalette.text,
               ),
             ),
           ),
@@ -192,7 +192,7 @@ class _DevModeScreenState extends State<DevModeScreen> {
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
                   color: i == _sub
-                      ? kBoxInk
+                      ? CreamPalette.text
                       : CreamPalette.paperTop.withValues(alpha: 0.85),
                 ),
               ),
@@ -249,7 +249,7 @@ class _DevModeScreenState extends State<DevModeScreen> {
                         style: TextStyle(
                           fontSize: 9,
                           fontWeight: FontWeight.w400,
-                          color: m == _menu ? kBoxInk : CreamPalette.paperTop,
+                          color: m == _menu ? CreamPalette.text : CreamPalette.paperTop,
                         ),
                       ),
                     ],

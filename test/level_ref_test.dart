@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:boddygame/core/ui/pressable.dart';
 import 'package:boddygame/features/creatures/models/creature_enums.dart';
@@ -13,7 +12,6 @@ import 'package:boddygame/features/creatures/widgets/gene_bar_toggle.dart';
 // Breeding switches its numbers between level 1 and the maximum (user
 // 2026-09-28) — the tile's ⚡ included.
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   final def = SpeciesDef(
     id: 'ref_test',

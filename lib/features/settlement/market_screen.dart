@@ -62,9 +62,9 @@ class MarketScreen extends StatefulWidget {
 enum _MarketTab { sell, exchange, shop }
 
 class _MarketScreenState extends State<MarketScreen> {
-  static const Color _ink = kBoxInk;
-  static final Color _inkSoft = kBoxInkSoft;
-  static final Color _inkFaint = kBoxInkFaint;
+  static const Color _ink = CreamPalette.text;
+  static final Color _inkSoft = CreamPalette.textSoft;
+  static final Color _inkFaint = CreamPalette.textFaint;
 
   static const _romans = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 
@@ -405,7 +405,7 @@ class _MarketScreenState extends State<MarketScreen> {
               fontSize: 10,
               fontWeight: FontWeight.w400,
               letterSpacing: 0.9,
-              color: kBoxAccent,
+              color: CreamPalette.accent,
             ),
           ),
           if (first) ...[
@@ -1103,7 +1103,7 @@ class _MarketScreenState extends State<MarketScreen> {
                   fontSize: 9,
                   fontWeight: FontWeight.w400,
                   letterSpacing: 0.9,
-                  color: kBoxAccent,
+                  color: CreamPalette.accent,
                 ),
               ),
               Text(
@@ -1215,7 +1215,7 @@ class _MarketScreenState extends State<MarketScreen> {
         child: PixelIcon(
           Icons.add,
           size: 20,
-          color: next ? kBoxAccent : CreamPalette.tan.withValues(alpha: 0.7),
+          color: next ? CreamPalette.accent : CreamPalette.tan.withValues(alpha: 0.7),
         ),
       ),
     );
@@ -1302,7 +1302,7 @@ class _MarketScreenState extends State<MarketScreen> {
                 fontSize: 9,
                 fontWeight: FontWeight.w400,
                 letterSpacing: 0.9,
-                color: kBoxAccent,
+                color: CreamPalette.accent,
               ),
             ),
             Text(
@@ -1632,7 +1632,7 @@ class _AmountDialogState extends State<_AmountDialog> {
                 Text(
                   widget.title,
                   textAlign: TextAlign.center,
-                  style: FoE.title(size: 15).copyWith(color: kBoxInk),
+                  style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -1651,7 +1651,7 @@ class _AmountDialogState extends State<_AmountDialog> {
                   style: const TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w400,
-                    color: kBoxInk,
+                    color: CreamPalette.text,
                   ),
                   decoration: InputDecoration(
                     isDense: true,
@@ -1684,7 +1684,7 @@ class _AmountDialogState extends State<_AmountDialog> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w400,
-                    color: over ? CreamPalette.warn : kBoxInkSoft,
+                    color: over ? CreamPalette.warn : CreamPalette.textSoft,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -1788,7 +1788,7 @@ class _NameDialogState extends State<_NameDialog> {
               Text(
                 'Save this caravan',
                 textAlign: TextAlign.center,
-                style: FoE.title(size: 15).copyWith(color: kBoxInk),
+                style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -1801,7 +1801,7 @@ class _NameDialogState extends State<_NameDialog> {
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w400,
-                  color: kBoxInk,
+                  color: CreamPalette.text,
                 ),
                 decoration: InputDecoration(
                   isDense: true,

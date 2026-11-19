@@ -367,7 +367,7 @@ class _PvpLobbyScreenState extends State<PvpLobbyScreen> {
               maxLines: 2,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
-              style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+              style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
             ),
           ),
         ),
@@ -385,7 +385,7 @@ class _PvpLobbyScreenState extends State<PvpLobbyScreen> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w400,
-                      color: kBoxInk,
+                      color: CreamPalette.text,
                     ),
                   ),
                 ),

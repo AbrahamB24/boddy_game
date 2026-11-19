@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:boddygame/features/creatures/breeding_screen.dart';
 import 'package:boddygame/features/creatures/hatchery_screen.dart';
@@ -17,9 +16,7 @@ import 'package:boddygame/features/common/widgets/recess_bar.dart';
 // 1 "Breite Waage") the tiles stand at the left and right edge with the
 // 14-row table between them — this pins that it renders at a legible
 // size, not shrunk, and every row still fits (no horizontal overflow either).
-void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
-
+void main() {
   final def = SpeciesDef(
     id: 'pair_layout_test',
     name: 'Pairling',

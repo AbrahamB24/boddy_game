@@ -236,7 +236,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
         padding: const EdgeInsets.all(4),
         child: Text(
           'No region is open yet — win your first battles.',
-          style: TextStyle(color: kBoxInkSoft, fontSize: 12),
+          style: TextStyle(color: CreamPalette.textSoft, fontSize: 12),
         ),
       );
     }
@@ -299,12 +299,12 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
                 style: TextStyle(
                   fontSize: 12,
                   letterSpacing: 1.0,
-                  color: kBoxAccent,
+                  color: CreamPalette.accent,
                 ),
               ),
               Text(
                 '${_ctrl.activeCount}/${_ctrl.maxSlots}',
-                style: TextStyle(fontSize: 11, color: kBoxInkFaint),
+                style: TextStyle(fontSize: 11, color: CreamPalette.textFaint),
               ),
             ],
           ),
@@ -355,7 +355,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
                   style: const TextStyle(
                     fontWeight: FontWeight.w400,
                     fontSize: 12,
-                    color: Strategy.outline,
+                    color: CreamPalette.tanShadow,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -365,7 +365,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
                       : e.isStepGated
                       ? '${e.stepsWalked}/${e.stepsTarget} steps'
                       : fmtTripDuration(e.remaining(now)),
-                  color: ready ? Strategy.cyan : Strategy.outline,
+                  color: ready ? CreamPalette.gold : CreamPalette.tanShadow,
                 ),
               ],
             ),
@@ -477,7 +477,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
         child: Center(
           child: Text(
             'Nothing to send yet.',
-            style: TextStyle(color: kBoxInkSoft, fontSize: 12),
+            style: TextStyle(color: CreamPalette.textSoft, fontSize: 12),
           ),
         ),
       );
@@ -531,7 +531,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
   Widget _typeSwitch(ExpeditionTargetKind kind) => Container(
     padding: const EdgeInsets.all(3),
     decoration: BoxDecoration(
-      color: kBoxInk.withValues(alpha: 0.07),
+      color: CreamPalette.text.withValues(alpha: 0.07),
       borderRadius: vr(10),
     ),
     child: Row(
@@ -566,7 +566,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: active ? Strategy.gold : Colors.transparent,
+        color: active ? CreamPalette.gold : Colors.transparent,
         borderRadius: vr(8),
       ),
       child: Text(
@@ -574,7 +574,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w400,
-          color: active ? kBoxInk : kBoxInkFaint,
+          color: active ? CreamPalette.text : CreamPalette.textFaint,
         ),
       ),
     ),
@@ -594,7 +594,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
         : empty
         ? 'Mined out'
         : null;
-    final ink = blocked ? kBoxInkFaint : kBoxInk;
+    final ink = blocked ? CreamPalette.textFaint : CreamPalette.text;
     return Pressable(
       onTap: blocked
           ? null
@@ -635,7 +635,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w400,
-                      color: kBoxInkFaint,
+                      color: CreamPalette.textFaint,
                     ),
                   ),
                 ],
@@ -704,7 +704,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w400,
-          color: active ? kBoxInk : kBoxInkFaint,
+          color: active ? CreamPalette.text : CreamPalette.textFaint,
         ),
       ),
     ),
@@ -717,7 +717,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
   }) {
     final option = kCaptureHuntOptions[i];
     final selected = _composerHuntOptionIndex == i;
-    final ink = locked ? kBoxInkFaint : kBoxInk;
+    final ink = locked ? CreamPalette.textFaint : CreamPalette.text;
     // ONE line per length (label left, finds right): five lengths have to fit
     // the step without scrolling, which two-line rows cannot do.
     return GestureDetector(
@@ -761,7 +761,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w400,
-                color: kBoxInkFaint,
+                color: CreamPalette.textFaint,
               ),
             ),
           ],
@@ -793,14 +793,14 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
             children: [
               Text(
                 'Trips',
-                style: FoE.title(size: 15).copyWith(color: kBoxInk),
+                style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
               ),
               const SizedBox(height: 6),
               Text(
                 'Send monsters out to gather resources or hunt a wild one. '
                 'A spot you empty out regenerates over time, so it is worth '
                 'a return trip later.',
-                style: FoE.label(size: 12).copyWith(color: kBoxInk),
+                style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
               ),
             ],
           ),
@@ -831,7 +831,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
                   style: TextStyle(
                     fontWeight: FontWeight.w400,
                     fontSize: 13,
-                    color: Strategy.outline,
+                    color: CreamPalette.tanShadow,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -840,7 +840,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w400,
-                    color: Strategy.outline,
+                    color: CreamPalette.tanShadow,
                   ),
                 ),
               ],

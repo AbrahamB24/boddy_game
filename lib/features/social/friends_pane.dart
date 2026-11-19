@@ -132,14 +132,14 @@ class _FriendsPaneState extends State<FriendsPane> {
           overflow: TextOverflow.ellipsis,
           style: FoE.label(
             size: 13,
-          ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+          ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
         ),
         if (sub != null)
           Text(
             sub,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+            style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
           ),
       ],
     ),
@@ -151,7 +151,7 @@ class _FriendsPaneState extends State<FriendsPane> {
       borderRadius: vr(8),
       border: Border.all(color: CreamPalette.tan.withValues(alpha: 0.55)),
     ),
-    child: Text(text, style: FoE.dim(size: 10).copyWith(color: kBoxInkFaint)),
+    child: Text(text, style: FoE.dim(size: 10).copyWith(color: CreamPalette.textFaint)),
   );
 
   Widget _resultRow(FriendSearchResult r) {

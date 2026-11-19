@@ -301,7 +301,7 @@ class _IntroSpotlightOverlayState extends State<IntroSpotlightOverlay> {
           child: Text(
             widget.hint!,
             textAlign: TextAlign.center,
-            style: FoE.label(size: 12).copyWith(color: kBoxInk),
+            style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
           ),
         ),
       ),

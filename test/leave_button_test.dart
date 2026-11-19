@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boddygame/core/theme/voxel_icons.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:boddygame/core/theme/cream_kit.dart';
 import 'package:boddygame/features/common/widgets/parchment_page.dart';
@@ -9,9 +8,7 @@ import 'package:boddygame/features/common/widgets/parchment_page.dart';
 // The kit's ONE leaving button (user 2026-09-22): round gold, at the right end of
 // the title row. A cross closes what was opened from the map, an arrow goes back
 // from a menu opened over another menu.
-void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
-
+void main() {
   Future<void> size(WidgetTester t) async {
     t.view.physicalSize = const Size(932, 430);
     t.view.devicePixelRatio = 1;

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart'
-    show CreamPalette, kBoxInk, kBoxInkSoft;
+import '../../../core/theme/cream_kit.dart';
 import '../../../core/theme/foe_theme.dart';
 import '../models/combatant.dart';
 import '../models/creature_enums.dart';
@@ -71,10 +70,10 @@ class CreatureFace {
 /// The tile's HP colour scale — coral is "this one goes down in the next fight",
 /// not only K.O. One place, so the tile, its avatars and the lists agree.
 Color creatureHpColor(double fraction) => fraction < 0.3
-    ? FoE.danger
+    ? CreamPalette.warn
     : fraction < 0.6
     ? CreamPalette.gold
-    : FoE.positive;
+    : CreamPalette.better;
 
 /// The monster art with its drop shadow: the sprite's SHARP silhouette painted in
 /// the element's shadow tone, nudged down-right and a little smaller, feet
@@ -100,7 +99,7 @@ class CreatureFigure extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = imageUrl;
     if (url == null) {
-      return const Center(child: PixelIcon(Icons.pets, color: FoE.gold, size: 40));
+      return const Center(child: PixelIcon(Icons.pets, color: CreamPalette.gold, size: 40));
     }
     return Stack(
       fit: StackFit.expand,
@@ -114,7 +113,7 @@ class CreatureFigure extends StatelessWidget {
             tight: tight,
             alignment: Alignment.bottomCenter,
             fallback: const Center(
-              child: PixelIcon(Icons.pets, color: FoE.gold, size: 40),
+              child: PixelIcon(Icons.pets, color: CreamPalette.gold, size: 40),
             ),
           ),
         ),
@@ -236,7 +235,7 @@ class SockelAvatar extends StatelessWidget {
                     vertical: 1,
                   ),
                   decoration: ShapeDecoration(
-                    color: FoE.danger,
+                    color: CreamPalette.warn,
                     shape: FoE.facet(radius: 5),
                   ),
                   child: Text(

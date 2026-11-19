@@ -3,6 +3,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../ui/game_text.dart';
 import '../ui/pressable.dart';
 import 'cream_kit.dart';
+import 'strategy_theme.dart' show voxelButtonDecoration;
 import 'voxel_icons.dart';
 import 'voxel_kit.dart' show vr;
 
@@ -51,6 +52,12 @@ class GoldButton extends StatelessWidget {
   final double fontSize;
   final EdgeInsetsGeometry padding;
 
+  /// Fills the width it is given.
+  final bool expand;
+
+  /// The destructive variant (a confirm that deletes or resets).
+  final bool danger;
+
   const GoldButton(
     this.label, {
     super.key,
@@ -58,21 +65,26 @@ class GoldButton extends StatelessWidget {
     this.height = 30,
     this.fontSize = 12,
     this.padding = const EdgeInsets.symmetric(horizontal: 14),
+    this.expand = false,
+    this.danger = false,
   });
 
   @override
   Widget build(BuildContext context) => Pressable(
     onTap: onTap,
     child: Container(
+      width: expand ? double.infinity : null,
       height: height,
       padding: padding,
       alignment: Alignment.center,
-      decoration: goldButton(active: onTap != null),
+      decoration: danger
+          ? voxelButtonDecoration(fill: onTap != null ? CreamPalette.warn : null)
+          : goldButton(active: onTap != null),
       child: Text(
         label,
         maxLines: 1,
         style: TextStyle(
-          color: goldButtonInk(active: onTap != null),
+          color: danger ? CreamPalette.ink : goldButtonInk(active: onTap != null),
           fontSize: fontSize,
           fontWeight: FontWeight.w400,
         ),
@@ -89,6 +101,7 @@ class TileButton extends StatelessWidget {
   final double height;
   final double fontSize;
   final int badge;
+  final bool expand;
 
   const TileButton(
     this.label, {
@@ -98,27 +111,31 @@ class TileButton extends StatelessWidget {
     this.height = 30,
     this.fontSize = 12,
     this.badge = 0,
+    this.expand = false,
   });
 
   @override
   Widget build(BuildContext context) => Pressable(
     onTap: onTap,
     child: Container(
+      width: expand ? double.infinity : null,
+      alignment: expand ? Alignment.center : null,
       height: height,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: menuButton(locked: onTap == null),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (icon != null) ...[
-            PixelIcon(icon, size: fontSize + 3, color: kBoxInk),
+            PixelIcon(icon, size: fontSize + 3, color: CreamPalette.text),
             const SizedBox(width: 6),
           ],
           Text(
             label,
             maxLines: 1,
             style: TextStyle(
-              color: kBoxInk,
+              color: CreamPalette.text,
               fontSize: fontSize,
               fontWeight: FontWeight.w400,
             ),
@@ -165,7 +182,7 @@ class GlyphButton extends StatelessWidget {
             child: PixelIcon(
               icon,
               size: size * 0.56,
-              color: gold ? kBoxInk : kBoxInk,
+              color: gold ? CreamPalette.text : CreamPalette.text,
             ),
           ),
           if (badge > 0)

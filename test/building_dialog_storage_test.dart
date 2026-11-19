@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:boddygame/features/creatures/models/creature_enums.dart';
 import 'package:boddygame/features/creatures/models/creature_instance.dart';
@@ -16,7 +15,6 @@ import 'package:boddygame/features/settlement/sheets/building_detail_dialog.dart
 // not a second line per good — so posting monsters cannot push the card past its
 // height, and a card that still does not fit scrolls instead of shrinking.
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   PlacedBuilding store(int level, {String type = 'storehouse'}) =>
       PlacedBuilding(

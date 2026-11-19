@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:boddygame/core/theme/cream_kit.dart';
 
 import 'package:boddygame/core/theme/foe_theme.dart';
 import 'package:boddygame/core/theme/voxel_kit.dart';
@@ -33,7 +34,7 @@ void main() {
     for (final s in FoE.drop()) {
       expect(s.blurRadius, 0, reason: 'a faceted world casts no fog');
     }
-    expect(FoE.lit(FoE.panelMid).computeLuminance(),
-        greaterThan(FoE.panelMid.computeLuminance()));
+    expect(FoE.lit(CreamPalette.paperTop).computeLuminance(),
+        greaterThan(CreamPalette.paperTop.computeLuminance()));
   });
 }

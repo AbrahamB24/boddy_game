@@ -199,15 +199,15 @@ class _DevActionsPageState extends State<DevActionsPage> {
                   controller: _steps,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  cursorColor: kBoxInk,
+                  cursorColor: CreamPalette.text,
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
-                    color: kBoxInk,
+                    color: CreamPalette.text,
                   ),
                   decoration: InputDecoration.collapsed(
                     hintText: '👣 Schritte, z. B. 5000',
-                    hintStyle: TextStyle(fontSize: 12, color: kBoxInkFaint),
+                    hintStyle: TextStyle(fontSize: 12, color: CreamPalette.textFaint),
                   ),
                   onSubmitted: (_) => _addSteps(),
                 ),
@@ -257,7 +257,7 @@ class _DevActionsPageState extends State<DevActionsPage> {
         if (list.isEmpty) {
           return Text(
             'Du hast noch kein Monster.',
-            style: TextStyle(fontSize: 12, color: kBoxInkSoft),
+            style: TextStyle(fontSize: 12, color: CreamPalette.textSoft),
           );
         }
         return Column(
@@ -287,7 +287,7 @@ class _DevActionsPageState extends State<DevActionsPage> {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
-                  color: kBoxInk,
+                  color: CreamPalette.text,
                 ),
               ),
             ),
@@ -361,19 +361,19 @@ class _DevActionsPageState extends State<DevActionsPage> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w400,
-                      color: warn ? CreamPalette.warn : kBoxInk,
+                      color: warn ? CreamPalette.warn : CreamPalette.text,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     help,
-                    style: TextStyle(fontSize: 11, color: kBoxInkSoft),
+                    style: TextStyle(fontSize: 11, color: CreamPalette.textSoft),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
-            PixelIcon(Icons.play_arrow_rounded, color: kBoxInkFaint, size: 20),
+            PixelIcon(Icons.play_arrow_rounded, color: CreamPalette.textFaint, size: 20),
           ],
         ),
       ),
@@ -393,7 +393,7 @@ class _DevActionsPageState extends State<DevActionsPage> {
             style: TextStyle(
               fontSize: gold ? 12 : 11,
               fontWeight: FontWeight.w400,
-              color: gold ? goldButtonInk() : kBoxInk,
+              color: gold ? goldButtonInk() : CreamPalette.text,
             ),
           ),
         ),

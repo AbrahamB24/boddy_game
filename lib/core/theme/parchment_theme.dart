@@ -3,9 +3,8 @@ import 'package:flutter/material.dart';
 import '../../features/settlement/widgets/scroll_paper.dart'
     show kActionGreen, kPageShadow, kParchmentInk, kParchmentLight;
 import '../../features/common/widgets/parchment_page.dart';
-import 'cream_kit.dart' show CreamPalette, kBoxInk, kBoxInkSoft;
+import 'cream_kit.dart';
 import 'foe_theme.dart';
-import 'strategy_theme.dart';
 import 'voxel_kit.dart';
 
 /// THE APP'S ONE THEME (user 2026-07-27: "dieser look gefällt mir, übertrage
@@ -45,7 +44,7 @@ ThemeData buildParchmentTheme() {
   const ink = kParchmentInk;
   final inkSoft = ink.withValues(alpha: 0.72);
   final inkFaint = ink.withValues(alpha: 0.45);
-  const accent = FoE.gold;
+  const accent = CreamPalette.gold;
 
   // A field is a facet too (2026-07-31, low poly). OutlineInputBorder cannot
   // bevel, so its corners are taken right down instead — a 10-px round next to a
@@ -79,7 +78,7 @@ ThemeData buildParchmentTheme() {
       onPrimary: kParchmentLight,
       secondary: kActionGreen,
       onSecondary: kParchmentLight,
-      error: FoE.danger,
+      error: CreamPalette.warn,
     ),
     // Phone game: no mouse, so nothing may depend on hover, and every
     // ripple/overscroll should feel like a touch surface.
@@ -120,22 +119,22 @@ ThemeData buildParchmentTheme() {
     // cream card, navy ink — even though the app's own text theme is light, a
     // dialog, a menu or a dropdown is a piece of CREAM laid on the screen.
     dialogTheme: DialogThemeData(
-      backgroundColor: Strategy.cream,
+      backgroundColor: CreamPalette.paperTop,
       surfaceTintColor: Colors.transparent,
-      titleTextStyle: FoE.title(size: 15).copyWith(color: kBoxInk),
-      contentTextStyle: FoE.label(size: 13).copyWith(color: kBoxInkSoft),
+      titleTextStyle: FoE.title(size: 15).copyWith(color: CreamPalette.text),
+      contentTextStyle: FoE.label(size: 13).copyWith(color: CreamPalette.textSoft),
       shape: const VoxelShape(notch: 3),
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: Strategy.cream,
+      color: CreamPalette.paperTop,
       surfaceTintColor: Colors.transparent,
       elevation: 8,
-      textStyle: FoE.label(size: 12).copyWith(color: kBoxInk),
+      textStyle: FoE.label(size: 12).copyWith(color: CreamPalette.text),
       shape: const VoxelShape(notch: 2),
     ),
     menuTheme: MenuThemeData(
       style: MenuStyle(
-        backgroundColor: const WidgetStatePropertyAll(Strategy.cream),
+        backgroundColor: const WidgetStatePropertyAll(CreamPalette.paperTop),
         surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
         shape: WidgetStatePropertyAll(
           const VoxelShape(notch: 2),
@@ -143,9 +142,9 @@ ThemeData buildParchmentTheme() {
       ),
     ),
     dropdownMenuTheme: DropdownMenuThemeData(
-      textStyle: FoE.label(size: 12).copyWith(color: kBoxInk),
+      textStyle: FoE.label(size: 12).copyWith(color: CreamPalette.text),
       menuStyle: const MenuStyle(
-        backgroundColor: WidgetStatePropertyAll(Strategy.cream),
+        backgroundColor: WidgetStatePropertyAll(CreamPalette.paperTop),
         surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
       ),
     ),
@@ -158,8 +157,8 @@ ThemeData buildParchmentTheme() {
       constraints: BoxConstraints(maxWidth: 720),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: Strategy.cream,
-      contentTextStyle: FoE.label(size: 13).copyWith(color: kBoxInk),
+      backgroundColor: CreamPalette.paperTop,
+      contentTextStyle: FoE.label(size: 13).copyWith(color: CreamPalette.text),
       behavior: SnackBarBehavior.floating,
       shape: FoE.facet(
         radius: 12,
@@ -211,9 +210,9 @@ ThemeData buildParchmentTheme() {
       style: ElevatedButton.styleFrom(
         // The main menu's plate (user 2026-11-10): the loading blue, stepped
         // corners, a hard shadow — the kit's own gold for the commit button.
-        backgroundColor: Strategy.gold,
+        backgroundColor: CreamPalette.gold,
         foregroundColor: Voxel.outline,
-        disabledBackgroundColor: Strategy.locked,
+        disabledBackgroundColor: CreamPalette.lockedTop,
         disabledForegroundColor: inkFaint,
         elevation: 0,
         shadowColor: Colors.transparent,
@@ -304,8 +303,8 @@ ThemeData buildParchmentTheme() {
       enabledBorder: border(ink.withValues(alpha: 0.22)),
       border: border(ink.withValues(alpha: 0.22)),
       focusedBorder: border(accent, 1.4),
-      errorBorder: border(FoE.danger),
-      focusedErrorBorder: border(FoE.danger, 1.4),
+      errorBorder: border(CreamPalette.warn),
+      focusedErrorBorder: border(CreamPalette.warn, 1.4),
     ),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: accent,

@@ -185,14 +185,14 @@ class _WorkScreenState extends State<WorkScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                PixelIcon(icon, size: 22, color: kBoxInk),
+                PixelIcon(icon, size: 22, color: CreamPalette.text),
                 const SizedBox(height: 3),
                 Text(
                   title,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w400,
-                    color: kBoxInk,
+                    color: CreamPalette.text,
                   ),
                 ),
                 const SizedBox(height: 1),
@@ -207,7 +207,7 @@ class _WorkScreenState extends State<WorkScreen> {
                     height: 1.15,
                     color: !on && t == WorkTab.housing && full
                         ? CreamPalette.warn
-                        : kBoxInkSoft,
+                        : CreamPalette.textSoft,
                   ),
                 ),
               ],
@@ -300,7 +300,7 @@ class _WorkScreenState extends State<WorkScreen> {
             fontSize: 12,
             fontWeight: FontWeight.w400,
             letterSpacing: 0.9,
-            color: kBoxAccent,
+            color: CreamPalette.accent,
           ),
         ),
         const SizedBox(width: 10),
@@ -390,7 +390,7 @@ class _WorkScreenState extends State<WorkScreen> {
               fontWeight: FontWeight.w400,
               color: CreamPalette.warn,
             )
-          : FoE.dim(size: 11.5).copyWith(color: kBoxInkSoft),
+          : FoE.dim(size: 11.5).copyWith(color: CreamPalette.textSoft),
     ),
   );
 
@@ -426,11 +426,11 @@ class _WorkScreenState extends State<WorkScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: FoE.label(
                     size: 12.5,
-                  ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+                  ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
                 ),
                 Text(
                   'Lv ${h.building.level}',
-                  style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+                  style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
                 ),
               ],
             ),
@@ -446,14 +446,14 @@ class _WorkScreenState extends State<WorkScreen> {
           ),
           Text(
             '+${h.rooms.round()}',
-            style: FoE.value(size: 14).copyWith(color: kBoxAccent),
+            style: FoE.value(size: 14).copyWith(color: CreamPalette.accent),
           ),
           const SizedBox(width: 4),
           Text(
             'rooms',
-            style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+            style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
           ),
-          PixelIcon(Icons.chevron_right_rounded, size: 18, color: kBoxInkFaint),
+          PixelIcon(Icons.chevron_right_rounded, size: 18, color: CreamPalette.textFaint),
         ],
       ),
     ),
@@ -528,7 +528,7 @@ class _WorkScreenState extends State<WorkScreen> {
               top,
               style: FoE.value(
                 size: 17,
-              ).copyWith(color: warn ? CreamPalette.warn : kBoxAccent),
+              ).copyWith(color: warn ? CreamPalette.warn : CreamPalette.accent),
             ),
           Text(
             label,
@@ -536,7 +536,7 @@ class _WorkScreenState extends State<WorkScreen> {
             overflow: TextOverflow.ellipsis,
             style: FoE.dim(
               size: 10.5,
-            ).copyWith(color: kBoxInkSoft, fontWeight: FontWeight.w400),
+            ).copyWith(color: CreamPalette.textSoft, fontWeight: FontWeight.w400),
           ),
           if (bottom != null) ...[const SizedBox(height: 3), bottom],
         ],
@@ -599,7 +599,7 @@ class _WorkScreenState extends State<WorkScreen> {
             fontSize: 12,
             fontWeight: FontWeight.w400,
             letterSpacing: 0.9,
-            color: kBoxAccent,
+            color: CreamPalette.accent,
           ),
         ),
         const SizedBox(width: 8),
@@ -650,7 +650,7 @@ class _WorkScreenState extends State<WorkScreen> {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
-              color: kBoxInk,
+              color: CreamPalette.text,
             ),
           ),
         ),
@@ -671,7 +671,7 @@ class _WorkScreenState extends State<WorkScreen> {
             'No functional workshops yet — build (and road-connect) a work '
             'building first.',
             textAlign: TextAlign.center,
-            style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+            style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
           ),
         ),
       );
@@ -685,7 +685,7 @@ class _WorkScreenState extends State<WorkScreen> {
             child: Text(
               'Every seat is staffed.',
               textAlign: TextAlign.center,
-              style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+              style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
             ),
           ),
         for (final s in shown) ...[_siteRow(s), const SizedBox(height: 7)],
@@ -728,7 +728,7 @@ class _WorkScreenState extends State<WorkScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: FoE.label(
                     size: 12.5,
-                  ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+                  ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
                 ),
                 Text(
                   'Lv ${s.building.level} · '
@@ -736,7 +736,7 @@ class _WorkScreenState extends State<WorkScreen> {
                   '${s.paused ? '  ⏸️ paused' : ''}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+                  style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
                 ),
               ],
             ),
@@ -770,17 +770,17 @@ class _WorkScreenState extends State<WorkScreen> {
                     part,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: FoE.value(size: 11).copyWith(color: kBoxInk),
+                    style: FoE.value(size: 11).copyWith(color: CreamPalette.text),
                   ),
                 if (s.totalParts.isEmpty)
                   Text(
                     '—',
-                    style: FoE.dim(size: 11).copyWith(color: kBoxInkFaint),
+                    style: FoE.dim(size: 11).copyWith(color: CreamPalette.textFaint),
                   ),
               ],
             ),
           ),
-          PixelIcon(Icons.chevron_right_rounded, size: 18, color: kBoxInkFaint),
+          PixelIcon(Icons.chevron_right_rounded, size: 18, color: CreamPalette.textFaint),
         ],
       ),
     ),
@@ -831,7 +831,7 @@ class _WorkScreenState extends State<WorkScreen> {
             style: TextStyle(
               fontSize: 9,
               fontWeight: FontWeight.w400,
-              color: c == null ? CreamPalette.warn : kBoxInkSoft,
+              color: c == null ? CreamPalette.warn : CreamPalette.textSoft,
             ),
           ),
           if (c != null)
@@ -842,7 +842,7 @@ class _WorkScreenState extends State<WorkScreen> {
               style: TextStyle(
                 fontSize: 9,
                 fontWeight: FontWeight.w400,
-                color: away ? kBoxInkFaint : kBoxInk,
+                color: away ? CreamPalette.textFaint : CreamPalette.text,
               ),
             ),
         ],
@@ -874,7 +874,7 @@ class _WorkScreenState extends State<WorkScreen> {
               ),
               Text(
                 'Nobody can work here until a road reaches it.',
-                style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+                style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
               ),
             ],
           ),

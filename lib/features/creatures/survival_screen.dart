@@ -160,7 +160,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
     title: 'Survival',
     trailing: Text(
       'Floor $_floor · best ${SettlementController().survivalBestFloor}',
-      style: FoE.value(size: 11).copyWith(color: kBoxInkSoft),
+      style: FoE.value(size: 11).copyWith(color: CreamPalette.textSoft),
     ),
     child: switch (_phase) {
       _Phase.loading => const SizedBox.shrink(),
@@ -231,14 +231,14 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
                       fontSize: 10,
                       fontWeight: FontWeight.w400,
                       letterSpacing: 0.9,
-                      color: kBoxAccent,
+                      color: CreamPalette.accent,
                     ),
                   ),
                   if (isSurvivalBossFloor(next))
                     Text(
                       'The next floor holds a boss.',
                       textAlign: TextAlign.center,
-                      style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+                      style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
                     ),
                   const SizedBox(height: 12),
                   TileButton(
@@ -303,7 +303,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
-                  color: kBoxInk,
+                  color: CreamPalette.text,
                 ),
               ),
             ),
@@ -324,7 +324,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w400,
-                  color: c.isKo ? CreamPalette.warn : kBoxInkSoft,
+                  color: c.isKo ? CreamPalette.warn : CreamPalette.textSoft,
                 ),
               ),
             ),
@@ -348,7 +348,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
           children: [
             Text(
               _resultFloors > 0 ? 'Run over' : 'No floor cleared',
-              style: FoE.title(size: 18).copyWith(color: kBoxInk),
+              style: FoE.title(size: 18).copyWith(color: CreamPalette.text),
             ),
             const SizedBox(height: 12),
             Text(
@@ -356,7 +356,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
-                color: kBoxInk,
+                color: CreamPalette.text,
               ),
             ),
             const SizedBox(height: 4),

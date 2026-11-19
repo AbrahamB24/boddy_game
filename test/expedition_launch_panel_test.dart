@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:boddygame/core/theme/kit_buttons.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:boddygame/features/common/widgets/parchment_kit.dart';
 import 'package:boddygame/features/creatures/expedition_launch_sheet.dart';
 import 'package:boddygame/features/creatures/models/area.dart';
 import 'package:boddygame/features/creatures/models/creature_enums.dart';
@@ -93,10 +93,10 @@ void main() {
     // The Send bar is actually laid out within the slot, not pushed off it
     // (the slot itself is centred in a taller test viewport, so the bound is
     // the slot's own bottom edge, not an absolute pixel count).
-    expect(find.byType(ParchmentButton), findsOneWidget);
+    expect(find.byType(GoldButton), findsOneWidget);
     final slot = t.getRect(find.byType(ExpeditionLaunchPanel));
     expect(
-      t.getRect(find.byType(ParchmentButton)).bottom,
+      t.getRect(find.byType(GoldButton)).bottom,
       lessThanOrEqualTo(slot.bottom),
     );
   });
@@ -110,10 +110,10 @@ void main() {
       await mount(t, 240, optionIndex: 4);
       expect(t.takeException(), isNull);
       expect(find.byType(SingleChildScrollView), findsNothing);
-      expect(find.byType(ParchmentButton), findsOneWidget);
+      expect(find.byType(GoldButton), findsOneWidget);
       final slot = t.getRect(find.byType(ExpeditionLaunchPanel));
       expect(
-        t.getRect(find.byType(ParchmentButton)).bottom,
+        t.getRect(find.byType(GoldButton)).bottom,
         lessThanOrEqualTo(slot.bottom),
       );
     },

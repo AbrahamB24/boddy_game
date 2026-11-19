@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:boddygame/core/theme/cream_kit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:boddygame/core/theme/foe_theme.dart';
@@ -28,7 +29,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(backgroundColor: FoE.bg, body: child),
+        home: Scaffold(backgroundColor: CreamPalette.well, body: child),
       ),
     );
   }
@@ -55,7 +56,7 @@ void main() {
                 ],
               ),
             ),
-            Container(width: 90, height: 40, color: FoE.panelDark),
+            Container(width: 90, height: 40, color: CreamPalette.paperBottom),
           ],
         ),
       );

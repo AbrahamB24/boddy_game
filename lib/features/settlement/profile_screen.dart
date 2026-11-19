@@ -96,7 +96,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               child: Text(
                 '@$_username',
-                style: FoE.value(size: 11).copyWith(color: kBoxInk),
+                style: FoE.value(size: 11).copyWith(color: CreamPalette.text),
               ),
             ),
       // Identity/stats and Settings ARE different Gebiete (user 2026-09-29,
@@ -164,7 +164,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             l,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.dim(size: 9).copyWith(color: kBoxInkSoft),
+            style: FoE.dim(size: 9).copyWith(color: CreamPalette.textSoft),
           ),
         ],
       ),
@@ -185,12 +185,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       : '…',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.title(size: 17).copyWith(color: kBoxInk),
+                  style: FoE.title(size: 17).copyWith(color: CreamPalette.text),
                 ),
               ),
               Text(
                 s == null ? '' : 'PvP ${s.rating}',
-                style: FoE.dim(size: 10).copyWith(color: kBoxInkSoft),
+                style: FoE.dim(size: 10).copyWith(color: CreamPalette.textSoft),
               ),
             ],
           ),
@@ -348,7 +348,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     onTap: () => onChanged(!value),
     child: Row(
       children: [
-        PixelIcon(icon, size: 20, color: kBoxAccent),
+        PixelIcon(icon, size: 20, color: CreamPalette.accent),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -359,13 +359,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 title,
                 style: FoE.label(
                   size: 13,
-                ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+                ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
               ),
               Text(
                 subtitle,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+                style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
               ),
             ],
           ),
@@ -389,7 +389,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         PixelIcon(
           icon,
           size: 19,
-          color: danger ? CreamPalette.warn : kBoxAccent,
+          color: danger ? CreamPalette.warn : CreamPalette.accent,
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -398,7 +398,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: FoE.label(size: 12.5).copyWith(
-              color: danger ? CreamPalette.warn : kBoxInk,
+              color: danger ? CreamPalette.warn : CreamPalette.text,
               fontWeight: FontWeight.w400,
             ),
           ),
@@ -429,13 +429,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Text(
                     'Username',
                     textAlign: TextAlign.center,
-                    style: FoE.title(size: 15).copyWith(color: kBoxInk),
+                    style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'How friends find you in Social search.',
                     textAlign: TextAlign.center,
-                    style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+                    style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
                   ),
                   const SizedBox(height: 12),
                   _dialogField(
@@ -452,7 +452,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         '${ctrl.text.length}/24',
                         style: FoE.dim(
                           size: 10.5,
-                        ).copyWith(color: kBoxInkFaint),
+                        ).copyWith(color: CreamPalette.textFaint),
                       ),
                     ),
                   ),
@@ -538,7 +538,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Text(
                       'Reset EVERYTHING?',
                       textAlign: TextAlign.center,
-                      style: FoE.title(size: 15).copyWith(color: kBoxInk),
+                      style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -547,7 +547,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       'expeditions, and your level and region progress. The '
                       'intro starts over.\n\nThis cannot be undone.',
                       textAlign: TextAlign.center,
-                      style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+                      style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
                     ),
                     const SizedBox(height: 12),
                     Text.rich(
@@ -565,7 +565,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ],
                       ),
                       textAlign: TextAlign.center,
-                      style: FoE.dim(size: 11.5).copyWith(color: kBoxInkSoft),
+                      style: FoE.dim(size: 11.5).copyWith(color: CreamPalette.textSoft),
                     ),
                     const SizedBox(height: 6),
                     _dialogField(
@@ -643,7 +643,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Text(
         label,
         style: FoE.label(size: 13).copyWith(
-          color: gold ? goldButtonInk(active: onTap != null) : kBoxInk,
+          color: gold ? goldButtonInk(active: onTap != null) : CreamPalette.text,
         ),
       ),
     ),

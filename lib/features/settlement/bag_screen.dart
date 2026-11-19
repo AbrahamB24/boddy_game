@@ -193,7 +193,7 @@ class _BagScreenState extends State<BagScreen>
       title: 'Bag',
       trailing: Text(
         total == 0 ? 'empty' : '$total item${total > 1 ? 's' : ''}',
-        style: FoE.value(size: 11).copyWith(color: kBoxInkSoft),
+        style: FoE.value(size: 11).copyWith(color: CreamPalette.textSoft),
       ),
       // The drawer list and its chosen item ARE different Gebiete (user
       // 2026-09-29, "Trennlinien und Zonen gemischt", app-wide) — browsing
@@ -282,8 +282,8 @@ class _BagScreenState extends State<BagScreen>
   /// have to open an empty one to find that out.
   Widget _tabBar(Map<_BagTab, int> counts) => TabBar(
     controller: _tabs,
-    labelColor: kBoxInk,
-    unselectedLabelColor: kBoxInkSoft,
+    labelColor: CreamPalette.text,
+    unselectedLabelColor: CreamPalette.textSoft,
     indicatorColor: CreamPalette.goldDeep,
     // Scrollable: "Resource packs" plus a count is wide enough on its own to
     // push a fixed-width split into wrapping on a narrow phone.
@@ -301,7 +301,7 @@ class _BagScreenState extends State<BagScreen>
       child: Text(
         message,
         textAlign: TextAlign.center,
-        style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft, height: 1.4),
+        style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft, height: 1.4),
       ),
     ),
   );
@@ -371,7 +371,7 @@ class _BagScreenState extends State<BagScreen>
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: FoE.label(size: 11).copyWith(
-                        color: kBoxInk,
+                        color: CreamPalette.text,
                         fontWeight: FontWeight.w400,
                         height: 1.15,
                       ),
@@ -385,7 +385,7 @@ class _BagScreenState extends State<BagScreen>
               right: 8,
               child: Text(
                 '×$count',
-                style: FoE.value(size: 12).copyWith(color: kBoxAccent),
+                style: FoE.value(size: 12).copyWith(color: CreamPalette.accent),
               ),
             ),
             if (newCount > 0)
@@ -462,14 +462,14 @@ class _BagScreenState extends State<BagScreen>
                   children: [
                     Text(
                       '${species?.name ?? job.speciesId} egg',
-                      style: FoE.title(size: 18).copyWith(color: kBoxInk),
+                      style: FoE.title(size: 18).copyWith(color: CreamPalette.text),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       job.hasChildGenes
                           ? '$kPowerIcon ${genePower(job.childBase)}'
                           : '$kPowerIcon ?',
-                      style: FoE.value(size: 15).copyWith(color: kBoxAccent),
+                      style: FoE.value(size: 15).copyWith(color: CreamPalette.accent),
                     ),
                   ],
                 ),
@@ -483,7 +483,7 @@ class _BagScreenState extends State<BagScreen>
             'it in the Hatchery.',
             style: FoE.dim(
               size: 11.5,
-            ).copyWith(color: kBoxInkSoft, height: 1.4),
+            ).copyWith(color: CreamPalette.textSoft, height: 1.4),
           ),
           const Spacer(),
           Pressable(
@@ -538,13 +538,13 @@ class _BagScreenState extends State<BagScreen>
                   children: [
                     Text(
                       def?.name ?? id,
-                      style: FoE.title(size: 18).copyWith(color: kBoxInk),
+                      style: FoE.title(size: 18).copyWith(color: CreamPalette.text),
                     ),
                     Text(
                       def?.description ??
                           "This item no longer exists in the content — it can't be used.",
                       style: FoE.dim(size: 12).copyWith(
-                        color: def == null ? CreamPalette.warn : kBoxInkSoft,
+                        color: def == null ? CreamPalette.warn : CreamPalette.textSoft,
                       ),
                     ),
                   ],
@@ -555,7 +555,7 @@ class _BagScreenState extends State<BagScreen>
                 children: [
                   Text(
                     '×$count',
-                    style: FoE.value(size: 20).copyWith(color: kBoxAccent),
+                    style: FoE.value(size: 20).copyWith(color: CreamPalette.accent),
                   ),
                   if (newCount > 0)
                     Container(
@@ -572,7 +572,7 @@ class _BagScreenState extends State<BagScreen>
                       child: Text(
                         '+$newCount new',
                         style: FoE.dim(size: 9).copyWith(
-                          color: kBoxAccent,
+                          color: CreamPalette.accent,
                           fontWeight: FontWeight.w400,
                         ),
                       ),
@@ -614,7 +614,7 @@ class _BagScreenState extends State<BagScreen>
                     def.kind == ItemKind.heal
                         ? 'Nobody is hurt right now.'
                         : 'Nobody is K.O. right now.',
-                    style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+                    style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
                   ),
                 )
               : ListView.separated(
@@ -648,7 +648,7 @@ class _BagScreenState extends State<BagScreen>
                   '${c.isKo ? '💀 ' : ''}${c.displayName}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.value(size: 12.5).copyWith(color: kBoxInk),
+                  style: FoE.value(size: 12.5).copyWith(color: CreamPalette.text),
                 ),
                 const SizedBox(height: 3),
                 RecessBar(
@@ -662,7 +662,7 @@ class _BagScreenState extends State<BagScreen>
           const SizedBox(width: 10),
           Text(
             '${c.hp}/${c.maxHp}',
-            style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+            style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
           ),
           const SizedBox(width: 10),
           Pressable(
@@ -687,7 +687,7 @@ class _BagScreenState extends State<BagScreen>
     alignment: Alignment.topLeft,
     child: Text(
       _whereUsed(def),
-      style: FoE.label(size: 13).copyWith(color: kBoxAccent, height: 1.4),
+      style: FoE.label(size: 13).copyWith(color: CreamPalette.accent, height: 1.4),
     ),
   );
 
@@ -718,7 +718,7 @@ class _BagScreenState extends State<BagScreen>
         const SizedBox(height: 10),
         Text(
           '${def.magnitude.toStringAsFixed(0)} ${resourceEmoji(id)} ${resourceName(id)}',
-          style: FoE.title(size: 20).copyWith(color: kBoxInk),
+          style: FoE.title(size: 20).copyWith(color: CreamPalette.text),
         ),
         const SizedBox(height: 8),
         Text(
@@ -729,7 +729,7 @@ class _BagScreenState extends State<BagScreen>
                     'drains back under.'
               : 'It fits into the store.',
           style: FoE.dim(size: 12).copyWith(
-            color: over ? CreamPalette.warn : kBoxInkSoft,
+            color: over ? CreamPalette.warn : CreamPalette.textSoft,
             height: 1.4,
             fontWeight: over ? FontWeight.w400 : null,
           ),

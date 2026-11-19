@@ -58,7 +58,7 @@ class PickerDetailPanel extends StatelessWidget {
               child: Text(
                 placeholder,
                 textAlign: TextAlign.center,
-                style: FoE.dim(size: 11.5).copyWith(color: kBoxInkFaint),
+                style: FoE.dim(size: 11.5).copyWith(color: CreamPalette.textFaint),
               ),
             )
           // ONE scroll area for art/title/stats, the commit BUTTON pinned
@@ -89,7 +89,7 @@ class PickerDetailPanel extends StatelessWidget {
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: FoE.title(size: 13).copyWith(color: kBoxInk),
+                          style: FoE.title(size: 13).copyWith(color: CreamPalette.text),
                         ),
                         if (subtitle != null)
                           Text(
@@ -98,7 +98,7 @@ class PickerDetailPanel extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: FoE.dim(size: 10.5).copyWith(
-                              color: kBoxAccent,
+                              color: CreamPalette.accent,
                               fontWeight: FontWeight.w400,
                             ),
                           ),
@@ -133,7 +133,7 @@ Widget pickerStatRow(String label, String value, {Color? valueColor}) =>
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+              style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
             ),
           ),
           const SizedBox(width: 6),
@@ -141,7 +141,7 @@ Widget pickerStatRow(String label, String value, {Color? valueColor}) =>
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.value(size: 12).copyWith(color: valueColor ?? kBoxInk),
+            style: FoE.value(size: 12).copyWith(color: valueColor ?? CreamPalette.text),
           ),
         ],
       ),

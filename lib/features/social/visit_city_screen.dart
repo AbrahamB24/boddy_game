@@ -142,7 +142,7 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
         const SizedBox(width: 10),
         Text(
           "${widget.friendName}'s city",
-          style: FoE.title(size: 15).copyWith(color: kBoxInk),
+          style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
         ),
         if (widget.record != null) ...[
           const SizedBox(width: 10),
@@ -150,7 +150,7 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
             'Rating ${widget.record}',
             style: FoE.dim(
               size: 11,
-            ).copyWith(color: kBoxInk.withValues(alpha: 0.72)),
+            ).copyWith(color: CreamPalette.text.withValues(alpha: 0.72)),
           ),
         ],
       ],
@@ -166,7 +166,7 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
       ),
       child: Text(
         "Tap a building to look inside · visitors can't change anything",
-        style: FoE.label(size: 11.5).copyWith(color: kBoxInk),
+        style: FoE.label(size: 11.5).copyWith(color: CreamPalette.text),
       ),
     ),
   );
@@ -179,7 +179,7 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
           child: Text(
             _error!,
             textAlign: TextAlign.center,
-            style: FoE.label().copyWith(color: kBoxInk),
+            style: FoE.label().copyWith(color: CreamPalette.text),
           ),
         ),
       );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:boddygame/core/theme/cream_kit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:boddygame/core/theme/foe_theme.dart';
@@ -43,7 +44,7 @@ void main() {
 
     test('a panel is ONE tone — a gradient cannot be flat shading', () {
       expect(FoE.panel().gradient, isNull);
-      expect(FoE.panel().color, FoE.panelMid);
+      expect(FoE.panel().color, CreamPalette.paperTop);
       // The gradient tokens that survive for compatibility are flat in value.
       expect(FoE.panelGradient.colors.toSet(), hasLength(1));
       expect(FoE.topBarGradient.colors.toSet(), hasLength(1));
@@ -82,14 +83,14 @@ void main() {
       // contrast, since the app is a LIGHT theme now (dark ink on parchment) —
       // the sign flipped, the requirement did not.
       double lum(Color c) => c.computeLuminance();
-      expect((lum(FoE.parchment) - lum(FoE.bg)).abs(), greaterThan(0.4));
-      expect((lum(FoE.textDim) - lum(FoE.bg)).abs(), greaterThan(0.15));
+      expect((lum(CreamPalette.text) - lum(CreamPalette.well)).abs(), greaterThan(0.4));
+      expect((lum(CreamPalette.textSoft) - lum(CreamPalette.well)).abs(), greaterThan(0.15));
     });
 
     test('the accent reads as an accent, not as body text', () {
-      expect(FoE.gold, isNot(FoE.parchment));
-      expect(FoE.goldBright.computeLuminance(),
-          greaterThan(FoE.gold.computeLuminance()));
+      expect(CreamPalette.gold, isNot(CreamPalette.text));
+      expect(CreamPalette.goldInk.computeLuminance(),
+          greaterThan(CreamPalette.gold.computeLuminance()));
     });
   });
 
@@ -144,7 +145,7 @@ void main() {
   // read, or the app quietly goes back to looking airbrushed.
   group('facet steps', () {
     test('lit is lighter, shade is darker, and both by a visible amount', () {
-      for (final c in [FoE.panelMid, FoE.bg, FoE.gold, FoE.positive]) {
+      for (final c in [CreamPalette.paperTop, CreamPalette.well, CreamPalette.gold, CreamPalette.better]) {
         expect(FoE.lit(c).computeLuminance(), greaterThan(c.computeLuminance()));
         expect(FoE.shade(c).computeLuminance(), lessThan(c.computeLuminance()));
         // A 4 % lift is a gradient's idea of a facet; this has to be a step.

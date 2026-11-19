@@ -55,8 +55,8 @@ class EggDetailScreen extends StatefulWidget {
 
 class _EggDetailScreenState extends State<EggDetailScreen> {
   // The parchment palette every page reached from a building wears.
-  static final Color _inkSoft = kBoxInk.withValues(alpha: 0.78);
-  static final Color _inkFaint = kBoxInk.withValues(alpha: 0.55);
+  static final Color _inkSoft = CreamPalette.text.withValues(alpha: 0.78);
+  static final Color _inkFaint = CreamPalette.text.withValues(alpha: 0.55);
 
   final _breeding = BreedingController();
 

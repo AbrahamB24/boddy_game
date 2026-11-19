@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:boddygame/features/creatures/models/creature_enums.dart';
 import 'package:boddygame/features/creatures/models/creature_instance.dart';
@@ -10,7 +9,6 @@ import 'package:boddygame/features/creatures/widgets/creature_card.dart';
 // The RARITY is the card's frame (user 2026-11-18): every rarity builds, and the
 // name stands in the lower part of the card, large, left aligned.
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   SpeciesDef species(String id, CreatureRarity rarity) => SpeciesDef(
     id: id,

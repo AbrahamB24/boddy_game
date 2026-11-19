@@ -184,7 +184,7 @@ Widget socialSection(String text, {Widget? trailing}) => Padding(
           fontSize: 10,
           fontWeight: FontWeight.w400,
           letterSpacing: 0.9,
-          color: kBoxAccent,
+          color: CreamPalette.accent,
         ),
       ),
       const Spacer(),
@@ -196,7 +196,7 @@ Widget socialSection(String text, {Widget? trailing}) => Padding(
 /// A muted line for an empty list.
 Widget socialHint(String text) => Padding(
   padding: const EdgeInsets.symmetric(vertical: 10),
-  child: Text(text, style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft)),
+  child: Text(text, style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft)),
 );
 
 /// "Name · 1240 · 12W 5L" — the one way a player's record reads.
@@ -230,8 +230,8 @@ class StageChip extends StatelessWidget {
     final Color ink = ready
         ? CreamPalette.better
         : (waiting || live)
-        ? kBoxAccent
-        : kBoxInkFaint;
+        ? CreamPalette.accent
+        : CreamPalette.textFaint;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(

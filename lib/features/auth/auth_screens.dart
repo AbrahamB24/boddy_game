@@ -142,7 +142,7 @@ class _Brand extends StatelessWidget {
             style: TextStyle(
               fontSize: 15,
               height: 1.5,
-              color: kBoxInk.withValues(alpha: 0.78),
+              color: CreamPalette.text.withValues(alpha: 0.78),
             ),
           ),
         ),
@@ -204,7 +204,7 @@ class _CreamFieldState extends State<_CreamField> {
           fontSize: 10,
           fontWeight: FontWeight.w400,
           letterSpacing: 1.1,
-          color: kBoxAccent,
+          color: CreamPalette.accent,
         ),
       ),
       const SizedBox(height: 4),
@@ -238,7 +238,7 @@ class _CreamFieldState extends State<_CreamField> {
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
                     size: 18,
-                    color: kBoxAccent,
+                    color: CreamPalette.accent,
                   ),
                 ),
               ),
@@ -255,11 +255,11 @@ class _CreamFieldState extends State<_CreamField> {
     autofocus: widget.autofocus,
     keyboardType: widget.keyboardType,
     textInputAction: widget.action,
-    cursorColor: kBoxInk,
+    cursorColor: CreamPalette.text,
     style: const TextStyle(
       fontSize: 14,
       fontWeight: FontWeight.w400,
-      color: kBoxInk,
+      color: CreamPalette.text,
     ),
     decoration: const InputDecoration.collapsed(hintText: null),
     // Enter submits — moves to the next field, or logs in/signs up from
@@ -296,7 +296,7 @@ class _SubmitButton extends StatelessWidget {
           ? const SizedBox(
               width: 18,
               height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2, color: kBoxInk),
+              child: CircularProgressIndicator(strokeWidth: 2, color: CreamPalette.text),
             )
           : Text(
               label,
@@ -331,7 +331,7 @@ class _ModeSwitch extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w400,
-              color: on ? CreamPalette.ink : kBoxInk,
+              color: on ? CreamPalette.ink : CreamPalette.text,
             ),
           ),
         ),
@@ -361,7 +361,7 @@ Widget _messageLine(String text, {required bool error}) => Padding(
     style: TextStyle(
       fontSize: 12,
       fontWeight: FontWeight.w400,
-      color: error ? CreamPalette.warn : kBoxInkSoft,
+      color: error ? CreamPalette.warn : CreamPalette.textSoft,
     ),
   ),
 );
@@ -550,7 +550,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
-                    color: kBoxAccent,
+                    color: CreamPalette.accent,
                     decoration: TextDecoration.underline,
                   ),
                 ),
@@ -611,13 +611,13 @@ class _ResetDialogState extends State<_ResetDialog> {
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w400,
-                color: kBoxInk,
+                color: CreamPalette.text,
               ),
             ),
             const SizedBox(height: 3),
             Text(
               'We send a link to this address.',
-              style: TextStyle(fontSize: 11, color: kBoxInkSoft),
+              style: TextStyle(fontSize: 11, color: CreamPalette.textSoft),
             ),
             const SizedBox(height: 12),
             _CreamField(
@@ -644,7 +644,7 @@ class _ResetDialogState extends State<_ResetDialog> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
-                        color: kBoxInk,
+                        color: CreamPalette.text,
                       ),
                     ),
                   ),
@@ -740,7 +740,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w400,
-            color: kBoxInk,
+            color: CreamPalette.text,
           ),
         ),
         const SizedBox(height: 12),

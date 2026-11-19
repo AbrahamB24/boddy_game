@@ -2,8 +2,7 @@ import '../../core/theme/kit_buttons.dart';
 import '../../core/theme/kit_inputs.dart';
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart'
-    show CreamPalette, MenuScaffold, goldButton, pushMenu, sectionLabel, zoneBox;
+import '../../core/theme/cream_kit.dart';
 import '../../core/theme/foe_theme.dart';
 import '../../core/ui/feel.dart';
 import '../settlement/settlement_controller.dart';
@@ -863,7 +862,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
                                 ? Icons.arrow_downward
                                 : Icons.arrow_upward,
                             size: 14,
-                            color: FoE.goldBright,
+                            color: CreamPalette.goldInk,
                           ),
                           selectedTrailing: descending ? '↓' : '↑',
                           onSelected: (v) => setSheetState(() {

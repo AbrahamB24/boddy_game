@@ -20,7 +20,7 @@ import '../ui/game_text.dart';
 //                       Never a pill: pills are for things you can press.
 //  * [raisedTile]     — a small light tile standing on a card (a monster, a trip).
 //  * [goldButton]     — the one button look: chunky gold, navy ink.
-//  * the [kBoxInk] family — navy ink for text ON a card.
+//  * the [CreamPalette.text] family — navy ink for text ON a card.
 //  * [pushMenu] / [MenuScaffold] — a full screen built of those parts: a deep
 //                       navy ground, a cream title card, cream cards on it. (Only
 //                       the building dialog shows the dimmed map behind it —
@@ -83,18 +83,24 @@ abstract final class CreamPalette {
   /// A warning ON paper — what you are short of, MAX, QUEUE. [FoE.danger] is
   /// the light coral for dark grounds; on cream it is too faint to read.
   static const Color warn = Color(0xFFFF8A5C);
+  static const Color warnDeep = Color(0xFF7A2E15);
+
+  /// Text ON the dark cards, in three weights (a pixel face has thin strokes, so
+  /// these are bright: they read at 11-12 px).
+  static const Color text = Color(0xFFEBF5F5);
+  static const Color textSoft = Color(0xEBEBF5F5);
+  static const Color textFaint = Color(0xB8EBF5F5);
+
+  /// A one-pixel line on a dark card.
+  static const Color hairline = Color(0x33EBF5F5);
 }
 
 /// Ink on the cards, in three weights, plus a deep brown for headings
 /// ("Production", "Storage").
 // NACHT (2026-11-03): the cards are dark now, so ink ON THEM is light. [CreamPalette.ink]
 // stays the dark navy that goes on the orange buttons.
-const Color kBoxInk = Color(0xFFEBF5F5);
 // Voxel pass (2026-11-03): a pixel face has thin strokes, so ink that was fine
 // for a smooth face at 78 % / 50 % is too faint now. Raised to read at 11-12 px.
-final Color kBoxInkSoft = kBoxInk.withValues(alpha: 0.92);
-final Color kBoxInkFaint = kBoxInk.withValues(alpha: 0.72);
-const Color kBoxAccent = CreamPalette.accent;
 
 /// Which texture [_CreamPatternPainter] draws (user 2026-09-30, picked from
 /// ten background proposals to replace the diamond lattice — "lieber gar
@@ -319,7 +325,7 @@ Widget sectionCard({
         Row(
           children: [
             if (icon != null) ...[
-              PixelIcon(icon, size: 17, color: kBoxAccent),
+              PixelIcon(icon, size: 17, color: CreamPalette.accent),
               const SizedBox(width: 6),
             ],
             Expanded(
@@ -330,7 +336,7 @@ Widget sectionCard({
                 style: TextStyle(
                   fontSize: 13,
                   letterSpacing: 1.0,
-                  color: kBoxAccent,
+                  color: CreamPalette.accent,
                 ),
               ),
             ),
@@ -381,12 +387,12 @@ Widget pageCard({
 Widget sectionLabel(String title, {IconData? icon, Widget? trailing}) => Row(
   children: [
     if (icon != null) ...[
-      PixelIcon(icon, size: 17, color: kBoxAccent),
+      PixelIcon(icon, size: 17, color: CreamPalette.accent),
       const SizedBox(width: 6),
     ],
     Text(
       title.toUpperCase(),
-      style: TextStyle(fontSize: 13, letterSpacing: 1.0, color: kBoxAccent),
+      style: TextStyle(fontSize: 13, letterSpacing: 1.0, color: CreamPalette.accent),
     ),
     const Spacer(),
     if (trailing != null) trailing,
@@ -493,7 +499,7 @@ Decoration menuButton({bool locked = false}) =>
     voxelButtonDecoration(fill: locked ? Strategy.locked : null);
 
 Color goldButtonInk({bool active = true}) =>
-    active ? CreamPalette.ink : kBoxInk.withValues(alpha: 0.6);
+    active ? CreamPalette.ink : CreamPalette.text.withValues(alpha: 0.6);
 
 // ── Full-screen menus ───────────────────────────────────────────────────────
 
@@ -589,7 +595,7 @@ class MenuScaffold extends StatelessWidget {
   final String title;
 
   /// A readout at the right of the title card — a count, a purse. It sits on
-  /// cream, so it must use [kBoxInk], not white.
+  /// cream, so it must use [CreamPalette.text], not white.
   final Widget? trailing;
   final Widget child;
 
@@ -713,7 +719,7 @@ class MenuScaffold extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 21,
                                     letterSpacing: 0.3,
-                                    color: kBoxInk,
+                                    color: CreamPalette.text,
                                     shadows: bare
                                         ? const [
                                             Shadow(
@@ -890,7 +896,7 @@ class CreamHeading extends StatelessWidget {
       Row(
         children: [
           if (icon != null) ...[
-            PixelIcon(icon, size: 17, color: kBoxAccent),
+            PixelIcon(icon, size: 17, color: CreamPalette.accent),
             const SizedBox(width: 6),
           ],
           // EXPANDED, not Flexible + Spacer (user 2026-09-28: "das X ist nicht
@@ -906,7 +912,7 @@ class CreamHeading extends StatelessWidget {
                 fontSize: 13,
                 fontWeight: FontWeight.w400,
                 letterSpacing: 1.1,
-                color: kBoxAccent,
+                color: CreamPalette.accent,
               ),
             ),
           ),

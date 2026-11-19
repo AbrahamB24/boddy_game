@@ -40,10 +40,10 @@ class ParchmentSheet extends StatelessWidget {
     this.maxSize = 0.92,
   });
 
-  static const Color ink = kBoxInk;
-  static Color get inkSoft => kBoxInkSoft;
-  static Color get inkFaint => kBoxInkFaint;
-  static const Color accent = kBoxAccent;
+  static const Color ink = CreamPalette.text;
+  static Color get inkSoft => CreamPalette.textSoft;
+  static Color get inkFaint => CreamPalette.textFaint;
+  static const Color accent = CreamPalette.accent;
 
   /// A card standing on this cream: the light raised tile every card in the
   /// template uses.
@@ -68,7 +68,7 @@ class ParchmentSheet extends StatelessWidget {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: kBoxInkFaint.withValues(alpha: 0.35),
+                    color: CreamPalette.textFaint.withValues(alpha: 0.35),
                     borderRadius: vr(2),
                   ),
                 ),

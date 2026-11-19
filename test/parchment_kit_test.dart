@@ -20,39 +20,6 @@ void main() {
     ),
   );
 
-  group('ParchmentButton', () {
-    testWidgets('fires when enabled', (tester) async {
-      var taps = 0;
-      await pump(tester, ParchmentButton(label: 'Send', onTap: () => taps++));
-      await tester.tap(find.text('Send'));
-      // Pressable now waits for its own press/release animation before
-      // actually firing onTap (user 2026-09-07: "die Animation abwarten,
-      // bevor der Effekt ausgelöst wird") — a bare tap alone no longer fires
-      // it in the same frame.
-      await tester.pump(Pressable.duration);
-      expect(taps, 1);
-    });
-
-    testWidgets('a null onTap makes it inert, not invisible', (tester) async {
-      // The send bar shows WHY it can't send in the button's own label, so a
-      // disabled button still has to be readable.
-      await pump(tester, const ParchmentButton(label: 'Pick who goes'));
-      expect(find.text('Pick who goes'), findsOneWidget);
-      await tester.tap(find.text('Pick who goes'));
-      // Nothing to assert but the absence of a crash — and that it stayed put.
-      expect(find.text('Pick who goes'), findsOneWidget);
-    });
-
-    testWidgets('the sub-line carries the second fact', (tester) async {
-      await pump(
-        tester,
-        ParchmentButton(label: '🪙 40', sub: 'finish now', onTap: () {}),
-      );
-      expect(find.text('🪙 40'), findsOneWidget);
-      expect(find.text('finish now'), findsOneWidget);
-    });
-  });
-
   group('ParchmentCard', () {
     testWidgets('a muted card still shows its content', (tester) async {
       // Blocked targets are dimmed, never hidden: knowing WHICH spot is mined

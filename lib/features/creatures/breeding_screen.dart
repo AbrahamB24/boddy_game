@@ -54,16 +54,16 @@ class _BreedingPaneState extends State<BreedingPane> {
   // The build menu, the building dialog, the worker sheet and the upgrade
   // preview all share one surface; this page was the last dark screen among
   // them, and it is reached from the same building.
-  static const Color _ink = kBoxInk;
-  static final Color _inkSoft = kBoxInk.withValues(alpha: 0.78);
+  static const Color _ink = CreamPalette.text;
+  static final Color _inkSoft = CreamPalette.text.withValues(alpha: 0.78);
   static const Color _accent = CreamPalette.accent;
 
   /// The page and the picker sheet are both the kit's cream now, so one ink
   /// serves both; these are the names the page's own text used while it sat on a
   /// dark ground.
-  static const Color _pageInk = kBoxInk;
-  static final Color _pageInkSoft = kBoxInk.withValues(alpha: 0.78);
-  static final Color _pageInkFaint = kBoxInk.withValues(alpha: 0.5);
+  static const Color _pageInk = CreamPalette.text;
+  static final Color _pageInkSoft = CreamPalette.text.withValues(alpha: 0.78);
+  static final Color _pageInkFaint = CreamPalette.text.withValues(alpha: 0.5);
 
   /// This page is cream, so its pills are.
   static final PillPalette _pills = PillPalette.cream;

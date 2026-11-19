@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:boddygame/features/creatures/models/creature_enums.dart';
 import 'package:boddygame/features/creatures/widgets/type_chart_screen.dart';
@@ -9,7 +8,6 @@ import 'package:boddygame/features/creatures/widgets/type_chart_screen.dart';
 // types with the arrows of ONE selected type, and a card that says the same in
 // words — all of it read off CreatureElement.multiplierVs.
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   Future<void> open(WidgetTester t, {CreatureElement? initial}) async {
     t.view.physicalSize = const Size(932, 430);

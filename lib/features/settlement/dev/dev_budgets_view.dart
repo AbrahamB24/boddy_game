@@ -124,7 +124,7 @@ class DevBudgetsView extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
-                color: kBoxInkSoft,
+                color: CreamPalette.textSoft,
               ),
             ),
           ),
@@ -149,7 +149,7 @@ class DevBudgetsView extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
-                color: kBoxInk,
+                color: CreamPalette.text,
               ),
             ),
           ),
@@ -160,14 +160,14 @@ class DevBudgetsView extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w400,
-                color: kBoxAccent,
+                color: CreamPalette.accent,
               ),
             ),
           ),
           Expanded(
             child: Text(
               help,
-              style: TextStyle(fontSize: 11, height: 1.35, color: kBoxInkSoft),
+              style: TextStyle(fontSize: 11, height: 1.35, color: CreamPalette.textSoft),
             ),
           ),
         ],
@@ -238,7 +238,7 @@ class DevBudgetsView extends StatelessWidget {
               fontSize: 12,
               height: 1.45,
               fontWeight: FontWeight.w400,
-              color: kBoxInkSoft,
+              color: CreamPalette.textSoft,
             ),
           ),
           const SizedBox(height: 10),
@@ -269,7 +269,7 @@ class DevBudgetsView extends StatelessWidget {
           fontSize: head ? 10 : 12,
           fontWeight: head ? FontWeight.w400 : FontWeight.w400,
           letterSpacing: head ? 0.6 : 0,
-          color: color ?? (head ? kBoxAccent : kBoxInk),
+          color: color ?? (head ? CreamPalette.accent : CreamPalette.text),
         ),
       ),
     );

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:boddygame/features/settlement/data/building_definitions.dart';
 import 'package:boddygame/features/settlement/energy_screen.dart';
@@ -11,7 +10,6 @@ import 'package:boddygame/features/settlement/settlement_controller.dart';
 // of 5 %, three figures under it, and a Steps card that says what you walked, what
 // is missing and how the rules work.
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   Future<void> open(WidgetTester t, double pct, {int steps = 3200}) async {
     t.view.physicalSize = const Size(932, 430);

@@ -40,7 +40,7 @@ FOLD = [0.0]                                              # stage 3: wings hang 
 CFG = {
     0: dict(shadow=(.42, .36, .02), map_k=1.25, pad=.50, idle_frames=40, A=1.0),
     1: dict(shadow=(.52, .44, .02), map_k=1.6, pad=.90, idle_frames=40, A=1.35),
-    2: dict(shadow=(.58, .48, .02), map_k=1.9, pad=.60, idle_frames=40, A=1.7),
+    2: dict(shadow=(.58, .48, .02), map_k=2.7, pad=.60, idle_frames=40, A=1.7),
 }
 # joints (model coordinates; values derived from penguin.py torso()/feather_wing())
 J = {

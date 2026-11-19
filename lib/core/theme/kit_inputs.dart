@@ -52,7 +52,7 @@ class KitField extends StatelessWidget {
     child: Row(
       children: [
         if (leading != null) ...[
-          PixelIcon(leading, size: 16, color: kBoxInkFaint),
+          PixelIcon(leading, size: 16, color: CreamPalette.textFaint),
           const SizedBox(width: 8),
         ],
         Expanded(
@@ -65,7 +65,7 @@ class KitField extends StatelessWidget {
             textInputAction: textInputAction,
             onChanged: onChanged,
             onSubmitted: onSubmitted,
-            style: FoE.label(size: fontSize).copyWith(color: kBoxInk),
+            style: FoE.label(size: fontSize).copyWith(color: CreamPalette.text),
             cursorColor: CreamPalette.accent,
             decoration: InputDecoration(
               isDense: true,
@@ -76,7 +76,7 @@ class KitField extends StatelessWidget {
               focusedBorder: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(vertical: 10),
               hintText: hint,
-              hintStyle: FoE.label(size: fontSize).copyWith(color: kBoxInkFaint),
+              hintStyle: FoE.label(size: fontSize).copyWith(color: CreamPalette.textFaint),
             ),
           ),
         ),

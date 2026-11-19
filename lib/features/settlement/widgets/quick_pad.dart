@@ -2,7 +2,6 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../../../core/theme/cream_kit.dart';
 import '../../../core/theme/ui_art.dart';
-import '../../../core/theme/foe_theme.dart';
 import '../../../core/theme/voxel_kit.dart';
 import '../../../core/theme/voxel_icons.dart';
 import 'voxel_hud.dart';
@@ -203,7 +202,7 @@ class _QuickDockState extends State<QuickDock> {
                 child: PixelIcon(
                   _open ? Icons.chevron_left : Icons.chevron_right,
                   size: 16,
-                  color: VoxelHud.ink,
+                  color: CreamPalette.text,
                 ),
               ),
             ),
@@ -222,7 +221,7 @@ Widget _badge(int count) => Container(
   padding: const EdgeInsets.symmetric(horizontal: 5),
   alignment: Alignment.center,
   decoration: BoxDecoration(
-    color: FoE.coral,
+    color: CreamPalette.warn,
     borderRadius: vr(10),
     border: Border.all(color: CreamPalette.paperTop, width: 2),
   ),
@@ -290,7 +289,7 @@ class _QuickTile extends StatelessWidget {
                               : PixelIcon(
                                   item.icon,
                                   size: 26,
-                                  color: VoxelHud.ink,
+                                  color: CreamPalette.text,
                                 ),
                         ),
                       ),
@@ -302,7 +301,7 @@ class _QuickTile extends StatelessWidget {
                         maxLines: 1,
                         softWrap: false,
                         overflow: TextOverflow.visible,
-                        style: Voxel.text(size: 10, color: VoxelHud.ink),
+                        style: Voxel.text(size: 10, color: CreamPalette.text),
                       ),
                     ],
                   ),

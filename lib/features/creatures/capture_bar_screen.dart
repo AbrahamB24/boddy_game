@@ -243,7 +243,7 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
 
   Widget _wildHeader() => Text(
     '${widget.wild.name} · ${_rarityLabel(widget.wild.rarity)}',
-    style: FoE.title(size: 15).copyWith(color: kBoxInk),
+    style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
   );
 
   String _rarityLabel(CreatureRarity r) => switch (r) {
@@ -395,7 +395,7 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
             Text(
               'Get the catch bar in position, then start the clock.',
               textAlign: TextAlign.center,
-              style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+              style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
             ),
             const SizedBox(height: 10),
             GoldButton('Ready!', height: 40, onTap: _startRound),
@@ -404,12 +404,12 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
       case _Phase.running:
         return Text(
           'Keep the catch bar over the wild.',
-          style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+          style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
         );
       case _Phase.rolling:
         return Text(
           'Rolling …',
-          style: FoE.title(size: 14).copyWith(color: kBoxInk),
+          style: FoE.title(size: 14).copyWith(color: CreamPalette.text),
         );
       case _Phase.done:
         final caught = _caught ?? false;

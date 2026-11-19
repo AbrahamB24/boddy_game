@@ -115,7 +115,7 @@ class EnemyCard extends StatelessWidget {
                       e.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: FoE.title(size: 14 * s).copyWith(color: kBoxInk),
+                      style: FoE.title(size: 14 * s).copyWith(color: CreamPalette.text),
                     ),
                     const SizedBox(height: 2),
                     Row(

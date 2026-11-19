@@ -542,7 +542,7 @@ class CrestCreator extends StatelessWidget {
       style: TextStyle(
         fontSize: 10,
         letterSpacing: 0.9,
-        color: kBoxAccent,
+        color: CreamPalette.accent,
       ),
     ),
   );
@@ -606,7 +606,7 @@ class CrestCreator extends StatelessWidget {
                 _chip(
                   on: crest.symbol == -1,
                   onTap: () => onChanged(crest.copyWith(symbol: -1)),
-                  child: Text('none', style: FoE.dim(size: 10).copyWith(color: kBoxInkSoft)),
+                  child: Text('none', style: FoE.dim(size: 10).copyWith(color: CreamPalette.textSoft)),
                 ),
                 for (var i = 0; i < kCrestSymbolNames.length; i++)
                   _chip(

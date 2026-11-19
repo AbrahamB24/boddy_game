@@ -9,7 +9,6 @@ import '../creatures/models/species_def.dart';
 import '../creatures/services/creatures_controller.dart';
 import '../social/services/friends_service.dart';
 import '../social/widgets/social_kit.dart';
-import '../settlement/widgets/voxel_hud.dart' show VoxelHud;
 import 'avatar_service.dart';
 import 'player_portrait.dart';
 
@@ -148,7 +147,7 @@ class _PortraitPickerScreenState extends State<PortraitPickerScreen> {
                   ref?.name ?? 'No portrait',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.label(size: 13).copyWith(color: kBoxInk),
+                  style: FoE.label(size: 13).copyWith(color: CreamPalette.text),
                 ),
               ],
             ),
@@ -209,7 +208,7 @@ class _PortraitPickerScreenState extends State<PortraitPickerScreen> {
           _loaded
               ? 'Catch a monster and it shows up here.'
               : '…',
-          style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+          style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
         ),
       );
     }
@@ -247,7 +246,7 @@ class _PortraitPickerScreenState extends State<PortraitPickerScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: VoxelHud.ink,
+                    color: CreamPalette.text,
                     fontSize: 10.5,
                     fontWeight: FontWeight.w400,
                   ),

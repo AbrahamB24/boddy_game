@@ -56,7 +56,7 @@ class RankingPane extends StatelessWidget {
               width: 20,
               child: Text(
                 '$rank',
-                style: FoE.label(size: 12).copyWith(color: kBoxInkFaint),
+                style: FoE.label(size: 12).copyWith(color: CreamPalette.textFaint),
               ),
             ),
             SocialAvatar(name, size: 26),
@@ -67,14 +67,14 @@ class RankingPane extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: FoE.label(size: 13).copyWith(
-                  color: kBoxInk,
+                  color: CreamPalette.text,
                   fontWeight: isMe ? FontWeight.w400 : FontWeight.w400,
                 ),
               ),
             ),
             Text(
               '${s.rating}',
-              style: FoE.value(size: 13).copyWith(color: kBoxAccent),
+              style: FoE.value(size: 13).copyWith(color: CreamPalette.accent),
             ),
             const SizedBox(width: 8),
             SizedBox(
@@ -82,7 +82,7 @@ class RankingPane extends StatelessWidget {
               child: Text(
                 '${s.wins}W ${s.losses}L',
                 textAlign: TextAlign.right,
-                style: FoE.dim(size: 10).copyWith(color: kBoxInkSoft),
+                style: FoE.dim(size: 10).copyWith(color: CreamPalette.textSoft),
               ),
             ),
           ],
@@ -111,18 +111,18 @@ class RankingPane extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PixelIcon(_iconFor(a.kind), size: 16, color: kBoxAccent),
+          PixelIcon(_iconFor(a.kind), size: 16, color: CreamPalette.accent),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               a.describe(name),
-              style: FoE.label(size: 12).copyWith(color: kBoxInk),
+              style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
             ),
           ),
           const SizedBox(width: 8),
           Text(
             _ago(a.createdAt),
-            style: FoE.dim(size: 10).copyWith(color: kBoxInkFaint),
+            style: FoE.dim(size: 10).copyWith(color: CreamPalette.textFaint),
           ),
         ],
       ),

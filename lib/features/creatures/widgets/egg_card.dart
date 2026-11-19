@@ -2,7 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../../../core/theme/foe_theme.dart';
 import '../../../core/ui/pressable.dart';
-import '../../../core/theme/cream_kit.dart' show CreamPalette, kBoxInk;
+import '../../../core/theme/cream_kit.dart';
 import '../models/breeding_job.dart';
 import '../models/creature_enums.dart';
 import '../models/species_def.dart';
@@ -139,7 +139,7 @@ class EggCard extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.label(size: 12).copyWith(color: kBoxInk),
+            style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
           ),
         ],
       ),

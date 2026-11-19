@@ -94,7 +94,7 @@ class OverworldFocusView extends StatelessWidget {
                     child: enemies == null || enemies!.isEmpty
                         ? Text(
                             'Nobody lives here yet.',
-                            style: TextStyle(fontSize: 15, color: kBoxInkSoft),
+                            style: TextStyle(fontSize: 15, color: CreamPalette.textSoft),
                           )
                         : _BigEnemies(enemies!),
                   ),
@@ -132,7 +132,7 @@ class OverworldFocusView extends StatelessWidget {
           style: const TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.w400,
-            color: kBoxInk,
+            color: CreamPalette.text,
           ),
         ),
         if (!locked) ...[
@@ -164,7 +164,7 @@ class OverworldFocusView extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 15,
                               height: 1.5,
-                              color: kBoxInk,
+                              color: CreamPalette.text,
                             ),
                           ),
                         ),
@@ -176,14 +176,14 @@ class OverworldFocusView extends StatelessWidget {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: kBoxInkSoft, width: 1.5),
+                        border: Border.all(color: CreamPalette.textSoft, width: 1.5),
                       ),
                       child: Text(
                         'i',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w400,
-                          color: kBoxInkSoft,
+                          color: CreamPalette.textSoft,
                         ),
                       ),
                     ),
@@ -205,7 +205,7 @@ class OverworldFocusView extends StatelessWidget {
                         ? 'Nothing new here — XP for your team, more for '
                               'more stars.'
                         : 'XP for your team.',
-                    style: TextStyle(fontSize: 14, color: kBoxInkSoft),
+                    style: TextStyle(fontSize: 14, color: CreamPalette.textSoft),
                   ),
                 )
               : ScrollCue(
@@ -228,7 +228,7 @@ class OverworldFocusView extends StatelessWidget {
           fontSize: 12,
           fontWeight: FontWeight.w400,
           letterSpacing: 1.1,
-          color: kBoxAccent,
+          color: CreamPalette.accent,
         ),
       ),
       const SizedBox(width: 8),
@@ -254,7 +254,7 @@ class OverworldFocusView extends StatelessWidget {
             width: 40,
             height: 72,
             decoration: voxelBlock(),
-            child: PixelIcon(icon, size: 28, color: kBoxInk),
+            child: PixelIcon(icon, size: 28, color: CreamPalette.text),
           ),
         ),
       ),
@@ -330,7 +330,7 @@ class _RewardRow extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w400,
-                color: kBoxInk,
+                color: CreamPalette.text,
               ),
             ),
           ),

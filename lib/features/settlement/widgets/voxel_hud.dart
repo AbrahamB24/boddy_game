@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/cream_kit.dart';
 
 import '../../../core/theme/ui_art.dart';
 import '../../../core/theme/voxel_icons.dart' show GameIcon;
@@ -145,7 +146,7 @@ class VoxelEnergyBlock extends StatelessWidget {
                             '${percent.round()}%',
                             style: Voxel.text(
                               size: 28,
-                              color: over ? bar : VoxelHud.ink,
+                              color: over ? bar : CreamPalette.text,
                             ).copyWith(height: 1.0),
                           ),
                           const SizedBox(width: 8),
@@ -153,7 +154,7 @@ class VoxelEnergyBlock extends StatelessWidget {
                             'Energy',
                             style: Voxel.text(
                               size: 15,
-                              color: VoxelHud.inkSoft,
+                              color: CreamPalette.textSoft,
                             ),
                           ),
                           // "left" now stands in the top row, next to the time
@@ -161,14 +162,14 @@ class VoxelEnergyBlock extends StatelessWidget {
                           const Spacer(),
                           Text(
                             timeLeft,
-                            style: Voxel.text(size: 16, color: VoxelHud.ink),
+                            style: Voxel.text(size: 16, color: CreamPalette.text),
                           ),
                           const SizedBox(width: 5),
                           Text(
                             'left',
                             style: Voxel.text(
                               size: 13,
-                              color: VoxelHud.inkSoft,
+                              color: CreamPalette.textSoft,
                             ),
                           ),
                         ],

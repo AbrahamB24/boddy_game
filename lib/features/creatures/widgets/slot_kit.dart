@@ -88,14 +88,14 @@ class SlotCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
-                        color: kBoxInk,
+                        color: CreamPalette.text,
                       ),
                     ),
                     Text(
                       sub,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+                      style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
                     ),
                   ],
                 ),
@@ -118,7 +118,7 @@ class SlotCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
-                  color: ready ? CreamPalette.better : kBoxAccent,
+                  color: ready ? CreamPalette.better : CreamPalette.accent,
                 ),
               ),
               const Spacer(),
@@ -209,7 +209,7 @@ class SlotPill extends StatelessWidget {
           style: const TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w400,
-            color: kBoxInk,
+            color: CreamPalette.text,
           ),
         ),
       ),
@@ -248,12 +248,12 @@ class SlotChip extends StatelessWidget {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
-              color: kBoxInk,
+              color: CreamPalette.text,
             ),
           ),
           if (onRemove != null) ...[
             const SizedBox(width: 5),
-            PixelIcon(Icons.close, size: 12, color: kBoxInkFaint),
+            PixelIcon(Icons.close, size: 12, color: CreamPalette.textFaint),
           ],
         ],
       ),
@@ -318,14 +318,14 @@ class SlotTile extends StatelessWidget {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
-              color: kBoxInk,
+              color: CreamPalette.text,
             ),
           ),
           Text(
             sub,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.dim(size: 10).copyWith(color: kBoxInkSoft),
+            style: FoE.dim(size: 10).copyWith(color: CreamPalette.textSoft),
           ),
           if (bar != null) ...[
             const SizedBox(height: 3),
@@ -347,7 +347,7 @@ class SlotTile extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w400,
-                color: noteWarn ? CreamPalette.warn : kBoxInkSoft,
+                color: noteWarn ? CreamPalette.warn : CreamPalette.textSoft,
               ),
             ),
           ],
@@ -490,7 +490,7 @@ Widget slotLineHeading(String label, String count) => Padding(
           fontSize: 10,
           fontWeight: FontWeight.w400,
           letterSpacing: 0.9,
-          color: kBoxAccent,
+          color: CreamPalette.accent,
         ),
       ),
       const SizedBox(width: 8),
@@ -499,7 +499,7 @@ Widget slotLineHeading(String label, String count) => Padding(
         style: const TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w400,
-          color: kBoxInk,
+          color: CreamPalette.text,
         ),
       ),
     ],
@@ -518,14 +518,14 @@ Widget slotEmptyNote(String title, String body) => Padding(
         style: const TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w400,
-          color: kBoxInk,
+          color: CreamPalette.text,
         ),
       ),
       const SizedBox(height: 4),
       Text(
         body,
         textAlign: TextAlign.center,
-        style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+        style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
       ),
     ],
   ),

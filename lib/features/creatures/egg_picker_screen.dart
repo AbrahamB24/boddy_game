@@ -37,7 +37,7 @@ class EggPickerScreen extends StatefulWidget {
 }
 
 class _EggPickerScreenState extends State<EggPickerScreen> {
-  static final Color _inkSoft = kBoxInkSoft;
+  static final Color _inkSoft = CreamPalette.textSoft;
   static const Color _accent = CreamPalette.goldDeep;
 
   /// This page is parchment, so its pills are.
@@ -71,7 +71,7 @@ class _EggPickerScreenState extends State<EggPickerScreen> {
         title: 'Choose an egg',
         trailing: Text(
           '${_breeding.eggs.length} in the bag',
-          style: FoE.value(size: 11).copyWith(color: kBoxInkSoft),
+          style: FoE.value(size: 11).copyWith(color: CreamPalette.textSoft),
         ),
         // No card of its own any more (user 2026-09-30, "hier und
         // andernorts sind noch die alten Kästchen vorhanden") —

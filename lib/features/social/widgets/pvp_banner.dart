@@ -196,14 +196,14 @@ class _Banner extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: FoE.label(
                       size: 13,
-                    ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+                    ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
                   ),
                 ),
                 if (more > 0) ...[
                   const SizedBox(width: 8),
                   Text(
                     '+$more',
-                    style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+                    style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
                   ),
                 ],
                 const SizedBox(width: 10),

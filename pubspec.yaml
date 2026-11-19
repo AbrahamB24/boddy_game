@@ -11,7 +11,6 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.8
   supabase_flutter: ^2.8.4
-  google_fonts: ^6.2.1
   cached_network_image: ^3.4.1
   # The store cached_network_image already writes to, named directly so the
   # background art warm-up can pull BYTES without decoding a picture
@@ -93,11 +92,6 @@ flutter:
     - assets/images/terrain/
     - assets/sfx/
     - assets/music/
-    # Outfit, the app's one typeface, bundled so google_fonts finds it in the
-    # asset manifest instead of downloading it on first launch (2026-09-20) —
-    # text used to render in the fallback face until the fetch finished, and
-    # not at all offline on a fresh install. Only the weights the app asks
-    # for; the licence (SIL OFL) travels with them.
     - assets/fonts/
   # The app's one face (Jersey 15, SIL OFL; was Jersey 10 until 2026-11-10 — finer pixel grid, easier to read): a pixel font cut for small sizes.
   # The one Regular file is registered for EVERY weight on purpose: a pixel

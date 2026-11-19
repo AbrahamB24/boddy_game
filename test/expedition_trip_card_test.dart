@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:boddygame/features/creatures/expeditions_screen.dart';
 import 'package:boddygame/features/creatures/models/expedition.dart';
@@ -11,9 +10,7 @@ import 'package:boddygame/features/creatures/services/expedition_controller.dart
 // an expedition actually running). The bug only shows once `_outNowColumn`'s
 // ListView has at least one item; every other expeditions-screen test seeds
 // zero running expeditions and never touches this path.
-void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
-
+void main() {
   tearDown(() => ExpeditionController().expeditions = []);
 
   testWidgets('a running trip card lays out without an infinite-height crash', (

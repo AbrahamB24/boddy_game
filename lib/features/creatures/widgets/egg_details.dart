@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
 
 import '../../../core/theme/foe_theme.dart';
-import '../../../core/theme/cream_kit.dart' show CreamPalette, kBoxInk;
+import '../../../core/theme/cream_kit.dart';
 import '../creature_detail_screen.dart';
 import '../models/breeding_job.dart';
 import '../models/creature_enums.dart';
@@ -29,8 +29,8 @@ import '../../../core/ui/game_text.dart';
 /// The parchment screens' accent gold, as every page reached from a building
 /// declares it.
 const Color _kAccent = CreamPalette.accent;
-final Color _kInkSoft = kBoxInk.withValues(alpha: 0.78);
-final Color _kInkFaint = kBoxInk.withValues(alpha: 0.55);
+final Color _kInkSoft = CreamPalette.text.withValues(alpha: 0.78);
+final Color _kInkFaint = CreamPalette.text.withValues(alpha: 0.55);
 
 /// WHO MADE IT AND WHEN (user 2026-07-27). Two facts the genes cannot give you:
 /// which pair this came from, and how long it has been sitting.
@@ -185,7 +185,7 @@ class _ParentCard extends StatelessWidget {
                         creature.displayName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: FoE.label(size: 12).copyWith(color: kBoxInk),
+                        style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
                       ),
                     ),
                   ],
@@ -245,7 +245,7 @@ class _EggGeneTableState extends State<EggGeneTable> {
         child: Text(
           'This egg was laid before its child was frozen onto it — its stats '
           'are rolled when it hatches.',
-          style: TextStyle(fontSize: 12, color: kBoxInk),
+          style: TextStyle(fontSize: 12, color: CreamPalette.text),
         ),
       );
     }
@@ -302,7 +302,7 @@ class _EggGeneTableState extends State<EggGeneTable> {
               child: Text(
                 '${v.round()}',
                 textAlign: TextAlign.right,
-                style: FoE.value(size: 12).copyWith(color: kBoxInk),
+                style: FoE.value(size: 12).copyWith(color: CreamPalette.text),
               ),
             ),
             SizedBox(
@@ -330,7 +330,7 @@ class _EggGeneTableState extends State<EggGeneTable> {
               GeneBarToggle(
                 showGrowth: _showGrowth,
                 onChanged: (v) => setState(() => _showGrowth = v),
-                ink: kBoxInk,
+                ink: CreamPalette.text,
                 inkFaint: _kInkFaint,
                 accent: _kAccent,
               ),

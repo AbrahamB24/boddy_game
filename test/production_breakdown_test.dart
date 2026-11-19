@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:boddygame/features/creatures/models/creature_enums.dart';
 import 'package:boddygame/features/creatures/models/creature_instance.dart';
@@ -19,9 +18,7 @@ import 'package:boddygame/features/settlement/settlement_controller.dart';
 // header ([SettlementController.workshopPower]) used each post's OWN level factor,
 // so a camp whose post authors a factor showed a different figure in each place.
 // A paused building stays on the list, at 0/h.
-void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
-
+void main() {
   const typeId = 'test_camp';
 
   PlacedBuilding camp(String id, {int level = 1, bool paused = false}) =>

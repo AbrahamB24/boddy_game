@@ -223,7 +223,7 @@ class _GuildScreenState extends State<GuildScreen> {
       color: CreamPalette.tan.withValues(alpha: 0.18),
       borderRadius: vr(9),
     ),
-    child: Text(text, style: FoE.value(size: 11).copyWith(color: kBoxInk)),
+    child: Text(text, style: FoE.value(size: 11).copyWith(color: CreamPalette.text)),
   );
 
   Widget _field(
@@ -249,14 +249,14 @@ class _GuildScreenState extends State<GuildScreen> {
           name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: FoE.label(size: 13).copyWith(color: kBoxInk),
+          style: FoE.label(size: 13).copyWith(color: CreamPalette.text),
         ),
         if (sub != null)
           Text(
             sub,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+            style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
           ),
       ],
     ),
@@ -398,7 +398,7 @@ class _GuildScreenState extends State<GuildScreen> {
       borderRadius: vr(8),
       border: Border.all(color: CreamPalette.tan.withValues(alpha: 0.55)),
     ),
-    child: Text(text, style: FoE.dim(size: 10).copyWith(color: kBoxInkFaint)),
+    child: Text(text, style: FoE.dim(size: 10).copyWith(color: CreamPalette.textFaint)),
   );
 
   // ── with a guild ──────────────────────────────────────────
@@ -547,7 +547,7 @@ class _GuildScreenState extends State<GuildScreen> {
               label,
               style: TextStyle(
                 fontSize: 12,
-                color: on ? kBoxInk : kBoxInkSoft,
+                color: on ? CreamPalette.text : CreamPalette.textSoft,
               ),
             ),
             if (badge > 0) ...[const SizedBox(width: 5), CountBadge(badge)],
@@ -606,7 +606,7 @@ class _GuildScreenState extends State<GuildScreen> {
           'This week’s boss',
           trailing: Text(
             left.inDays >= 1 ? '${left.inDays} d left' : '${left.inHours.clamp(0, 99)} h left',
-            style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+            style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
           ),
         ),
         socialRow(
@@ -619,7 +619,7 @@ class _GuildScreenState extends State<GuildScreen> {
                 children: [
                   Text(
                     '${b.name} · level ${b.level}',
-                    style: FoE.label(size: 15).copyWith(color: kBoxInk),
+                    style: FoE.label(size: 15).copyWith(color: CreamPalette.text),
                   ),
                   const Spacer(),
                   Text(
@@ -627,7 +627,7 @@ class _GuildScreenState extends State<GuildScreen> {
                         ? 'Defeated!'
                         : '${b.damage} / ${b.maxHp} damage',
                     style: FoE.dim(size: 11).copyWith(
-                      color: b.defeated ? CreamPalette.better : kBoxInkSoft,
+                      color: b.defeated ? CreamPalette.better : CreamPalette.textSoft,
                     ),
                   ),
                 ],
@@ -643,7 +643,7 @@ class _GuildScreenState extends State<GuildScreen> {
               Text(
                 'The whole guild fights this one health bar. You have done '
                 '${b.myDamage} so far.',
-                style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+                style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
               ),
             ],
           ),
@@ -676,12 +676,12 @@ class _GuildScreenState extends State<GuildScreen> {
               height: 38,
               child: Row(
                 children: [
-                  Text('${i + 1}.', style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft)),
+                  Text('${i + 1}.', style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft)),
                   const SizedBox(width: 8),
                   _name(_bossBoard[i].name),
                   Text(
                     '${_bossBoard[i].damage}',
-                    style: FoE.value(size: 12).copyWith(color: kBoxInk),
+                    style: FoE.value(size: 12).copyWith(color: CreamPalette.text),
                   ),
                 ],
               ),
@@ -707,7 +707,7 @@ class _GuildScreenState extends State<GuildScreen> {
                   width: 30,
                   child: Text(
                     '${r.rank}',
-                    style: FoE.value(size: 13).copyWith(color: kBoxInk),
+                    style: FoE.value(size: 13).copyWith(color: CreamPalette.text),
                   ),
                 ),
                 CrestView(r.crest, size: 30),
@@ -718,7 +718,7 @@ class _GuildScreenState extends State<GuildScreen> {
                 ),
                 Text(
                   '${r.points} pts',
-                  style: FoE.value(size: 12).copyWith(color: kBoxInk),
+                  style: FoE.value(size: 12).copyWith(color: CreamPalette.text),
                 ),
               ],
             ),
@@ -897,14 +897,14 @@ class _GuildScreenState extends State<GuildScreen> {
                 children: [
                   Text(
                     'Level $lv',
-                    style: FoE.label(size: 15).copyWith(color: kBoxInk),
+                    style: FoE.label(size: 15).copyWith(color: CreamPalette.text),
                   ),
                   const Spacer(),
                   Text(
                     maxed
                         ? '${g.points} points · top level'
                         : '${g.points} / $to points',
-                    style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+                    style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
                   ),
                 ],
               ),
@@ -926,13 +926,13 @@ class _GuildScreenState extends State<GuildScreen> {
                   children: [
                     Text(
                       '${_pct(now)} build speed · wood and stone yield · battle XP',
-                      style: FoE.label(size: 12.5).copyWith(color: kBoxInk),
+                      style: FoE.label(size: 12.5).copyWith(color: CreamPalette.text),
                     ),
                     Text(
                       maxed
                           ? 'The highest bonus.'
                           : 'Next level: ${_pct(next)}',
-                      style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+                      style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
                     ),
                   ],
                 ),
@@ -949,7 +949,7 @@ class _GuildScreenState extends State<GuildScreen> {
                   left.inDays >= 1
                       ? '${left.inDays} d left'
                       : '${left.inHours.clamp(0, 99)} h left',
-                  style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+                  style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
                 ),
         ),
         if (_quests.isEmpty) socialHint('No quests yet — check back soon.'),
@@ -966,7 +966,7 @@ class _GuildScreenState extends State<GuildScreen> {
                       Expanded(
                         child: Text(
                           q.title,
-                          style: FoE.label(size: 13).copyWith(color: kBoxInk),
+                          style: FoE.label(size: 13).copyWith(color: CreamPalette.text),
                         ),
                       ),
                       Text(
@@ -974,7 +974,7 @@ class _GuildScreenState extends State<GuildScreen> {
                             ? 'Done · +${GuildQuest.reward} points'
                             : '${q.progress} / ${q.goal} · +${GuildQuest.reward} points',
                         style: FoE.dim(size: 10.5).copyWith(
-                          color: q.rewarded ? CreamPalette.better : kBoxInkSoft,
+                          color: q.rewarded ? CreamPalette.better : CreamPalette.textSoft,
                         ),
                       ),
                     ],
@@ -1133,13 +1133,13 @@ class _GuildScreenState extends State<GuildScreen> {
                                 _nameOf(m.senderId),
                                 style: FoE.dim(
                                   size: 10,
-                                ).copyWith(color: kBoxAccent),
+                                ).copyWith(color: CreamPalette.accent),
                               ),
                             Text(
                               m.body,
                               style: FoE.label(
                                 size: 12.5,
-                              ).copyWith(color: kBoxInk),
+                              ).copyWith(color: CreamPalette.text),
                             ),
                           ],
                         ),

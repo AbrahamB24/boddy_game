@@ -115,7 +115,7 @@ class _TeamsScreenState extends State<TeamsScreen> {
         '$cap monster${cap > 1 ? 's' : ''} that '
         'can go — your oldest. Build a team to choose for yourself.',
         textAlign: TextAlign.center,
-        style: FoE.label(size: 12.5).copyWith(color: kBoxInkSoft, height: 1.4),
+        style: FoE.label(size: 12.5).copyWith(color: CreamPalette.textSoft, height: 1.4),
       ),
     ),
   );
@@ -180,14 +180,14 @@ class _TeamsScreenState extends State<TeamsScreen> {
                   team.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.title(size: 13.5).copyWith(color: kBoxInk),
+                  style: FoE.title(size: 13.5).copyWith(color: CreamPalette.text),
                 ),
                 Text(
                   sub,
                   style: FoE.dim(size: 10.5).copyWith(
                     color: over > 0 || missing > 0
                         ? CreamPalette.warn
-                        : kBoxInkSoft,
+                        : CreamPalette.textSoft,
                     fontWeight: over > 0 || missing > 0
                         ? FontWeight.w400
                         : null,
@@ -262,7 +262,7 @@ class _TeamsScreenState extends State<TeamsScreen> {
                           child: PixelIcon(
                             Icons.lock_outline,
                             size: 18,
-                            color: kBoxInkFaint,
+                            color: CreamPalette.textFaint,
                           ),
                         ),
                       ),
@@ -276,7 +276,7 @@ class _TeamsScreenState extends State<TeamsScreen> {
             child: Text(
               '$power',
               textAlign: TextAlign.right,
-              style: FoE.value(size: 14).copyWith(color: kBoxAccent),
+              style: FoE.value(size: 14).copyWith(color: CreamPalette.accent),
             ),
           ),
           const SizedBox(width: 12),
@@ -430,7 +430,7 @@ class _TeamsScreenState extends State<TeamsScreen> {
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w400,
-          color: danger ? CreamPalette.paperTop : kBoxInk,
+          color: danger ? CreamPalette.paperTop : CreamPalette.text,
         ),
       ),
     ),
@@ -613,7 +613,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
           if (c != null)
             CreatureAvatar.of(c, size: 36)
           else
-            PixelIcon(Icons.add, color: kBoxInkFaint, size: 22),
+            PixelIcon(Icons.add, color: CreamPalette.textFaint, size: 22),
           if (filled)
             Positioned(
               top: 2,
@@ -623,7 +623,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w400,
-                  color: kBoxAccent,
+                  color: CreamPalette.accent,
                 ),
               ),
             ),
@@ -759,7 +759,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
               children: [
                 Text(
                   widget.team == null ? 'New team' : 'Edit team',
-                  style: FoE.title(size: 16).copyWith(color: kBoxInk),
+                  style: FoE.title(size: 16).copyWith(color: CreamPalette.text),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -767,7 +767,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
                   onChanged: (_) {
                     if (_nameError) setState(() => _nameError = false);
                   },
-                  style: FoE.label(size: 14).copyWith(color: kBoxInk),
+                  style: FoE.label(size: 14).copyWith(color: CreamPalette.text),
                   decoration: InputDecoration(
                     errorText: _nameError
                         ? 'Please enter a team name before saving.'
@@ -780,7 +780,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
                           )
                         : null,
                     hintText: 'Team name (e.g. Steinteam)',
-                    hintStyle: FoE.dim(size: 13).copyWith(color: kBoxInkFaint),
+                    hintStyle: FoE.dim(size: 13).copyWith(color: CreamPalette.textFaint),
                     filled: true,
                     fillColor: CreamPalette.tan.withValues(alpha: 0.16),
                     border: OutlineInputBorder(
@@ -801,7 +801,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
                   style: FoE.dim(size: 11).copyWith(
                     color: _replaceTarget != null
                         ? CreamPalette.accent
-                        : kBoxInkSoft,
+                        : CreamPalette.textSoft,
                     fontWeight: _replaceTarget != null
                         ? FontWeight.w400
                         : FontWeight.normal,
@@ -870,7 +870,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
           ? ('Over cap', CreamPalette.warn)
           : picked
           ? ('Seat ${at + 1}', CreamPalette.better)
-          : ('Not picked', kBoxInkSoft);
+          : ('Not picked', CreamPalette.textSoft);
       final label = blocked
           ? 'On the team already'
           : armed

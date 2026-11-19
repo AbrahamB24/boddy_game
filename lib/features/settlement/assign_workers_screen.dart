@@ -300,14 +300,14 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
               children: [
                 Text(
                   _training ? 'Training' : _role.stat.label,
-                  style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+                  style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
                 ),
                 const SizedBox(width: 6),
                 Text(
                   '${posted.length} / $_slots',
                   style: FoE.value(
                     size: 13,
-                  ).copyWith(color: free <= 0 ? kBoxAccent : kBoxInk),
+                  ).copyWith(color: free <= 0 ? CreamPalette.accent : CreamPalette.text),
                 ),
               ],
             ),
@@ -375,25 +375,25 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
               fontSize: 10,
               fontWeight: FontWeight.w400,
               letterSpacing: 1.1,
-              color: kBoxInkFaint,
+              color: CreamPalette.textFaint,
             ),
           ),
           if (posted.isEmpty)
             Text(
               'Nobody works here. This building produces nothing.',
-              style: FoE.dim(size: 11).copyWith(color: FoE.danger),
+              style: FoE.dim(size: 11).copyWith(color: CreamPalette.warn),
             )
           else ...[
             Text(
               total ?? '—',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: FoE.value(size: 20).copyWith(color: kBoxInk),
+              style: FoE.value(size: 20).copyWith(color: CreamPalette.text),
             ),
             Text(
               'Lv ${_building.level} · energy '
               '×${widget.ctrl.energyMultiplier.toStringAsFixed(2)}',
-              style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+              style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
             ),
           ],
           const SizedBox(height: 8),
@@ -458,7 +458,7 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
                   c.displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.label(size: 11).copyWith(color: kBoxInk),
+                  style: FoE.label(size: 11).copyWith(color: CreamPalette.text),
                 ),
                 // A posted monster that is not actually IN the building is the one
                 // thing a seat must not hide: it looks staffed and yields nothing.
@@ -530,7 +530,7 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
           const SizedBox(height: 2),
           Text(
             'Free seat',
-            style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+            style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
           ),
         ],
       ),
@@ -563,12 +563,12 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
                   Expanded(
                     child: Text(
                       'Swapping ${swapping.displayName} — pick the replacement',
-                      style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+                      style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
                     ),
                   ),
                   Pressable(
                     onTap: () => setState(() => _swapTargetId = null),
-                    child: PixelIcon(Icons.close, size: 16, color: kBoxInkSoft),
+                    child: PixelIcon(Icons.close, size: 16, color: CreamPalette.textSoft),
                   ),
                 ],
               ),
@@ -721,7 +721,7 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
       trailing: PixelIcon(
         _sortDescending ? Icons.arrow_downward : Icons.arrow_upward,
         size: 14,
-        color: kBoxAccent,
+        color: CreamPalette.accent,
       ),
       selectedTrailing: _sortDescending ? '↓' : '↑',
       onSelected: (v) => setState(() {

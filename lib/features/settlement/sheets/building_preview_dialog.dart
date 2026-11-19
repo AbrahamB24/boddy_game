@@ -240,7 +240,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
                   def.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.title(size: 16).copyWith(color: kBoxInk),
+                  style: FoE.title(size: 16).copyWith(color: CreamPalette.text),
                 ),
                 const SizedBox(height: 5),
                 Wrap(
@@ -282,14 +282,14 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        PixelIcon(icon, size: 12, color: kBoxInkSoft),
+        PixelIcon(icon, size: 12, color: CreamPalette.textSoft),
         const SizedBox(width: 4),
         Text(
           text,
           style: const TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w400,
-            color: kBoxInk,
+            color: CreamPalette.text,
           ),
         ),
       ],
@@ -358,7 +358,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w400,
-          color: kBoxInk,
+          color: CreamPalette.text,
         ),
       );
     }
@@ -376,7 +376,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
                   color: (stock[e.key] ?? 0) >= e.value
-                      ? kBoxInk
+                      ? CreamPalette.text
                       : CreamPalette.warn,
                 ),
               ),
@@ -395,7 +395,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
         width: 26,
         height: 26,
         decoration: raisedTile(radius: 9),
-        child: PixelIcon(icon, size: 18, color: on ? kBoxInk : kBoxInkFaint),
+        child: PixelIcon(icon, size: 18, color: on ? CreamPalette.text : CreamPalette.textFaint),
       ),
     );
     return Row(
@@ -411,7 +411,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
           child: Text(
             'Lv $_level',
             textAlign: TextAlign.center,
-            style: FoE.value(size: 12).copyWith(color: kBoxAccent),
+            style: FoE.value(size: 12).copyWith(color: CreamPalette.accent),
           ),
         ),
         arrow(
@@ -474,7 +474,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
                   'road reaches it.'
             : 'It has no effect of its own${def.workshops.isEmpty ? '' : ' — '
                         'its crew does the work'}.',
-        style: FoE.dim(size: 11.5).copyWith(color: kBoxInkSoft),
+        style: FoE.dim(size: 11.5).copyWith(color: CreamPalette.textSoft),
       );
     }
     return ListView(
@@ -490,7 +490,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
                   fontSize: 10,
                   fontWeight: FontWeight.w400,
                   letterSpacing: 0.9,
-                  color: kBoxAccent,
+                  color: CreamPalette.accent,
                 ),
               ),
             )
@@ -506,7 +506,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
                       overflow: TextOverflow.ellipsis,
                       style: FoE.label(
                         size: 12,
-                      ).copyWith(color: r.faint ? kBoxInkFaint : kBoxInk),
+                      ).copyWith(color: r.faint ? CreamPalette.textFaint : CreamPalette.text),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -515,7 +515,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
                     maxLines: 1,
                     style: FoE.value(
                       size: 12,
-                    ).copyWith(color: r.faint ? kBoxInkFaint : kBoxInk),
+                    ).copyWith(color: r.faint ? CreamPalette.textFaint : CreamPalette.text),
                   ),
                 ],
               ),
@@ -580,7 +580,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
     if (def.workshops.isEmpty) {
       return Text(
         'Nobody works here — it does its job on its own.',
-        style: FoE.dim(size: 11.5).copyWith(color: kBoxInkSoft),
+        style: FoE.dim(size: 11.5).copyWith(color: CreamPalette.textSoft),
       );
     }
     return ListView(
@@ -606,13 +606,13 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
                         _resLabel(role.resource),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: FoE.label(size: 12).copyWith(color: kBoxInk),
+                        style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
                       ),
                       Text(
                         'Reads the monster’s ${role.stat.label}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+                        style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
                       ),
                     ],
                   ),
@@ -621,7 +621,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
                 Text(
                   '${math.max(effectiveSlots(role, _level), 0)} seat'
                   '${effectiveSlots(role, _level) == 1 ? '' : 's'}',
-                  style: FoE.value(size: 12).copyWith(color: kBoxAccent),
+                  style: FoE.value(size: 12).copyWith(color: CreamPalette.accent),
                 ),
               ],
             ),

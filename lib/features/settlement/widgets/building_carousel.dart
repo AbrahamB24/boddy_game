@@ -486,7 +486,7 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
               child: PixelIcon(
                 cat.icon,
                 size: 18,
-                color: active ? CreamPalette.ink : kBoxInk,
+                color: active ? CreamPalette.ink : CreamPalette.text,
               ),
             ),
           ),
@@ -513,7 +513,7 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
           width: _kDot,
           height: _kDot,
           decoration: _tabDecoration(false),
-          child: const PixelIcon(Icons.open_with, size: 24, color: kBoxInk),
+          child: const PixelIcon(Icons.open_with, size: 24, color: CreamPalette.text),
         ),
       ),
     ),
@@ -533,7 +533,7 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
           child: _darkPill(
             child: Text(
               'Nothing here yet — research opens new buildings.',
-              style: FoE.label(size: 12).copyWith(color: kBoxInk),
+              style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
             ),
           ),
         ),
@@ -714,7 +714,7 @@ class _SlotChips extends StatelessWidget {
   static const _edge = [Shadow(color: Color(0xCC000000), offset: Offset(0, 1))];
 
   Widget _chip(IconData icon, String count, bool full) {
-    final tint = full ? FoE.coral : CreamPalette.paperTop;
+    final tint = full ? CreamPalette.warn : CreamPalette.paperTop;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -816,7 +816,7 @@ class _TrayCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
-                      color: kBoxInk,
+                      color: CreamPalette.text,
                     ),
                   ),
                   Text(
@@ -827,7 +827,7 @@ class _TrayCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w400,
-                      color: kBoxInkSoft,
+                      color: CreamPalette.textSoft,
                     ),
                   ),
                 ],
@@ -873,7 +873,7 @@ class _CarouselCard extends StatelessWidget {
     final status = BuildStatus.of(ctrl, def, stock);
     final enabled = status.enabled;
     final reason = status.reason;
-    final ink = enabled ? kBoxInk : kBoxInkFaint;
+    final ink = enabled ? CreamPalette.text : CreamPalette.textFaint;
 
     // Where the art's feet are: everything below is text.
     final artBottom = height - _textH;
@@ -983,7 +983,7 @@ class _CarouselCard extends StatelessWidget {
                           child: PixelIcon(
                             Icons.info_outline,
                             size: 24,
-                            color: kBoxInk,
+                            color: CreamPalette.text,
                           ),
                         ),
                       ),
@@ -1069,7 +1069,7 @@ class _CarouselCard extends StatelessWidget {
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w400,
-          color: enabled ? kBoxInk : kBoxInkFaint,
+          color: enabled ? CreamPalette.text : CreamPalette.textFaint,
         ),
       );
     }
@@ -1096,7 +1096,7 @@ class _CarouselCard extends StatelessWidget {
                       fontWeight: FontWeight.w400,
                       // Only the resource you are SHORT of turns red.
                       color: (stock[e.key] ?? 0) >= e.value
-                          ? kBoxInk
+                          ? CreamPalette.text
                           : CreamPalette.warn,
                     ),
                   ),

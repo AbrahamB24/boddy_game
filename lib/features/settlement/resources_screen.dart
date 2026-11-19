@@ -90,7 +90,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
         final kinds = shelves.fold<int>(0, (n, s) => n + s.ids.length);
         return Text(
           'Era ${romanNumeral(_ctrl.dungeonMaxStage)} · $kinds kinds',
-          style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+          style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
         );
       },
     ),
@@ -147,7 +147,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w400,
-                        color: kBoxInk,
+                        color: CreamPalette.text,
                       ),
                     ),
                     if (isCurrent) ...[
@@ -171,7 +171,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                       : '${ids.length} kinds',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.dim(size: 10).copyWith(color: kBoxInkSoft),
+                  style: FoE.dim(size: 10).copyWith(color: CreamPalette.textSoft),
                 ),
               ],
             ),
@@ -218,7 +218,7 @@ class ResourceTile extends StatelessWidget {
         ? CreamPalette.warn
         : rate > 0
         ? CreamPalette.better
-        : kBoxInkFaint;
+        : CreamPalette.textFaint;
     return Opacity(
       opacity: empty ? 0.55 : 1,
       child: Pressable(
@@ -249,7 +249,7 @@ class ResourceTile extends StatelessWidget {
                   const SizedBox(width: 5),
                   Text(
                     shortNumber(amount),
-                    style: FoE.value(size: 12.5).copyWith(color: kBoxInk),
+                    style: FoE.value(size: 12.5).copyWith(color: CreamPalette.text),
                   ),
                   const Spacer(),
                   Text(

@@ -8,7 +8,6 @@ import 'package:flutter/services.dart';
 // [_warmNetworkArtInBackground] for why a decode-based precache was worse
 // than no precache at all.
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/ui/feel.dart';
 import '../creatures/services/creatures_controller.dart';
 import '../creatures/widgets/battle_scene.dart' show BattleScene;
@@ -308,7 +307,6 @@ class _SettlementScreenState extends State<SettlementScreen>
     // The battle arena's forest floor, so the first fight opens on a finished
     // ground instead of building it while the fighters walk on.
     local.add(BattleScene.preload());
-    local.add(_preloadFonts());
     local.add(_preloadOwnMonsterArt());
     // The map's ground too: its art and its terrain (shore, forest, props)
     // are worked out here, behind the loading screen and off the UI thread,
@@ -478,19 +476,6 @@ class _SettlementScreenState extends State<SettlementScreen>
     return _downloadArt(
       urls,
     ).then<void>((_) {}).timeout(const Duration(seconds: 8), onTimeout: () {});
-  }
-
-  /// Outfit, the one face still fetched at runtime (bundled in assets/fonts/,
-  /// but google_fonts only loads a weight the first time a style asks for
-  /// it — a relayout on the creature detail screen's first open).
-  Future<void> _preloadFonts() async {
-    try {
-      GoogleFonts.outfit();
-      GoogleFonts.outfit(fontWeight: FontWeight.w400);
-      GoogleFonts.outfit(fontWeight: FontWeight.w400);
-      GoogleFonts.outfit(fontWeight: FontWeight.w400);
-      await GoogleFonts.pendingFonts();
-    } catch (_) {}
   }
 
   @override
@@ -792,13 +777,13 @@ class _SettlementScreenState extends State<SettlementScreen>
           Text(resourceEmoji(e.key), style: const TextStyle(fontSize: 22)),
           Text(
             '+${e.value.toStringAsFixed(0)}',
-            style: FoE.value(size: 18).copyWith(color: kBoxInk),
+            style: FoE.value(size: 18).copyWith(color: CreamPalette.text),
           ),
           Text(
             resourceName(e.key),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+            style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
           ),
         ],
       ),
@@ -814,7 +799,7 @@ class _SettlementScreenState extends State<SettlementScreen>
           const SizedBox(width: 4),
           Text(
             '+${e.value.toStringAsFixed(0)}',
-            style: FoE.value(size: 12).copyWith(color: kBoxInk),
+            style: FoE.value(size: 12).copyWith(color: CreamPalette.text),
           ),
         ],
       ),
@@ -861,13 +846,13 @@ class _SettlementScreenState extends State<SettlementScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _digestHeading('Gathered', kBoxInk),
+          _digestHeading('Gathered', CreamPalette.text),
           const SizedBox(height: 8),
           if (d.gained.isEmpty)
             Text(
               'Nothing came in — station monsters in your buildings so the '
               'settlement works while you are gone.',
-              style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+              style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
             )
           else ...[
             Wrap(
@@ -877,7 +862,7 @@ class _SettlementScreenState extends State<SettlementScreen>
             ),
             if (others.isNotEmpty) ...[
               const SizedBox(height: 12),
-              _digestHeading('Other resources', kBoxInk),
+              _digestHeading('Other resources', CreamPalette.text),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 6,
@@ -888,7 +873,7 @@ class _SettlementScreenState extends State<SettlementScreen>
           ],
           if (notices.isNotEmpty) ...[
             const SizedBox(height: 12),
-            _digestHeading('Lost', kBoxInk),
+            _digestHeading('Lost', CreamPalette.text),
             const SizedBox(height: 8),
             ...notices,
           ],
@@ -900,7 +885,7 @@ class _SettlementScreenState extends State<SettlementScreen>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _digestHeading('What happened', kBoxInk),
+        _digestHeading('What happened', CreamPalette.text),
         const SizedBox(height: 8),
         Flexible(
           child: Container(
@@ -914,7 +899,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     child: Text(
                       'Nothing else to report.',
-                      style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+                      style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
                     ),
                   )
                 // ALL of them. The list scrolls, so a long night away is a
@@ -925,7 +910,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                     itemCount: events.length,
                     separatorBuilder: (_, _) => Divider(
                       height: 1,
-                      color: kBoxInk.withValues(alpha: 0.13),
+                      color: CreamPalette.text.withValues(alpha: 0.13),
                     ),
                     itemBuilder: (ctx, i) {
                       final e = events[i];
@@ -945,7 +930,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                                 e.message,
                                 style: FoE.label(
                                   size: 12,
-                                ).copyWith(color: kBoxInk),
+                                ).copyWith(color: CreamPalette.text),
                               ),
                             ),
                             // WHEN, as the bell prints it — the only way to
@@ -956,7 +941,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                               _digestAgo(e.at),
                               style: FoE.dim(
                                 size: 10,
-                              ).copyWith(color: kBoxInkFaint),
+                              ).copyWith(color: CreamPalette.textFaint),
                             ),
                             // The chevron is the whole affordance — the same
                             // door the bell's rows are.
@@ -964,7 +949,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                               PixelIcon(
                                 Icons.chevron_right_rounded,
                                 size: 16,
-                                color: kBoxInkFaint,
+                                color: CreamPalette.textFaint,
                               ),
                           ],
                         ),
@@ -998,7 +983,7 @@ class _SettlementScreenState extends State<SettlementScreen>
           decoration: raisedTile(radius: 10),
           child: Text(
             '🕒 $awayLabel',
-            style: FoE.label(size: 11).copyWith(color: kBoxInk),
+            style: FoE.label(size: 11).copyWith(color: CreamPalette.text),
           ),
         ),
         closeLabel: 'Continue',
@@ -1598,7 +1583,7 @@ class _SettlementScreenState extends State<SettlementScreen>
   Widget _topBar() => Column(
     children: [
       // STRATEGY-HUD RESOURCE BAR (2026-09-18): one flat navy plate
-      // (the same [FoE.bg] the pull tab below fills itself with, so the
+      // (the same [CreamPalette.well] the pull tab below fills itself with, so the
       // two still read as one shape) lifted off the map by the shadow,
       // with the resource cells sitting on it as gem badges. The meander
       // bordure it used to carry is gone with the rest of it.
@@ -1688,7 +1673,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                             "today's chest.",
                             style: FoE.dim(
                               size: 11,
-                            ).copyWith(color: kBoxInkSoft),
+                            ).copyWith(color: CreamPalette.textSoft),
                           ),
                           const SizedBox(height: 10),
                           for (var i = 0; i < tasks.length; i++)
@@ -1744,7 +1729,7 @@ class _SettlementScreenState extends State<SettlementScreen>
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 borderRadius: vr(8),
-                color: on ? CreamPalette.gold : kBoxInk.withValues(alpha: 0.12),
+                color: on ? CreamPalette.gold : CreamPalette.text.withValues(alpha: 0.12),
               ),
               child: special
                   ? Text(day == kStreakCycle ? '🏆' : '🎁')
@@ -1753,7 +1738,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w400,
-                        color: on ? CreamPalette.ink : kBoxInkSoft,
+                        color: on ? CreamPalette.ink : CreamPalette.textSoft,
                       ),
                     ),
             ),
@@ -1787,7 +1772,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                         : 'Streak: $streak days',
                     style: FoE.label(
                       size: 13,
-                    ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+                    ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
                   ),
                 ],
               ),
@@ -1797,7 +1782,7 @@ class _SettlementScreenState extends State<SettlementScreen>
               Text(
                 'Open the chest every day. Miss a day and it starts over. '
                 'Days 3, 5 and 7 give more.',
-                style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+                style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
               ),
             ],
           ),
@@ -1838,7 +1823,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                   style: FoE.dim(size: 11.5).copyWith(
                     color: state.chestOpened
                         ? CreamPalette.better
-                        : kBoxInkSoft,
+                        : CreamPalette.textSoft,
                     fontWeight: state.chestOpened ? FontWeight.w400 : null,
                   ),
                 ),
@@ -1861,7 +1846,7 @@ class _SettlementScreenState extends State<SettlementScreen>
             label,
             style: FoE.label(
               size: 13,
-            ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+            ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
           ),
         ],
       ),
@@ -1872,12 +1857,12 @@ class _SettlementScreenState extends State<SettlementScreen>
         children: [
           Text(
             '🪙 ${chest.gold}',
-            style: FoE.value(size: 13).copyWith(color: kBoxInk),
+            style: FoE.value(size: 13).copyWith(color: CreamPalette.text),
           ),
           for (final e in chest.items.entries)
             Text(
               '${kItemDefs[e.key]?.emoji ?? '🎁'} ×${e.value}',
-              style: FoE.value(size: 13).copyWith(color: kBoxInk),
+              style: FoE.value(size: 13).copyWith(color: CreamPalette.text),
             ),
         ],
       ),
@@ -1909,7 +1894,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                   t.kind.label,
                   style: FoE.label(
                     size: 13,
-                  ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+                  ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
                 ),
                 const SizedBox(height: 4),
                 VoxelBar(
@@ -1921,7 +1906,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                 const SizedBox(height: 4),
                 Text(
                   '${t.progress}/${t.target} · reward: $rewardText',
-                  style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+                  style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
                 ),
               ],
             ),
@@ -1953,7 +1938,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                   child: Text(
                     'Claim',
                     style: FoE.label(size: 12).copyWith(
-                      color: t.claimable ? goldButtonInk() : kBoxInkSoft,
+                      color: t.claimable ? goldButtonInk() : CreamPalette.textSoft,
                     ),
                   ),
                 ),
@@ -2213,7 +2198,7 @@ class _SettlementScreenState extends State<SettlementScreen>
           // erreicht wurde, dies bitte in der Farbe Koralle darstellen") —
           // one colour for both, since [over] used to fall through this
           // chain with no colour of its own at all.
-          subColor: losing || full || over ? VoxelHud.warn : null,
+          subColor: losing || full || over ? CreamPalette.warn : null,
         );
       },
     ),
@@ -2228,7 +2213,7 @@ class _SettlementScreenState extends State<SettlementScreen>
     final full = amount >= cap;
     return VoxelBar(
       value: amount / cap,
-      color: full ? VoxelHud.warn : VoxelHud.stockColor(resourceId),
+      color: full ? CreamPalette.warn : VoxelHud.stockColor(resourceId),
       height: 7,
       block: 6,
       onDark: true,
@@ -2292,7 +2277,7 @@ class _SettlementScreenState extends State<SettlementScreen>
               value,
               maxLines: 1,
               style: FoE.value(size: 17).copyWith(
-                color: valueColor ?? VoxelHud.ink,
+                color: valueColor ?? CreamPalette.text,
                 shadows: _hudTextShadow,
               ),
             ),
@@ -2305,7 +2290,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                 sub,
                 maxLines: 1,
                 style: FoE.dim(size: _kHeaderSubSize).copyWith(
-                  color: subColor ?? VoxelHud.inkSoft,
+                  color: subColor ?? CreamPalette.textSoft,
                   shadows: _hudTextShadow,
                 ),
               ),
@@ -2340,8 +2325,8 @@ class _SettlementScreenState extends State<SettlementScreen>
               : s.noSlots
               ? 'no post'
               : 'idle',
-          valueColor: ready ? VoxelHud.good : null,
-          subColor: ready ? VoxelHud.good : null,
+          valueColor: ready ? CreamPalette.better : null,
+          subColor: ready ? CreamPalette.better : null,
         ),
       );
     },
@@ -2408,7 +2393,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 alignment: Alignment.center,
                 decoration: ShapeDecoration(
-                  color: FoE.coral,
+                  color: CreamPalette.warn,
                   shape: const VoxelShape(notch: 1),
                 ),
                 child: Text(
@@ -2436,7 +2421,7 @@ class _SettlementScreenState extends State<SettlementScreen>
     return _headerCell(
       bar: VoxelBar(
         value: cap <= 0 ? 0 : used / cap,
-        color: full ? VoxelHud.warn : VoxelHud.stockColor('housing'),
+        color: full ? CreamPalette.warn : VoxelHud.stockColor('housing'),
         height: 7,
         block: 6,
         onDark: true,
@@ -2449,8 +2434,8 @@ class _SettlementScreenState extends State<SettlementScreen>
         emoji: '🏠',
         value: '$used/$cap',
         sub: full ? 'full' : '${cap - used} free',
-        valueColor: full ? VoxelHud.warn : null,
-        subColor: full ? VoxelHud.warn : null,
+        valueColor: full ? CreamPalette.warn : null,
+        subColor: full ? CreamPalette.warn : null,
       ),
     );
   }

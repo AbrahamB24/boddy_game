@@ -313,14 +313,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
               PixelIcon(
                   icon,
                   size: 20,
-                  color: highlight ? CreamPalette.ink : kBoxInk,
+                  color: highlight ? CreamPalette.ink : CreamPalette.text,
                 ),
               const SizedBox(height: 3),
               Text(
                 stat,
                 maxLines: 1,
                 style: FoE.label(size: 10).copyWith(
-                  color: highlight ? CreamPalette.ink : kBoxInkFaint,
+                  color: highlight ? CreamPalette.ink : CreamPalette.textFaint,
                   fontWeight: FontWeight.w400,
                 ),
               ),
@@ -370,7 +370,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       'Starters are the three fire/water/plant epics — add '
                       'them in Dev Mode (Species tab).',
             textAlign: TextAlign.center,
-            style: FoE.label(size: 13).copyWith(color: kBoxInk),
+            style: FoE.label(size: 13).copyWith(color: CreamPalette.text),
           ),
         ),
       );
@@ -392,7 +392,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
           child: Text(
             'Choose your starter!',
             textAlign: TextAlign.center,
-            style: FoE.title(size: 18).copyWith(color: kBoxInk),
+            style: FoE.title(size: 18).copyWith(color: CreamPalette.text),
           ),
         ),
         Padding(
@@ -401,7 +401,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
             'Your first creature — the three starters are fire, water and '
             'plant; pick your element.',
             textAlign: TextAlign.center,
-            style: FoE.dim(size: 12).copyWith(color: kBoxInkFaint),
+            style: FoE.dim(size: 12).copyWith(color: CreamPalette.textFaint),
           ),
         ),
         Expanded(
@@ -514,7 +514,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
     child: PixelIcon(
       icon,
       size: 17,
-      color: engaged ? CreamPalette.ink : kBoxInk,
+      color: engaged ? CreamPalette.ink : CreamPalette.text,
     ),
   );
 
@@ -544,7 +544,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
-                  color: kBoxInk,
+                  color: CreamPalette.text,
                 ),
               ),
             ],
@@ -622,7 +622,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
-                          color: mode == _sort ? CreamPalette.warn : kBoxInk,
+                          color: mode == _sort ? CreamPalette.warn : CreamPalette.text,
                         ),
                       ),
                     ),
@@ -774,7 +774,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
           PixelIcon(
             active ? Icons.check_box : Icons.check_box_outline_blank,
             size: 16,
-            color: active ? (color ?? CreamPalette.warn) : kBoxInkFaint,
+            color: active ? (color ?? CreamPalette.warn) : CreamPalette.textFaint,
           ),
           const SizedBox(width: 8),
           Text(
@@ -785,7 +785,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w400,
-              color: active && color == null ? CreamPalette.warn : kBoxInk,
+              color: active && color == null ? CreamPalette.warn : CreamPalette.text,
             ),
           ),
         ],
@@ -863,7 +863,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
   Widget _nothingMatches() => Center(
     child: Text(
       'Nothing matches the filter.',
-      style: TextStyle(color: kBoxInkFaint, fontSize: 12),
+      style: TextStyle(color: CreamPalette.textFaint, fontSize: 12),
     ),
   );
 

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:boddygame/features/creatures/models/creature_enums.dart';
 import 'package:boddygame/features/creatures/models/creature_instance.dart';
@@ -13,9 +12,7 @@ import 'package:boddygame/features/settlement/settlement_controller.dart';
 // The Teams page ("Kompakte Zeilen", user 2026-09-22): one row per team, a banner
 // with the team size and what it takes to get another seat. Seats per team come
 // from the map alone; the number of saved teams is not limited.
-void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
-
+void main() {
   group('the next seat', () {
     test(
       'at 9 battles cleared the party holds 2 and seat 3 opens at battle 15',

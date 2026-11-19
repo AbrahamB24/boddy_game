@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:boddygame/features/settlement/build_menu_request.dart';
 import 'package:boddygame/features/settlement/data/goods_definitions.dart';
@@ -14,7 +13,6 @@ import 'package:boddygame/features/settlement/settlement_controller.dart';
 // that opens the resource's own page (production, consumption and storage on one
 // page).
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   void seed() {
     final ctrl = SettlementController();

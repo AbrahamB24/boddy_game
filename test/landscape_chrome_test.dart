@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:boddygame/core/theme/kit_buttons.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:boddygame/core/theme/foe_theme.dart';
 import 'package:boddygame/core/theme/cream_kit.dart' show KitCloseButton;
-import 'package:boddygame/core/theme/strategy_theme.dart';
 import 'package:boddygame/features/common/widgets/monster_tile_grid.dart';
-import 'package:boddygame/features/common/widgets/parchment_kit.dart';
 import 'package:boddygame/features/common/widgets/parchment_page.dart';
 import 'package:boddygame/features/settlement/widgets/parchment_sheet.dart';
 
@@ -87,8 +86,8 @@ void main() {
         body: SingleChildScrollView(
           child: Column(
             children: [
-              ChunkyButton(onTap: () {}, expand: true, child: const Text('Go')),
-              const ParchmentButton(label: 'Also', primary: true),
+              GoldButton('Go', expand: true, onTap: () {}),
+              const GoldButton('Also'),
             ],
           ),
         ),

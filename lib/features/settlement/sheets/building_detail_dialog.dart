@@ -291,7 +291,7 @@ Future<void> showBuildingDetailDialog(
                                         'medicine role.',
                               style: FoE.label(
                                 size: 11,
-                              ).copyWith(color: kBoxInk),
+                              ).copyWith(color: CreamPalette.text),
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -541,11 +541,11 @@ Widget _heroCard(
       ? kTrainingXpPerHour
       : workXpPerHourAt(b.level);
   final (String, Color)? status = !b.isComplete
-      ? ('Building', kBoxAccent)
+      ? ('Building', CreamPalette.accent)
       : !functional
-      ? ('No road', FoE.danger)
+      ? ('No road', CreamPalette.warn)
       : xpRate > 0
-      ? ('${xpRate.toStringAsFixed(0)} XP/h', kBoxInk)
+      ? ('${xpRate.toStringAsFixed(0)} XP/h', CreamPalette.text)
       : null;
   return SizedBox(
     height: _kHeroH,
@@ -578,7 +578,7 @@ Widget _heroCard(
                       def.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: FoE.title(size: 18).copyWith(color: kBoxInk),
+                      style: FoE.title(size: 18).copyWith(color: CreamPalette.text),
                     ),
                     const SizedBox(height: 6),
                     Wrap(
@@ -622,12 +622,12 @@ Widget _pill(String text, {IconData? icon, Color? color}) => Container(
     mainAxisSize: MainAxisSize.min,
     children: [
       if (icon != null) ...[
-        PixelIcon(icon, size: 10, color: kBoxInkSoft),
+        PixelIcon(icon, size: 10, color: CreamPalette.textSoft),
         const SizedBox(width: 3),
       ],
       Text(
         text,
-        style: FoE.value(size: 10.5).copyWith(color: color ?? kBoxInk),
+        style: FoE.value(size: 10.5).copyWith(color: color ?? CreamPalette.text),
       ),
     ],
   ),
@@ -645,7 +645,7 @@ Widget _circleBtn(IconData icon, VoidCallback onTap, {double size = 32}) =>
         // The main menu's blue plate, as the header buttons everywhere else
         // (user 2026-11-17: pause + statistics were still the old amber).
         decoration: menuButton(),
-        child: PixelIcon(icon, size: size * 0.55, color: kBoxInk),
+        child: PixelIcon(icon, size: size * 0.55, color: CreamPalette.text),
       ),
     );
 
@@ -660,7 +660,7 @@ Widget _crewBody(_Panels p, BuildingDef def, bool functional, Widget? notes) {
     child: Text(
       text,
       textAlign: TextAlign.center,
-      style: FoE.dim(size: 11).copyWith(color: kBoxInkFaint),
+      style: FoE.dim(size: 11).copyWith(color: CreamPalette.textFaint),
     ),
   );
   return Column(
@@ -672,7 +672,7 @@ Widget _crewBody(_Panels p, BuildingDef def, bool functional, Widget? notes) {
             ? null
             : Text(
                 '$staffed/$slots',
-                style: FoE.value(size: 12).copyWith(color: kBoxInk),
+                style: FoE.value(size: 12).copyWith(color: CreamPalette.text),
               ),
       ),
       const SizedBox(height: 10),
@@ -1081,7 +1081,7 @@ _Panels _buildPanels(
         ],
         Text(
           label,
-          style: FoE.label(size: 12).copyWith(color: labelColor ?? kBoxAccent),
+          style: FoE.label(size: 12).copyWith(color: labelColor ?? CreamPalette.accent),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -1095,7 +1095,7 @@ _Panels _buildPanels(
                         textAlign: TextAlign.end,
                         style: FoE.value(
                           size: 12,
-                        ).copyWith(color: color ?? kBoxInk),
+                        ).copyWith(color: color ?? CreamPalette.text),
                       )
                     : Row(
                         mainAxisSize: MainAxisSize.min,
@@ -1109,7 +1109,7 @@ _Panels _buildPanels(
                               overflow: TextOverflow.ellipsis,
                               style: FoE.value(
                                 size: 12,
-                              ).copyWith(color: color ?? kBoxInk),
+                              ).copyWith(color: color ?? CreamPalette.text),
                             ),
                           ),
                           SizedBox(
@@ -1134,7 +1134,7 @@ _Panels _buildPanels(
 
   Widget heading(String text) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 2.5),
-    child: Text(text, style: FoE.label(size: 12).copyWith(color: kBoxAccent)),
+    child: Text(text, style: FoE.label(size: 12).copyWith(color: CreamPalette.accent)),
   );
 
   // PAUSED SAYS SO FIRST (user 2026-08-01). The figures below stay — they are
@@ -1147,7 +1147,7 @@ _Panels _buildPanels(
         child: Text(
           '⏸️ Paused — producing and consuming nothing. Housing and storage '
           'still count.',
-          style: FoE.dim(size: 11).copyWith(color: FoE.danger),
+          style: FoE.dim(size: 11).copyWith(color: CreamPalette.warn),
         ),
       ),
       40,
@@ -1194,8 +1194,8 @@ _Panels _buildPanels(
           ],
           icons: const [null],
           leading: functional ? _resEmoji(key) : null,
-          color: !functional ? FoE.danger : kBoxInk,
-          labelColor: kBoxInk,
+          color: !functional ? CreamPalette.warn : CreamPalette.text,
+          labelColor: CreamPalette.text,
           indent: 12,
         ),
         lineH(1),
@@ -1228,7 +1228,7 @@ _Panels _buildPanels(
           ['${_num(e.value)} per Statpoint'],
           icons: const [null],
           leading: _resEmoji(e.key),
-          labelColor: kBoxInk,
+          labelColor: CreamPalette.text,
           indent: 12,
         ),
         lineH(1),
@@ -1296,7 +1296,7 @@ _Panels _buildPanels(
         'Housing',
         ['${housing.round()}'],
         icons: const [null],
-        labelColor: kBoxInk,
+        labelColor: CreamPalette.text,
         indent: 12,
       ),
       lineH(1),
@@ -1324,7 +1324,7 @@ _Panels _buildPanels(
         row.label,
         [row.value],
         icons: const [null],
-        color: !functional ? kBoxInkFaint : kBoxInk,
+        color: !functional ? CreamPalette.textFaint : CreamPalette.text,
       ),
       lineH(1),
     );
@@ -1487,7 +1487,7 @@ _Panels _buildPanels(
               : 'Trains for XP',
         ],
         icons: const [null],
-        color: trainees > 0 ? kBoxInk : kBoxInkFaint,
+        color: trainees > 0 ? CreamPalette.text : CreamPalette.textFaint,
       ),
       lineH(1),
     );
@@ -1511,7 +1511,7 @@ _Panels _buildPanels(
           workshopRoleName(key) ?? _resLabel(key),
           [power > 0 ? workshopRoleEffect(key, power) : '—'],
           icons: const [null],
-          color: power > 0 ? kBoxInk : kBoxInkFaint,
+          color: power > 0 ? CreamPalette.text : CreamPalette.textFaint,
         ),
         lineH(1),
       );
@@ -1570,10 +1570,10 @@ _Panels _buildPanels(
         'Total',
         values,
         color: !functional || halted
-            ? FoE.danger
+            ? CreamPalette.warn
             : parts.isEmpty && !isBuilder
-            ? kBoxInkFaint
-            : kBoxInk,
+            ? CreamPalette.textFaint
+            : CreamPalette.text,
       ),
       lineH(values.length),
     );
@@ -1591,7 +1591,7 @@ _Panels _buildPanels(
                 for (final e in burn.entries)
                   '−${e.value.toStringAsFixed(1)}/h ${_resEmoji(e.key)}',
               ],
-        color: burn.isEmpty ? kBoxInkFaint : kBoxInk,
+        color: burn.isEmpty ? CreamPalette.textFaint : CreamPalette.text,
       ),
       lineH(burn.isEmpty ? 1 : burn.length),
     );
@@ -1606,7 +1606,7 @@ _Panels _buildPanels(
                 '${_resEmoji(i.key)}').join(' + ')}'
             ' → 1 ${_resEmoji(e.key)}',
             textAlign: TextAlign.end,
-            style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+            style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
           ),
         ),
         19,
@@ -1619,7 +1619,7 @@ _Panels _buildPanels(
           child: Text(
             'Out of ${starved.map(_resLabel).join(' and ')} — nothing is '
             'being refined.',
-            style: FoE.dim(size: 11).copyWith(color: FoE.danger),
+            style: FoE.dim(size: 11).copyWith(color: CreamPalette.warn),
           ),
         ),
         34,
@@ -1803,7 +1803,7 @@ class _StorageTile extends StatelessWidget {
       height: share == null ? height : heightWith,
       padding: const EdgeInsets.symmetric(horizontal: 7),
       decoration: BoxDecoration(
-        color: kBoxInk.withValues(alpha: 0.07),
+        color: CreamPalette.text.withValues(alpha: 0.07),
         borderRadius: vr(8),
       ),
       child: Column(
@@ -1821,7 +1821,7 @@ class _StorageTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: FoE.value(
                     size: 12,
-                  ).copyWith(color: dim ? kBoxInkFaint : kBoxInk),
+                  ).copyWith(color: dim ? CreamPalette.textFaint : CreamPalette.text),
                 ),
               ),
             ],
@@ -1833,7 +1833,7 @@ class _StorageTile extends StatelessWidget {
                 share!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: FoE.dim(size: 9.5).copyWith(color: kBoxInkSoft),
+                style: FoE.dim(size: 9.5).copyWith(color: CreamPalette.textSoft),
               ),
             ),
         ],
@@ -1872,12 +1872,12 @@ class _CrewGrid extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: FoE.label(
                             size: 11,
-                          ).copyWith(color: kBoxAccent),
+                          ).copyWith(color: CreamPalette.accent),
                         ),
                       ),
                       Text(
                         '${groups[i].workers}/${groups[i].slots}',
-                        style: FoE.value(size: 11).copyWith(color: kBoxInk),
+                        style: FoE.value(size: 11).copyWith(color: CreamPalette.text),
                       ),
                     ],
                   ),
@@ -1889,7 +1889,7 @@ class _CrewGrid extends StatelessWidget {
                     groups[i].improves!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: FoE.dim(size: 10).copyWith(color: kBoxInkSoft),
+                    style: FoE.dim(size: 10).copyWith(color: CreamPalette.textSoft),
                   ),
                 ),
               Wrap(
@@ -2371,7 +2371,7 @@ Widget _upgradeBar(
         BoxShadow(color: CreamPalette.tanShadow, offset: const Offset(0, 2)),
       ],
     ),
-    child: Text(text, style: FoE.value(size: 11).copyWith(color: kBoxInk)),
+    child: Text(text, style: FoE.value(size: 11).copyWith(color: CreamPalette.text)),
   );
 
   return creamCard(
@@ -2382,27 +2382,27 @@ Widget _upgradeBar(
         children: [
           Text(
             atMax ? 'Level ${b.level}' : 'Lv ${b.level} → Lv $target',
-            style: FoE.title(size: 14).copyWith(color: kBoxInk),
+            style: FoE.title(size: 14).copyWith(color: CreamPalette.text),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: atMax
                 ? Text(
                     'Maximum level reached.',
-                    style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+                    style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
                   )
                 : queueFull
                 ? Text(
                     'Build queue is full (${ctrl.maxBuildSlots} active + '
                     '${ctrl.maxQueueSlots} queued) — free a slot first.',
-                    style: FoE.dim(size: 11).copyWith(color: FoE.danger),
+                    style: FoE.dim(size: 11).copyWith(color: CreamPalette.warn),
                   )
                 // A level that moves nothing says so, rather than leaving a
                 // bare button that reads as a rendering fault.
                 : chips.isEmpty
                 ? Text(
                     'This level changes no values — only the cost.',
-                    style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+                    style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
                   )
                 // Long lists (a store's every good) scroll sideways and SAY so
                 // (user 2026-09-22: the level-up effects "werden nicht schön
@@ -2503,7 +2503,7 @@ Widget _costLine(
           '${e.value.ceil()}',
           style: FoE.dim(
             size: 10,
-          ).copyWith(color: (stock[e.key] ?? 0) < e.value ? FoE.danger : ink),
+          ).copyWith(color: (stock[e.key] ?? 0) < e.value ? CreamPalette.warn : ink),
         ),
       Text('⏱ $buildTime', style: FoE.dim(size: 10).copyWith(color: ink)),
     ],
@@ -2547,13 +2547,13 @@ Widget? _crewNotes(PlacedBuilding b, BuildingDef def, bool functional) {
       if (stationed > 0 && !functional)
         Text(
           'No road connection — nobody here is working, or earning XP.',
-          style: FoE.dim(size: 11).copyWith(color: FoE.danger),
+          style: FoE.dim(size: 11).copyWith(color: CreamPalette.warn),
         ),
       if (away > 0)
         Text(
           '🎒 $away on expedition — post${away > 1 ? 's' : ''} held, '
           'no output until they return',
-          style: FoE.dim(size: 10).copyWith(color: kBoxAccent),
+          style: FoE.dim(size: 10).copyWith(color: CreamPalette.accent),
         ),
     ],
   );
@@ -2696,7 +2696,7 @@ class _BuildCountdownState extends State<_BuildCountdown> {
     if (_done) {
       return Text(
         'Complete!',
-        style: FoE.dim(size: 11).copyWith(color: kBoxAccent),
+        style: FoE.dim(size: 11).copyWith(color: CreamPalette.accent),
       );
     }
     final builtNow = _builtNowGameSeconds;
@@ -2710,7 +2710,7 @@ class _BuildCountdownState extends State<_BuildCountdown> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        RecessBar(value: pct / 100.0, color: kBoxAccent, height: 12),
+        RecessBar(value: pct / 100.0, color: CreamPalette.accent, height: 12),
         const SizedBox(height: 6),
         Text(
           _queued
@@ -2725,7 +2725,7 @@ class _BuildCountdownState extends State<_BuildCountdown> {
               : '$pct%  ·  ${fmtDuration(secondsLeft)} remaining',
           // On the dialog's parchment recess — the warm accent reads, the app's
           // light gold does not.
-          style: FoE.dim(size: 11).copyWith(color: kBoxAccent),
+          style: FoE.dim(size: 11).copyWith(color: CreamPalette.accent),
         ),
       ],
     );

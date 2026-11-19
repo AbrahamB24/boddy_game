@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boddygame/core/theme/voxel_icons.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:boddygame/core/theme/voxel_kit.dart';
 import 'package:boddygame/features/creatures/creature_detail_screen.dart';
@@ -32,9 +31,7 @@ void main() {
     ],
   );
 
-  setUpAll(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
-    kSpeciesDefs['tidelord'] = species('tidelord');
+  setUpAll(() {    kSpeciesDefs['tidelord'] = species('tidelord');
     kSpeciesDefs['plain_one'] = species('plain_one');
     kAbilityDefs['attack'] = const AbilityDef(
       id: 'attack',

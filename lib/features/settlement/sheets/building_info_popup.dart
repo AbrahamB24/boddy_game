@@ -39,7 +39,7 @@ Future<void> showBuildingInfoPopup(
             const SizedBox(height: 8),
             Text(
               def.name,
-              style: FoE.title(size: 16).copyWith(color: kBoxInk),
+              style: FoE.title(size: 16).copyWith(color: CreamPalette.text),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 4),
@@ -47,7 +47,7 @@ Future<void> showBuildingInfoPopup(
               building.isComplete
                   ? 'Level ${building.level}'
                   : 'Under construction',
-              style: FoE.label(size: 12).copyWith(color: kBoxInkSoft),
+              style: FoE.label(size: 12).copyWith(color: CreamPalette.textSoft),
             ),
             if (building.isComplete && building.isPaused) ...[
               const SizedBox(height: 4),
@@ -60,7 +60,7 @@ Future<void> showBuildingInfoPopup(
               const SizedBox(height: 6),
               Text(
                 'Shelters ${def.population} monsters',
-                style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+                style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
               ),
             ],
           ],

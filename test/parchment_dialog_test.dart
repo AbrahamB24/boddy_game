@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:boddygame/features/common/widgets/parchment_page.dart';
 
 // The kit's popup shell (ParchmentDialog): the away digest lays two columns side
 // by side in it (user 2026-09-22, "Zwei Spalten"), so it takes a wider card, its
 // own exit word, and a hook that runs when the exit button is pressed.
-void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
-
+void main() {
   Future<void> open(WidgetTester t, {required VoidCallback onClose}) async {
     t.view.physicalSize = const Size(932, 430);
     t.view.devicePixelRatio = 1;

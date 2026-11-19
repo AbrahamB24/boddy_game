@@ -61,10 +61,10 @@ class _BuildingUpgradeSheet extends StatelessWidget {
   // and the worker sheet (user 2026-07-26: "gestalte diese Vorschau auch wie
   // die anderen Screens"). This sheet is opened FROM those two and describes
   // the very building they show — a dark panel in between read as another app.
-  static const Color _ink = kBoxInk;
-  static final Color _inkSoft = kBoxInkSoft;
-  static final Color _inkFaint = kBoxInkFaint;
-  static const Color _accent = kBoxAccent;
+  static const Color _ink = CreamPalette.text;
+  static final Color _inkSoft = CreamPalette.textSoft;
+  static final Color _inkFaint = CreamPalette.textFaint;
+  static const Color _accent = CreamPalette.accent;
   // The Effects card's own inset (user 2026-09-01: "schreibe es genau so
   // wie im Gebäudedetailscreen mit der Effects box") — the exact same
   // background building_detail_dialog.dart's _sectionCard uses.

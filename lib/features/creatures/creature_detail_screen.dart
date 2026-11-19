@@ -1,7 +1,6 @@
 import '../common/widgets/parchment_kit.dart';
 import '../../core/theme/kit_buttons.dart';
 import 'package:flutter/material.dart' hide Text;
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/foe_theme.dart';
 import '../../core/theme/cream_kit.dart';
@@ -114,21 +113,14 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
   // Which detail tab is shown: 0 General · 1 Stats · 2 Evolution · 3 Abilities.
   int _tab = 0;
 
-  // ── THE VOXEL SKIN ──
-  // A species with baked block art (Tidelord) gets the whole page drawn as
-  // blocks too (user 2026-11-03: "ganzes UI"): stepped corners, flat tones,
-  // hard shadows, a pixel face, bars cut into blocks. Set from [build]; every
-  // helper below asks [_sh] / [_vox] instead of hard-coding a look, so every
-  // other species' screen is exactly what it was.
-  bool _vox = false;
+  // The page is drawn as blocks (stepped corners, flat tones, hard shadows, a
+  // pixel face, bars cut into blocks); [_sh] gives the stepped shape.
   Color _elem = CreamPalette.tan;
 
   ShapeBorder _sh({
     double radius = FoE.radius,
     BorderSide side = BorderSide.none,
-  }) => _vox
-      ? VoxelShape(notch: radius >= 12 ? 3 : (radius >= 8 ? 2 : 1))
-      : FoE.facet(radius: radius, side: side);
+  }) => VoxelShape(notch: radius >= 12 ? 3 : (radius >= 8 ? 2 : 1));
 
   // â
   /// Which gene the Stats tab's bars are drawn from — see [GeneBarToggle].
@@ -251,7 +243,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
   //
   // The Pokédex layout is unchanged — a colourful element backdrop up top with
   // the monster straddling the seam, and everything else on a sheet below. That
-  // sheet was FoE.panelDark, the deeper tan the game's chrome uses; it is now
+  // sheet was CreamPalette.paperBottom, the deeper tan the game's chrome uses; it is now
   // the same page every other screen is printed on, meander bordure included.
   // ── Das Papier trägt das Element (user 2026-07-31) ─────────
   // "Nimm anstelle des beigen hintergrunds, jeweils eine andere Ausprägung der
@@ -281,7 +273,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
 
   /// The dialogs and menus are still cream paper (they float above the page,
   /// like everywhere else in the app), so THEY keep the dark brown ink.
-  static const _dlgInk = kBoxInk;
+  static const _dlgInk = CreamPalette.text;
   static const _dlgDim = Color(0x940B252A); // ink @ 58 %
 
   /// True for the starter-preview use ([widget.previewCreature]) — gates off
@@ -404,29 +396,18 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
           // EVERY species now (user 2026-11-03: "der Monsterdetailscreen soll
           // noch überall angepasst werden wie bei tidelord") — only the art's
           // own scale-up stays Tidelord's, see [_leftArt].
-          _vox = true;
           _elem = element;
           return Stack(
             fit: StackFit.expand,
             children: [
               Positioned.fill(
-                child: _vox
-                    ? VoxelBackdrop(color: element)
-                    : species == null
-                    ? ColoredBox(color: element)
-                    : CreatureBackdrop(
-                        element: species.element,
-                        radius: 0,
-                        child: const SizedBox.expand(),
-                      ),
+                child: VoxelBackdrop(color: element),
               ),
               SafeArea(
                 child: MediaQuery(
                   data: MediaQuery.of(context),
                   child: DefaultTextStyle.merge(
-                    style: _vox
-                        ? Voxel.text(color: _ink)
-                        : GoogleFonts.outfit(color: _ink),
+                    style: Voxel.text(color: _ink),
                     child: LayoutBuilder(
                       builder: (context, c) =>
                           _stage(context, c, creature, species, element),
@@ -481,8 +462,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
         Positioned(
           top: 8,
           right: 12,
-          child: _vox
-              ? Pressable(
+          child: Pressable(
                   onTap: () => Navigator.of(context).pop(),
                   child: Container(
                     width: KitCloseButton.size,
@@ -495,11 +475,6 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                     ),
                     child: const GameIcon('arrowLeft', size: 24),
                   ),
-                )
-              : KitCloseButton(
-                  back: true,
-                  color: element,
-                  onTap: () => Navigator.of(context).pop(),
                 ),
         ),
         // THE TABS AS A RAIL (variant 3): they cost 70 px of width instead of a
@@ -575,30 +550,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
           ),
         ),
         const SizedBox(height: 5),
-        if (_vox)
-          VoxelBar(value: frac, color: fill, height: 14)
-        else
-          ClipRRect(
-            borderRadius: vr(7),
-            child: SizedBox(
-              height: 14,
-              width: double.infinity,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ColoredBox(color: Color.lerp(element, Colors.black, 0.45)!),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: FractionallySizedBox(
-                      widthFactor: frac,
-                      heightFactor: 1,
-                      child: ColoredBox(color: fill),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        VoxelBar(value: frac, color: fill, height: 14),
         const SizedBox(height: 4),
         Text(
           atMax ? 'MAX' : '${creature.xp} / $need EP',
@@ -634,7 +586,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
       );
       // The 1.3× lift is for the baked voxel renders, whose frames leave a
       // wide margin round the monster; a plain sprite already fills its box.
-      if (!_vox || !MonsterSheets.hasBaked(creature.speciesId)) return figure;
+      if (!MonsterSheets.hasBaked(creature.speciesId)) return figure;
       // The three-step block plinth under the creature was removed (user
       // 2026-11-03: "Diese drei Balken können entfernt werden").
       return Stack(
@@ -700,21 +652,16 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                   width: double.infinity,
                   alignment: Alignment.center,
                   decoration: ShapeDecoration(
-                    color: _vox
-                        ? (_tab == i
+                    color: (_tab == i
                               ? Voxel.tone(element, 4)
-                              : Voxel.tone(element, 1))
-                        : (_tab == i ? Colors.white : const Color(0x47000000)),
+                              : Voxel.tone(element, 1)),
                     shape: _sh(radius: 14),
-                    shadows: _vox ? voxelDrop(depth: _tab == i ? 1 : 3) : null,
+                    shadows: voxelDrop(depth: _tab == i ? 1 : 3),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      if (_vox)
-                        GameIcon(glyphs[i], size: 24)
-                      else
-                        Text(tabs[i].$1, style: const TextStyle(fontSize: 20)),
+                      GameIcon(glyphs[i], size: 24),
                       const SizedBox(height: 3),
                       Text(
                         tabs[i].$2,
@@ -737,20 +684,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                     child: Semantics(
                       label: 'Evolution ready',
                       container: true,
-                      child: _vox
-                          ? const GameIcon('arrowUp', size: 24)
-                          : PixelIcon(
-                              Icons.arrow_upward_rounded,
-                              size: 20,
-                              color: Color(0xFF2FD37A),
-                              shadows: [
-                                Shadow(color: Color(0xCC000000), blurRadius: 3),
-                                Shadow(
-                                  color: Color(0x99000000),
-                                  offset: Offset(0, 1.5),
-                                ),
-                              ],
-                            ),
+                      child: const GameIcon('arrowUp', size: 24),
                     ),
                   ),
               ],
@@ -838,9 +772,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                 behavior: HitTestBehavior.opaque,
                 child: Padding(
                   padding: EdgeInsets.only(left: 8),
-                  child: _vox
-                      ? const GameIcon('pencil', size: 24)
-                      : PixelIcon(Icons.edit, size: 15, color: _inkDim),
+                  child: const GameIcon('pencil', size: 24),
                 ),
               ),
           ],
@@ -882,9 +814,9 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
         height: 22,
         padding: const EdgeInsets.symmetric(horizontal: 9),
         decoration: ShapeDecoration(
-          color: bg ?? (_vox ? Voxel.tone(_elem, 1) : const Color(0x47000000)),
+          color: bg ?? (Voxel.tone(_elem, 1)),
           shape: _sh(radius: 9),
-          shadows: _vox ? voxelDrop(depth: 2) : null,
+          shadows: voxelDrop(depth: 2),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -999,12 +931,12 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
     decoration: ShapeDecoration(
       // DARK GLASS over the element colour (variant 13): black at ~28 % keeps
       // the page's hue and makes white text legible on any element.
-      color: _vox ? Voxel.tone(_elem, 1) : const Color(0x47000000),
+      color: Voxel.tone(_elem, 1),
       shape: _sh(
         radius: radius,
         side: const BorderSide(color: Color(0x24FFFFFF)),
       ),
-      shadows: _vox ? voxelDrop() : null,
+      shadows: voxelDrop(),
     ),
     child: child,
   );
@@ -1048,7 +980,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
     // Keep the HP-bar colour thresholds identical to the collection card's
     // (2026-07-18): red is the signal for "needs attention", not only K.O.
     final hpColor = hpFrac < 0.3
-        ? FoE.danger
+        ? CreamPalette.warn
         : hpFrac < 0.6
         ? CreamPalette.gold
         : const Color(0xFF7CE0A8);
@@ -1424,7 +1356,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
       return Row(
         children: [
           SizedBox(
-            width: _vox ? 92 : 76,
+            width: 92,
             // Tap the name for what the stat is actually used for (user
             // 2026-09-06) — see [_showStatInfo].
             child: GestureDetector(
@@ -1448,17 +1380,11 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
             ),
           ),
           Expanded(
-            child: _vox
-                ? VoxelBar(
+            child: VoxelBar(
                     value: maxVal > 0 ? barValues[stat]! / maxVal : 0,
                     color: barColor,
                     height: 9,
                     block: 7,
-                  )
-                : RecessBar(
-                    value: maxVal > 0 ? barValues[stat]! / maxVal : 0,
-                    color: barColor,
-                    height: 9,
                   ),
           ),
           const SizedBox(width: 4),
@@ -1565,19 +1491,12 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                           ),
                         ),
                         child: Center(
-                          child: _vox
-                              ? VoxelBar(
+                          child: VoxelBar(
                                   value: (creature.species!.trainerPower / 2)
                                       .clamp(0.0, 1.0),
                                   color: barColor,
                                   height: 9,
                                   block: 7,
-                                )
-                              : RecessBar(
-                                  value: (creature.species!.trainerPower / 2)
-                                      .clamp(0.0, 1.0),
-                                  color: barColor,
-                                  height: 9,
                                 ),
                         ),
                       ),
@@ -1614,9 +1533,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                 decoration: ShapeDecoration(
                   color: i == selected
                       ? Colors.white
-                      : (_vox
-                            ? Voxel.tone(_elem, 0)
-                            : const Color(0x33000000)),
+                      : (Voxel.tone(_elem, 0)),
                   shape: _sh(radius: 12),
                 ),
                 child: FittedBox(
@@ -2317,9 +2234,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
           ],
         ),
         const SizedBox(height: 5),
-        _vox
-            ? VoxelBar(value: frac, color: color, height: 12)
-            : RecessBar(value: frac, color: color, height: 12),
+        VoxelBar(value: frac, color: color, height: 12),
       ],
     ),
   );

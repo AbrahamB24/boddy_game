@@ -1,10 +1,10 @@
 import 'dart:async';
+import '../../../core/theme/cream_kit.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/foe_theme.dart';
 
 /// ONE slow clock for every ambient effect on the map (2026-09-20).
 ///
@@ -281,8 +281,8 @@ class _LifePainter extends CustomPainter {
     final reach = 0.55 * math.min(size.width, size.height);
     if (reach <= 0) return;
     _glowPaint.shader = ui.Gradient.radial(center, reach, [
-      FoE.goldBright.withValues(alpha: a),
-      FoE.goldBright.withValues(alpha: 0),
+      CreamPalette.goldInk.withValues(alpha: a),
+      CreamPalette.goldInk.withValues(alpha: 0),
     ], const [0.0, 1.0]);
     canvas.drawRect(Offset.zero & size, _glowPaint);
   }
@@ -325,9 +325,9 @@ class _LifePainter extends CustomPainter {
         center,
         reach,
         [
-          FoE.parchment.withValues(alpha: a * 0.85),
-          FoE.parchment.withValues(alpha: a * 0.5),
-          FoE.parchment.withValues(alpha: 0),
+          CreamPalette.text.withValues(alpha: a * 0.85),
+          CreamPalette.text.withValues(alpha: a * 0.5),
+          CreamPalette.text.withValues(alpha: 0),
         ],
         const [0.0, 0.4, 1.0],
       );
@@ -380,13 +380,13 @@ List<double> pausedColorMatrix({double keep = 0.15, double light = 0.92}) {
 // The FIRST pass crushed green/blue almost to zero, which read as a harsh,
 // near-primary red — much more "auffällig" than the rest of this app's
 // alerts (user 2026-09-30: "das Rot bitte etwas weniger auffällig machen").
-// [FoE.danger], the colour everything else here warns with, is a soft
+// [CreamPalette.warn], the colour everything else here warns with, is a soft
 // peach-orange (0xFFFD9B6C — roughly 1 : 0.6 : 0.4 red:green:blue), not a
 // stop-sign red, so the defaults below now land near that same ratio instead.
 
 /// What a disconnected building's picture is drawn through: luminance kept
 /// (so the silhouette and its shading stay legible), green and blue pulled
-/// down toward [FoE.danger]'s own warm, muted ratio rather than crushed to
+/// down toward [CreamPalette.warn]'s own warm, muted ratio rather than crushed to
 /// near-zero.
 final ColorFilter kDisconnectedFilter = ColorFilter.matrix(
   disconnectedColorMatrix(),
@@ -394,7 +394,7 @@ final ColorFilter kDisconnectedFilter = ColorFilter.matrix(
 
 List<double> disconnectedColorMatrix({double keepGreen = 0.55}) {
   const r = 0.2126, g = 0.7152, b = 0.0722; // Rec. 709, same weights as above.
-  final keepBlue = keepGreen * 0.7; // FoE.danger's own green:blue ratio.
+  final keepBlue = keepGreen * 0.7; // CreamPalette.warn's own green:blue ratio.
   return [
     r, g, b, 0, 0, // R' = full luminance — keeps the sprite bright.
     r * keepGreen, g * keepGreen, b * keepGreen, 0, 0,

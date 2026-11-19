@@ -89,7 +89,7 @@ class _TypeChartScreenState extends State<TypeChartScreen> {
     title: 'Type chart',
     trailing: Text(
       'tap a type · green hits, red is hit',
-      style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+      style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
     ),
     // The ring is a different Gebiet from the words explaining the type it
     // has selected (user 2026-09-29, "Trennlinien und Zonen gemischt",
@@ -105,7 +105,7 @@ class _TypeChartScreenState extends State<TypeChartScreen> {
             child: Text(
               'Look up what beats what here any time you need to. Close '
               'this once you are done.',
-              style: FoE.label(size: 11).copyWith(color: kBoxInk),
+              style: FoE.label(size: 11).copyWith(color: CreamPalette.text),
             ),
           ),
           const SizedBox(height: 10),
@@ -143,7 +143,7 @@ const Color _kRed = Color(0xFFC0432B);
   if (v > 1) return (const Color(0xFF8CCB63), const Color(0xFF16320C));
   if (v < 0.75) return (_kRed, Colors.white);
   if (v < 1) return (const Color(0xFFEBA55A), const Color(0xFF3A1F04));
-  return (kBoxInk.withValues(alpha: 0.10), kBoxInkSoft);
+  return (CreamPalette.text.withValues(alpha: 0.10), CreamPalette.textSoft);
 }
 
 String _mult(double v) => '×${v % 1 == 0 ? v.toInt() : v}';
@@ -209,7 +209,7 @@ class _Ring extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            child: CustomPaint(painter: _ArrowPainter(selected, kBoxInk)),
+            child: CustomPaint(painter: _ArrowPainter(selected, CreamPalette.text)),
           ),
           for (final e in kChartTypes) _node(e),
         ],
@@ -361,11 +361,11 @@ class _InfoCard extends StatelessWidget {
                   children: [
                     Text(
                       type.label,
-                      style: FoE.value(size: 22).copyWith(color: kBoxInk),
+                      style: FoE.value(size: 22).copyWith(color: CreamPalette.text),
                     ),
                     Text(
                       'tap a type in the ring',
-                      style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+                      style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
                     ),
                   ],
                 ),
@@ -396,7 +396,7 @@ class _InfoCard extends StatelessWidget {
             'Green arrow: ${type.label} → target. Red arrow: attacker → '
             '${type.label}. Thick = ×1.5, thin = ×1.25. Everything not listed '
             'is ×1.',
-            style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft, height: 1.3),
+            style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft, height: 1.3),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -440,7 +440,7 @@ class _InfoCard extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w400,
                   letterSpacing: 1.1,
-                  color: kBoxAccent,
+                  color: CreamPalette.accent,
                 ),
               ),
             ],
@@ -466,7 +466,7 @@ class _InfoCard extends StatelessWidget {
         children: [
           _badge(e, 20),
           const SizedBox(width: 5),
-          Text(e.label, style: FoE.label(size: 12).copyWith(color: kBoxInk)),
+          Text(e.label, style: FoE.label(size: 12).copyWith(color: CreamPalette.text)),
           const SizedBox(width: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
@@ -498,7 +498,7 @@ class _InfoCard extends StatelessWidget {
           child: Text(_mult(v), style: FoE.value(size: 10).copyWith(color: fg)),
         ),
         const SizedBox(width: 5),
-        Text(_word(v), style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft)),
+        Text(_word(v), style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft)),
       ],
     );
   }

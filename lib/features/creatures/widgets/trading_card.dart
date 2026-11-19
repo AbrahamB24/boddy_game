@@ -318,8 +318,8 @@ class TradingCard extends StatelessWidget {
                               ),
                               decoration: ShapeDecoration(
                                 color: c.isHealing && !ko
-                                    ? FoE.accentBlue
-                                    : FoE.danger,
+                                    ? CreamPalette.gold
+                                    : CreamPalette.warn,
                                 shape: FoE.facet(radius: 6),
                               ),
                               child: Text(

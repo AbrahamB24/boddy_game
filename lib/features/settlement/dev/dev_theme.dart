@@ -15,7 +15,7 @@ import '../../../core/ui/game_text.dart';
 /// ring on focus, gold for what commits. Every dev screen wraps its Scaffold in
 /// `Theme(data: buildDevModeTheme(), child: ...)`.
 ThemeData buildDevModeTheme() {
-  const ink = kBoxInk;
+  const ink = CreamPalette.text;
   final inkSoft = ink.withValues(alpha: 0.72);
   final inkFaint = ink.withValues(alpha: 0.45);
   final line = CreamPalette.tan.withValues(alpha: 0.55);

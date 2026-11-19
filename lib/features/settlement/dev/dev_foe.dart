@@ -30,7 +30,7 @@ abstract final class FoE {
 
   // ── Ink ──
   /// The main text colour (it was the parchment on the dark theme).
-  static const Color parchment = kBoxInk;
+  static const Color parchment = CreamPalette.text;
 
   /// Secondary text.
   static const Color textDim = Color(0xC72A1A0C);
@@ -47,7 +47,7 @@ abstract final class FoE {
   static const Color positive = CreamPalette.better;
 
   /// Ink for a label sitting on a GOLD fill (it was white on the lawn green).
-  static const Color onGold = kBoxInk;
+  static const Color onGold = CreamPalette.text;
 
   // ── Lines ──
   static const Color border = Color(0x8C9C6B3E);
@@ -94,7 +94,7 @@ abstract final class FoE {
 
   // ── Text ──
   static TextStyle title({double size = 14}) => TextStyle(
-    color: kBoxInk,
+    color: CreamPalette.text,
     fontSize: size + 2,
     fontWeight: FontWeight.w400,
     height: 1.2,
@@ -102,7 +102,7 @@ abstract final class FoE {
   );
 
   static TextStyle value({double size = 13}) => TextStyle(
-    color: kBoxInk,
+    color: CreamPalette.text,
     fontSize: size + 1,
     fontWeight: FontWeight.w400,
     height: 1.25,
@@ -110,7 +110,7 @@ abstract final class FoE {
   );
 
   static TextStyle label({double size = 11}) => TextStyle(
-    color: kBoxInk,
+    color: CreamPalette.text,
     fontSize: size + 1,
     fontWeight: FontWeight.w400,
     height: 1.4,

@@ -127,7 +127,7 @@ class _HatcheryScreenState extends State<HatcheryScreen> {
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w400,
-                        color: kBoxInk,
+                        color: CreamPalette.text,
                       ),
                     ),
                     Text(
@@ -135,7 +135,7 @@ class _HatcheryScreenState extends State<HatcheryScreen> {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w400,
-                        color: kBoxInkSoft,
+                        color: CreamPalette.textSoft,
                       ),
                     ),
                   ],
@@ -444,7 +444,7 @@ class _HatcheryPaneState extends State<HatcheryPane> {
                                 textAlign: TextAlign.center,
                                 style: FoE.dim(
                                   size: 15,
-                                ).copyWith(color: kBoxInkSoft),
+                                ).copyWith(color: CreamPalette.textSoft),
                               ),
                             ),
                           )
@@ -541,13 +541,13 @@ class _HatcheryPaneState extends State<HatcheryPane> {
                         species?.name ?? job.speciesId,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: FoE.label(size: 15).copyWith(color: kBoxInk),
+                        style: FoE.label(size: 15).copyWith(color: CreamPalette.text),
                       ),
                     ),
                     Text(
                       ready ? 'Ready' : _fmt(job.remaining),
                       style: FoE.value(size: 15).copyWith(
-                        color: ready ? CreamPalette.better : kBoxInkSoft,
+                        color: ready ? CreamPalette.better : CreamPalette.textSoft,
                       ),
                     ),
                   ],
@@ -612,7 +612,7 @@ class _HatcheryPaneState extends State<HatcheryPane> {
             textAlign: TextAlign.center,
             maxLines: 2,
             style: FoE.label(size: 14).copyWith(
-              color: onTap == null ? kBoxInkFaint : CreamPalette.accent,
+              color: onTap == null ? CreamPalette.textFaint : CreamPalette.accent,
             ),
           ),
         ),
@@ -639,7 +639,7 @@ class _HatcheryPaneState extends State<HatcheryPane> {
               color: CreamPalette.tanShadow.withValues(alpha: 0.35),
               borderRadius: vr(9),
             ),
-            child: PixelIcon(icon, size: 16, color: kBoxInk),
+            child: PixelIcon(icon, size: 16, color: CreamPalette.text),
           ),
         ),
       );
@@ -703,12 +703,12 @@ class _HatcheryPaneState extends State<HatcheryPane> {
               Expanded(
                 child: Text(
                   'In the bag · ${eggs.length}',
-                  style: FoE.label(size: 16).copyWith(color: kBoxAccent),
+                  style: FoE.label(size: 16).copyWith(color: CreamPalette.accent),
                 ),
               ),
               Text(
                 'best $kPowerIcon first',
-                style: FoE.dim(size: 13).copyWith(color: kBoxInkSoft),
+                style: FoE.dim(size: 13).copyWith(color: CreamPalette.textSoft),
               ),
               const SizedBox(width: 4),
             ],
@@ -719,7 +719,7 @@ class _HatcheryPaneState extends State<HatcheryPane> {
               ? Center(
                   child: Text(
                     'No eggs in the bag.',
-                    style: FoE.dim(size: 15).copyWith(color: kBoxInkSoft),
+                    style: FoE.dim(size: 15).copyWith(color: CreamPalette.textSoft),
                   ),
                 )
               : ListView(
@@ -754,14 +754,14 @@ class _HatcheryPaneState extends State<HatcheryPane> {
                 species?.name ?? job.speciesId,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: FoE.label(size: 15).copyWith(color: kBoxInk),
+                style: FoE.label(size: 15).copyWith(color: CreamPalette.text),
               ),
             ),
             SizedBox(
               width: 58,
               child: Text(
                 job.hasChildGenes ? '$kPowerIcon ${genePower(job.childBase)}' : '$kPowerIcon ?',
-                style: FoE.value(size: 15).copyWith(color: kBoxInk),
+                style: FoE.value(size: 15).copyWith(color: CreamPalette.text),
               ),
             ),
             SizedBox(
@@ -769,7 +769,7 @@ class _HatcheryPaneState extends State<HatcheryPane> {
               child: Text(
                 species == null ? '' : '${_hatchHours(species).round()}h',
                 textAlign: TextAlign.right,
-                style: FoE.dim(size: 14).copyWith(color: kBoxInkSoft),
+                style: FoE.dim(size: 14).copyWith(color: CreamPalette.textSoft),
               ),
             ),
           ],
@@ -822,7 +822,7 @@ class _HatcheryPaneState extends State<HatcheryPane> {
                             species?.name ?? job.speciesId,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: FoE.title(size: 18).copyWith(color: kBoxInk),
+                            style: FoE.title(size: 18).copyWith(color: CreamPalette.text),
                           ),
                           Text(
                             [
@@ -833,7 +833,7 @@ class _HatcheryPaneState extends State<HatcheryPane> {
                             ].join(' · '),
                             style: FoE.value(
                               size: 14,
-                            ).copyWith(color: kBoxInkSoft),
+                            ).copyWith(color: CreamPalette.textSoft),
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -843,7 +843,7 @@ class _HatcheryPaneState extends State<HatcheryPane> {
                             overflow: TextOverflow.ellipsis,
                             style: FoE.dim(
                               size: 12,
-                            ).copyWith(color: kBoxInkFaint),
+                            ).copyWith(color: CreamPalette.textFaint),
                           ),
                         ],
                       ),
@@ -894,7 +894,7 @@ class _HatcheryPaneState extends State<HatcheryPane> {
         child: Text(
           'Its genes are only known once it hatches.',
           textAlign: TextAlign.center,
-          style: FoE.dim(size: 14).copyWith(color: kBoxInkSoft),
+          style: FoE.dim(size: 14).copyWith(color: CreamPalette.textSoft),
         ),
       );
     }
@@ -937,14 +937,14 @@ class _HatcheryPaneState extends State<HatcheryPane> {
                     overflow: TextOverflow.ellipsis,
                     style: FoE.dim(
                       size: 14,
-                    ).copyWith(color: kBoxInkSoft, height: 1),
+                    ).copyWith(color: CreamPalette.textSoft, height: 1),
                   ),
                 ),
                 Text(
                   '${valueOf(s)}',
                   style: FoE.value(
                     size: 17,
-                  ).copyWith(color: kBoxInk, height: 1),
+                  ).copyWith(color: CreamPalette.text, height: 1),
                 ),
                 SizedBox(
                   width: 40,
@@ -953,7 +953,7 @@ class _HatcheryPaneState extends State<HatcheryPane> {
                     textAlign: TextAlign.right,
                     style: FoE.dim(
                       size: 13,
-                    ).copyWith(color: kBoxInkFaint, height: 1),
+                    ).copyWith(color: CreamPalette.textFaint, height: 1),
                   ),
                 ),
               ],
@@ -980,16 +980,16 @@ class _HatcheryPaneState extends State<HatcheryPane> {
             LevelRefToggle(
               index: _refIndex,
               onChanged: (i) => setState(() => _refIndex = i),
-              ink: kBoxInk,
-              inkFaint: kBoxInkFaint,
+              ink: CreamPalette.text,
+              inkFaint: CreamPalette.textFaint,
               accent: CreamPalette.accent,
             ),
             const SizedBox(width: 8),
             GeneBarToggle(
               showGrowth: _barsShowGrowth,
               onChanged: (v) => setState(() => _barsShowGrowth = v),
-              ink: kBoxInk,
-              inkFaint: kBoxInkFaint,
+              ink: CreamPalette.text,
+              inkFaint: CreamPalette.textFaint,
               accent: CreamPalette.accent,
             ),
           ],

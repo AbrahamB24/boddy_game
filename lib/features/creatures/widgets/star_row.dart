@@ -27,7 +27,7 @@ class StarRow extends StatelessWidget {
             size: size,
             color: i < count
                 ? CreamPalette.gold
-                : (empty ?? kBoxInk.withValues(alpha: 0.18)),
+                : (empty ?? CreamPalette.text.withValues(alpha: 0.18)),
           ),
       ],
     ),

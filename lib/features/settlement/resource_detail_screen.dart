@@ -162,7 +162,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
                   trailing: Text(
                     '${_group(stored)} / ${_group(capacity)}',
                     style: FoE.value(size: 13).copyWith(
-                      color: stored >= capacity ? CreamPalette.warn : kBoxInk,
+                      color: stored >= capacity ? CreamPalette.warn : CreamPalette.text,
                     ),
                   ),
                 ),
@@ -190,12 +190,12 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
           const SizedBox(height: 4),
           Text(
             _group(stored),
-            style: FoE.value(size: 26).copyWith(color: kBoxInk),
+            style: FoE.value(size: 26).copyWith(color: CreamPalette.text),
           ),
           if (hasCap)
             Text(
               'of ${_group(capacity)}',
-              style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+              style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
             ),
           if (hasCap) ...[
             const SizedBox(height: 8),
@@ -209,14 +209,14 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
                   ? CreamPalette.warn
                   : rate > 0
                   ? CreamPalette.better
-                  : kBoxInkFaint,
+                  : CreamPalette.textFaint,
             ),
           ),
           Text(
             _outlook(stored, capacity, rate),
             textAlign: TextAlign.center,
             style: FoE.dim(size: 11.5).copyWith(
-              color: full ? CreamPalette.warn : kBoxInkSoft,
+              color: full ? CreamPalette.warn : CreamPalette.textSoft,
               fontWeight: full ? FontWeight.w400 : null,
             ),
           ),
@@ -253,7 +253,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
           children: [
             Text(
               'Nothing is producing this yet.',
-              style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+              style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
             ),
             const SizedBox(height: 12),
             // A way forward, not a dead end (user 2026-09-22): the build strip,
@@ -349,19 +349,19 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
               overflow: TextOverflow.ellipsis,
               style: FoE.label(
                 size: 12,
-              ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+              ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
             ),
             Text(
               off
                   ? 'Lv ${b.level} · ${building ? 'Building' : 'Paused'}'
                   : 'Lv ${b.level}',
-              style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+              style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
             ),
             Text(
               off ? '0/h' : '+${_amt(amount)}/h',
               style: FoE.value(
                 size: 14,
-              ).copyWith(color: off ? kBoxInkFaint : CreamPalette.better),
+              ).copyWith(color: off ? CreamPalette.textFaint : CreamPalette.better),
             ),
           ],
         ),
@@ -380,7 +380,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
       text,
       style: FoE.label(
         size: 12,
-      ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+      ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
     ),
   );
 
@@ -406,7 +406,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
                   ? CreamPalette.warn
                   : net > 0
                   ? CreamPalette.better
-                  : kBoxInkFaint,
+                  : CreamPalette.textFaint,
             ),
           ),
         ),
@@ -416,7 +416,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
             stoppedByStore
                 ? 'Total per hour — the store is full, so nothing more is made.'
                 : 'Total per hour',
-            style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
+            style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
           ),
         ),
       ],
@@ -429,7 +429,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
       fontSize: 11,
       fontWeight: FontWeight.w400,
       letterSpacing: 1.1,
-      color: kBoxAccent,
+      color: CreamPalette.accent,
     ),
   );
 
@@ -453,7 +453,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
     trailing: PixelIcon(
       _descending ? Icons.arrow_downward : Icons.arrow_upward,
       size: 14,
-      color: kBoxAccent,
+      color: CreamPalette.accent,
     ),
     selectedTrailing: _descending ? '↓' : '↑',
     onSelected: (v) {
@@ -491,12 +491,12 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
           _outlook(stored, capacity, rate).isEmpty
               ? ' '
               : _outlook(stored, capacity, rate),
-          style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
+          style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
         ),
         const SizedBox(height: 8),
         if (baseCap > 0) _baseRoomRow(baseCap),
         for (final s in sources)
-          _builtRow(s.$1, s.$2, '+${s.$3.toStringAsFixed(0)}', color: kBoxInk),
+          _builtRow(s.$1, s.$2, '+${s.$3.toStringAsFixed(0)}', color: CreamPalette.text),
         const SizedBox(height: 6),
         // More room is one tap away: the build strip, on the category of a
         // building that stores this. Amber when the store is already full.
@@ -522,7 +522,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
           def,
           '+${baseCap.toStringAsFixed(0)}',
           sub: 'base room',
-          color: kBoxInk,
+          color: CreamPalette.text,
         );
       }
     }
@@ -531,7 +531,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
       name: 'Castle',
       sub: 'base room',
       value: '+${baseCap.toStringAsFixed(0)}',
-      color: kBoxInk,
+      color: CreamPalette.text,
     );
   }
 
@@ -565,7 +565,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
       child: Text(
         label,
         style: FoE.label(size: 13).copyWith(
-          color: primary ? goldButtonInk() : kBoxInk,
+          color: primary ? goldButtonInk() : CreamPalette.text,
           fontWeight: FontWeight.w400,
         ),
       ),
@@ -632,12 +632,12 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: FoE.label(
                   size: 12.5,
-                ).copyWith(color: kBoxInk, fontWeight: FontWeight.w400),
+                ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
               ),
               if (sub != null)
                 Text(
                   sub,
-                  style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
+                  style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
                 ),
             ],
           ),

@@ -1,9 +1,9 @@
+import '../../../core/theme/kit_buttons.dart';
+import '../../../core/theme/kit_inputs.dart';
 import 'package:flutter/material.dart' hide Text;
 
 import '../../../core/theme/foe_theme.dart';
-import '../../../core/theme/strategy_theme.dart';
 import '../../settlement/widgets/parchment_sheet.dart';
-import '../../settlement/widgets/voxel_hud.dart' show VoxelHud;
 import '../../../core/theme/cream_kit.dart';
 import '../../settlement/widgets/scroll_paper.dart' show kActionGreen;
 import 'parchment_page.dart';
@@ -70,7 +70,7 @@ class ParchmentSectionHeader extends StatelessWidget {
         Expanded(
           child: Container(
             height: 1,
-            color: Strategy.tan.withValues(alpha: 0.55),
+            color: CreamPalette.tan.withValues(alpha: 0.55),
           ),
         ),
         if (hint != null) ...[
@@ -184,84 +184,6 @@ class ParchmentCard extends StatelessWidget {
   }
 }
 
-/// The button every parchment screen presses.
-///
-/// One shape, four moods: the plain paper key, the [primary] one that carries
-/// the screen's action, a [danger] one, and disabled. It used to be
-/// hand-rolled per screen — and on the expeditions hub it was the DARK
-/// [FoE.btn], which is a control from a different app.
-class ParchmentButton extends StatelessWidget {
-  final String label;
-
-  /// A second, quieter line — a cost, a duration, a count.
-  final String? sub;
-
-  final VoidCallback? onTap;
-  final bool primary;
-  final bool danger;
-
-  /// Fills the width. Off by default so buttons can sit in a row.
-  final bool expand;
-
-  const ParchmentButton({
-    super.key,
-    required this.label,
-    this.sub,
-    this.onTap,
-    this.primary = false,
-    this.danger = false,
-    this.expand = false,
-  });
-
-  bool get _enabled => onTap != null;
-
-  // Strategy-HUD button (2026-09-18): every ParchmentButton in the app is a
-  // chunky bevelled button now — gold for the primary action, coral for the
-  // destructive one, panel-blue otherwise; a null [onTap] greys it out.
-  @override
-  Widget build(BuildContext context) {
-    final fill = danger
-        ? Strategy.coral
-        : primary
-        ? Strategy.gold
-        : Strategy.tan;
-    final neutral = !danger && !primary;
-    // The neutral button is the main menu's blue plate with its bright ink.
-    final ink = neutral ? VoxelHud.ink : strategyTextOn(fill);
-    return ChunkyButton(
-      onTap: onTap,
-      fill: fill,
-      menuBlue: neutral,
-      expand: expand,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: FoE.label(
-              size: 13,
-            ).copyWith(color: _enabled ? ink : kBoxInkFaint),
-          ),
-          if (sub != null) ...[
-            const SizedBox(height: 2),
-            Text(
-              sub!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: FoE.dim(
-                size: 10,
-              ).copyWith(color: _enabled ? ink : kBoxInkFaint),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 /// The app's own confirm box, on paper.
 ///
 /// [showDialog] with Material's AlertDialog was the last dark surface the
@@ -299,22 +221,12 @@ Future<bool> parchmentConfirm(
               Row(
                 children: [
                   Expanded(
-                    child: ParchmentButton(
-                      label: cancelLabel,
-                      expand: true,
-                      onTap: () => Navigator.pop(dctx, false),
-                    ),
+                    child: TileButton(cancelLabel, expand: true, onTap: () => Navigator.pop(dctx, false)),
                   ),
                   if (confirmLabel != null) const SizedBox(width: 10),
                   if (confirmLabel != null)
                     Expanded(
-                    child: ParchmentButton(
-                      label: confirmLabel,
-                      expand: true,
-                      danger: danger,
-                      primary: !danger,
-                      onTap: () => Navigator.pop(dctx, true),
-                    ),
+                    child: GoldButton(confirmLabel, expand: true, danger: danger, onTap: () => Navigator.pop(dctx, true)),
                   ),
                 ],
               ),
@@ -354,32 +266,24 @@ Future<String?> parchmentPrompt(
             children: [
               CreamHeading(title: title),
               const SizedBox(height: 10),
-              TextField(
+              KitField(
                 controller: controller,
                 autofocus: true,
                 maxLength: maxLength,
-                style: FoE.label(size: 14).copyWith(color: kBoxInk),
-                decoration: InputDecoration(hintText: hint, counterText: ''),
+                hint: hint,
+                height: 40,
+                fontSize: 14,
                 onSubmitted: (v) => Navigator.pop(dctx, v),
               ),
               const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
-                    child: ParchmentButton(
-                      label: cancelLabel,
-                      expand: true,
-                      onTap: () => Navigator.pop(dctx),
-                    ),
+                    child: TileButton(cancelLabel, expand: true, onTap: () => Navigator.pop(dctx)),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: ParchmentButton(
-                      label: confirmLabel,
-                      expand: true,
-                      primary: true,
-                      onTap: () => Navigator.pop(dctx, controller.text),
-                    ),
+                    child: GoldButton(confirmLabel, expand: true, onTap: () => Navigator.pop(dctx, controller.text)),
                   ),
                 ],
               ),
@@ -418,11 +322,7 @@ Future<T?> parchmentChoose<T>(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (final o in options) ...[
-                      ParchmentButton(
-                        label: o.$2,
-                        expand: true,
-                        onTap: () => Navigator.pop(dctx, o.$1),
-                      ),
+                      TileButton(o.$2, expand: true, onTap: () => Navigator.pop(dctx, o.$1)),
                       const SizedBox(height: 6),
                     ],
                   ],
@@ -430,11 +330,7 @@ Future<T?> parchmentChoose<T>(
               ),
             ),
             const SizedBox(height: 6),
-            ParchmentButton(
-              label: 'Cancel',
-              expand: true,
-              onTap: () => Navigator.pop(dctx),
-            ),
+            TileButton('Cancel', expand: true, onTap: () => Navigator.pop(dctx)),
           ],
         ),
       ),
