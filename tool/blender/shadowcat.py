@@ -213,20 +213,36 @@ def stage1(b):
 
 
 # ── stage 3: lion ────────────────────────────────────────────────────────────────────────────────
+def leg_h(b, sg, top, hock, ank, y, r, s, bulge):
+    """Cat hind leg: big thigh, shin angled back to the hock, then the paw forward (sheet side view)."""
+    b.grp = 'legh_' + ('p' if sg > 0 else 'n')
+    b.E(bulge[0], sg * y, bulge[1], bulge[2], bulge[3], bulge[4], 'fur')
+    b.L((top[0], sg * y, top[1]), (hock[0], sg * y, hock[1]), r, r * .80, 'fur', seg=8)
+    b.L((hock[0], sg * y, hock[1]), (ank, sg * y, .06 * s), r * .80, r * .72, 'fur', seg=8)
+    b.E(hock[0] - .03, sg * y, hock[1] + .02, .05, .045, .08, 'vio')           # violet flame lick at the hock
+    paw(b, ank, sg * y, s, False)
+
+
+LIFT = .12
+
+
 def stage2(b):
+    """Panther-lion side profile (sheet): withers high, back sloping down to a lower rump, tucked-up waist, head carried high
+    on a thick neck, front legs straight, hind legs angled (thigh forward, hock back, paw forward), tail drooping to a low flame."""
     b.grp = 'body'
-    SE(b, -.18, 0, .80, .72, .33, .34, 'fur', e=.8)
-    b.E(.38, 0, .78, .30, .31, .35, 'fur2')
+    SE(b, -.12, 0, .80, .46, .29, .31, 'fur', e=.8)               # waist
+    SE(b, -.56, 0, .74, .30, .29, .30, 'fur', e=.8)               # rump (lower than the withers)
+    b.E(.38, 0, .88, .34, .32, .40, 'fur2')                       # deep chest / withers
+    b.E(.60, 0, 1.12, .28, .25, .30, 'fur2')                      # thick neck rising to the head
     for sg in (-1, 1):
-        leg(b, sg, (.40, 0, .66), .42, .17, .12, 2.0, fl=True, bulge=(.36, .62, .17, .15, .22))
-        leg(b, sg, (-.66, 0, .66), -.72, .20, .12, 2.0, front=False, fl=True, bulge=(-.60, .70, .26, .17, .30))
-    head(b, (.70, 0, 1.20), (.25, .21, .20), 1.0, ears=(.10, .14, False, .78), rnd=True, ek=1.25, he=.92, mz=1.25, eyf=.64)
+        leg(b, sg, (.44, 0, .80), .46, .17, .12, 2.0, fl=True, bulge=(.40, .62, .17, .15, .22))
+        leg_h(b, sg, (-.50, .70), (-.80, .34), -.64, .20, .12, 2.0, (-.50, .66, .27, .18, .31))
+    head(b, (.80, 0, 1.28), (.25, .21, .20), 1.0, ears=(.10, .14, False, .78), rnd=True, ek=1.25, he=.92, mz=1.25, eyf=.64)
     b.grp = 'head'
-    SE(b, .86, 0, 1.19, .21, .075, .11, 'fur', e=.85)                 # panther: long smooth nose bridge sloping from the brow to the nose
-    SE(b, .80, 0, 1.06, .18, .10, .06, 'fur', e=.8)                  # slim lower jaw
+    SE(b, .96, 0, 1.27, .21, .075, .11, 'fur', e=.85)                 # panther: long smooth nose bridge sloping from the brow to the nose
+    SE(b, .90, 0, 1.14, .18, .10, .06, 'fur', e=.8)                  # slim lower jaw
     b.grp = 'head'
-    # mane: swept-back shaggy mass of violet clumps over the neck and shoulders (face stays dark)
-    SE(b, .38, 0, 1.12, .32, .31, .33, 'mane1', e=.8)
+    SE(b, .42, 0, 1.22, .28, .27, .32, 'mane1', e=.8)
     # mane (sheet: deep mid-purple mass rising to a crest above the head and sweeping back over the shoulders in ragged,
     # almost horizontal shards, lighter highlights on top)
     mats = ('mane1', 'mane2', 'mane1', 'mane3', 'mane2')
@@ -237,12 +253,12 @@ def stage2(b):
         th = i * 2.399963
         rr = math.sqrt(max(0.0, 1 - zc * zc))
         o = V((rr * math.cos(th), rr * math.sin(th), zc))      # outward direction (x forward, y side, z up)
-        if o.x > .30 or o.z < -.45:                            # no mane on the face or under the chin
+        if o.x > .15 or o.z < -.40:                            # no mane on the face or under the chin
             continue
-        pc = V((.46 - .10 * max(0.0, -o.x), 0, 1.25 - .12 * max(0.0, -o.x)))
-        org = pc + V((.27 * o.x, .31 * o.y, .31 * o.z))
+        pc = V((.46 - .12 * max(0.0, -o.x), 0, 1.33 - .12 * max(0.0, -o.x)))
+        org = pc + V((.22 * o.x, .25 * o.y, .32 * o.z))
         d = (o * .16 + V((-1.0, 0, -.10 - .12 * max(0.0, -o.z)))).normalized()          # BACK, not up
-        ln = .36 + .12 * (1 - o.x) / 2 + .05 * math.cos(i * 1.7)
+        ln = .34 + .12 * (1 - o.x) / 2 + .05 * math.cos(i * 1.7)
         # swept lock: tapered tube along a curve that runs back, sags a little, then flicks UP at the tip (flame-like sweep);
         # the side drift alternates per lock so neighbours wave against each other
         sw = (1 if k % 2 else -1) * .14 * ln
@@ -252,21 +268,24 @@ def stage2(b):
         P3 = org + d * ln * 1.10 + V((0, -sw, -.06 * ln))
         b.chain([(P.x, P.y, P.z, r) for P, r in ((P0, .075), (P1, .072), (P2, .064), (P3, .048))], mats[k % 5])
         k += 1
-    for j, (zz, wf) in enumerate(((1.02, .26), (.92, .20), (.82, .13))):          # purple V bib on the chest
+    for j, (zz, wf) in enumerate(((1.08, .26), (.98, .20), (.88, .13))):          # purple V bib on the chest
         for i in range(3 - j + 1):
             yy = (i - (3 - j) / 2) * .11
-            g.tri_feather(b, V((.58, yy, zz)), V((.30, yy * .5, -1)).normalized(), V((0, 1, 0)), .20, .06, .045, 'vio' if (i + j) % 2 else 'vio3')
+            g.tri_feather(b, V((.68, yy, zz)), V((.30, yy * .5, -1)).normalized(), V((0, 1, 0)), .20, .06, .045, 'vio' if (i + j) % 2 else 'vio3')
     for sg in (-1, 1):                                    # flat shoulder crystals
         for k, (dy, dz, ln) in enumerate(((.18, .30, .28), (.30, .12, .20))):
-            p = V((.30 - .08 * k, sg * (.36 + k * .02), 1.0 - .06 * k))
+            p = V((.36 - .08 * k, sg * (.36 + k * .02), 1.08 - .06 * k))
             d = V((-.15, sg * dy * 2, dz * 3)).normalized()
             g.tri_feather(b, p, d, V((1, 0, 0)), ln, .06, .03, 'crystal')
     b.grp = 'body'
-    sparks(b, [(-1.60, .50, 1.55, .035, 1), (-1.70, .10, 1.20, .03, 1), (-1.20, .70, 1.62, .03, 0), (.20, .56, 1.62, .03, 1), (.90, -.50, 1.52, .03, 0), (-.30, -.62, 1.46, .028, 1), (.50, .60, .70, .024, 0)])
-    tail(b, [(-.84, .84, .07), (-1.06, .70, .06), (-1.22, .54, .05), (-1.30, .52, .045)], yend=.30)
-    flame(b, [(-1.30, .52), (-1.46, .72), (-1.54, .98), (-1.52, 1.34), (-1.40, 1.62)], .36, y=.30, ry=.06, yaw=.38)
-    flame(b, [(-1.34, .70), (-1.24, .96), (-1.18, 1.14)], .13, y=.30, ry=.06, yaw=.38)
-    wisps(b, [(-1.66, 1.18, .16), (-1.22, 1.40, .14), (-1.70, 0.92, .12)], y=.30)
+    sparks(b, [(-1.60, .50, 1.50, .035, 1), (-1.76, .10, 1.10, .03, 1), (-1.20, .70, 1.62, .03, 0), (.20, .56, 1.66, .03, 1), (.90, -.50, 1.62, .03, 0), (-.30, -.62, 1.50, .028, 1), (.50, .60, .70, .024, 0)])
+    tail(b, [(-.80, .92, .07), (-0.89, .72, .06), (-1.05, .46, .05), (-1.19, .30, .045)], yend=.30)
+    flame(b, [(-1.19, .30), (-1.31, .52), (-1.36, .82), (-1.31, 1.10), (-1.20, 1.32)], .34, y=.30, ry=.06, yaw=.38)
+    flame(b, [(-1.22, .46), (-1.14, .72), (-1.08, .90)], .12, y=.30, ry=.06, yaw=.38)
+    wisps(b, [(-1.48, .98, .16), (-1.12, 1.18, .14), (-1.51, .74, .12)], y=.30)
+    for o in b.objs:                                      # lift everything but the legs: longer legs, the body stands higher
+        if not str(o.get('grp', '')).startswith('leg'):
+            o.location.z += LIFT
 
 
 STAGES = {0: stage0, 1: stage1, 2: stage2}

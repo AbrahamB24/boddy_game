@@ -453,6 +453,79 @@ def scene_shadow(V):
     floaters(V, 70, '#c9a0ff', 2.5, -17, 17, -6, 18, 1, 14, 8)
 
 
+def scene_pond(V):
+    """Droplet: a forest pond under a waterfall, with rain."""
+    r = random.Random(31)
+    sky(V, [(0, '#dff3f0'), (0.5, '#8cc8d4'), (1, '#3d7f99')], 0.5)
+    for i in range(6):
+        V.sphere(r.uniform(-17, 17), SKY_Y - 2, r.uniform(15, 23), r.uniform(3, 5), '#5a7f94', 0.1, 0.08, 0.6, 0.6)
+    # cliff with a waterfall at the back
+    for x in range(-12, 13):
+        h = 15 - abs(x) // 3 + int(2 * math.sin(x * 0.7))
+        for z in range(0, h):
+            V.cell(x, SKY_Y - 3, z, '#6a7480' if z % 3 else '#7d8894', 0, 0.12)
+            V.cell(x, SKY_Y - 4, z, '#59626d', 0, 0.12)
+    for z in range(0, 14):
+        for x in (-1, 0, 1):
+            V.cell(x, SKY_Y - 5, z, '#e8fbff' if (z + x) % 2 else '#a8e4ff', 0.5, 0.05)
+    V.sphere(0, SKY_Y - 7, 1, 4, '#ffffff', 0.5, 0.05, 0.8, 0.45)
+    # grass and pond
+    ground(V, '#4fa860', '#2e6a3c', 1.0, mix=('#6cc878', 0.2))
+    for x in range(X0, X1 + 1):
+        for y in range(2, 18):
+            d = math.hypot(x / 15.0, (y - 9) / 7.0)
+            if d < 1.0:
+                col = '#1d86b8' if (x + y) % 3 else '#3aa8d8'
+                V.cell(x, y, 0, col, 0.0, 0.06)
+    for x, y in [(-8, 7), (-4, 11), (5, 8), (9, 12), (1, 14), (-10, 12), (7, 5)]:
+        V.sphere(x, y, 0.8, 1.7, '#3fbf5a', 0.0, 0.08, 1, 0.22)
+        if (x + y) % 2:
+            V.sphere(x, y, 1.4, 0.7, '#ff9ac8', 0.3, 0.05)
+    for x, y in [(-15, 4), (-14, 14), (15, 5), (14, 15), (-6, 17), (6, 17)]:
+        for k in range(5):
+            V.line((x + k * 0.4, y, 0), (x + k * 0.4 + r.uniform(-0.5, 0.5), y, 4 + r.random() * 2), '#5fa05a', 0, 0, 0.1)
+    rock(V, -14, 8, 2.8, '#68737f', '#7a8693', 1)
+    rock(V, 14, 9, 2.4, '#68737f', '#7a8693', 2)
+    for _ in range(120):
+        x, y, z = r.uniform(-17, 17), r.uniform(-8, 18), r.uniform(2, 20)
+        V.line((x, y, z), (x - 0.3, y, z - 1.6), '#bfe8ff', 0.6, 0, 0.05)
+    for _ in range(8):
+        V.sphere(r.uniform(-12, 12), r.uniform(9, 17), 0.5, 1.4, '#d8f4ff', 0.25, 0.05, 1, 0.3)
+
+
+def scene_temple(V):
+    """Solarion: a sun temple, white marble and gold, a ring-sun behind it."""
+    r = random.Random(41)
+    sky(V, [(0, '#fff2c8'), (0.5, '#ffc860'), (1, '#d8761a')], 0.6)
+    V.disc_y(0, 14, SKY_Y - 1, 9, '#fff6c8', 3.4)
+    V.disc_y(0, 14, SKY_Y - 1, 6, '#ffc860', 0.8)
+    for i in range(20):
+        a = i / 20 * math.tau
+        V.line((math.cos(a) * 10.5, SKY_Y - 2, 14 + math.sin(a) * 10.5), (math.cos(a) * 15, SKY_Y - 2, 14 + math.sin(a) * 15), '#fff0a0', 2.4, 0)
+    # checkered marble floor
+    for x in range(X0, X1 + 1):
+        for y in range(Y0, Y1 + 1):
+            col = '#f6ecd0' if (x // 3 + y // 3) % 2 == 0 else '#d9a838'
+            V.cell(x, y, -1, col, 0.0, 0.04)
+            V.cell(x, y, -2, '#8a6a2a', 0, 0.1)
+    # columns with golden caps, arches
+    for x, y in [(-13, 4), (13, 4), (-12, 12), (12, 12), (-7, 18), (7, 18)]:
+        for z in range(0, 16 if y > 10 else 13):
+            V.box(x - 1, y - 1, z, x + 1, y + 1, z, '#f4efe2' if z % 4 else '#e0d6bc', 0, 0.05)
+        V.box(x - 2, y - 2, 0, x + 2, y + 2, 1, '#d9a838', 0.1, 0.05)
+        top = 16 if y > 10 else 13
+        V.box(x - 2, y - 2, top, x + 2, y + 2, top + 1, '#ffd24a', 0.8, 0.05)
+    for z in range(15, 18):
+        V.box(-13, 12, z, 13, 12, z, '#f4efe2', 0, 0.05)
+    V.box(-13, 12, 18, 13, 12, 18, '#ffd24a', 0.8, 0.05)
+    # beams of light and dust
+    for x in (-8, 0, 8):
+        for z in range(0, 20):
+            V.add(x + z * 0.15, 8, z, '#fff6c0', 1.0, 0.05)
+    for _ in range(120):
+        V.add(r.uniform(-17, 17), r.uniform(-8, 20), r.uniform(1, 18), '#fff0a0', 3.0, 0.1)
+
+
 SCENES = {'fire': (scene_fire, 2.6, '#ffb070', (0.35, 0.2, 0.18)),
           'fire2': (scene_fire2, 2.8, '#ffc890', (0.4, 0.22, 0.18)),
           'water': (scene_water, 3.2, '#fff4e0', (0.40, 0.48, 0.6)),
@@ -461,6 +534,8 @@ SCENES = {'fire': (scene_fire, 2.6, '#ffb070', (0.35, 0.2, 0.18)),
           'ice': (scene_ice, 3.8, '#e8f4ff', (0.6, 0.7, 0.85)),
           'stone': (scene_stone, 3.4, '#fff0d8', (0.55, 0.5, 0.42)),
           'light': (scene_light, 2.2, '#fff0c0', (0.5, 0.42, 0.25)),
+          'pond': (scene_pond, 2.8, '#fff4e0', (0.42, 0.52, 0.55)),
+          'temple': (scene_temple, 2.4, '#ffe8b0', (0.5, 0.42, 0.28)),
           'shadow': (scene_shadow, 1.3, '#b8a0ff', (0.12, 0.08, 0.22))}
 
 

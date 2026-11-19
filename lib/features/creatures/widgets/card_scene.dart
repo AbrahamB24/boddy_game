@@ -13,8 +13,19 @@ class CardScene extends StatelessWidget {
 
   const CardScene({super.key, required this.element, this.speciesId});
 
-  /// Species with their own scene instead of their type's.
-  static const Map<String, String> _bySpecies = {'blazeling': 'fire2'};
+  /// Every monster with baked art has a scene of its own; any other species
+  /// gets the scene of its type.
+  static const Map<String, String> _bySpecies = {
+    'tidelord': 'water',
+    'droplet': 'pond',
+    'glimmergnaw': 'light',
+    'solarion': 'temple',
+    'blazeling': 'fire2',
+    'cinderhawk': 'fire',
+    'cragmole': 'stone',
+    'mossgator': 'plant',
+    'glacielle': 'ice',
+  };
 
   static String keyFor(CreatureElement element, String? speciesId) =>
       _bySpecies[speciesId] ??
@@ -35,6 +46,8 @@ class CardScene extends StatelessWidget {
   static const List<String> _all = [
     'fire',
     'fire2',
+    'pond',
+    'temple',
     'ice',
     'plant',
     'lightning',
