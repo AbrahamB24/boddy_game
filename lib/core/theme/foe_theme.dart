@@ -70,9 +70,9 @@ class FoE {
   static const panelDark = Color(
     0xFF23474F,
   ); // recessed / bars — bg→panelMid, closer to bg
-  static const panelMid = Color(0xFF275058); // the card surface
+  static const panelMid = Color(0xFF244B52); // the card surface
 
-  static const panelLight = Color(0xFF447681); // raised / active
+  static const panelLight = Color(0xFF35656E); // raised / active
   static const border = Color(0x33EDE3CB); // hairline
 
   /// Dim accent hairline — the accent taken down, so an accented edge belongs

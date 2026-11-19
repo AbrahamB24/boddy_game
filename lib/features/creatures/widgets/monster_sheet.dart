@@ -536,7 +536,7 @@ abstract final class MonsterSheets {
   static const String _penguinId = 'glacielle';
   static const List<int> _pgIdleFrames = [40, 40, 40];
   static const List<double> _pgBattleScale = [1.0, 1.1, 1.15];
-  static const List<double> _pgMapScale = [1.0, 1.1, 1.15];
+  static const List<double> _pgMapScale = [1.0, 1.1, 1.41];
 
   static MonsterSheetSet _pgView(int stage, bool back) {
     final d = 'assets/images/monsters/penguin_s$stage';
