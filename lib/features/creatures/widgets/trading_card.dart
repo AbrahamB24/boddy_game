@@ -145,7 +145,7 @@ class TradingCard extends StatelessWidget {
                         child: Opacity(
                           opacity: ko ? 0.35 : 1,
                           child: Transform.scale(
-                            scale: 1.42,
+                            scale: 1.1,
                             alignment: Alignment.bottomCenter,
                             child: FractionalTranslation(
                               translation: const Offset(0, 0.09),

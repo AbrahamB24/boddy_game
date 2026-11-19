@@ -146,12 +146,12 @@ def ear(b, c, r, sg, h, w, tuft=False, lat=.62, rnd=False):
                 base + V((-w * .15, sg * w * .20, h * 1.45)), w * .08, 'fur')
 
 
-def head(b, c, r, k, ears=None, rnd=False, ek=None):
+def head(b, c, r, k, ears=None, rnd=False, ek=None, he=1.0, mz=1.0):
     b.grp = 'head'
-    SE(b, *c, *r, 'fur', e=1.0, ez=1.0, ex=1.0)
-    SE(b, c[0] + r[0] * .72, 0, c[2] - r[2] * .30, r[0] * .40, r[1] * .52, r[2] * .38, 'fur2', e=.8)   # muzzle
-    b.E(c[0] + r[0] * 1.08, 0, c[2] - r[2] * .12, .030 * k, .045 * k, .030 * k, 'nose')
-    ex, ey, ez = c[0] + r[0] * .70, r[1] * .44, c[2] + r[2] * .06
+    SE(b, *c, *r, 'fur', e=he, ez=he, ex=he)
+    SE(b, c[0] + r[0] * (.72 + .10 * (mz - 1)), 0, c[2] - r[2] * (.30 + .06 * (mz - 1)), r[0] * .40 * mz, r[1] * .52 * (.8 + .2 * mz), r[2] * .38 * mz, 'fur2', e=.7 if mz > 1 else .8)   # muzzle
+    b.E(c[0] + r[0] * (1.08 + .17 * (mz - 1)), 0, c[2] - r[2] * (.12 + .10 * (mz - 1)), .030 * k, .045 * k, .030 * k, 'nose')
+    ex, ey, ez = c[0] + r[0] * (.70 if he >= .95 else .93), r[1] * .44, c[2] + r[2] * .06
     ow.eyes(b, (ex, ey, ez), ek or k, patch=False)
     b.grp = 'head'
     kk = ek or k
@@ -220,14 +220,17 @@ def stage2(b):
     for sg in (-1, 1):
         leg(b, sg, (.40, 0, .66), .42, .17, .12, 2.0, fl=True, bulge=(.36, .62, .17, .15, .22))
         leg(b, sg, (-.66, 0, .66), -.72, .20, .12, 2.0, front=False, fl=True, bulge=(-.60, .70, .26, .17, .30))
-    head(b, (.72, 0, 1.22), (.24, .22, .21), 1.0, ears=(.10, .15, False, .66), rnd=True, ek=1.1)
+    head(b, (.72, 0, 1.20), (.27, .26, .22), 1.0, ears=(.10, .15, False, .74), rnd=True, ek=1.0, he=.72, mz=1.35)
+    b.grp = 'head'
+    for sg in (-1, 1):                                    # heavy jaw cheeks + brow ridge: broad, square lion head
+        SE(b, .70, sg * .20, 1.08, .17, .10, .11, 'fur', e=.8)
     b.grp = 'head'
     # mane: swept-back shaggy mass of violet clumps over the neck and shoulders (face stays dark)
     SE(b, .38, 0, 1.12, .32, .31, .33, 'mane1', e=.8)
     # mane (sheet: deep mid-purple mass rising to a crest above the head and sweeping back over the shoulders in ragged,
     # almost horizontal shards, lighter highlights on top)
     mats = ('mane1', 'mane2', 'mane1', 'mane3', 'mane2')
-    n = 150
+    n = 110
     k = 0
     for i in range(n):                                          # golden-spiral points on a shell round the head/neck
         zc = 1 - 2 * (i + .5) / n
@@ -236,10 +239,10 @@ def stage2(b):
         o = V((rr * math.cos(th), rr * math.sin(th), zc))      # outward direction (x forward, y side, z up)
         if o.x > .30 or o.z < -.45:                            # no mane on the face or under the chin
             continue
-        pc = V((.46 - .10 * max(0.0, -o.x), 0, 1.20 - .12 * max(0.0, -o.x)))
+        pc = V((.46 - .10 * max(0.0, -o.x), 0, 1.25 - .12 * max(0.0, -o.x)))
         org = pc + V((.27 * o.x, .31 * o.y, .31 * o.z))
         d = (o * .16 + V((-1.0, 0, -.10 - .12 * max(0.0, -o.z)))).normalized()          # BACK, not up
-        ln = .42 + .14 * (1 - o.x) / 2 + .05 * math.cos(i * 1.7)
+        ln = .36 + .12 * (1 - o.x) / 2 + .05 * math.cos(i * 1.7)
         # swept lock: tapered tube along a curve that runs back, sags a little, then flicks UP at the tip (flame-like sweep);
         # the side drift alternates per lock so neighbours wave against each other
         sw = (1 if k % 2 else -1) * .14 * ln
@@ -247,7 +250,7 @@ def stage2(b):
         P1 = org + d * ln * .45 + V((0, sw, -.02 * ln))
         P2 = org + d * ln * .80 + V((0, -sw * .6, -.03 * ln))
         P3 = org + d * ln * 1.10 + V((0, -sw, -.06 * ln))
-        b.chain([(P.x, P.y, P.z, r) for P, r in ((P0, .052), (P1, .046), (P2, .032), (P3, .012))], mats[k % 5])
+        b.chain([(P.x, P.y, P.z, r) for P, r in ((P0, .075), (P1, .072), (P2, .064), (P3, .048))], mats[k % 5])
         k += 1
     for j, (zz, wf) in enumerate(((1.02, .26), (.92, .20), (.82, .13))):          # purple V bib on the chest
         for i in range(3 - j + 1):
