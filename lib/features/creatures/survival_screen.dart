@@ -1,4 +1,5 @@
 import 'dart:async' show unawaited;
+import '../../core/theme/kit_inputs.dart';
 import '../../core/theme/kit_buttons.dart';
 
 import 'package:flutter/material.dart' hide Text;
@@ -158,10 +159,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
   @override
   Widget build(BuildContext context) => MenuScaffold(
     title: 'Survival',
-    trailing: Text(
-      'Floor $_floor · best ${SettlementController().survivalBestFloor}',
-      style: FoE.value(size: 11).copyWith(color: CreamPalette.textSoft),
-    ),
+    trailing: KitReadout('Floor $_floor · best ${SettlementController().survivalBestFloor}'),
     child: switch (_phase) {
       _Phase.loading => const SizedBox.shrink(),
       _Phase.betweenFloors => _betweenFloorsView(),

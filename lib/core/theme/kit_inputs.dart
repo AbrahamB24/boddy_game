@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart' hide Text;
 
 import '../theme/foe_theme.dart';
+import '../ui/pressable.dart';
 import 'cream_kit.dart';
+import 'kit_buttons.dart' show CountBadge;
+import '../ui/game_text.dart';
 import 'voxel_icons.dart';
 import 'voxel_kit.dart' show vr;
 
@@ -97,6 +100,97 @@ class KitSpinner extends StatelessWidget {
     child: CircularProgressIndicator(
       strokeWidth: size > 28 ? 3 : 2.5,
       color: CreamPalette.gold,
+    ),
+  );
+}
+
+/// The small count or status chip at the right of a screen's title ("3 friends",
+/// "4 of 6 chosen"). One look for every title readout.
+class KitReadout extends StatelessWidget {
+  final String text;
+  const KitReadout(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    decoration: BoxDecoration(
+      color: CreamPalette.tan.withValues(alpha: 0.18),
+      borderRadius: vr(9),
+    ),
+    child: Text(
+      text,
+      maxLines: 1,
+      style: FoE.value(size: 11).copyWith(color: CreamPalette.text),
+    ),
+  );
+}
+
+/// The one tab switch of the app: a recessed row of labels, the chosen one lit
+/// gold. [badges] puts a red count on a tab.
+class KitTabs<T> extends StatelessWidget {
+  final List<(T, String)> items;
+  final T value;
+  final ValueChanged<T> onChanged;
+  final Map<T, int> badges;
+
+  const KitTabs({
+    super.key,
+    required this.items,
+    required this.value,
+    required this.onChanged,
+    this.badges = const {},
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(3),
+    decoration: BoxDecoration(
+      color: CreamPalette.tan.withValues(alpha: 0.18),
+      borderRadius: vr(12),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (v, label) in items)
+          Pressable(
+            onTap: () => onChanged(v),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: v == value
+                  ? BoxDecoration(
+                      color: CreamPalette.gold,
+                      borderRadius: vr(9),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: CreamPalette.tanShadow,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    )
+                  : null,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: v == value
+                          ? CreamPalette.ink
+                          : CreamPalette.textSoft,
+                    ),
+                  ),
+                  if ((badges[v] ?? 0) > 0) ...[
+                    const SizedBox(width: 6),
+                    CountBadge(badges[v]!),
+                  ],
+                ],
+              ),
+            ),
+          ),
+      ],
     ),
   );
 }

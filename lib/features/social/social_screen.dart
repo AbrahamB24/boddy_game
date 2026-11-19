@@ -4,7 +4,6 @@ import '../../core/theme/kit_buttons.dart';
 
 import '../../core/theme/cream_kit.dart';
 import '../../core/theme/foe_theme.dart';
-import '../../core/ui/pressable.dart';
 import '../guild/guild_screen.dart';
 import 'chat_pane.dart';
 import 'friends_pane.dart';
@@ -13,7 +12,6 @@ import 'ranking_pane.dart';
 import 'services/message_notifier.dart';
 import 'social_controller.dart';
 import 'widgets/social_kit.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
 import '../../core/ui/game_text.dart';
 
 /// What the right-hand card is showing.
@@ -116,14 +114,7 @@ class _SocialScreenState extends State<SocialScreen> {
     final text = parts.isEmpty
         ? '${_ctrl.friends.length} friend${_ctrl.friends.length == 1 ? '' : 's'}'
         : parts.join(' · ');
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: CreamPalette.tan.withValues(alpha: 0.18),
-        borderRadius: vr(9),
-      ),
-      child: Text(text, style: FoE.value(size: 11).copyWith(color: CreamPalette.text)),
-    );
+    return KitReadout(text);
   }
 
   // ── Left: the switch and the conversations ──────────────────────────────
@@ -164,56 +155,16 @@ class _SocialScreenState extends State<SocialScreen> {
     ),
   );
 
-  Widget _seg() => Container(
-    padding: const EdgeInsets.all(3),
-    decoration: BoxDecoration(
-      color: CreamPalette.tan.withValues(alpha: 0.18),
-      borderRadius: vr(12),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _segItem('Chats', _Pane.chat),
-        _segItem('PvP', _Pane.pvp, badge: _ctrl.pvpAttention),
-        _segItem('Ranking', _Pane.ranking),
-      ],
-    ),
+  Widget _seg() => KitTabs<_Pane>(
+    items: const [
+      (_Pane.chat, 'Chats'),
+      (_Pane.pvp, 'PvP'),
+      (_Pane.ranking, 'Ranking'),
+    ],
+    value: _pane,
+    onChanged: (p) => setState(() => _pane = p),
+    badges: {_Pane.pvp: _ctrl.pvpAttention},
   );
-
-  Widget _segItem(String label, _Pane pane, {int badge = 0}) {
-    // The friend list is a fourth thing that shares the right card; Chats stays
-    // lit while it is open only if nothing else claims it.
-    final on = _pane == pane;
-    return Pressable(
-      onTap: () => setState(() => _pane = pane),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: on
-            ? BoxDecoration(
-                color: CreamPalette.gold,
-                borderRadius: vr(9),
-                boxShadow: const [
-                  BoxShadow(color: CreamPalette.tanShadow, offset: Offset(0, 2)),
-                ],
-              )
-            : null,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w400,
-                color: on ? CreamPalette.text : CreamPalette.textSoft,
-              ),
-            ),
-            if (badge > 0) ...[const SizedBox(width: 6), CountBadge(badge)],
-          ],
-        ),
-      ),
-    );
-  }
 
   Widget _list() {
     if (_ctrl.loading && _ctrl.friendships.isEmpty) {

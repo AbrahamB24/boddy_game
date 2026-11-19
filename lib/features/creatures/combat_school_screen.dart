@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/theme/kit_inputs.dart';
 import '../../core/theme/kit_buttons.dart';
 
 import 'package:flutter/material.dart' hide Text;
@@ -263,10 +264,7 @@ class _MovePickerScreen extends StatelessWidget {
     ];
     return MenuScaffold(
       title: 'Combat School',
-      trailing: Text(
-        'Teach ${creature.displayName}',
-        style: FoE.value(size: 11).copyWith(color: CreamPalette.textSoft),
-      ),
+      trailing: KitReadout('Teach ${creature.displayName}'),
       // The monster's own identity card is a different Gebiet from the list
       // of moves it could learn (user 2026-09-29, "Trennlinien und Zonen
       // gemischt", app-wide), so it gets a [zoneBox] of its own.

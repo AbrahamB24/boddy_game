@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../core/theme/kit_inputs.dart';
 
 import '../../core/theme/cream_kit.dart';
 import '../../core/theme/foe_theme.dart';
@@ -89,14 +90,7 @@ class _BagScreenState extends State<BagScreen>
   String? _selPack;
   String? _selEgg;
 
-  // A real TabBar/TabController (user 2026-09-06: "Oben die Reiter genau gleich
-  // gestalten wie bei Management").
-  late final TabController _tabs = TabController(
-    length: _BagTab.values.length,
-    vsync: this,
-  );
-
-  _BagTab get _tab => _BagTab.values[_tabs.index];
+  _BagTab _tab = _BagTab.items;
 
   /// A frozen copy of NewItems' counts, taken the instant this screen opens
   /// — BEFORE [NewItems.markSeen] clears the live map (user 2026-08-29:
@@ -119,16 +113,12 @@ class _BagScreenState extends State<BagScreen>
     _breeding.addListener(_onChanged);
     _creatures.addListener(_onChanged);
     _breeding.load().then((_) => _breeding.refreshEggs());
-    _tabs.addListener(() {
-      if (!_tabs.indexIsChanging) setState(() {});
-    });
   }
 
   @override
   void dispose() {
     _breeding.removeListener(_onChanged);
     _creatures.removeListener(_onChanged);
-    _tabs.dispose();
     super.dispose();
   }
 
@@ -191,10 +181,7 @@ class _BagScreenState extends State<BagScreen>
     return MenuScaffold(
       // No icon (user 2026-07-27) — the newer menus name themselves in words.
       title: 'Bag',
-      trailing: Text(
-        total == 0 ? 'empty' : '$total item${total > 1 ? 's' : ''}',
-        style: FoE.value(size: 11).copyWith(color: CreamPalette.textSoft),
-      ),
+      trailing: KitReadout(total == 0 ? 'empty' : '$total item${total > 1 ? 's' : ''}'),
       // The drawer list and its chosen item ARE different Gebiete (user
       // 2026-09-29, "Trennlinien und Zonen gemischt", app-wide) — browsing
       // versus the one thing you are looking at in full — so the detail
@@ -280,19 +267,11 @@ class _BagScreenState extends State<BagScreen>
 
   /// The drawers, with what each one holds. A count on the tab means you never
   /// have to open an empty one to find that out.
-  Widget _tabBar(Map<_BagTab, int> counts) => TabBar(
-    controller: _tabs,
-    labelColor: CreamPalette.text,
-    unselectedLabelColor: CreamPalette.textSoft,
-    indicatorColor: CreamPalette.goldDeep,
-    // Scrollable: "Resource packs" plus a count is wide enough on its own to
-    // push a fixed-width split into wrapping on a narrow phone.
-    isScrollable: true,
-    tabAlignment: TabAlignment.center,
-    tabs: [
-      for (final t in _BagTab.values)
-        Tab(text: counts[t]! > 0 ? '${t.label} ${counts[t]}' : t.label),
-    ],
+  Widget _tabBar(Map<_BagTab, int> counts) => KitTabs<_BagTab>(
+    items: [for (final t in _BagTab.values) (t, t.label)],
+    value: _tab,
+    onChanged: (t) => setState(() => _tab = t),
+    badges: counts,
   );
 
   Widget _empty(String message) => Center(

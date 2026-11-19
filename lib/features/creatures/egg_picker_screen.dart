@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../core/theme/kit_inputs.dart';
 
 import '../../core/theme/cream_kit.dart';
 import '../../core/theme/foe_theme.dart';
@@ -69,10 +70,7 @@ class _EggPickerScreenState extends State<EggPickerScreen> {
       return MenuScaffold(
         // No emoji in a title (user 2026-07-27) — here and on every page's bar.
         title: 'Choose an egg',
-        trailing: Text(
-          '${_breeding.eggs.length} in the bag',
-          style: FoE.value(size: 11).copyWith(color: CreamPalette.textSoft),
-        ),
+        trailing: KitReadout('${_breeding.eggs.length} in the bag'),
         // No card of its own any more (user 2026-09-30, "hier und
         // andernorts sind noch die alten Kästchen vorhanden") —
         // MenuScaffold is already the one card on screen.

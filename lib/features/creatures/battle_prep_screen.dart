@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../core/theme/kit_inputs.dart';
 import '../../core/theme/kit_buttons.dart';
 
 import '../../core/theme/cream_kit.dart';
@@ -647,10 +648,7 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
     children: [
       MenuScaffold(
         title: 'Who fights?',
-        trailing: Text(
-          '${widget.chosen()} of ${widget.partySize} chosen',
-          style: FoE.value(size: 11).copyWith(color: CreamPalette.textSoft),
-        ),
+        trailing: KitReadout('${widget.chosen()} of ${widget.partySize} chosen'),
         // No card of its own any more (user 2026-09-30, "hier und
         // andernorts sind noch die alten Kästchen vorhanden") —
         // MenuScaffold is already the one card on screen.

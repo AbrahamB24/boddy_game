@@ -202,7 +202,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onTap: _editAvatar,
             child: Container(
               decoration: BoxDecoration(
-                color: const Color(0xFF9CC9D4),
+                color: CreamPalette.well,
                 borderRadius: vr(8),
                 border: Border.all(color: CreamPalette.tanShadow, width: 3),
               ),

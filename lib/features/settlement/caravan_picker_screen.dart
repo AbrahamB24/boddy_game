@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../core/theme/kit_inputs.dart';
 
 import '../../core/theme/cream_kit.dart';
 import '../../core/theme/foe_theme.dart';
@@ -98,10 +99,7 @@ class _CaravanPickerScreenState extends State<CaravanPickerScreen> {
         // How full the caravan is — the cap grows with the linear path, so it
         // is worth seeing while you pick rather than discovering when a place
         // stops appearing.
-        trailing: Text(
-          '${widget.selected.length}/$_cap',
-          style: FoE.value(size: 12).copyWith(color: CreamPalette.text),
-        ),
+        trailing: KitReadout('${widget.selected.length}/$_cap'),
         // No card of its own any more (user 2026-09-30, "hier und
         // andernorts sind noch die alten Kästchen vorhanden") —
         // MenuScaffold is already the one card on screen.
