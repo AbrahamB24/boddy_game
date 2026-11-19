@@ -27,19 +27,42 @@ class CardScene extends StatelessWidget {
     'glacielle': 'ice',
   };
 
-  static String keyFor(CreatureElement element, String? speciesId) =>
-      _bySpecies[speciesId] ??
-      switch (element) {
-        CreatureElement.fire => 'fire',
-        CreatureElement.ice => 'ice',
-        CreatureElement.plant => 'plant',
-        CreatureElement.lightning => 'lightning',
-        CreatureElement.water => 'water',
-        CreatureElement.stone => 'stone',
-        CreatureElement.light => 'light',
-        CreatureElement.shadow => 'shadow',
-        CreatureElement.neutral => 'stone',
-      };
+  /// How many layout variants of each type exist (bg_<type>_1 .. _N).
+  static const int _variants = 5;
+
+  /// A stable number for a species id (String.hashCode may differ between runs).
+  static int _hash(String id) {
+    var h = 17;
+    for (final c in id.codeUnits) {
+      h = (h * 31 + c) & 0x7fffffff;
+    }
+    return h;
+  }
+
+  static String _typeName(CreatureElement e) => switch (e) {
+    CreatureElement.fire => 'fire',
+    CreatureElement.ice => 'ice',
+    CreatureElement.plant => 'plant',
+    CreatureElement.lightning => 'lightning',
+    CreatureElement.water => 'water',
+    CreatureElement.stone => 'stone',
+    CreatureElement.light => 'light',
+    CreatureElement.shadow => 'shadow',
+    CreatureElement.neutral => 'stone',
+  };
+
+  /// The scene of a monster: its own if it has baked art, otherwise one of the
+  /// type's variants picked by its id, so two species of one type differ.
+  static String keyFor(CreatureElement element, String? speciesId) {
+    final own = _bySpecies[speciesId];
+    if (own != null) return own;
+    final n = _hash(speciesId ?? '') % _variants + 1;
+    return '${_typeName(element)}_$n';
+  }
+
+  /// Mirrors the scene for every second species, doubling the variety.
+  static bool mirrored(String? speciesId, String key) =>
+      !_bySpecies.containsValue(key) && (_hash(speciesId ?? '') >> 5).isOdd;
 
   static String assetFor(String key) => 'assets/images/cards/bg_$key.webp';
 
@@ -70,16 +93,24 @@ class CardScene extends StatelessWidget {
   static const int _decodeWidth = 360;
 
   @override
-  Widget build(BuildContext context) => Image(
-    image: ResizeImage(
-      AssetImage(assetFor(keyFor(element, speciesId))),
-      width: _decodeWidth,
-    ),
-    fit: BoxFit.cover,
-    alignment: Alignment.bottomCenter,
-    filterQuality: FilterQuality.medium,
-    gaplessPlayback: true,
-    errorBuilder: (_, __, ___) =>
-        VoxelBackdrop(color: element.color, vignette: 0.7, darken: 0.22, cell: 18),
-  );
+  Widget build(BuildContext context) {
+    final key = keyFor(element, speciesId);
+    Widget img = Image(
+      image: ResizeImage(AssetImage(assetFor(key)), width: _decodeWidth),
+      fit: BoxFit.cover,
+      alignment: Alignment.bottomCenter,
+      filterQuality: FilterQuality.medium,
+      gaplessPlayback: true,
+      errorBuilder: (_, __, ___) => VoxelBackdrop(
+        color: element.color,
+        vignette: 0.7,
+        darken: 0.22,
+        cell: 18,
+      ),
+    );
+    if (mirrored(speciesId, key)) {
+      img = Transform.flip(flipX: true, child: img);
+    }
+    return img;
+  }
 }

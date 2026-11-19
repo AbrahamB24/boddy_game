@@ -20,11 +20,24 @@ import os
 import random
 import sys
 
+import colorsys
+
 import bmesh
 import bpy
 from mathutils import Vector
 
 W, H = 640, 715
+VAR = 0                   # 0 = the hand-placed scene of a species, 1.. = random layout variants
+RV = random.Random(1)
+
+
+def var(fixed, make):
+    return fixed if VAR == 0 else make()
+
+
+def flip(n):
+    return [-1, 1] * n
+
 VIEW_H = 34.0            # world units visible vertically
 PITCH = math.radians(34)
 SKY_Y = 22
@@ -269,7 +282,7 @@ def scene_fire(V):
             V.cell(int(x), int(y), 0, '#ff7a14', 1.7, 0.1)
             x += r.uniform(-1.4, 1.4)
             y += r.uniform(-1, 1)
-    for x, h, w, sd in [(-13, 13, 2.6, 1), (-9.5, 9, 2.0, 2), (13, 13, 2.6, 3), (9.5, 9, 2.0, 4), (-17, 10, 2.0, 5), (17, 10, 2.0, 6), (-5.5, 5, 1.5, 7), (6, 5, 1.5, 8)]:
+    for x, h, w, sd in var([(-13, 13, 2.6, 1), (-9.5, 9, 2.0, 2), (13, 13, 2.6, 3), (9.5, 9, 2.0, 4), (-17, 10, 2.0, 5), (17, 10, 2.0, 6), (-5.5, 5, 1.5, 7), (6, 5, 1.5, 8)], lambda: [(s * RV.uniform(5, 17), RV.randint(5, 13), RV.uniform(1.6, 2.8), RV.randint(1, 99)) for s in flip(4)]):
         flame(V, x, 4 if abs(x) < 10 else 1, h, w, seed=sd)
     rock(V, -11, 12, 2.6, '#2b1a18', '#3a2420', 1)
     rock(V, 12, 13, 3, '#2b1a18', '#3a2420', 2)
@@ -285,7 +298,7 @@ def scene_fire2(V):
         a = i / 18 * math.tau
         V.line((math.cos(a) * 9, SKY_Y - 2, 12 + math.sin(a) * 9), (math.cos(a) * 13, SKY_Y - 2, 12 + math.sin(a) * 13), '#ff9a1a', 2.4, 1)
     ground(V, '#d9742a', '#8a3a18', 1.4, mix=('#f0a040', 0.15))
-    for x, h, w, sd in [(-13, 12, 3.8, 11), (-9, 8, 3, 12), (13, 12, 3.8, 13), (9, 8, 3, 14), (-16, 7, 2.5, 15), (16, 7, 2.5, 16)]:
+    for x, h, w, sd in var([(-13, 12, 3.8, 11), (-9, 8, 3, 12), (13, 12, 3.8, 13), (9, 8, 3, 14), (-16, 7, 2.5, 15), (16, 7, 2.5, 16)], lambda: [(s * RV.uniform(7, 17), RV.randint(6, 13), RV.uniform(2.4, 3.8), RV.randint(1, 99)) for s in flip(3)]):
         flame(V, x, 3 if abs(x) < 12 else 0, h, w, seed=sd)
     for x in (-8, 8):
         for z in range(0, 10):
@@ -296,7 +309,7 @@ def scene_fire2(V):
 def scene_water(V):
     r = random.Random(7)
     sky(V, [(0, '#e4f6ff'), (0.5, '#6cc0f0'), (1, '#2f86d6')], 0.55)
-    for cx, cz, s in [(-10, 17, 1.0), (8, 19, 1.2), (-2, 13, 0.7), (14, 14, 0.8)]:
+    for cx, cz, s in var([(-10, 17, 1.0), (8, 19, 1.2), (-2, 13, 0.7), (14, 14, 0.8)], lambda: [(RV.uniform(-14, 14), RV.randint(11, 20), RV.uniform(0.6, 1.3)) for _ in range(4)]):
         for k in range(4):
             V.sphere(cx + k * 3 * s - 5, SKY_Y - 1, cz + (k % 2), 3.4 * s, '#ffffff', 0.5, 0.04, 0.4, 0.7)
     # ocean with waves, sandbank in front
@@ -333,7 +346,7 @@ def scene_plant(V):
     ground(V, '#4fc24a', '#2e7d32', 1.4, mix=('#7be05a', 0.25))
     for _ in range(60):
         V.add(r.uniform(-18, 18), r.uniform(-8, 20), 1.5, r.choice(['#ff5a8a', '#ffd23a', '#ffffff', '#ff8a3a']), 0.15, 0.05)
-    for x, h, sd in [(-14, 20, 1), (14, 21, 2), (-8, 16, 3), (9, 15, 4)]:
+    for x, h, sd in var([(-14, 20, 1), (14, 21, 2), (-8, 16, 3), (9, 15, 4)], lambda: [(s * RV.uniform(7, 15), RV.randint(14, 22), RV.randint(1, 99)) for s in flip(2) + [1]]):
         tree(V, x, 8 + (sd % 2) * 4, h, '#6b4a2a', '#2f9a3e', '#46c256', sd)
     for x in (-14, -8, 9, 14):
         for k in range(3):
@@ -342,7 +355,7 @@ def scene_plant(V):
                 V.add(xv, yv, z, '#2c8a3e', 0.05, 0.1)
                 if z % 3 == 0:
                     V.box(xv - 1, yv, z, xv + 1, yv, z, '#56d46a', 0.1, 0.08)
-    for x, y in [(-12, 2), (12, 3), (-6, 14), (7, 15), (-16, 12), (16, 13)]:
+    for x, y in var([(-12, 2), (12, 3), (-6, 14), (7, 15), (-16, 12), (16, 13)], lambda: [(s * RV.uniform(7, 17), RV.uniform(1, 15)) for s in flip(3)]):
         V.sphere(x, y, 1.5, 2.4, '#2fae48', 0, 0.12, 1.0, 0.7)
     floaters(V, 60, '#f4ff7a', 2.2, -16, 16, -6, 16, 2, 14, 4)
 
@@ -353,7 +366,7 @@ def scene_lightning(V):
     for i in range(8):
         V.sphere(r.uniform(-17, 17), SKY_Y - 2, r.uniform(14, 23), r.uniform(3, 5.5), '#2a2060', 0.05, 0.1, 0.6, 0.65)
     ground(V, '#3e2f8a', '#241a56', 1.2)
-    for bx in (-11, 3, 12):
+    for bx in var((-11, 3, 12), lambda: (RV.uniform(-14, -6), RV.uniform(-3, 5), RV.uniform(8, 14))):
         x, y, z = bx, SKY_Y - 3, 24
         while z > 0:
             V.sphere(x, y, z, 1.0, '#fff7a0', 5.0, 0.0)
@@ -370,7 +383,7 @@ def scene_lightning(V):
             V.cell(int(x), int(y), 0, '#ffe45a', 2.8, 0.05)
             x += r.uniform(-1.5, 1.5)
             y += r.uniform(-1, 1)
-    for x, h in [(-13, 10), (14, 12), (-8, 6)]:
+    for x, h in var([(-13, 10), (14, 12), (-8, 6)], lambda: [(s * RV.uniform(8, 15), RV.randint(6, 12)) for s in flip(1) + [-1]]):
         V.box(x - 1, 9, 0, x + 1, 11, h, '#3a3a6a', 0, 0.1)
         V.box(x - 1, 9, h, x + 1, 11, h + 1, '#ffe45a', 2.0, 0.05)
     floaters(V, 120, '#fff070', 4.0, -17, 17, -6, 18, 1, 18, 6)
@@ -385,8 +398,8 @@ def scene_ice(V):
             V.add(x, SKY_Y - 1, z, col, 1.2, 0.05)
             V.add(x, SKY_Y - 1, z + 1, col, 1.2, 0.05)
     ground(V, '#eaf6ff', '#a8d4f0', 1.2, mix=('#ffffff', 0.4))
-    for x, y, h, rad in [(-14, 10, 17, 3.6), (-9.5, 13, 12, 2.8), (14, 9, 18, 3.8), (10, 14, 13, 3), (-17, 5, 9, 2.4), (17, 4, 9, 2.4),
-                         (-5, 15, 8, 2.2), (5, 16, 9, 2.4), (-11, 3, 5, 1.8), (12, 2, 5, 1.8)]:
+    for x, y, h, rad in var([(-14, 10, 17, 3.6), (-9.5, 13, 12, 2.8), (14, 9, 18, 3.8), (10, 14, 13, 3), (-17, 5, 9, 2.4), (17, 4, 9, 2.4),
+                         (-5, 15, 8, 2.2), (5, 16, 9, 2.4), (-11, 3, 5, 1.8), (12, 2, 5, 1.8)], lambda: [(s * RV.uniform(6, 17), RV.uniform(3, 15), RV.randint(5, 18), RV.uniform(1.8, 3.8)) for s in flip(5)]):
         V.cone(x, y, 0, rad, h, ['#a8e8ff', '#7cd0ff', '#d8f6ff'], [0.4, 0.5, 0.7], 0.06)
     for _ in range(7):
         V.sphere(r.uniform(-15, 15), r.uniform(-6, 14), 0.5, r.uniform(1.4, 2.4), '#ffffff', 0.1, 0.05, 1, 0.5)
@@ -398,11 +411,11 @@ def scene_stone(V):
     sky(V, [(0, '#f0dcb4'), (0.5, '#c8a878'), (1, '#8a7a66')], 0.5)
     ground(V, '#b9915e', '#7a5a38', 1.2, mix=('#caa06a', 0.2))
     strata = ['#7a4a2a', '#b98a58', '#d0a878', '#8a5a34', '#a8784a']
-    for x, y, w, h, sd in [(-14, 10, 5, 16, 1), (15, 8, 5, 18, 2), (-8, 16, 4, 11, 3), (8, 17, 4, 12, 4), (0, 19, 6, 9, 5), (-17, 3, 3, 8, 6), (17, 2, 3, 8, 7)]:
+    for x, y, w, h, sd in var([(-14, 10, 5, 16, 1), (15, 8, 5, 18, 2), (-8, 16, 4, 11, 3), (8, 17, 4, 12, 4), (0, 19, 6, 9, 5), (-17, 3, 3, 8, 6), (17, 2, 3, 8, 7)], lambda: [(s * RV.uniform(8, 16), RV.uniform(2, 18), RV.randint(3, 6), RV.randint(8, 18), RV.randint(1, 99)) for s in flip(3) + [1]]):
         for z in range(h):
             V.box(x - w, y - w, z, x + w, y + w, z, strata[(z // 2 + sd) % len(strata)], 0, 0.1)
         V.box(x - w - 1, y - w - 1, h, x + w + 1, y + w + 1, h + 1, '#d9b888', 0, 0.1)
-    for x, y, rr, sd in [(-12, 3, 3, 1), (12, 4, 3.4, 2), (-7, 7, 2.4, 3), (8, 8, 2.2, 4), (-16, 8, 2.8, 5), (16, 10, 2.6, 6)]:
+    for x, y, rr, sd in var([(-12, 3, 3, 1), (12, 4, 3.4, 2), (-7, 7, 2.4, 3), (8, 8, 2.2, 4), (-16, 8, 2.8, 5), (16, 10, 2.6, 6)], lambda: [(s * RV.uniform(8, 17), RV.uniform(2, 11), RV.uniform(2, 3.4), i) for i, s in enumerate(flip(3))]):
         rock(V, x, y, rr, '#8a7a68', '#a89880', sd)
     floaters(V, 80, '#e8d0a0', 0.1, -17, 17, -6, 18, 1, 12, 7)
 
@@ -414,11 +427,11 @@ def scene_light(V):
     for i in range(24):
         a = i / 24 * math.tau
         V.line((math.cos(a) * 9, SKY_Y - 2, 15 + math.sin(a) * 9), (math.cos(a) * 19, SKY_Y - 2, 15 + math.sin(a) * 19), '#fff6c0', 2.2, 0)
-    for cx, cz, s in [(-11, 17, 1.0), (10, 20, 1.1), (-4, 11, 0.8), (13, 12, 0.9)]:
+    for cx, cz, s in var([(-11, 17, 1.0), (10, 20, 1.1), (-4, 11, 0.8), (13, 12, 0.9)], lambda: [(RV.uniform(-14, 14), RV.randint(11, 20), RV.uniform(0.6, 1.3)) for _ in range(4)]):
         for k in range(4):
             V.sphere(cx + k * 3 * s - 5, SKY_Y - 1, cz + (k % 2), 3.2 * s, '#ffffff', 0.9, 0.03, 0.4, 0.7)
     ground(V, '#d49a30', '#8a5a18', 1.0, mix=('#eec060', 0.3))
-    for x, y in [(-13, 8), (-9, 13), (13, 9), (9, 14), (-16, 3), (16, 3)]:
+    for x, y in var([(-13, 8), (-9, 13), (13, 9), (9, 14), (-16, 3), (16, 3)], lambda: [(s * RV.uniform(8, 16), RV.uniform(2, 15)) for s in flip(3)]):
         for z in range(0, 19):
             V.box(x - 1, y - 1, z, x + 1, y + 1, z, '#fffbe0', 1.2 + z * 0.05, 0.04)
         for z in range(0, 5):
@@ -437,7 +450,7 @@ def scene_shadow(V):
     V.disc_y(-2, 17, SKY_Y - 2, 1.6, '#b4a4e0', 1.0)
     V.disc_y(2, 13, SKY_Y - 2, 1.2, '#b4a4e0', 1.0)
     ground(V, '#32205a', '#1a1030', 1.2, mix=('#40286e', 0.3))
-    for x, y, h, sd in [(-14, 8, 20, 1), (14, 9, 21, 2), (-9, 14, 14, 3), (9, 15, 15, 4)]:
+    for x, y, h, sd in var([(-14, 8, 20, 1), (14, 9, 21, 2), (-9, 14, 14, 3), (9, 15, 15, 4)], lambda: [(s * RV.uniform(8, 16), RV.uniform(7, 15), RV.randint(14, 21), RV.randint(1, 99)) for s in flip(2)]):
         rr = random.Random(sd)
         V.box(x - 1, y - 1, 0, x + 1, y + 1, h - 6, '#120a26', 0, 0.06)
         for b in range(5):
@@ -592,22 +605,35 @@ def setup(sun_energy, sun_color, ambient, samples):
     return sc
 
 
-def render_scene(name, samples, out_dir):
+def tint(V, hs, ls):
+    for k, (r, g, b, e) in list(V.v.items()):
+        h, s, v = colorsys.rgb_to_hsv(r, g, b)
+        r2, g2, b2 = colorsys.hsv_to_rgb((h + hs) % 1.0, s, min(1.0, v * ls))
+        V.v[k] = (r2, g2, b2, e)
+
+
+def render_scene(name, samples, out_dir, variant=0):
+    global VAR, RV
+    VAR = variant
+    RV = random.Random(variant * 1009 + sum(map(ord, name)))
     fn, sun_e, sun_c, amb = SCENES[name]
     sc = setup(sun_e, sun_c, amb, samples)
     V = Vox(seed=hash(name) % 1000)
     fn(V)
+    if variant:
+        tint(V, RV.uniform(-0.035, 0.035), RV.uniform(0.92, 1.1))
     build(V)
     sc.render.image_settings.file_format = 'WEBP'
     sc.render.image_settings.color_mode = 'RGB'
     sc.render.image_settings.quality = 88
-    path = os.path.join(out_dir, f'bg_{name}.webp')
+    path = os.path.join(out_dir, f'bg_{name}{'_%d' % variant if variant else ''}.webp')
     sc.render.filepath = os.path.abspath(path)
     bpy.ops.render.render(write_still=True)
     print('wrote', path, len(V.v), 'voxels')
 
 
 def main():
+    global W, H
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     names = argv[0] if argv else 'all'
     samples = 48
@@ -616,7 +642,15 @@ def main():
         samples = int(argv[argv.index('--samples') + 1])
     if '--out' in argv:
         out = argv[argv.index('--out') + 1]
+    if '--small' in argv:
+        W, H = 480, 536
     os.makedirs(out, exist_ok=True)
+    if '--variants' in argv:
+        nv = int(argv[argv.index('--variants') + 1])
+        for n in ('fire', 'water', 'plant', 'lightning', 'ice', 'stone', 'light', 'shadow'):
+            for v in range(1, nv + 1):
+                render_scene(n, samples, out, v)
+        return
     for n in (SCENES if names == 'all' else names.split(',')):
         render_scene(n, samples, out)
 

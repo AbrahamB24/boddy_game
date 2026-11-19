@@ -28,7 +28,7 @@ VIEWS = dict(front=Vector((6.0, 0.01, 1.0)), side=Vector((0.01, -6.0, 1.0)), bac
 SCALE = {0: 1.6, 1: 1.3, 2: 1.0}
 Q_Z = {0: 1.4, 1: 1.6, 2: 1.4}
 
-BASE = dict(mane1='#5b2f8c', mane2='#7a45b4', mane3='#9c66cf', fur='#2b2338', fur2='#3a3050', fur3='#1d1728', belly='#241d30', paw='#a77bd0', nose='#b08ad0',
+BASE = dict(ear='#3d2c60', mane1='#4d2a78', mane2='#673a9a', mane3='#8656ba', fur='#2b2338', fur2='#3a3050', fur3='#1d1728', belly='#241d30', paw='#a77bd0', nose='#9a74c4',
             vio='#b266ff', vio2='#d4a0ff', vio3='#7a3fd0', glow='#f6dcff', crystal='#b57cff',
             dark='#a95cff', white='#ffffff', eyewhite='#7a3fd0', brow='#241d30',
             beak='#6a2fc0', beak2='#6a2fc0', foot='#4a3d63', claw='#c880ff',
@@ -213,6 +213,62 @@ def stage1(b):
 
 
 # ── stage 3: lion ────────────────────────────────────────────────────────────────────────────────
+def head_lion(b, c, a=.27, w=.29, h=.23):
+    """Panther head rebuilt from the sheet (front/3-4/side crops): broad flat-domed skull, widest at the jowls, short BLUNT muzzle
+    with a big rounded violet nose pad, rounded chin, small round dark ears at the top corners (set outward), slanted angular
+    violet eyes (outer corner high) under a dark brow, dark cheek fur."""
+    b.grp = 'head'
+    cx, cz = c[0], c[2]
+    SE(b, cx, 0, cz, a, w, h, 'fur', e=.78, ez=1.0)                                    # skull: broad, flat-domed
+    for sg in (-1, 1):                                                                  # jowls: widest part of the face, below the eyes
+        SE(b, cx + a * .10, sg * w * .66, cz - h * .38, a * .62, w * .40, h * .58, 'fur', e=.8)
+    SE(b, cx + a * .90, 0, cz - h * .30, a * .34, w * .64, h * .46, 'fur2', e=.7)      # blunt wide muzzle
+    SE(b, cx + a * .72, 0, cz - h * .72, a * .40, w * .46, h * .28, 'fur', e=.8)       # rounded chin / lower jaw
+    b.E(cx + a * 1.22, 0, cz - h * .12, .028, .068, .034, 'nose')                       # nose pad: wide on top ...
+    b.E(cx + a * 1.20, 0, cz - h * .28, .026, .040, .034, 'nose')                       # ... tapering down (sheet: rounded triangle)
+    for sg in (-1, 1):
+        b.grp = 'eye_' + ('p' if sg > 0 else 'n')
+        ex, ey, ez = cx + a * .80, sg * w * .46, cz + h * .10
+        b.E(ex, ey, ez, .040, .115, .066, 'vio', (sg * .50, 0, 0))                     # slanted angular eye, outer corner up
+        b.E(ex + .024, ey - sg * .026, ez - .012, .024, .060, .036, 'vio2', (sg * .50, 0, 0))
+        b.E(ex + .034, ey - sg * .040, ez - .016, .016, .028, .020, 'glow', (sg * .50, 0, 0))   # bright inner patch
+        b.grp = 'head'
+        b.E(ex - .012, ey + sg * .006, ez + .082, .030, .112, .022, 'fur3', (sg * .50, 0, 0))   # dark brow bar over the eye
+        SE(b, cx - a * .26, sg * w * .86, cz + h * .58, .088, .080, .090, 'fur', e=1.0)           # small round ear, top corner, outward
+        b.E(cx - a * .14, sg * w * .84, cz + h * .58, .034, .058, .064, 'ear')
+
+
+def mane(b):
+    """Mane copied from the sheet: stacked, flat, horizontal plates with pointed tips swept BACK (like layered slats / shingles),
+    wider ring at head height, narrower at the chest and at the top; three purple tones in patches (dark / mid / light on top);
+    a crest of pointed spikes over the crown (centre tallest); the sides flank the cheeks, the back is a blocky patchwork."""
+    b.grp = 'head'
+    SE(b, .44, 0, 1.22, .30, .30, .36, 'mane1', e=.8)                       # solid core: no gaps between the plates
+    rows = ((.88, .16, .22), (.94, .20, .28), (1.00, .22, .36), (1.06, .27, .42), (1.12, .31, .40), (1.18, .35, .46), (1.24, .37, .52), (1.30, .38, .58),
+            (1.36, .38, .64), (1.42, .36, .70), (1.48, .32, .76), (1.54, .27, .80), (1.60, .21, .82), (1.66, .13, .76))
+    tones = ('mane1', 'mane2', 'mane2', 'mane3', 'mane2', 'mane1')
+    for j, (z, W, L) in enumerate(rows):
+        n = max(2, int(2 * W / .105) + 1)
+        for i in range(n):
+            t = i / (n - 1.0)
+            y = -W + 2 * W * t + .02 * math.sin(i * 3.1 + j)
+            side = abs(y) > .30                                         # beside the cheeks the plates start further forward
+            x0 = (.74 if side else .50) - .04 * (j % 2) - .05 * abs(y) / max(W, .1)
+            ln = L * 1.12 * (.78 + .30 * (.5 + .5 * math.sin(i * 2.3 + j * 1.7)))
+            if side:
+                ln *= .70
+            up = -.02 + .10 * max(0.0, (z - 1.30) / .36)                 # upper plates lift towards the crest
+            d = V((-1.0, .30 * y / max(W, .1), up)).normalized()
+            hsh = (i * 7 + j * 5) % 6
+            tone = tones[hsh] if z < 1.5 else ('mane3' if hsh % 2 else 'mane2')
+            if z < 1.08:
+                tone = 'mane1' if hsh % 2 else 'mane2'
+            g.tri_feather(b, V((x0, y, z)), d, V((0, 1, 0)), ln, .078, .032, tone)
+    for k, (y, ln) in enumerate(((0.0, .26), (-.11, .20), (.11, .20), (-.22, .13), (.22, .13))):   # crest over the crown
+        d = V((-.55 - .15 * abs(y) / .22, y * .9, 1.0)).normalized()
+        g.tri_feather(b, V((.50, y, 1.52)), d, V((1, 0, 0)), ln, .075, .04, 'mane3' if k % 2 == 0 else 'mane2')
+
+
 def leg_h(b, sg, top, hock, ank, y, r, s, bulge):
     """Cat hind leg: big thigh, shin angled back to the hock, then the paw forward (sheet side view)."""
     b.grp = 'legh_' + ('p' if sg > 0 else 'n')
@@ -237,37 +293,9 @@ def stage2(b):
     for sg in (-1, 1):
         leg(b, sg, (.44, 0, .80), .46, .17, .12, 2.0, fl=True, bulge=(.40, .62, .17, .15, .22))
         leg_h(b, sg, (-.50, .70), (-.80, .34), -.64, .20, .12, 2.0, (-.50, .66, .27, .18, .31))
-    head(b, (.80, 0, 1.28), (.25, .21, .20), 1.0, ears=(.10, .14, False, .78), rnd=True, ek=1.25, he=.92, mz=1.25, eyf=.64)
+    head_lion(b, (.80, 0, 1.28))
     b.grp = 'head'
-    SE(b, .96, 0, 1.27, .21, .075, .11, 'fur', e=.85)                 # panther: long smooth nose bridge sloping from the brow to the nose
-    SE(b, .90, 0, 1.14, .18, .10, .06, 'fur', e=.8)                  # slim lower jaw
-    b.grp = 'head'
-    SE(b, .42, 0, 1.22, .28, .27, .32, 'mane1', e=.8)
-    # mane (sheet: deep mid-purple mass rising to a crest above the head and sweeping back over the shoulders in ragged,
-    # almost horizontal shards, lighter highlights on top)
-    mats = ('mane1', 'mane2', 'mane1', 'mane3', 'mane2')
-    n = 110
-    k = 0
-    for i in range(n):                                          # golden-spiral points on a shell round the head/neck
-        zc = 1 - 2 * (i + .5) / n
-        th = i * 2.399963
-        rr = math.sqrt(max(0.0, 1 - zc * zc))
-        o = V((rr * math.cos(th), rr * math.sin(th), zc))      # outward direction (x forward, y side, z up)
-        if o.x > .15 or o.z < -.40:                            # no mane on the face or under the chin
-            continue
-        pc = V((.46 - .12 * max(0.0, -o.x), 0, 1.33 - .12 * max(0.0, -o.x)))
-        org = pc + V((.22 * o.x, .25 * o.y, .32 * o.z))
-        d = (o * .16 + V((-1.0, 0, -.10 - .12 * max(0.0, -o.z)))).normalized()          # BACK, not up
-        ln = .34 + .12 * (1 - o.x) / 2 + .05 * math.cos(i * 1.7)
-        # swept lock: tapered tube along a curve that runs back, sags a little, then flicks UP at the tip (flame-like sweep);
-        # the side drift alternates per lock so neighbours wave against each other
-        sw = (1 if k % 2 else -1) * .14 * ln
-        P0 = org
-        P1 = org + d * ln * .45 + V((0, sw, -.02 * ln))
-        P2 = org + d * ln * .80 + V((0, -sw * .6, -.03 * ln))
-        P3 = org + d * ln * 1.10 + V((0, -sw, -.06 * ln))
-        b.chain([(P.x, P.y, P.z, r) for P, r in ((P0, .075), (P1, .072), (P2, .064), (P3, .048))], mats[k % 5])
-        k += 1
+    mane(b)
     for j, (zz, wf) in enumerate(((1.08, .26), (.98, .20), (.88, .13))):          # purple V bib on the chest
         for i in range(3 - j + 1):
             yy = (i - (3 - j) / 2) * .11
