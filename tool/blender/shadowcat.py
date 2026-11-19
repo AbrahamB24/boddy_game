@@ -146,12 +146,12 @@ def ear(b, c, r, sg, h, w, tuft=False, lat=.62, rnd=False):
                 base + V((-w * .15, sg * w * .20, h * 1.45)), w * .08, 'fur')
 
 
-def head(b, c, r, k, ears=None, rnd=False, ek=None, he=1.0, mz=1.0):
+def head(b, c, r, k, ears=None, rnd=False, ek=None, he=1.0, mz=1.0, eyf=.44):
     b.grp = 'head'
     SE(b, *c, *r, 'fur', e=he, ez=he, ex=he)
     SE(b, c[0] + r[0] * (.72 + .10 * (mz - 1)), 0, c[2] - r[2] * (.30 + .06 * (mz - 1)), r[0] * .40 * mz, r[1] * .52 * (.8 + .2 * mz), r[2] * .38 * mz, 'fur2', e=.7 if mz > 1 else .8)   # muzzle
     b.E(c[0] + r[0] * (1.08 + .17 * (mz - 1)), 0, c[2] - r[2] * (.12 + .10 * (mz - 1)), .030 * k, .045 * k, .030 * k, 'nose')
-    ex, ey, ez = c[0] + r[0] * (.70 if he >= .95 else .93), r[1] * .44, c[2] + r[2] * .06
+    ex, ey, ez = c[0] + r[0] * (.70 if he >= .95 else .93), r[1] * eyf, c[2] + r[2] * .06
     ow.eyes(b, (ex, ey, ez), ek or k, patch=False)
     b.grp = 'head'
     kk = ek or k
@@ -220,10 +220,10 @@ def stage2(b):
     for sg in (-1, 1):
         leg(b, sg, (.40, 0, .66), .42, .17, .12, 2.0, fl=True, bulge=(.36, .62, .17, .15, .22))
         leg(b, sg, (-.66, 0, .66), -.72, .20, .12, 2.0, front=False, fl=True, bulge=(-.60, .70, .26, .17, .30))
-    head(b, (.72, 0, 1.20), (.27, .26, .22), 1.0, ears=(.10, .15, False, .74), rnd=True, ek=1.0, he=.72, mz=1.35)
+    head(b, (.70, 0, 1.20), (.25, .21, .20), 1.0, ears=(.10, .14, False, .78), rnd=True, ek=1.25, he=.92, mz=1.25, eyf=.64)
     b.grp = 'head'
-    for sg in (-1, 1):                                    # heavy jaw cheeks + brow ridge: broad, square lion head
-        SE(b, .70, sg * .20, 1.08, .17, .10, .11, 'fur', e=.8)
+    SE(b, .86, 0, 1.19, .21, .075, .11, 'fur', e=.85)                 # panther: long smooth nose bridge sloping from the brow to the nose
+    SE(b, .80, 0, 1.06, .18, .10, .06, 'fur', e=.8)                  # slim lower jaw
     b.grp = 'head'
     # mane: swept-back shaggy mass of violet clumps over the neck and shoulders (face stays dark)
     SE(b, .38, 0, 1.12, .32, .31, .33, 'mane1', e=.8)
