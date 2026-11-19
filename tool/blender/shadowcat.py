@@ -238,35 +238,63 @@ def head_lion(b, c, a=.27, w=.29, h=.23):
         b.E(cx - a * .14, sg * w * .84, cz + h * .58, .034, .058, .064, 'ear')
 
 
+NO_MANE = False
+
+
 def mane(b):
-    """Mane copied from the sheet: stacked, flat, horizontal plates with pointed tips swept BACK (like layered slats / shingles),
-    wider ring at head height, narrower at the chest and at the top; three purple tones in patches (dark / mid / light on top);
-    a crest of pointed spikes over the crown (centre tallest); the sides flank the cheeks, the back is a blocky patchwork."""
+    """Mane as a CAPE that hugs the neck (sheet): rings of flat plates lying TANGENT to a swept tube that runs from just behind
+    the head, over the withers, to mid-back; every plate points along the flow (back) and overlaps the next ring like shingles,
+    so the outline is smooth with a ragged trailing edge. Wider than the head at the front (halo), thinner towards the back,
+    dark/mid/light patches, a crest of spikes over the crown, and a down-pointing shingled V on the chest."""
+    if NO_MANE:
+        return
     b.grp = 'head'
-    SE(b, .44, 0, 1.22, .30, .30, .36, 'mane1', e=.8)                       # solid core: no gaps between the plates
-    rows = ((.88, .16, .22), (.94, .20, .28), (1.00, .22, .36), (1.06, .27, .42), (1.12, .31, .40), (1.18, .35, .46), (1.24, .37, .52), (1.30, .38, .58),
-            (1.36, .38, .64), (1.42, .36, .70), (1.48, .32, .76), (1.54, .27, .80), (1.60, .21, .82), (1.66, .13, .76))
-    tones = ('mane1', 'mane2', 'mane2', 'mane3', 'mane2', 'mane1')
-    for j, (z, W, L) in enumerate(rows):
-        n = max(2, int(2 * W / .105) + 1)
+    spine = [V(p) for p in ((.50, 0, 1.31), (.28, 0, 1.24), (-.02, 0, 1.12), (-.30, 0, 1.02))]
+    Ry = (.37, .39, .33, .22)
+    Rz = (.31, .33, .28, .16)
+
+    def at(t):
+        u = min(2.999, t * 3)
+        i = int(u)
+        f = u - i
+        return spine[i].lerp(spine[i + 1], f), (spine[i + 1] - spine[i]).normalized(), Ry[i] + (Ry[i + 1] - Ry[i]) * f, Rz[i] + (Rz[i + 1] - Rz[i]) * f
+    for t in (0.0, .25, .5, .75):                                         # solid core: no see-through gaps
+        c, _, ry, rz = at(t)
+        SE(b, c.x, 0, c.z, .13, ry * .78, rz * .78, 'mane1', e=.8)
+    J = 11
+    tones = ('mane1', 'mane2', 'mane2', 'mane3', 'mane2', 'mane1', 'mane2')
+    for j in range(J):
+        t = j / (J - 1.0)
+        c, T, ry, rz = at(t)
+        n = int(15 - 5 * t)
         for i in range(n):
-            t = i / (n - 1.0)
-            y = -W + 2 * W * t + .02 * math.sin(i * 3.1 + j)
-            side = abs(y) > .30                                         # beside the cheeks the plates start further forward
-            x0 = (.74 if side else .50) - .04 * (j % 2) - .05 * abs(y) / max(W, .1)
-            ln = L * 1.12 * (.78 + .30 * (.5 + .5 * math.sin(i * 2.3 + j * 1.7)))
-            if side:
-                ln *= .70
-            up = -.02 + .10 * max(0.0, (z - 1.30) / .36)                 # upper plates lift towards the crest
-            d = V((-1.0, .30 * y / max(W, .1), up)).normalized()
-            hsh = (i * 7 + j * 5) % 6
-            tone = tones[hsh] if z < 1.5 else ('mane3' if hsh % 2 else 'mane2')
-            if z < 1.08:
+            th = math.radians(-40 + 260 * (i + .5 * (j % 2)) / (n - 1.0))      # from low on one side, over the top, to low on the other
+            cy, sz = math.cos(th), math.sin(th)
+            P = c + V((0, ry * cy, rz * sz))
+            nrm = V((0, rz * cy, ry * sz)).normalized()                         # outward surface normal in the y-z plane
+            drop = .22 * (1 - abs(sz)) + .10                                   # side plates droop along the body
+            d = (T + V((0, 0, -drop)) + nrm * (.05 + .10 * (1 - t) * max(0.0, sz))).normalized()
+            across = V((0, -sz, cy)).normalized()
+            circ = 2 * math.pi * (ry + rz) / 2 * (260 / 360.0)
+            half = circ / n * .62
+            h = math.sin(i * 2.7 + j * 1.9) * .5 + .5
+            ln = (.30 + .10 * (1 - t) + .12 * t) * (.70 + .55 * h)             # ragged: lengths vary plate to plate
+            hsh = ((i // 2) * 5 + (j // 2) * 3) % 7
+            tone = tones[hsh]
+            if sz > .55 and t < .6:
+                tone = 'mane3' if hsh % 2 else 'mane2'
+            elif sz < .1:
                 tone = 'mane1' if hsh % 2 else 'mane2'
-            g.tri_feather(b, V((x0, y, z)), d, V((0, 1, 0)), ln, .078, .032, tone)
-    for k, (y, ln) in enumerate(((0.0, .26), (-.11, .20), (.11, .20), (-.22, .13), (.22, .13))):   # crest over the crown
-        d = V((-.55 - .15 * abs(y) / .22, y * .9, 1.0)).normalized()
-        g.tri_feather(b, V((.50, y, 1.52)), d, V((1, 0, 0)), ln, .075, .04, 'mane3' if k % 2 == 0 else 'mane2')
+            g.tri_feather(b, P - T * .02, d, across, ln, half, .028, tone)
+    for k, (y, ln) in enumerate(((0.0, .30), (-.12, .22), (.12, .22))):      # crest: three spikes, centre tallest
+        d = V((-.45, y * .8, 1.0)).normalized()
+        g.tri_feather(b, V((.46, y, 1.50)), d, V((1, 0, 0)), ln, .075, .04, 'mane3' if k == 0 else 'mane2')
+    for r_, (zz, wmax, ln) in enumerate(((1.02, .20, .20), (.95, .17, .20), (.88, .13, .20), (.81, .08, .18))):   # shingled chest V, tips down
+        nr = 4 - r_
+        for i in range(nr):
+            y = (i - (nr - 1) / 2) * (wmax * 2 / max(1, nr - 1)) * (1 if nr > 1 else 0)
+            tone = ('mane2', 'mane1', 'mane3')[(i + r_) % 3]
+            g.tri_feather(b, V((.66 - .03 * r_, y, zz)), V((.18, y * .4, -1)).normalized(), V((0, 1, 0)), ln, .085, .032, tone)
 
 
 def leg_h(b, sg, top, hock, ank, y, r, s, bulge):
@@ -296,17 +324,14 @@ def stage2(b):
     head_lion(b, (.80, 0, 1.28))
     b.grp = 'head'
     mane(b)
-    for j, (zz, wf) in enumerate(((1.08, .26), (.98, .20), (.88, .13))):          # purple V bib on the chest
-        for i in range(3 - j + 1):
-            yy = (i - (3 - j) / 2) * .11
-            g.tri_feather(b, V((.68, yy, zz)), V((.30, yy * .5, -1)).normalized(), V((0, 1, 0)), .20, .06, .045, 'vio' if (i + j) % 2 else 'vio3')
     for sg in (-1, 1):                                    # flat shoulder crystals
         for k, (dy, dz, ln) in enumerate(((.18, .30, .28), (.30, .12, .20))):
             p = V((.36 - .08 * k, sg * (.36 + k * .02), 1.08 - .06 * k))
             d = V((-.15, sg * dy * 2, dz * 3)).normalized()
             g.tri_feather(b, p, d, V((1, 0, 0)), ln, .06, .03, 'crystal')
     b.grp = 'body'
-    sparks(b, [(-1.60, .50, 1.50, .035, 1), (-1.76, .10, 1.10, .03, 1), (-1.20, .70, 1.62, .03, 0), (.20, .56, 1.66, .03, 1), (.90, -.50, 1.62, .03, 0), (-.30, -.62, 1.50, .028, 1), (.50, .60, .70, .024, 0)])
+    if not NO_MANE:
+        sparks(b, [(-1.60, .50, 1.50, .035, 1), (-1.76, .10, 1.10, .03, 1), (-1.20, .70, 1.62, .03, 0), (.20, .56, 1.66, .03, 1), (.90, -.50, 1.62, .03, 0), (-.30, -.62, 1.50, .028, 1), (.50, .60, .70, .024, 0)])
     tail(b, [(-.80, .92, .07), (-0.89, .72, .06), (-1.05, .46, .05), (-1.19, .30, .045)], yend=.30)
     flame(b, [(-1.19, .30), (-1.31, .52), (-1.36, .82), (-1.31, 1.10), (-1.20, 1.32)], .34, y=.30, ry=.06, yaw=.38)
     flame(b, [(-1.22, .46), (-1.14, .72), (-1.08, .90)], .12, y=.30, ry=.06, yaw=.38)
