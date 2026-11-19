@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/cream_kit.dart';
+import '../../../core/theme/ui_kit.dart';
 import '../../../core/theme/voxel_kit.dart' show vr;
 
 /// THE DEV FORMS' PALETTE, in the cream kit (user 2026-09-20, "Dev Mode
 /// Variante 3").
 ///
-/// Every dev file used to `import foe_theme.dart` and reach for `FoE.label`,
+/// Every dev file used to `import ui_theme.dart` and reach for `FoE.label`,
 /// `FoE.parchment`, `FoE.panel()` … — light text and dark panels for a dark app.
 /// The dev screens now sit on the Holz kit's cream cards, so instead of editing
 /// four hundred call sites they import THIS file: same class name, same
@@ -17,20 +17,20 @@ import '../../../core/theme/voxel_kit.dart' show vr;
 abstract final class FoE {
   // ── Surfaces ──
   /// The page under a form (the cream card).
-  static const Color bg = CreamPalette.paperTop;
+  static const Color bg = UiPalette.paperTop;
 
   /// A sunken well: tags, a dialog's own ground, a dropdown's menu.
-  static const Color panelDark = CreamPalette.paperBottom;
+  static const Color panelDark = UiPalette.paperBottom;
 
   /// A raised tile.
-  static const Color panelMid = CreamPalette.tileTop;
+  static const Color panelMid = UiPalette.tileTop;
 
   /// A quiet button's fill.
-  static const Color panelLight = CreamPalette.tileBottom;
+  static const Color panelLight = UiPalette.tileBottom;
 
   // ── Ink ──
   /// The main text colour (it was the parchment on the dark theme).
-  static const Color parchment = CreamPalette.text;
+  static const Color parchment = UiPalette.text;
 
   /// Secondary text.
   static const Color textDim = Color(0xC72A1A0C);
@@ -39,19 +39,19 @@ abstract final class FoE {
   static const Color textMuted = Color(0x802A1A0C);
 
   /// The accent as TEXT and as a line: a warm brown, legible on cream.
-  static const Color gold = CreamPalette.accent;
+  static const Color gold = UiPalette.accent;
   static const Color goldBright = Color(0xFF7C532C);
-  static const Color accentBlue = CreamPalette.accent;
+  static const Color accentBlue = UiPalette.accent;
 
-  static const Color danger = CreamPalette.warn;
-  static const Color positive = CreamPalette.better;
+  static const Color danger = UiPalette.warn;
+  static const Color positive = UiPalette.better;
 
   /// Ink for a label sitting on a GOLD fill (it was white on the lawn green).
-  static const Color onGold = CreamPalette.text;
+  static const Color onGold = UiPalette.text;
 
   // ── Lines ──
   static const Color border = Color(0x8C9C6B3E);
-  static const Color borderGold = CreamPalette.goldDeep;
+  static const Color borderGold = UiPalette.goldDeep;
 
   // ── Shapes ──
   static const double radius = 12;
@@ -76,17 +76,17 @@ abstract final class FoE {
       side: BorderSide(color: overrideBorder ?? border, width: 1),
     ),
     shadows: const [
-      BoxShadow(color: CreamPalette.tanShadow, offset: Offset(0, 2)),
+      BoxShadow(color: UiPalette.tanShadow, offset: Offset(0, 2)),
     ],
   );
 
   /// A button: gold when [active], a light tile otherwise.
   static ShapeDecoration btn({bool active = false}) => ShapeDecoration(
-    color: active ? CreamPalette.gold : panelLight,
+    color: active ? UiPalette.gold : panelLight,
     shape: facet(radius: 11),
     shadows: [
       BoxShadow(
-        color: CreamPalette.tanShadow,
+        color: UiPalette.tanShadow,
         offset: const Offset(0, 2),
       ),
     ],
@@ -94,7 +94,7 @@ abstract final class FoE {
 
   // ── Text ──
   static TextStyle title({double size = 14}) => TextStyle(
-    color: CreamPalette.text,
+    color: UiPalette.text,
     fontSize: size + 2,
     fontWeight: FontWeight.w400,
     height: 1.2,
@@ -102,7 +102,7 @@ abstract final class FoE {
   );
 
   static TextStyle value({double size = 13}) => TextStyle(
-    color: CreamPalette.text,
+    color: UiPalette.text,
     fontSize: size + 1,
     fontWeight: FontWeight.w400,
     height: 1.25,
@@ -110,7 +110,7 @@ abstract final class FoE {
   );
 
   static TextStyle label({double size = 11}) => TextStyle(
-    color: CreamPalette.text,
+    color: UiPalette.text,
     fontSize: size + 1,
     fontWeight: FontWeight.w400,
     height: 1.4,

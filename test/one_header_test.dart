@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:boddygame/core/theme/cream_kit.dart' show KitCloseButton;
+import 'package:boddygame/core/theme/ui_kit.dart' show KitCloseButton;
 
-import 'package:boddygame/core/theme/parchment_theme.dart';
+import 'package:boddygame/core/theme/app_theme.dart';
 import 'package:boddygame/core/theme/voxel_kit.dart';
-import 'package:boddygame/features/common/widgets/parchment_page.dart';
-import 'package:boddygame/features/settlement/widgets/parchment_sheet.dart';
+import 'package:boddygame/features/common/widgets/kit_page.dart';
+import 'package:boddygame/features/settlement/widgets/kit_sheet.dart';
 
 // ── Ein Header, überall (user 2026-07-31) ───────────────────
 // "überall wo es einen header hat, soll dieser immer genau gleich aussehen"
 //
 // Five screens had grown their own bar — a flat box here, a 48-px container
 // there, each with its own padding, title size and back button. They all use
-// [ParchmentHeader] now, and Dev Mode's plain Material AppBars are dressed as
+// [KitHeader] now, and Dev Mode's plain Material AppBars are dressed as
 // the same band by the THEME. What is pinned here is that second half: a theme
 // value that drifts from the band is exactly how a "shared" look comes apart
 // again, and nothing else would catch it.
@@ -43,12 +43,12 @@ void main() {
         ),
       ),
     );
-    expect(bar.backgroundColor, ParchmentHeader.bandFill);
-    expect(bar.foregroundColor, ParchmentHeader.engravedInk);
-    expect(bar.iconTheme?.color, ParchmentHeader.engravedInk);
+    expect(bar.backgroundColor, KitHeader.bandFill);
+    expect(bar.foregroundColor, KitHeader.engravedInk);
+    expect(bar.iconTheme?.color, KitHeader.engravedInk);
     // Same lettering, down to the engraving.
     final title = bar.titleTextStyle!;
-    final band = ParchmentHeader.titleStyle();
+    final band = KitHeader.titleStyle();
     expect(title.color, band.color);
     expect(title.fontSize, band.fontSize);
     expect(title.shadows?.length, band.shadows?.length);
@@ -56,11 +56,11 @@ void main() {
 
   test('the band is FLAT — no gradient anywhere on it', () {
     // User 2026-07-31: "alle header sollen keine Farbverlauf haben".
-    expect(ParchmentHeader.bandFill, isA<Color>());
-    final bar = ParchmentHeader.band(child: const SizedBox(), height: 52);
+    expect(KitHeader.bandFill, isA<Color>());
+    final bar = KitHeader.band(child: const SizedBox(), height: 52);
     final decoration = (bar as Container).decoration as BoxDecoration;
     expect(decoration.gradient, isNull);
-    expect(decoration.color, ParchmentHeader.bandFill);
+    expect(decoration.color, KitHeader.bandFill);
   });
 
   // ── Low poly (user 2026-07-31) ──
@@ -93,7 +93,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: ParchmentSheet(
+          body: KitSheet(
             title: 'Wood',
             builder: (_, c) => ListView(controller: c),
           ),
@@ -104,7 +104,7 @@ void main() {
     expect(find.text('WOOD'), findsOneWidget);
     // The band names it, exactly as a page's does.
     expect(
-      find.byType(ParchmentHeader),
+      find.byType(KitHeader),
       findsNothing,
       reason: 'a sheet uses the BAND, not the whole header widget',
     );
@@ -113,7 +113,7 @@ void main() {
     final column = tester.widget<Column>(
       find
           .descendant(
-            of: find.byType(ParchmentSheet),
+            of: find.byType(KitSheet),
             matching: find.byType(Column),
           )
           .first,

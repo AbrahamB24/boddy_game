@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
 import '../../core/theme/kit_inputs.dart';
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../common/widgets/filter_pills.dart';
 import '../common/widgets/monster_tile_grid.dart';
 import 'models/breeding_job.dart';
@@ -38,8 +38,8 @@ class EggPickerScreen extends StatefulWidget {
 }
 
 class _EggPickerScreenState extends State<EggPickerScreen> {
-  static final Color _inkSoft = CreamPalette.textSoft;
-  static const Color _accent = CreamPalette.goldDeep;
+  static final Color _inkSoft = UiPalette.textSoft;
+  static const Color _accent = UiPalette.goldDeep;
 
   /// This page is parchment, so its pills are.
   static final PillPalette _pills = PillPalette.cream;
@@ -101,7 +101,7 @@ class _EggPickerScreenState extends State<EggPickerScreen> {
                               _breeding.eggs.isEmpty
                                   ? 'No eggs in the bag.'
                                   : 'No egg matches.',
-                              style: FoE.dim(
+                              style: Ui.dim(
                                 size: 12,
                               ).copyWith(color: _inkSoft),
                             )

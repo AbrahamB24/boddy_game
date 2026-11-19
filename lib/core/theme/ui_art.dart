@@ -1,7 +1,7 @@
 // Where the HUD's small pixel glyphs live. Everything else that used to be in
 // this file (rendered boards, medals, the iron/steel painters, the timber
 // colours) belonged to earlier looks and was removed in the 2026-11-19
-// consolidation; the one palette is CreamPalette (cream_kit.dart).
+// consolidation; the one palette is UiPalette (ui_kit.dart).
 
 abstract final class UiArt {
   /// Where the pixelated copy of a HUD glyph lives (see tool/pixel/pixelate.js).

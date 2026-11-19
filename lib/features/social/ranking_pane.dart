@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import 'models/activity.dart';
 import 'models/pvp_match.dart';
 import 'social_controller.dart';
@@ -22,7 +22,7 @@ class RankingPane extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(flex: 11, child: _board()),
-        Container(width: 1, color: CreamPalette.tan.withValues(alpha: 0.4)),
+        Container(width: 1, color: UiPalette.tan.withValues(alpha: 0.4)),
         Expanded(flex: 9, child: _feed()),
       ],
     ),
@@ -56,7 +56,7 @@ class RankingPane extends StatelessWidget {
               width: 20,
               child: Text(
                 '$rank',
-                style: FoE.label(size: 12).copyWith(color: CreamPalette.textFaint),
+                style: Ui.label(size: 12).copyWith(color: UiPalette.textFaint),
               ),
             ),
             SocialAvatar(name, size: 26),
@@ -66,15 +66,15 @@ class RankingPane extends StatelessWidget {
                 name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: FoE.label(size: 13).copyWith(
-                  color: CreamPalette.text,
+                style: Ui.label(size: 13).copyWith(
+                  color: UiPalette.text,
                   fontWeight: isMe ? FontWeight.w400 : FontWeight.w400,
                 ),
               ),
             ),
             Text(
               '${s.rating}',
-              style: FoE.value(size: 13).copyWith(color: CreamPalette.accent),
+              style: Ui.value(size: 13).copyWith(color: UiPalette.accent),
             ),
             const SizedBox(width: 8),
             SizedBox(
@@ -82,7 +82,7 @@ class RankingPane extends StatelessWidget {
               child: Text(
                 '${s.wins}W ${s.losses}L',
                 textAlign: TextAlign.right,
-                style: FoE.dim(size: 10).copyWith(color: CreamPalette.textSoft),
+                style: Ui.dim(size: 10).copyWith(color: UiPalette.textSoft),
               ),
             ),
           ],
@@ -111,18 +111,18 @@ class RankingPane extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PixelIcon(_iconFor(a.kind), size: 16, color: CreamPalette.accent),
+          PixelIcon(_iconFor(a.kind), size: 16, color: UiPalette.accent),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               a.describe(name),
-              style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
+              style: Ui.label(size: 12).copyWith(color: UiPalette.text),
             ),
           ),
           const SizedBox(width: 8),
           Text(
             _ago(a.createdAt),
-            style: FoE.dim(size: 10).copyWith(color: CreamPalette.textFaint),
+            style: Ui.dim(size: 10).copyWith(color: UiPalette.textFaint),
           ),
         ],
       ),

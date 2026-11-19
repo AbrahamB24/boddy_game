@@ -2675,7 +2675,7 @@ class SettlementController extends ChangeNotifier {
   }
 
   // ── Umbaumodus: recall the whole city (user 2026-09-22) ────
-  // "der Umbaumodus soll so sein wie bei FoE. D.h ich kann alle Gebäude
+  // "der Umbaumodus soll so sein wie bei Ui. D.h ich kann alle Gebäude
   // 'zurücknehmen' und dann einzeln frei platzieren. Ich kann aber auch
   // Gebäude verschieben wie bis anhin." — TWO tools now share Umbaumodus:
   // tapping a building on the map still moves just that one exactly as

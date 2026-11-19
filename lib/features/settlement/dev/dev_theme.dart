@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
+import '../../../core/theme/ui_kit.dart';
 import '../../../core/ui/pressable.dart';
 import '../../creatures/models/species_def.dart' show kSpeciesDefs;
 import 'dev_foe.dart';
@@ -15,10 +15,10 @@ import '../../../core/ui/game_text.dart';
 /// ring on focus, gold for what commits. Every dev screen wraps its Scaffold in
 /// `Theme(data: buildDevModeTheme(), child: ...)`.
 ThemeData buildDevModeTheme() {
-  const ink = CreamPalette.text;
+  const ink = UiPalette.text;
   final inkSoft = ink.withValues(alpha: 0.72);
   final inkFaint = ink.withValues(alpha: 0.45);
-  final line = CreamPalette.tan.withValues(alpha: 0.55);
+  final line = UiPalette.tan.withValues(alpha: 0.55);
 
   OutlineInputBorder border(Color c, [double w = 1.5]) => OutlineInputBorder(
     borderRadius: vr(10),
@@ -28,17 +28,17 @@ ThemeData buildDevModeTheme() {
   return ThemeData(
     useMaterial3: true,
     brightness: Brightness.light,
-    scaffoldBackgroundColor: CreamPalette.paperTop,
-    canvasColor: CreamPalette.paperTop,
+    scaffoldBackgroundColor: UiPalette.paperTop,
+    canvasColor: UiPalette.paperTop,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: CreamPalette.gold,
+      seedColor: UiPalette.gold,
       brightness: Brightness.light,
-      primary: CreamPalette.goldDeep,
+      primary: UiPalette.goldDeep,
       onPrimary: ink,
-      secondary: CreamPalette.accent,
-      surface: CreamPalette.paperTop,
+      secondary: UiPalette.accent,
+      surface: UiPalette.paperTop,
       onSurface: ink,
-      error: CreamPalette.warn,
+      error: UiPalette.warn,
     ),
     textTheme: ThemeData.light().textTheme.apply(
       bodyColor: ink,
@@ -56,7 +56,7 @@ ThemeData buildDevModeTheme() {
     tabBarTheme: TabBarThemeData(
       labelColor: ink,
       unselectedLabelColor: inkSoft,
-      indicatorColor: CreamPalette.goldDeep,
+      indicatorColor: UiPalette.goldDeep,
       dividerColor: line,
       labelStyle: const TextStyle(fontWeight: FontWeight.w400, fontSize: 13),
       unselectedLabelStyle: const TextStyle(
@@ -71,30 +71,30 @@ ThemeData buildDevModeTheme() {
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       labelStyle: TextStyle(color: inkSoft, fontSize: 12),
       floatingLabelStyle: const TextStyle(
-        color: CreamPalette.accent,
+        color: UiPalette.accent,
         fontWeight: FontWeight.w400,
       ),
       hintStyle: TextStyle(color: inkFaint),
       helperStyle: TextStyle(color: inkSoft, fontSize: 11),
-      errorStyle: const TextStyle(color: CreamPalette.warn, fontSize: 11),
+      errorStyle: const TextStyle(color: UiPalette.warn, fontSize: 11),
       border: border(line),
       enabledBorder: border(line),
-      focusedBorder: border(CreamPalette.gold, 2),
-      errorBorder: border(CreamPalette.warn),
-      focusedErrorBorder: border(CreamPalette.warn, 2),
+      focusedBorder: border(UiPalette.gold, 2),
+      errorBorder: border(UiPalette.warn),
+      focusedErrorBorder: border(UiPalette.warn, 2),
       disabledBorder: border(line.withValues(alpha: 0.25)),
     ),
     dropdownMenuTheme: const DropdownMenuThemeData(
       menuStyle: MenuStyle(
-        backgroundColor: WidgetStatePropertyAll(CreamPalette.paperBottom),
+        backgroundColor: WidgetStatePropertyAll(UiPalette.paperBottom),
       ),
     ),
     popupMenuTheme: const PopupMenuThemeData(
-      color: CreamPalette.paperBottom,
+      color: UiPalette.paperBottom,
       textStyle: TextStyle(color: ink, fontWeight: FontWeight.w400),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: CreamPalette.paperTop,
+      backgroundColor: UiPalette.paperTop,
       titleTextStyle: const TextStyle(
         color: ink,
         fontSize: 17,
@@ -105,42 +105,42 @@ ThemeData buildDevModeTheme() {
     checkboxTheme: CheckboxThemeData(
       fillColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected)
-            ? CreamPalette.gold
+            ? UiPalette.gold
             : Colors.transparent,
       ),
       checkColor: const WidgetStatePropertyAll(ink),
-      side: BorderSide(color: CreamPalette.tan, width: 1.5),
+      side: BorderSide(color: UiPalette.tan, width: 1.5),
     ),
     switchTheme: SwitchThemeData(
-      thumbColor: const WidgetStatePropertyAll(CreamPalette.tileTop),
+      thumbColor: const WidgetStatePropertyAll(UiPalette.tileTop),
       trackColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected)
-            ? CreamPalette.gold
-            : CreamPalette.tan.withValues(alpha: 0.35),
+            ? UiPalette.gold
+            : UiPalette.tan.withValues(alpha: 0.35),
       ),
     ),
     sliderTheme: SliderThemeData(
-      activeTrackColor: CreamPalette.gold,
-      inactiveTrackColor: CreamPalette.tan.withValues(alpha: 0.3),
-      thumbColor: CreamPalette.goldDeep,
-      overlayColor: CreamPalette.gold.withValues(alpha: 0.2),
-      valueIndicatorColor: CreamPalette.accent,
+      activeTrackColor: UiPalette.gold,
+      inactiveTrackColor: UiPalette.tan.withValues(alpha: 0.3),
+      thumbColor: UiPalette.goldDeep,
+      overlayColor: UiPalette.gold.withValues(alpha: 0.2),
+      valueIndicatorColor: UiPalette.accent,
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: CreamPalette.paperBottom,
-      selectedColor: CreamPalette.gold,
+      backgroundColor: UiPalette.paperBottom,
+      selectedColor: UiPalette.gold,
       labelStyle: const TextStyle(color: ink, fontWeight: FontWeight.w400),
       side: BorderSide(color: line),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: CreamPalette.accent,
+        foregroundColor: UiPalette.accent,
         textStyle: const TextStyle(fontWeight: FontWeight.w400),
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: CreamPalette.gold,
+        backgroundColor: UiPalette.gold,
         foregroundColor: ink,
         elevation: 0,
         textStyle: const TextStyle(fontWeight: FontWeight.w400),
@@ -148,12 +148,12 @@ ThemeData buildDevModeTheme() {
       ),
     ),
     snackBarTheme: const SnackBarThemeData(
-      backgroundColor: CreamPalette.ink,
-      contentTextStyle: TextStyle(color: CreamPalette.paperTop),
+      backgroundColor: UiPalette.ink,
+      contentTextStyle: TextStyle(color: UiPalette.paperTop),
       behavior: SnackBarBehavior.floating,
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: CreamPalette.goldDeep,
+      color: UiPalette.goldDeep,
     ),
   );
 }
@@ -173,7 +173,7 @@ Future<bool> confirmDeleteDialog(
       elevation: 0,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 340),
-        child: creamCard(
+        child: uiCard(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -207,7 +207,7 @@ Future<bool> confirmDeleteDialog(
                       padding: const EdgeInsets.symmetric(horizontal: 22),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: CreamPalette.warn,
+                        color: UiPalette.warn,
                         borderRadius: vr(12),
                         boxShadow: const [
                           BoxShadow(

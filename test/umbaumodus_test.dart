@@ -8,7 +8,7 @@ import 'package:boddygame/features/settlement/settlement_controller.dart';
 /// Umbaumodus (user 2026-09-22): "ich kann alle Gebäude 'zurücknehmen' und
 /// dann einzeln frei platzieren. Ich kann aber auch Gebäude verschieben wie
 /// bis anhin. […] wenn ich es schliesse, bevor ich fertig bin, dann soll
-/// einfach alles rückgängig gemacht werden." — the FoE-style rearrange
+/// einfach alles rückgängig gemacht werden." — the Ui-style rearrange
 /// tool, built on one new flag, [PlacedBuilding.isStored], and one snapshot,
 /// [SettlementController.hasRecallInProgress].
 ///

@@ -4,8 +4,8 @@ import '../guild/guild_help.dart';
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/snack.dart';
 import '../onboarding/intro_flow.dart';
 import '../onboarding/intro_spotlight.dart';
@@ -219,7 +219,7 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
   Widget _readout(int treating, int? cap, int queued, int? qCap) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
     decoration: BoxDecoration(
-      color: CreamPalette.tan.withValues(alpha: 0.18),
+      color: UiPalette.tan.withValues(alpha: 0.18),
       borderRadius: vr(9),
     ),
     child: Text(
@@ -227,7 +227,7 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
       ' treating · '
       '${qCap == null ? queued : '$queued/${qCap < queued ? queued : qCap}'}'
       ' in line',
-      style: FoE.value(size: 11).copyWith(color: CreamPalette.text),
+      style: Ui.value(size: 11).copyWith(color: UiPalette.text),
     ),
   );
 
@@ -292,7 +292,7 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
       if (queued.isEmpty)
         Text(
           'Nobody is waiting.',
-          style: FoE.dim(size: 11).copyWith(color: CreamPalette.textFaint),
+          style: Ui.dim(size: 11).copyWith(color: UiPalette.textFaint),
         )
       else
         Expanded(
@@ -339,7 +339,7 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
       name: c.displayName,
       sub: _hp(c),
       bar: hpFrac,
-      barColor: hpFrac < 0.3 ? CreamPalette.warn : CreamPalette.better,
+      barColor: hpFrac < 0.3 ? UiPalette.warn : UiPalette.better,
       // What it costs and how long it takes, ON the tile, so a grid of them
       // lines up into figures you can compare.
       note: '${_goodsLabel(cost)} · ⏱ ${_fmt(_durationOf(c))}',
@@ -378,7 +378,7 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
               : takes < waiting.length
               ? 'only $takes fit for now'
               : _goodsLabel(cost),
-          style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+          style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
         ),
         const SizedBox(width: 8),
         GoldButton(

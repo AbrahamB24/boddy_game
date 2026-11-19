@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../features/settlement/widgets/scroll_paper.dart'
-    show kActionGreen, kPageShadow, kParchmentInk, kParchmentLight;
-import '../../features/common/widgets/parchment_page.dart';
-import 'cream_kit.dart';
-import 'foe_theme.dart';
+import '../../features/settlement/widgets/sheet_paper.dart'
+    show kActionGreen, kPageShadow, kSheetInk, kSheetLight;
+import '../../features/common/widgets/kit_page.dart';
+import 'ui_kit.dart';
+import 'ui_theme.dart';
 import 'voxel_kit.dart';
 
 /// THE APP'S ONE THEME (user 2026-07-27: "dieser look gefällt mir, übertrage
@@ -22,14 +22,14 @@ import 'voxel_kit.dart';
 /// the next widget somebody adds. A theme is the one place that reaches all of
 /// them, including the screens nobody has restyled yet.
 ///
-/// The palette is the paper's own: [kParchmentInk] for anything written,
-/// [kParchmentLight] for surfaces that sit ON the page (menus, dialogs), the
+/// The palette is the paper's own: [kSheetInk] for anything written,
+/// [kSheetLight] for surfaces that sit ON the page (menus, dialogs), the
 /// amber for accents and [kActionGreen] for the commit buttons — the same green
-/// `parchmentButton` paints.
+/// `sheetButton` paints.
 ///
 /// Every one of those names is a ROLE, which is why the app going dark on
 /// 2026-07-31 needed no edit here beyond the brightness flags: "the ink" became
-/// cream and "the page" became graphite in one place (scroll_paper.dart), and
+/// cream and "the page" became graphite in one place (sheet_paper.dart), and
 /// this theme kept asking for the same things.
 /// A button overlay for a touch screen: a tint while PRESSED, nothing for hover
 /// or focus (a phone has neither, and a browser test session must not show one).
@@ -41,10 +41,10 @@ WidgetStateProperty<Color?> touchOnly(Color base) =>
     );
 
 ThemeData buildParchmentTheme() {
-  const ink = kParchmentInk;
+  const ink = kSheetInk;
   final inkSoft = ink.withValues(alpha: 0.72);
   final inkFaint = ink.withValues(alpha: 0.45);
-  const accent = CreamPalette.gold;
+  const accent = UiPalette.gold;
 
   // A field is a facet too (2026-07-31, low poly). OutlineInputBorder cannot
   // bevel, so its corners are taken right down instead — a 10-px round next to a
@@ -68,17 +68,17 @@ ThemeData buildParchmentTheme() {
     // Hintergrund ist oft noch zu sehen und schimmert durch") — whatever a
     // screen leaves uncovered (edges, a transition, a translucent layer) now
     // shows the same ground the kit's menus stand on.
-    scaffoldBackgroundColor: CreamPalette.groundBottom,
+    scaffoldBackgroundColor: UiPalette.groundBottom,
     colorScheme: ColorScheme.fromSeed(
       seedColor: accent,
       brightness: Brightness.dark,
-      surface: kParchmentLight,
+      surface: kSheetLight,
       onSurface: ink,
       primary: accent,
-      onPrimary: kParchmentLight,
+      onPrimary: kSheetLight,
       secondary: kActionGreen,
-      onSecondary: kParchmentLight,
-      error: CreamPalette.warn,
+      onSecondary: kSheetLight,
+      error: UiPalette.warn,
     ),
     // Phone game: no mouse, so nothing may depend on hover, and every
     // ripple/overscroll should feel like a touch surface.
@@ -95,22 +95,22 @@ ThemeData buildParchmentTheme() {
 
     // Written matter, in the game's one geometric sans.
     textTheme: TextTheme(
-      titleLarge: FoE.title(size: 18).copyWith(color: ink),
-      titleMedium: FoE.title(size: 14).copyWith(color: ink),
-      bodyLarge: FoE.label(size: 13).copyWith(color: ink),
-      bodyMedium: FoE.label(size: 12).copyWith(color: ink),
-      bodySmall: FoE.dim(size: 11).copyWith(color: inkSoft),
-      labelLarge: FoE.label(size: 13).copyWith(color: ink),
+      titleLarge: Ui.title(size: 18).copyWith(color: ink),
+      titleMedium: Ui.title(size: 14).copyWith(color: ink),
+      bodyLarge: Ui.label(size: 13).copyWith(color: ink),
+      bodyMedium: Ui.label(size: 12).copyWith(color: ink),
+      bodySmall: Ui.dim(size: 11).copyWith(color: inkSoft),
+      labelLarge: Ui.label(size: 13).copyWith(color: ink),
     ),
 
     // ── Surfaces that sit ON the page ──────────────────────────────────────
     // A menu, a dialog and a card are all bits of lighter paper laid on the
     // sheet, with the ink hairline the rest of the app draws its cards with.
     cardTheme: CardThemeData(
-      color: kParchmentLight,
+      color: kSheetLight,
       elevation: 2,
       shadowColor: ink.withValues(alpha: 0.35),
-      shape: FoE.facet(
+      shape: Ui.facet(
         radius: 12,
         side: BorderSide(color: ink.withValues(alpha: 0.18)),
       ),
@@ -119,22 +119,22 @@ ThemeData buildParchmentTheme() {
     // cream card, navy ink — even though the app's own text theme is light, a
     // dialog, a menu or a dropdown is a piece of CREAM laid on the screen.
     dialogTheme: DialogThemeData(
-      backgroundColor: CreamPalette.paperTop,
+      backgroundColor: UiPalette.paperTop,
       surfaceTintColor: Colors.transparent,
-      titleTextStyle: FoE.title(size: 15).copyWith(color: CreamPalette.text),
-      contentTextStyle: FoE.label(size: 13).copyWith(color: CreamPalette.textSoft),
+      titleTextStyle: Ui.title(size: 15).copyWith(color: UiPalette.text),
+      contentTextStyle: Ui.label(size: 13).copyWith(color: UiPalette.textSoft),
       shape: const VoxelShape(notch: 3),
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: CreamPalette.paperTop,
+      color: UiPalette.paperTop,
       surfaceTintColor: Colors.transparent,
       elevation: 8,
-      textStyle: FoE.label(size: 12).copyWith(color: CreamPalette.text),
+      textStyle: Ui.label(size: 12).copyWith(color: UiPalette.text),
       shape: const VoxelShape(notch: 2),
     ),
     menuTheme: MenuThemeData(
       style: MenuStyle(
-        backgroundColor: const WidgetStatePropertyAll(CreamPalette.paperTop),
+        backgroundColor: const WidgetStatePropertyAll(UiPalette.paperTop),
         surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
         shape: WidgetStatePropertyAll(
           const VoxelShape(notch: 2),
@@ -142,9 +142,9 @@ ThemeData buildParchmentTheme() {
       ),
     ),
     dropdownMenuTheme: DropdownMenuThemeData(
-      textStyle: FoE.label(size: 12).copyWith(color: CreamPalette.text),
+      textStyle: Ui.label(size: 12).copyWith(color: UiPalette.text),
       menuStyle: const MenuStyle(
-        backgroundColor: WidgetStatePropertyAll(CreamPalette.paperTop),
+        backgroundColor: WidgetStatePropertyAll(UiPalette.paperTop),
         surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
       ),
     ),
@@ -157,10 +157,10 @@ ThemeData buildParchmentTheme() {
       constraints: BoxConstraints(maxWidth: 720),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: CreamPalette.paperTop,
-      contentTextStyle: FoE.label(size: 13).copyWith(color: CreamPalette.text),
+      backgroundColor: UiPalette.paperTop,
+      contentTextStyle: Ui.label(size: 13).copyWith(color: UiPalette.text),
       behavior: SnackBarBehavior.floating,
-      shape: FoE.facet(
+      shape: Ui.facet(
         radius: 12,
         side: BorderSide(color: ink.withValues(alpha: 0.25)),
       ),
@@ -168,37 +168,37 @@ ThemeData buildParchmentTheme() {
 
     // ── Bars ───────────────────────────────────────────────────────────────
     // The dev forms still use a real AppBar; give it the same band the
-    // ParchmentHeader paints so they match without being rewritten.
+    // KitHeader paints so they match without being rewritten.
     // ── The MATERIAL app bar, dressed as the app's own band ──
     // User 2026-07-31: "überall wo es einen header hat, soll dieser immer genau
-    // gleich aussehen". The screens that matter wear [ParchmentHeader]; Dev Mode
+    // gleich aussehen". The screens that matter wear [KitHeader]; Dev Mode
     // uses plain Scaffold AppBars, and rewriting a dozen dev forms to carry the
     // band widget would be a dozen edits and a thirteenth the day someone adds a
     // form. Dressing the THEME reaches all of them at once — same fill, same
     // title style, same engraved ink, same cast.
     appBarTheme: AppBarTheme(
-      backgroundColor: ParchmentHeader.bandFill,
+      backgroundColor: KitHeader.bandFill,
       surfaceTintColor: Colors.transparent,
-      foregroundColor: ParchmentHeader.engravedInk,
+      foregroundColor: KitHeader.engravedInk,
       elevation: 4,
       shadowColor: kPageShadow.withValues(alpha: 0.34),
       centerTitle: false,
-      titleTextStyle: ParchmentHeader.titleStyle(),
-      iconTheme: IconThemeData(color: ParchmentHeader.engravedInk),
+      titleTextStyle: KitHeader.titleStyle(),
+      iconTheme: IconThemeData(color: KitHeader.engravedInk),
     ),
     tabBarTheme: TabBarThemeData(
       labelColor: accent,
       unselectedLabelColor: inkFaint,
-      labelStyle: FoE.label(size: 12).copyWith(color: accent),
-      unselectedLabelStyle: FoE.label(size: 12),
+      labelStyle: Ui.label(size: 12).copyWith(color: accent),
+      unselectedLabelStyle: Ui.label(size: 12),
       indicatorColor: accent,
       // NO automatic full-width divider (user 2026-08-31: "alle weissen
       // Trennstriche sollen nicht über die ganze Breite gehen, da sie sonst
       // mit dem Mäanderband kollidieren") — a TabBar sitting directly in a
-      // ParchmentPage body (e.g. Management) has no margin of its own, so
+      // KitPage body (e.g. Management) has no margin of its own, so
       // this ran edge to edge, straight through the bands on both sides.
       // Screens that want a divider under their TabBar draw their own,
-      // inset to [ParchmentPage.kParchmentPagePad] like the rest of the
+      // inset to [KitPage.kPagePad] like the rest of the
       // page's content.
       dividerColor: Colors.transparent,
     ),
@@ -210,16 +210,16 @@ ThemeData buildParchmentTheme() {
       style: ElevatedButton.styleFrom(
         // The main menu's plate (user 2026-11-10): the loading blue, stepped
         // corners, a hard shadow — the kit's own gold for the commit button.
-        backgroundColor: CreamPalette.gold,
+        backgroundColor: UiPalette.gold,
         foregroundColor: Voxel.outline,
-        disabledBackgroundColor: CreamPalette.lockedTop,
+        disabledBackgroundColor: UiPalette.lockedTop,
         disabledForegroundColor: inkFaint,
         elevation: 0,
         shadowColor: Colors.transparent,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         textStyle: Voxel.text(size: 15),
         shape: const VoxelShape(notch: 2),
-      ).copyWith(overlayColor: touchOnly(kParchmentLight)),
+      ).copyWith(overlayColor: touchOnly(kSheetLight)),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
@@ -239,7 +239,7 @@ ThemeData buildParchmentTheme() {
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: kActionGreen,
-      foregroundColor: kParchmentLight,
+      foregroundColor: kSheetLight,
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
@@ -253,7 +253,7 @@ ThemeData buildParchmentTheme() {
       fillColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? accent : Colors.transparent,
       ),
-      checkColor: const WidgetStatePropertyAll(kParchmentLight),
+      checkColor: const WidgetStatePropertyAll(kSheetLight),
       side: BorderSide(color: ink.withValues(alpha: 0.45)),
     ),
     switchTheme: SwitchThemeData(
@@ -281,15 +281,15 @@ ThemeData buildParchmentTheme() {
     chipTheme: ChipThemeData(
       backgroundColor: ink.withValues(alpha: 0.06),
       selectedColor: accent.withValues(alpha: 0.16),
-      labelStyle: FoE.label(size: 11).copyWith(color: ink),
+      labelStyle: Ui.label(size: 11).copyWith(color: ink),
       side: BorderSide(color: ink.withValues(alpha: 0.22)),
-      shape: FoE.facet(radius: 10),
+      shape: Ui.facet(radius: 10),
     ),
     listTileTheme: ListTileThemeData(
       textColor: ink,
       iconColor: accent,
-      titleTextStyle: FoE.label(size: 13).copyWith(color: ink),
-      subtitleTextStyle: FoE.dim(size: 11).copyWith(color: inkSoft),
+      titleTextStyle: Ui.label(size: 13).copyWith(color: ink),
+      subtitleTextStyle: Ui.dim(size: 11).copyWith(color: inkSoft),
     ),
 
     // ── Typing on paper ────────────────────────────────────────────────────
@@ -298,13 +298,13 @@ ThemeData buildParchmentTheme() {
       fillColor: ink.withValues(alpha: 0.05),
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      labelStyle: FoE.dim(size: 12).copyWith(color: inkSoft),
-      hintStyle: FoE.dim(size: 12).copyWith(color: inkFaint),
+      labelStyle: Ui.dim(size: 12).copyWith(color: inkSoft),
+      hintStyle: Ui.dim(size: 12).copyWith(color: inkFaint),
       enabledBorder: border(ink.withValues(alpha: 0.22)),
       border: border(ink.withValues(alpha: 0.22)),
       focusedBorder: border(accent, 1.4),
-      errorBorder: border(CreamPalette.warn),
-      focusedErrorBorder: border(CreamPalette.warn, 1.4),
+      errorBorder: border(UiPalette.warn),
+      focusedErrorBorder: border(UiPalette.warn, 1.4),
     ),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: accent,

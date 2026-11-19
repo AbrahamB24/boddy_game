@@ -2,8 +2,8 @@ import 'package:flutter/material.dart' hide Text;
 import '../../core/theme/kit_inputs.dart';
 import '../../core/theme/kit_buttons.dart';
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../guild/guild_screen.dart';
 import 'chat_pane.dart';
 import 'friends_pane.dart';
@@ -177,7 +177,7 @@ class _SocialScreenState extends State<SocialScreen> {
         child: Text(
           'Could not load Social.\n${_ctrl.error}',
           textAlign: TextAlign.center,
-          style: FoE.label(size: 12).copyWith(color: CreamPalette.textSoft),
+          style: Ui.label(size: 12).copyWith(color: UiPalette.textSoft),
         ),
       );
     }
@@ -189,7 +189,7 @@ class _SocialScreenState extends State<SocialScreen> {
           child: Text(
             'No friends yet.\nTap the friends button to search for one.',
             textAlign: TextAlign.center,
-            style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+            style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
           ),
         ),
       );
@@ -244,15 +244,15 @@ class _SocialScreenState extends State<SocialScreen> {
                         f.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: FoE.label(
+                        style: Ui.label(
                           size: 13,
-                        ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
+                        ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
                       ),
                     ),
                     if (t != null)
                       Text(
                         _when(t.lastMessage.createdAt),
-                        style: FoE.dim(size: 9.5).copyWith(color: CreamPalette.textFaint),
+                        style: Ui.dim(size: 9.5).copyWith(color: UiPalette.textFaint),
                       ),
                   ],
                 ),
@@ -260,9 +260,9 @@ class _SocialScreenState extends State<SocialScreen> {
                   t?.lastMessage.body ?? 'No messages yet',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.dim(
+                  style: Ui.dim(
                     size: 11,
-                  ).copyWith(color: t == null ? CreamPalette.textFaint : CreamPalette.textSoft),
+                  ).copyWith(color: t == null ? UiPalette.textFaint : UiPalette.textSoft),
                 ),
               ],
             ),

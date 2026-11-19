@@ -4,7 +4,7 @@ import '../../core/theme/kit_inputs.dart';
 import 'package:flutter/material.dart' hide Text;
 
 import '../../core/theme/voxel_kit.dart' show VoxelBar, vr;
-import '../../core/theme/cream_kit.dart';
+import '../../core/theme/ui_kit.dart';
 import '../../core/ui/game_text.dart';
 import '../../core/ui/pressable.dart';
 import '../../core/ui/snack.dart';
@@ -98,7 +98,7 @@ class _LairScreenState extends State<LairScreen> {
                         'The lairs need the server update (migration 0068) '
                         'before they can be used.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: CreamPalette.text),
+                        style: TextStyle(color: UiPalette.text),
                       ),
                     ),
                   )
@@ -122,13 +122,13 @@ class _LairScreenState extends State<LairScreen> {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: _tab == i
-              ? CreamPalette.tan.withValues(alpha: 0.55)
-              : CreamPalette.tan.withValues(alpha: 0.18),
+              ? UiPalette.tan.withValues(alpha: 0.55)
+              : UiPalette.tan.withValues(alpha: 0.18),
           borderRadius: vr(10),
         ),
         child: Text(
           label,
-          style: const TextStyle(color: CreamPalette.text, fontWeight: FontWeight.bold),
+          style: const TextStyle(color: UiPalette.text, fontWeight: FontWeight.bold),
         ),
       ),
     ),
@@ -145,7 +145,7 @@ class _LairScreenState extends State<LairScreen> {
               : 'Defeat a region boss to win its legendary — it moves into '
                     'a lair of its own.',
           textAlign: TextAlign.center,
-          style: const TextStyle(color: CreamPalette.text),
+          style: const TextStyle(color: UiPalette.text),
         ),
       );
     }
@@ -158,7 +158,7 @@ class _LairScreenState extends State<LairScreen> {
           Text(
             '${_lairs.busyTrainers.length} of my legendaries are training '
             'someone else right now.',
-            style: TextStyle(color: CreamPalette.text.withValues(alpha: 0.8)),
+            style: TextStyle(color: UiPalette.text.withValues(alpha: 0.8)),
           ),
         ],
       ],
@@ -188,7 +188,7 @@ class _LairScreenState extends State<LairScreen> {
                   child: Text(
                     '$name · Lv ${lair.level}',
                     style: const TextStyle(
-                      color: CreamPalette.text,
+                      color: UiPalette.text,
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
                     ),
@@ -197,7 +197,7 @@ class _LairScreenState extends State<LairScreen> {
                 if (c != null && c.isOnCooldown)
                   Text(
                     '😴 ${_fmt(c.cooldownUntil!.difference(DateTime.now()))}',
-                    style: const TextStyle(color: CreamPalette.text),
+                    style: const TextStyle(color: UiPalette.text),
                   ),
               ],
             ),
@@ -206,20 +206,20 @@ class _LairScreenState extends State<LairScreen> {
               VoxelBar(
                 value: lair.progress.clamp(0.0, 1.0),
                 height: 10,
-                color: CreamPalette.better,
+                color: UiPalette.better,
               ),
               const SizedBox(height: 6),
               Text(
                 'Level ${lair.level + 1} in ${_fmt(lair.remaining)}'
                 '  ·  ×${lair.rate.toStringAsFixed(1)} speed'
                 '  ·  trainers ${lair.trainers.length}/${LegendaryMath.maxTrainers}',
-                style: const TextStyle(color: CreamPalette.text),
+                style: const TextStyle(color: UiPalette.text),
               ),
               if (lair.trainers.isEmpty)
                 Text(
                   'Without trainers this takes very long — other players '
                   'can speed it up from the marketplace.',
-                  style: TextStyle(color: CreamPalette.text.withValues(alpha: 0.75)),
+                  style: TextStyle(color: UiPalette.text.withValues(alpha: 0.75)),
                 ),
             ] else ...[
               Text(
@@ -228,7 +228,7 @@ class _LairScreenState extends State<LairScreen> {
                     : 'Level ${lair.level + 1}: ${_costText(cost)}  ·  '
                           '${_fmt(Duration(seconds: LegendaryMath.workSeconds(lair.level).round()))} '
                           'without trainers',
-                style: const TextStyle(color: CreamPalette.text),
+                style: const TextStyle(color: UiPalette.text),
               ),
               const SizedBox(height: 8),
               Align(
@@ -247,14 +247,14 @@ class _LairScreenState extends State<LairScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: canPay
-                          ? CreamPalette.tan.withValues(alpha: 0.7)
-                          : CreamPalette.tan.withValues(alpha: 0.25),
+                          ? UiPalette.tan.withValues(alpha: 0.7)
+                          : UiPalette.tan.withValues(alpha: 0.25),
                       borderRadius: vr(10),
                     ),
                     child: const Text(
                       'Upgrade',
                       style: TextStyle(
-                        color: CreamPalette.text,
+                        color: UiPalette.text,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -290,7 +290,7 @@ class _LairScreenState extends State<LairScreen> {
             onTap: _loadSlots,
             child: const Padding(
               padding: EdgeInsets.all(6),
-              child: Text('↻ Refresh', style: TextStyle(color: CreamPalette.text)),
+              child: Text('↻ Refresh', style: TextStyle(color: UiPalette.text)),
             ),
           ),
         ),
@@ -299,7 +299,7 @@ class _LairScreenState extends State<LairScreen> {
               ? const Center(
                   child: Text(
                     'No open trainer slots right now.',
-                    style: TextStyle(color: CreamPalette.text),
+                    style: TextStyle(color: UiPalette.text),
                   ),
                 )
               : ListView(children: [for (final s in slots) _slotCard(s)]),
@@ -325,19 +325,19 @@ class _LairScreenState extends State<LairScreen> {
                   Text(
                     '${species?.name ?? s.speciesId} · Lv ${s.level}',
                     style: const TextStyle(
-                      color: CreamPalette.text,
+                      color: UiPalette.text,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   Text(
                     '${s.ownerName}  ·  ${_fmt(s.remaining)} left  ·  '
                     'trainers ${s.trainers}/${LegendaryMath.maxTrainers}',
-                    style: const TextStyle(color: CreamPalette.text),
+                    style: const TextStyle(color: UiPalette.text),
                   ),
                   Text(
                     'Your slot: #${s.nextSlot} · ${(myShare * 100).round()} % '
                     'of the payment (more when fewer trainers follow)',
-                    style: TextStyle(color: CreamPalette.text.withValues(alpha: 0.75)),
+                    style: TextStyle(color: UiPalette.text.withValues(alpha: 0.75)),
                   ),
                 ],
               ),
@@ -350,13 +350,13 @@ class _LairScreenState extends State<LairScreen> {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: CreamPalette.tan.withValues(alpha: 0.7),
+                  color: UiPalette.tan.withValues(alpha: 0.7),
                   borderRadius: vr(10),
                 ),
                 child: const Text(
                   'Train',
                   style: TextStyle(
-                    color: CreamPalette.text,
+                    color: UiPalette.text,
                     fontWeight: FontWeight.bold,
                   ),
                 ),

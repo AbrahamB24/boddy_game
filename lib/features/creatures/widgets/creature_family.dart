@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../models/combatant.dart';
 import '../models/creature_enums.dart';
 import '../models/creature_instance.dart';
@@ -70,10 +70,10 @@ class CreatureFace {
 /// The tile's HP colour scale — coral is "this one goes down in the next fight",
 /// not only K.O. One place, so the tile, its avatars and the lists agree.
 Color creatureHpColor(double fraction) => fraction < 0.3
-    ? CreamPalette.warn
+    ? UiPalette.warn
     : fraction < 0.6
-    ? CreamPalette.gold
-    : CreamPalette.better;
+    ? UiPalette.gold
+    : UiPalette.better;
 
 /// The monster art with its drop shadow: the sprite's SHARP silhouette painted in
 /// the element's shadow tone, nudged down-right and a little smaller, feet
@@ -99,7 +99,7 @@ class CreatureFigure extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = imageUrl;
     if (url == null) {
-      return const Center(child: PixelIcon(Icons.pets, color: CreamPalette.gold, size: 40));
+      return const Center(child: PixelIcon(Icons.pets, color: UiPalette.gold, size: 40));
     }
     return Stack(
       fit: StackFit.expand,
@@ -113,7 +113,7 @@ class CreatureFigure extends StatelessWidget {
             tight: tight,
             alignment: Alignment.bottomCenter,
             fallback: const Center(
-              child: PixelIcon(Icons.pets, color: CreamPalette.gold, size: 40),
+              child: PixelIcon(Icons.pets, color: UiPalette.gold, size: 40),
             ),
           ),
         ),
@@ -235,12 +235,12 @@ class SockelAvatar extends StatelessWidget {
                     vertical: 1,
                   ),
                   decoration: ShapeDecoration(
-                    color: CreamPalette.warn,
-                    shape: FoE.facet(radius: 5),
+                    color: UiPalette.warn,
+                    shape: Ui.facet(radius: 5),
                   ),
                   child: Text(
                     'K.O.',
-                    style: FoE.title(
+                    style: Ui.title(
                       size: (size * 0.2).clamp(9.0, 12.0),
                     ).copyWith(color: Colors.white),
                   ),
@@ -326,7 +326,7 @@ class CreatureCrewCard extends StatelessWidget {
         Text(
           v,
           maxLines: 1,
-          style: FoE.value(
+          style: Ui.value(
             size: fontSize,
           ).copyWith(color: Colors.white, shadows: kTileTextEdge),
         ),
@@ -431,7 +431,7 @@ class CreatureCrewCard extends StatelessWidget {
                                 child: Text(
                                   name!,
                                   maxLines: 1,
-                                  style: FoE.title(size: 12.5 * u).copyWith(
+                                  style: Ui.title(size: 12.5 * u).copyWith(
                                     color: Colors.white,
                                     shadows: kTileTextEdge,
                                   ),
@@ -443,7 +443,7 @@ class CreatureCrewCard extends StatelessWidget {
                               child: Text(
                                 figure,
                                 maxLines: 1,
-                                style: FoE.value(
+                                style: Ui.value(
                                   size: (11 * u).clamp(8.0, 14.0),
                                 ).copyWith(color: const Color(0xFFFFD45A)),
                               ),

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../../../core/ui/pressable.dart';
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/ui/game_text.dart';
@@ -25,7 +25,7 @@ class GeneBarToggle extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   /// The surface's palette — parchment on the breeding and Hatchery pages,
-  /// FoE's dark ink on the monster detail screen.
+  /// Ui's dark ink on the monster detail screen.
   final Color ink;
   final Color inkFaint;
   final Color accent;
@@ -43,7 +43,7 @@ class GeneBarToggle extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: 22,
     decoration: ShapeDecoration(
-      shape: FoE.facet(
+      shape: Ui.facet(
         radius: 11,
         side: BorderSide(color: inkFaint.withValues(alpha: 0.45)),
       ),
@@ -91,7 +91,7 @@ class GeneBarToggle extends StatelessWidget {
       alignment: Alignment.center,
       decoration: ShapeDecoration(
         color: active ? accent.withValues(alpha: 0.16) : Colors.transparent,
-        shape: FoE.facet(radius: 11),
+        shape: Ui.facet(radius: 11),
       ),
       child: child,
     ),
@@ -130,7 +130,7 @@ class LevelRefToggle extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: 22,
     decoration: ShapeDecoration(
-      shape: FoE.facet(
+      shape: Ui.facet(
         radius: 11,
         side: BorderSide(color: inkFaint.withValues(alpha: 0.45)),
       ),
@@ -153,11 +153,11 @@ class LevelRefToggle extends StatelessWidget {
       alignment: Alignment.center,
       decoration: ShapeDecoration(
         color: active ? accent.withValues(alpha: 0.16) : Colors.transparent,
-        shape: FoE.facet(radius: 11),
+        shape: Ui.facet(radius: 11),
       ),
       child: Text(
         label,
-        style: FoE.label(size: 11).copyWith(
+        style: Ui.label(size: 11).copyWith(
           color: active ? accent : inkFaint,
           fontWeight: FontWeight.w400,
         ),

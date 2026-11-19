@@ -3,8 +3,8 @@ import '../../core/theme/kit_buttons.dart';
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/theme/voxel_kit.dart' show vr;
 import '../../core/ui/game_text.dart';
 import '../../core/ui/pressable.dart';
@@ -502,11 +502,11 @@ class CrestCreator extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: on
-              ? CreamPalette.gold.withValues(alpha: 0.45)
-              : CreamPalette.tan.withValues(alpha: 0.18),
+              ? UiPalette.gold.withValues(alpha: 0.45)
+              : UiPalette.tan.withValues(alpha: 0.18),
           borderRadius: vr(9),
           border: Border.all(
-            color: on ? CreamPalette.goldDeep : Colors.transparent,
+            color: on ? UiPalette.goldDeep : Colors.transparent,
             width: 2,
           ),
         ),
@@ -542,7 +542,7 @@ class CrestCreator extends StatelessWidget {
       style: TextStyle(
         fontSize: 10,
         letterSpacing: 0.9,
-        color: CreamPalette.accent,
+        color: UiPalette.accent,
       ),
     ),
   );
@@ -606,7 +606,7 @@ class CrestCreator extends StatelessWidget {
                 _chip(
                   on: crest.symbol == -1,
                   onTap: () => onChanged(crest.copyWith(symbol: -1)),
-                  child: Text('none', style: FoE.dim(size: 10).copyWith(color: CreamPalette.textSoft)),
+                  child: Text('none', style: Ui.dim(size: 10).copyWith(color: UiPalette.textSoft)),
                 ),
                 for (var i = 0; i < kCrestSymbolNames.length; i++)
                   _chip(

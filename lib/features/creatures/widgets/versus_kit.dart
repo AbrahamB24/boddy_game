@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../models/combatant.dart';
 import '../services/creature_power.dart' show kPowerIcon;
 import '../models/creature_enums.dart';
@@ -77,7 +77,7 @@ class VsBadge extends StatelessWidget {
     alignment: Alignment.center,
     // Same block finish as every other panel: stepped corners, bevel, hard drop.
     decoration: ShapeDecoration(
-      color: CreamPalette.gold,
+      color: UiPalette.gold,
       // No gold drop shadow: it showed as a yellow strip below the outline
       // (user 2026-11-16: "das gelb geht unten zu weit").
       shape: const VoxelShape(),
@@ -87,7 +87,7 @@ class VsBadge extends StatelessWidget {
       style: TextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w400,
-        color: CreamPalette.text,
+        color: UiPalette.text,
       ),
     ),
   );
@@ -103,7 +103,7 @@ class VsDivider extends StatelessWidget {
     final line = Expanded(
       child: Container(
         height: 1,
-        color: CreamPalette.tan.withValues(alpha: 0.5),
+        color: UiPalette.tan.withValues(alpha: 0.5),
       ),
     );
     return Row(
@@ -157,7 +157,7 @@ class PowerVersusBar extends StatelessWidget {
       fontSize: 10,
       height: 1,
       letterSpacing: 0.9,
-      color: CreamPalette.accent,
+      color: UiPalette.accent,
     );
     // Distance from the bar's centre line to the middle of a caption: the same
     // above (opponent) and below (own team).
@@ -183,7 +183,7 @@ class PowerVersusBar extends StatelessWidget {
                   fontSize: 13,
                   height: 1,
                   fontWeight: FontWeight.w400,
-                  color: mineSide ? CreamPalette.better : CreamPalette.warn,
+                  color: mineSide ? UiPalette.better : UiPalette.warn,
                 ),
               ),
             ),
@@ -220,7 +220,7 @@ class PowerVersusBar extends StatelessWidget {
                           flex: (share * 1000).round(),
                           child: const VoxelBar(
                             value: 1,
-                            color: CreamPalette.better,
+                            color: UiPalette.better,
                             onDark: true,
                           ),
                         ),
@@ -229,7 +229,7 @@ class PowerVersusBar extends StatelessWidget {
                           flex: ((1 - share) * 1000).round(),
                           child: const VoxelBar(
                             value: 1,
-                            color: CreamPalette.warn,
+                            color: UiPalette.warn,
                             onDark: true,
                           ),
                         ),
@@ -287,7 +287,7 @@ class VersusSide extends StatelessWidget {
                 fontSize: 10,
                 fontWeight: FontWeight.w400,
                 letterSpacing: 0.9,
-                color: CreamPalette.accent,
+                color: UiPalette.accent,
               ),
             ),
             if (power != null)
@@ -296,7 +296,7 @@ class VersusSide extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w400,
-                  color: CreamPalette.text,
+                  color: UiPalette.text,
                 ),
               ),
           ],
@@ -344,7 +344,7 @@ class VersusStage extends StatelessWidget {
         Expanded(child: mine),
         Container(
           height: 1,
-          color: CreamPalette.tan.withValues(alpha: 0.4),
+          color: UiPalette.tan.withValues(alpha: 0.4),
           margin: const EdgeInsets.only(top: 4, bottom: 6),
         ),
         SizedBox(height: 40, child: actions),
@@ -380,5 +380,5 @@ int combatantPower(Combatant e) =>
 Widget versusHint(String text) => Text(
   text,
   textAlign: TextAlign.center,
-  style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+  style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
 );

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 
-import '../../../core/theme/cream_kit.dart';
+import '../../../core/theme/ui_kit.dart';
 import '../../../core/ui/pressable.dart';
 import '../../creatures/models/breeding_job.dart';
 import '../../creatures/models/creature_instance.dart';
@@ -191,7 +191,7 @@ class _DevActionsPageState extends State<DevActionsPage> {
                   color: Colors.white.withValues(alpha: 0.5),
                   borderRadius: vr(10),
                   border: Border.all(
-                    color: CreamPalette.tan.withValues(alpha: 0.55),
+                    color: UiPalette.tan.withValues(alpha: 0.55),
                     width: 1.5,
                   ),
                 ),
@@ -199,15 +199,15 @@ class _DevActionsPageState extends State<DevActionsPage> {
                   controller: _steps,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  cursorColor: CreamPalette.text,
+                  cursorColor: UiPalette.text,
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
-                    color: CreamPalette.text,
+                    color: UiPalette.text,
                   ),
                   decoration: InputDecoration.collapsed(
                     hintText: '👣 Schritte, z. B. 5000',
-                    hintStyle: TextStyle(fontSize: 12, color: CreamPalette.textFaint),
+                    hintStyle: TextStyle(fontSize: 12, color: UiPalette.textFaint),
                   ),
                   onSubmitted: (_) => _addSteps(),
                 ),
@@ -257,7 +257,7 @@ class _DevActionsPageState extends State<DevActionsPage> {
         if (list.isEmpty) {
           return Text(
             'Du hast noch kein Monster.',
-            style: TextStyle(fontSize: 12, color: CreamPalette.textSoft),
+            style: TextStyle(fontSize: 12, color: UiPalette.textSoft),
           );
         }
         return Column(
@@ -287,7 +287,7 @@ class _DevActionsPageState extends State<DevActionsPage> {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
-                  color: CreamPalette.text,
+                  color: UiPalette.text,
                 ),
               ),
             ),
@@ -361,19 +361,19 @@ class _DevActionsPageState extends State<DevActionsPage> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w400,
-                      color: warn ? CreamPalette.warn : CreamPalette.text,
+                      color: warn ? UiPalette.warn : UiPalette.text,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     help,
-                    style: TextStyle(fontSize: 11, color: CreamPalette.textSoft),
+                    style: TextStyle(fontSize: 11, color: UiPalette.textSoft),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
-            PixelIcon(Icons.play_arrow_rounded, color: CreamPalette.textFaint, size: 20),
+            PixelIcon(Icons.play_arrow_rounded, color: UiPalette.textFaint, size: 20),
           ],
         ),
       ),
@@ -393,7 +393,7 @@ class _DevActionsPageState extends State<DevActionsPage> {
             style: TextStyle(
               fontSize: gold ? 12 : 11,
               fontWeight: FontWeight.w400,
-              color: gold ? goldButtonInk() : CreamPalette.text,
+              color: gold ? goldButtonInk() : UiPalette.text,
             ),
           ),
         ),

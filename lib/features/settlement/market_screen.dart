@@ -4,8 +4,8 @@ import '../../core/theme/kit_buttons.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../../core/ui/snack.dart';
 import '../common/widgets/filter_pills.dart';
@@ -62,9 +62,9 @@ class MarketScreen extends StatefulWidget {
 enum _MarketTab { sell, exchange, shop }
 
 class _MarketScreenState extends State<MarketScreen> {
-  static const Color _ink = CreamPalette.text;
-  static final Color _inkSoft = CreamPalette.textSoft;
-  static final Color _inkFaint = CreamPalette.textFaint;
+  static const Color _ink = UiPalette.text;
+  static final Color _inkSoft = UiPalette.textSoft;
+  static final Color _inkFaint = UiPalette.textFaint;
 
   static const _romans = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 
@@ -234,12 +234,12 @@ class _MarketScreenState extends State<MarketScreen> {
       trailing: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
-          color: CreamPalette.tan.withValues(alpha: 0.18),
+          color: UiPalette.tan.withValues(alpha: 0.18),
           borderRadius: vr(9),
         ),
         child: Text(
           '🪙 ${_ctrl.gold.toInt()}',
-          style: FoE.value(size: 12).copyWith(color: _ink),
+          style: Ui.value(size: 12).copyWith(color: _ink),
         ),
       ),
       // No card of its own any more (user 2026-09-30, "hier und andernorts
@@ -342,7 +342,7 @@ class _MarketScreenState extends State<MarketScreen> {
       return Center(
         child: Text(
           'Loading…',
-          style: FoE.dim(size: 12).copyWith(color: _inkFaint),
+          style: Ui.dim(size: 12).copyWith(color: _inkFaint),
         ),
       );
     }
@@ -405,14 +405,14 @@ class _MarketScreenState extends State<MarketScreen> {
               fontSize: 10,
               fontWeight: FontWeight.w400,
               letterSpacing: 0.9,
-              color: CreamPalette.accent,
+              color: UiPalette.accent,
             ),
           ),
           if (first) ...[
             const SizedBox(width: 8),
             Text(
               'your era',
-              style: FoE.dim(size: 10).copyWith(color: _inkFaint),
+              style: Ui.dim(size: 10).copyWith(color: _inkFaint),
             ),
           ],
           const Spacer(),
@@ -426,8 +426,8 @@ class _MarketScreenState extends State<MarketScreen> {
                   fontSize: 11,
                   fontWeight: FontWeight.w400,
                   color: _caravan.isEmpty
-                      ? CreamPalette.warn
-                      : CreamPalette.better,
+                      ? UiPalette.warn
+                      : UiPalette.better,
                 ),
               ),
             ),
@@ -506,7 +506,7 @@ class _MarketScreenState extends State<MarketScreen> {
                             'what selling pays.',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.dim(size: 10.5).copyWith(color: _inkSoft),
+                  style: Ui.dim(size: 10.5).copyWith(color: _inkSoft),
                 ),
               ),
             ],
@@ -540,7 +540,7 @@ class _MarketScreenState extends State<MarketScreen> {
         height: 34,
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-          color: CreamPalette.tan.withValues(alpha: 0.2),
+          color: UiPalette.tan.withValues(alpha: 0.2),
           borderRadius: vr(12),
         ),
         child: Row(
@@ -554,10 +554,10 @@ class _MarketScreenState extends State<MarketScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: i == index ? CreamPalette.gold : Colors.transparent,
+                    color: i == index ? UiPalette.gold : Colors.transparent,
                     borderRadius: vr(9),
                     border: i == index
-                        ? Border.all(color: CreamPalette.goldDeep)
+                        ? Border.all(color: UiPalette.goldDeep)
                         : null,
                   ),
                   child: Text(
@@ -816,7 +816,7 @@ class _MarketScreenState extends State<MarketScreen> {
           color: _ink.withValues(alpha: live ? 0.07 : 0.04),
           borderRadius: vr(10),
           border: Border.all(
-            color: CreamPalette.tan.withValues(alpha: live ? 1 : 0.35),
+            color: UiPalette.tan.withValues(alpha: live ? 1 : 0.35),
             width: 1.5,
           ),
         ),
@@ -852,7 +852,7 @@ class _MarketScreenState extends State<MarketScreen> {
             if (live)
               const Padding(
                 padding: EdgeInsets.only(left: 4),
-                child: PixelIcon(Icons.edit, size: 13, color: CreamPalette.tan),
+                child: PixelIcon(Icons.edit, size: 13, color: UiPalette.tan),
               ),
           ],
         ),
@@ -860,27 +860,11 @@ class _MarketScreenState extends State<MarketScreen> {
     );
   }
 
-  Widget _actionButton(String label, VoidCallback? onTap) => Pressable(
-    behavior: HitTestBehavior.opaque,
+  Widget _actionButton(String label, VoidCallback? onTap) => GoldButton(
+    label,
     onTap: onTap,
-    child: Container(
-      height: 36,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      alignment: Alignment.center,
-      decoration: goldButton(active: onTap != null),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          label,
-          maxLines: 1,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w400,
-            color: goldButtonInk(active: onTap != null),
-          ),
-        ),
-      ),
-    ),
+    height: 36,
+    padding: const EdgeInsets.symmetric(horizontal: 8),
   );
 
   /// A quick drag for the same amount. Full interactive height (a slider's
@@ -893,13 +877,13 @@ class _MarketScreenState extends State<MarketScreen> {
       child: SliderTheme(
         data: SliderThemeData(
           trackHeight: 5,
-          activeTrackColor: CreamPalette.goldDeep,
-          inactiveTrackColor: CreamPalette.tan.withValues(alpha: 0.28),
-          disabledActiveTrackColor: CreamPalette.tan.withValues(alpha: 0.28),
-          disabledInactiveTrackColor: CreamPalette.tan.withValues(alpha: 0.28),
-          thumbColor: CreamPalette.goldDeep,
-          disabledThumbColor: CreamPalette.tan.withValues(alpha: 0.6),
-          overlayColor: CreamPalette.gold.withValues(alpha: 0.2),
+          activeTrackColor: UiPalette.goldDeep,
+          inactiveTrackColor: UiPalette.tan.withValues(alpha: 0.28),
+          disabledActiveTrackColor: UiPalette.tan.withValues(alpha: 0.28),
+          disabledInactiveTrackColor: UiPalette.tan.withValues(alpha: 0.28),
+          thumbColor: UiPalette.goldDeep,
+          disabledThumbColor: UiPalette.tan.withValues(alpha: 0.6),
+          overlayColor: UiPalette.gold.withValues(alpha: 0.2),
           thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
           overlayShape: const RoundSliderOverlayShape(overlayRadius: 15),
         ),
@@ -924,7 +908,7 @@ class _MarketScreenState extends State<MarketScreen> {
   }) async {
     final v = await showDialog<double>(
       context: context,
-      barrierColor: CreamPalette.dim,
+      barrierColor: UiPalette.dim,
       builder: (_) => _AmountDialog(
         title: '${_emoji(resource)} ${_name(resource)}',
         max: max.toInt(),
@@ -943,7 +927,7 @@ class _MarketScreenState extends State<MarketScreen> {
         child: Text(
           'Nothing is stocked yet — give an item a buy price in Dev Mode → '
           'Items.',
-          style: FoE.dim(size: 11).copyWith(color: CreamPalette.warn),
+          style: Ui.dim(size: 11).copyWith(color: UiPalette.warn),
         ),
       );
     }
@@ -999,7 +983,7 @@ class _MarketScreenState extends State<MarketScreen> {
                               vertical: 1,
                             ),
                             decoration: BoxDecoration(
-                              color: CreamPalette.accent,
+                              color: UiPalette.accent,
                               borderRadius: vr(7),
                             ),
                             child: Text(
@@ -1088,7 +1072,7 @@ class _MarketScreenState extends State<MarketScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         border: Border(
-          top: BorderSide(color: CreamPalette.tan.withValues(alpha: 0.4)),
+          top: BorderSide(color: UiPalette.tan.withValues(alpha: 0.4)),
         ),
       ),
       child: Row(
@@ -1103,7 +1087,7 @@ class _MarketScreenState extends State<MarketScreen> {
                   fontSize: 9,
                   fontWeight: FontWeight.w400,
                   letterSpacing: 0.9,
-                  color: CreamPalette.accent,
+                  color: UiPalette.accent,
                 ),
               ),
               Text(
@@ -1149,7 +1133,7 @@ class _MarketScreenState extends State<MarketScreen> {
             width: 1,
             height: 40,
             margin: const EdgeInsets.symmetric(horizontal: 12),
-            color: CreamPalette.tan.withValues(alpha: 0.35),
+            color: UiPalette.tan.withValues(alpha: 0.35),
           ),
           Expanded(child: _tripStrip()),
         ],
@@ -1182,7 +1166,7 @@ class _MarketScreenState extends State<MarketScreen> {
                   width: 15,
                   height: 15,
                   decoration: const BoxDecoration(
-                    color: CreamPalette.accent,
+                    color: UiPalette.accent,
                     shape: BoxShape.rectangle,
                   ),
                   child: const PixelIcon(Icons.close, size: 10, color: Colors.white),
@@ -1203,19 +1187,19 @@ class _MarketScreenState extends State<MarketScreen> {
         decoration: BoxDecoration(
           shape: BoxShape.rectangle,
           color: next
-              ? CreamPalette.gold.withValues(alpha: 0.28)
-              : CreamPalette.tan.withValues(alpha: 0.1),
+              ? UiPalette.gold.withValues(alpha: 0.28)
+              : UiPalette.tan.withValues(alpha: 0.1),
           border: Border.all(
             color: next
-                ? CreamPalette.goldDeep
-                : CreamPalette.tan.withValues(alpha: 0.5),
+                ? UiPalette.goldDeep
+                : UiPalette.tan.withValues(alpha: 0.5),
             width: 1.5,
           ),
         ),
         child: PixelIcon(
           Icons.add,
           size: 20,
-          color: next ? CreamPalette.accent : CreamPalette.tan.withValues(alpha: 0.7),
+          color: next ? UiPalette.accent : UiPalette.tan.withValues(alpha: 0.7),
         ),
       ),
     );
@@ -1234,7 +1218,7 @@ class _MarketScreenState extends State<MarketScreen> {
         ? Text(
             'Tap + to add a hauler',
             maxLines: 2,
-            style: FoE.dim(size: 10.5).copyWith(color: _inkSoft),
+            style: Ui.dim(size: 10.5).copyWith(color: _inkSoft),
           )
         : Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -1302,7 +1286,7 @@ class _MarketScreenState extends State<MarketScreen> {
                 fontSize: 9,
                 fontWeight: FontWeight.w400,
                 letterSpacing: 0.9,
-                color: CreamPalette.accent,
+                color: UiPalette.accent,
               ),
             ),
             Text(
@@ -1310,7 +1294,7 @@ class _MarketScreenState extends State<MarketScreen> {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w400,
-                color: _exp.caravansFull ? CreamPalette.warn : _ink,
+                color: _exp.caravansFull ? UiPalette.warn : _ink,
               ),
             ),
           ],
@@ -1320,7 +1304,7 @@ class _MarketScreenState extends State<MarketScreen> {
           child: trips.isEmpty
               ? Text(
                   'No caravan out.',
-                  style: FoE.dim(size: 11).copyWith(color: _inkFaint),
+                  style: Ui.dim(size: 11).copyWith(color: _inkFaint),
                 )
               : ListView.separated(
                   scrollDirection: Axis.horizontal,
@@ -1405,14 +1389,14 @@ class _MarketScreenState extends State<MarketScreen> {
 
   Future<void> _savedDialog() => showDialog<void>(
     context: context,
-    barrierColor: CreamPalette.dim,
+    barrierColor: UiPalette.dim,
     builder: (ctx) => Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
       child: SizedBox(
         width: 350,
-        child: creamCard(
+        child: uiCard(
           padding: const EdgeInsets.all(16),
           corner: const KitCloseButton(),
           child: ListenableBuilder(
@@ -1471,7 +1455,7 @@ class _MarketScreenState extends State<MarketScreen> {
                                     ),
                                     Text(
                                       '${t.memberIds.length} haulers',
-                                      style: FoE.dim(
+                                      style: Ui.dim(
                                         size: 10.5,
                                       ).copyWith(color: _inkSoft),
                                     ),
@@ -1548,7 +1532,7 @@ class _MarketScreenState extends State<MarketScreen> {
   Future<void> _saveCaravan() async {
     final name = await showDialog<String>(
       context: context,
-      barrierColor: CreamPalette.dim,
+      barrierColor: UiPalette.dim,
       builder: (_) =>
           _NameDialog(initial: 'Caravan ${_creatures.caravans.length + 1}'),
     );
@@ -1622,7 +1606,7 @@ class _AmountDialogState extends State<_AmountDialog> {
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
       child: SizedBox(
         width: 320,
-        child: creamCard(
+        child: uiCard(
           padding: const EdgeInsets.all(16),
           child: SingleChildScrollView(
             child: Column(
@@ -1632,7 +1616,7 @@ class _AmountDialogState extends State<_AmountDialog> {
                 Text(
                   widget.title,
                   textAlign: TextAlign.center,
-                  style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
+                  style: Ui.title(size: 15).copyWith(color: UiPalette.text),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -1647,11 +1631,11 @@ class _AmountDialogState extends State<_AmountDialog> {
                   textAlign: TextAlign.center,
                   onChanged: (_) => setState(() {}),
                   onSubmitted: (_) => _submit(),
-                  cursorColor: CreamPalette.goldDeep,
+                  cursorColor: UiPalette.goldDeep,
                   style: const TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w400,
-                    color: CreamPalette.text,
+                    color: UiPalette.text,
                   ),
                   decoration: InputDecoration(
                     isDense: true,
@@ -1661,14 +1645,14 @@ class _AmountDialogState extends State<_AmountDialog> {
                     enabledBorder: OutlineInputBorder(
                       borderRadius: vr(12),
                       borderSide: const BorderSide(
-                        color: CreamPalette.tan,
+                        color: UiPalette.tan,
                         width: 1.5,
                       ),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: vr(12),
                       borderSide: const BorderSide(
-                        color: CreamPalette.goldDeep,
+                        color: UiPalette.goldDeep,
                         width: 2,
                       ),
                     ),
@@ -1684,7 +1668,7 @@ class _AmountDialogState extends State<_AmountDialog> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w400,
-                    color: over ? CreamPalette.warn : CreamPalette.textSoft,
+                    color: over ? UiPalette.warn : UiPalette.textSoft,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -1778,7 +1762,7 @@ class _NameDialogState extends State<_NameDialog> {
     insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
     child: SizedBox(
       width: 320,
-      child: creamCard(
+      child: uiCard(
         padding: const EdgeInsets.all(16),
         child: SingleChildScrollView(
           child: Column(
@@ -1788,7 +1772,7 @@ class _NameDialogState extends State<_NameDialog> {
               Text(
                 'Save this caravan',
                 textAlign: TextAlign.center,
-                style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
+                style: Ui.title(size: 15).copyWith(color: UiPalette.text),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -1797,11 +1781,11 @@ class _NameDialogState extends State<_NameDialog> {
                 maxLength: 24,
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _submit(),
-                cursorColor: CreamPalette.goldDeep,
+                cursorColor: UiPalette.goldDeep,
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w400,
-                  color: CreamPalette.text,
+                  color: UiPalette.text,
                 ),
                 decoration: InputDecoration(
                   isDense: true,
@@ -1811,14 +1795,14 @@ class _NameDialogState extends State<_NameDialog> {
                   enabledBorder: OutlineInputBorder(
                     borderRadius: vr(12),
                     borderSide: const BorderSide(
-                      color: CreamPalette.tan,
+                      color: UiPalette.tan,
                       width: 1.5,
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: vr(12),
                     borderSide: const BorderSide(
-                      color: CreamPalette.goldDeep,
+                      color: UiPalette.goldDeep,
                       width: 2,
                     ),
                   ),

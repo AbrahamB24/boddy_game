@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../../creatures/models/area.dart' show kResourceEmoji;
 import '../../creatures/models/creature_enums.dart'
     show kTrainingXpPerHour, workXpPerHourAt;
@@ -17,10 +17,10 @@ import '../../../core/ui/game_text.dart';
 /// from the building detail sheet. Pure over the def, so it needs no placed
 /// building.
 ///
-/// A centred [Dialog] on [ParchmentPage.pageGradient] (user 2026-09-06: "alle
+/// A centred [Dialog] on [KitPage.pageGradient] (user 2026-09-06: "alle
 /// solchen Menüs wie der Gebäudedetailscreen in der Mitte des Screens mit dem
 /// gleichen Hintergrund") — it used to be its own bottom sheet on a flat
-/// [kParchmentMid] fill, which drifted the moment the building detail dialog
+/// [kSheetMid] fill, which drifted the moment the building detail dialog
 /// itself moved off that flat colour onto the real gradient; this sheet is
 /// opened FROM that dialog and describes the very building it shows, so the
 /// two materials have to match exactly, not merely resemble each other.
@@ -61,10 +61,10 @@ class _BuildingUpgradeSheet extends StatelessWidget {
   // and the worker sheet (user 2026-07-26: "gestalte diese Vorschau auch wie
   // die anderen Screens"). This sheet is opened FROM those two and describes
   // the very building they show — a dark panel in between read as another app.
-  static const Color _ink = CreamPalette.text;
-  static final Color _inkSoft = CreamPalette.textSoft;
-  static final Color _inkFaint = CreamPalette.textFaint;
-  static const Color _accent = CreamPalette.accent;
+  static const Color _ink = UiPalette.text;
+  static final Color _inkSoft = UiPalette.textSoft;
+  static final Color _inkFaint = UiPalette.textFaint;
+  static const Color _accent = UiPalette.accent;
   // The Effects card's own inset (user 2026-09-01: "schreibe es genau so
   // wie im Gebäudedetailscreen mit der Effects box") — the exact same
   // background building_detail_dialog.dart's _sectionCard uses.
@@ -141,14 +141,14 @@ class _BuildingUpgradeSheet extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: FoE.label(
+                  style: Ui.label(
                     size: 12,
                   ).copyWith(color: labelColor ?? _accent),
                 ),
                 if (subtitle != null)
                   Text(
                     subtitle,
-                    style: FoE.dim(size: 9).copyWith(
+                    style: Ui.dim(size: 9).copyWith(
                       color: (labelColor ?? _accent).withValues(alpha: 0.65),
                     ),
                   ),
@@ -174,7 +174,7 @@ class _BuildingUpgradeSheet extends StatelessWidget {
                             v,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: FoE.value(size: 12).copyWith(color: _ink),
+                            style: Ui.value(size: 12).copyWith(color: _ink),
                           ),
                         ),
                         SizedBox(
@@ -228,7 +228,7 @@ class _BuildingUpgradeSheet extends StatelessWidget {
         padding: EdgeInsets.only(top: rows.isEmpty ? 0 : 10, bottom: 4),
         child: Text(
           text.toUpperCase(),
-          style: FoE.dim(size: 9).copyWith(
+          style: Ui.dim(size: 9).copyWith(
             color: _inkFaint,
             letterSpacing: 1.0,
             fontWeight: FontWeight.w400,
@@ -381,7 +381,7 @@ class _BuildingUpgradeSheet extends StatelessWidget {
         width: 440,
         // The building dialog's card, its "Effects" card inside it (user
         // 2026-09-18: the whole UI takes that dialog as its template).
-        child: creamCard(
+        child: uiCard(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
           corner: const KitCloseButton(),
           child: SingleChildScrollView(
@@ -396,13 +396,13 @@ class _BuildingUpgradeSheet extends StatelessWidget {
                     Expanded(
                       child: Text(
                         def.name,
-                        style: FoE.title(size: 15).copyWith(color: _ink),
+                        style: Ui.title(size: 15).copyWith(color: _ink),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Text(
                       'Lv $maxLevel',
-                      style: FoE.title(
+                      style: Ui.title(
                         size: 22,
                       ).copyWith(color: _accent, fontWeight: FontWeight.w400),
                     ),
@@ -411,12 +411,12 @@ class _BuildingUpgradeSheet extends StatelessWidget {
                 const SizedBox(height: 10),
                 // One card is enough (user 2026-11-11): the heading stands
                 // straight on the dialog's card, no inner box.
-                const CreamHeading(title: 'Effects', icon: Icons.bolt),
+                const UiHeading(title: 'Effects', icon: Icons.bolt),
                 const SizedBox(height: 10),
                 if (rows.isEmpty)
                   Text(
                     'No scaling effects — a purely decorative building.',
-                    style: FoE.dim(size: 12).copyWith(color: _inkSoft),
+                    style: Ui.dim(size: 12).copyWith(color: _inkSoft),
                   )
                 else
                   Column(

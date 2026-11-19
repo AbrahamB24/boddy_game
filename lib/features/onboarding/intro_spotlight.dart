@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../../core/theme/voxel_kit.dart' show vr;
 import '../../core/ui/game_text.dart';
@@ -193,7 +193,7 @@ class _IntroSpotlightOverlayState extends State<IntroSpotlightOverlay> {
             ),
             // Glow frame around the hole — draws attention without
             // intercepting the pointer. The kit's gold, and a rounded
-            // rectangle rather than FoE's facet: nothing else in the
+            // rectangle rather than Ui's facet: nothing else in the
             // redesigned UI is bevelled any more, so a facet read as a
             // leftover from the old chrome (2026-09-21).
             if (widget.showRing)
@@ -205,14 +205,14 @@ class _IntroSpotlightOverlayState extends State<IntroSpotlightOverlay> {
                       shape: widget.circular
                           ? const CircleBorder(
                               side: BorderSide(
-                                color: CreamPalette.gold,
+                                color: UiPalette.gold,
                                 width: 2.5,
                               ),
                             )
                           : RoundedRectangleBorder(
                               borderRadius: vr(12),
                               side: const BorderSide(
-                                color: CreamPalette.gold,
+                                color: UiPalette.gold,
                                 width: 2.5,
                               ),
                             ),
@@ -292,7 +292,7 @@ class _IntroSpotlightOverlayState extends State<IntroSpotlightOverlay> {
       child: IgnorePointer(
         // The same paper the guide card is made of, so the hint reads as
         // the card still talking rather than as a second voice
-        // (2026-09-21). A [raisedTile] and not a full [creamCard]: it is
+        // (2026-09-21). A [raisedTile] and not a full [uiCard]: it is
         // one line, and the card's iso-grid pattern under that much
         // whitespace looks like a card that failed to fill.
         child: Container(
@@ -301,7 +301,7 @@ class _IntroSpotlightOverlayState extends State<IntroSpotlightOverlay> {
           child: Text(
             widget.hint!,
             textAlign: TextAlign.center,
-            style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
+            style: Ui.label(size: 12).copyWith(color: UiPalette.text),
           ),
         ),
       ),
@@ -325,7 +325,7 @@ class IntroBlockOverlay extends StatelessWidget {
       const Positioned.fill(child: _Scrim(color: Color(0x00000000)));
 }
 
-/// Paints [CreamPalette.dim] everywhere in the widget's bounds EXCEPT [hole]
+/// Paints [UiPalette.dim] everywhere in the widget's bounds EXCEPT [hole]
 /// (a plain rect, or a circle when [circular]) — ONE fill with a hole erased
 /// out of it via `saveLayer` + `BlendMode.clear`, so there is no seam for two
 /// separately-drawn pieces to ever show at their shared edge the way the
@@ -351,7 +351,7 @@ class _HolePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     canvas.saveLayer(rect, Paint());
-    canvas.drawRect(rect, Paint()..color = CreamPalette.dim);
+    canvas.drawRect(rect, Paint()..color = UiPalette.dim);
     final h = hole;
     if (h != null) {
       final erase = Paint()..blendMode = BlendMode.clear;

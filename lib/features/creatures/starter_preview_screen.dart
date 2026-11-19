@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart' show CreamPalette;
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart' show UiPalette;
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/snack.dart';
 import 'creature_detail_screen.dart';
@@ -108,15 +108,15 @@ class _StarterPreviewScreenState extends State<StarterPreviewScreen> {
     final base = widget.species.element.color;
     final deep = Color.lerp(base, Colors.black, 0.4)!;
     final light = deep.computeLuminance() > 0.35;
-    final ink = light ? CreamPalette.ink : Colors.white;
+    final ink = light ? UiPalette.ink : Colors.white;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: _adopting ? null : _confirm,
-        borderRadius: vr(FoE.radiusSmall),
+        borderRadius: vr(Ui.radiusSmall),
         child: Container(
           width: double.infinity,
-          constraints: const BoxConstraints(minHeight: FoE.tapTarget),
+          constraints: const BoxConstraints(minHeight: Ui.tapTarget),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -124,7 +124,7 @@ class _StarterPreviewScreenState extends State<StarterPreviewScreen> {
               end: Alignment.bottomCenter,
               colors: [base, deep],
             ),
-            borderRadius: vr(FoE.radiusSmall),
+            borderRadius: vr(Ui.radiusSmall),
             border: Border.all(
               color: Colors.white.withValues(alpha: 0.4),
               width: 1.5,
@@ -136,7 +136,7 @@ class _StarterPreviewScreenState extends State<StarterPreviewScreen> {
           child: Text(
             _adopting ? 'Choosing…' : 'Choose ${_draft.displayName}',
             textAlign: TextAlign.center,
-            style: FoE.title(size: 13).copyWith(
+            style: Ui.title(size: 13).copyWith(
               color: ink,
               shadows: light
                   ? null

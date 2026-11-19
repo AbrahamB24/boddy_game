@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../../../core/theme/voxel_kit.dart';
 import '../../settlement/widgets/voxel_hud.dart' show VoxelHud;
 
@@ -14,7 +14,7 @@ class TapButton extends StatelessWidget {
   final Widget child;
   final Color background;
   final bool circle; // true = circle, else a rounded rect using [radius]
-  final double? radius; // corner radius for non-circle; null = FoE.radius
+  final double? radius; // corner radius for non-circle; null = Ui.radius
   final Color? borderColor;
   final double? width;
   final double? height;
@@ -39,7 +39,7 @@ class TapButton extends StatelessWidget {
     // corners, outline, lit rim and a hard shadow — also for the "round" ones,
     // which are blocks now. A [borderColor] tints the outline.
     final ShapeBorder shape = VoxelShape(
-      notch: circle ? 2 : ((radius ?? FoE.radius) >= 12 ? 2 : 1),
+      notch: circle ? 2 : ((radius ?? Ui.radius) >= 12 ? 2 : 1),
       light: VoxelHud.rim,
       edge: borderColor,
     );

@@ -7,10 +7,10 @@ Neue Screens benutzen nur die Bausteine unten. Keine eigenen Farben, Buttons, Ei
 
 | Datei | Inhalt |
 |---|---|
-| `lib/core/theme/cream_kit.dart` | **`CreamPalette`** (alle Farben), `creamCard`, `sectionCard`, `sectionLabel`, `hairline`, `MenuScaffold`, `pushMenu`, `KitCloseButton`, `goldButton`/`menuButton` (Decorations) |
+| `lib/core/theme/ui_kit.dart` | **`UiPalette`** (alle Farben), `uiCard`, `sectionCard`, `sectionLabel`, `hairline`, `MenuScaffold`, `pushMenu`, `KitCloseButton`, `goldButton`/`menuButton` (Decorations) |
 | `lib/core/theme/kit_buttons.dart` | `GoldButton`, `TileButton`, `GlyphButton`, `CountBadge` |
 | `lib/core/theme/kit_inputs.dart` | `KitField`, `KitSpinner`, `KitReadout`, `KitTabs` |
-| `lib/core/theme/foe_theme.dart` | Typografie `FoE.title/value/label/dim`, Rundungen, `FoE.panel()` |
+| `lib/core/theme/ui_theme.dart` | Typografie `Ui.title/value/label/dim`, Rundungen, `Ui.panel()` |
 | `lib/core/theme/strategy_theme.dart` | `voxelButtonDecoration`, `PillBadge`, `RadialTimer` |
 | `lib/core/theme/voxel_kit.dart` / `voxel_icons.dart` | `VoxelShape`, `VoxelBar`, `GameIcon`, `PixelIcon` |
 | `lib/core/theme/ui_art.dart` | nur noch das Verzeichnis der HUD-Pixelglyphen (`UiArt.px`) |
@@ -18,7 +18,7 @@ Neue Screens benutzen nur die Bausteine unten. Keine eigenen Farben, Buttons, Ei
 | `lib/core/ui/game_text.dart` | `Text` mit Emoji-Unterstützung (`import … hide Text`) |
 | `lib/features/creatures/widgets/` | Monster: `creature_card.dart`, `creature_family.dart`, `slot_kit.dart`, `versus_kit.dart`, `picker_stage.dart` |
 
-## 2. Farben (`CreamPalette`)
+## 2. Farben (`UiPalette`)
 
 | Token | Wert | Verwendung |
 |---|---|---|
@@ -38,10 +38,10 @@ Elementfarben (Monster) kommen aus `ElementType.color`. Keine `Colors.red/blue/�
 
 ## 3. Bausteine
 
-- **Screen:** `pushMenu(context, Seite())`; Seite = `MenuScaffold(title:, trailing: KitReadout('3 friends'), child: …)`. Inhalt in `creamCard` / `sectionCard`, im Querformat Zweispalter (Liste links, Detail rechts).
-- **Buttons:** `GoldButton('Label', onTap:, expand:, danger:)` für die eine Hauptaktion. `TileButton` für Sekundäres. `GlyphButton(Icons.x, gold:, badge:)` rund für kleine Zeilen-Aktionen. Deaktiviert = `onTap: null`, der Grund steht im Label.
+- **Screen:** `pushMenu(context, Seite())`; Seite = `MenuScaffold(title:, trailing: KitReadout('3 friends'), child: …)`. Inhalt in `uiCard` / `sectionCard`, im Querformat Zweispalter (Liste links, Detail rechts).
+- **Buttons:** `GoldButton(label, onTap:, expand:, danger:, icon:, sub:)` für die eine Hauptaktion. `TileButton` für Sekundäres. `GlyphButton(Icons.x, gold:, badge:)` rund für kleine Zeilen-Aktionen. Deaktiviert = `onTap: null`, der Grund steht im Label.
 - **Eingaben:** `KitField(controller:, hint:, leading:)`. Spinner: `KitSpinner()`. Tabs: `KitTabs<T>(items:, value:, onChanged:, badges:)`.
-- **Dialoge:** `parchmentConfirm` / `parchmentPrompt` / `parchmentChoose` (parchment_kit.dart) auf einer `creamCard`, Buttons aus dem Kit.
+- **Dialoge:** `parchmentConfirm` / `parchmentPrompt` / `parchmentChoose` (kit_parts.dart) auf einer `uiCard`, Buttons aus dem Kit.
 - **Meldungen:** `context.snack('Text', error: true)`.
 - **Icons:** `PixelIcon(Icons.x)` oder `GameIcon('key')`. Jedes Material-Icon wird in `voxel_icons.dart` einem Pixel-Icon zugeordnet; neues Icon = Zeile in `_iconKeys` + Datei in `assets/images/icons/`.
 - **Monster:** `CreatureCard` (Kachel, feste Breite `kMonsterTileWidth`), `CreatureAvatar` (klein), `SockelAvatar` (Kampf), Picker über `PickerStage`.
@@ -49,13 +49,13 @@ Elementfarben (Monster) kommen aus `ElementType.color`. Keine `Colors.red/blue/�
 
 ## 4. Typografie
 
-Jersey 15 für alles (eine Schrift, keine Fett-Schnitte). `FoE.title(size)`, `FoE.value(size)`, `FoE.label(size)`, `FoE.dim(size)`. Nicht kleiner als 10. Lange Namen: `ellipsis` oder `FittedBox`.
+Jersey 15 für alles (eine Schrift, keine Fett-Schnitte). `Ui.title(size)`, `Ui.value(size)`, `Ui.label(size)`, `Ui.dim(size)`. Nicht kleiner als 10. Lange Namen: `ellipsis` oder `FittedBox`.
 
 ## 5. Regeln
 
 1. Querformat 932×430 planen, bei 800×360 prüfen.
 2. Eine Primäraktion pro Karte; Pills/Medaillons sind immer klickbar.
-3. Farben nur aus `CreamPalette`. Neue Farbe = neues Token dort.
+3. Farben nur aus `UiPalette`. Neue Farbe = neues Token dort.
 4. Keine Material-Buttons, `SnackBar`, `AlertDialog`, `TabBar`, kein eigenes `TextField`-Styling.
 5. `Row` mit `crossAxisAlignment.stretch` in einer Liste: `IntrinsicHeight` verwenden.
 6. Painter nie mit unendlicher Breite; für Löcher `saveLayer` + `BlendMode.clear`, nicht `Path.combine(difference)` (Flutter-Web-Fehler).

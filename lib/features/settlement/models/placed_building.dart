@@ -22,7 +22,7 @@ class PlacedBuilding {
   final bool isPaused;
 
   /// IN STORAGE (user 2026-09-22: "ich kann alle Gebäude 'zurücknehmen' und
-  /// dann einzeln frei platzieren" — the FoE-style rearrange tool).
+  /// dann einzeln frei platzieren" — the Ui-style rearrange tool).
   ///
   /// A stored building keeps its id, level, workers and construction
   /// progress; it simply is not standing anywhere on the grid right now, so

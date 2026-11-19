@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../../../core/ui/duration_format.dart';
 import '../../../core/ui/pressable.dart';
 import '../../guild/guild_service.dart' show GuildMembership;
@@ -54,7 +54,7 @@ import '../../../core/ui/game_text.dart';
 ///
 /// A FRACTION of the screen's short axis (2026-09-18, responsiveness pass),
 /// not a flat constant — landscape phones vary from ~375px tall (iPhone SE)
-/// to the app's own 430px cap ([FoE.phoneMaxWidth], enforced by PhoneFrame),
+/// to the app's own 430px cap ([Ui.phoneMaxWidth], enforced by PhoneFrame),
 /// a real ~15% swing. The floor is what one card still needs to keep its art,
 /// name, facts and cost apart.
 double buildingCarouselHeight(BuildContext context) =>
@@ -356,11 +356,11 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [CreamPalette.tileTop, CreamPalette.tileBottom],
+              colors: [UiPalette.tileTop, UiPalette.tileBottom],
             ),
             boxShadow: [
               BoxShadow(
-                color: CreamPalette.tanShadow,
+                color: UiPalette.tanShadow,
                 offset: const Offset(0, 3),
               ),
             ],
@@ -368,7 +368,7 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
           child: const PixelIcon(
             Icons.close,
             size: 18,
-            color: CreamPalette.ink,
+            color: UiPalette.ink,
           ),
         ),
       ),
@@ -486,7 +486,7 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
               child: PixelIcon(
                 cat.icon,
                 size: 18,
-                color: active ? CreamPalette.ink : CreamPalette.text,
+                color: active ? UiPalette.ink : UiPalette.text,
               ),
             ),
           ),
@@ -513,7 +513,7 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
           width: _kDot,
           height: _kDot,
           decoration: _tabDecoration(false),
-          child: const PixelIcon(Icons.open_with, size: 24, color: CreamPalette.text),
+          child: const PixelIcon(Icons.open_with, size: 24, color: UiPalette.text),
         ),
       ),
     ),
@@ -533,7 +533,7 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
           child: _darkPill(
             child: Text(
               'Nothing here yet — research opens new buildings.',
-              style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
+              style: Ui.label(size: 12).copyWith(color: UiPalette.text),
             ),
           ),
         ),
@@ -647,7 +647,7 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
 /// blue with the light rim, or the kit's cyan while it is the chosen one.
 ShapeDecoration _tabDecoration(bool active) => ShapeDecoration(
   gradient: active
-      ? Voxel.shaded(CreamPalette.gold, up: 0.18, down: 0.24)
+      ? Voxel.shaded(UiPalette.gold, up: 0.18, down: 0.24)
       : VoxelHud.gradient,
   shape: VoxelShape(
     notch: 2,
@@ -658,7 +658,7 @@ ShapeDecoration _tabDecoration(bool active) => ShapeDecoration(
     depth: 3,
     // Dark for both states: a gold slab outside the outline reads as colour
     // spilling over the edge (user 2026-11-17).
-    color: CreamPalette.tanShadow,
+    color: UiPalette.tanShadow,
   ),
 );
 
@@ -669,7 +669,7 @@ Widget _darkPill({required Widget child, EdgeInsetsGeometry? padding}) =>
       padding:
           padding ?? const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: CreamPalette.ink.withValues(alpha: 0.82),
+        color: UiPalette.ink.withValues(alpha: 0.82),
         borderRadius: vr(10),
       ),
       child: child,
@@ -714,7 +714,7 @@ class _SlotChips extends StatelessWidget {
   static const _edge = [Shadow(color: Color(0xCC000000), offset: Offset(0, 1))];
 
   Widget _chip(IconData icon, String count, bool full) {
-    final tint = full ? CreamPalette.warn : CreamPalette.paperTop;
+    final tint = full ? UiPalette.warn : UiPalette.paperTop;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -774,8 +774,8 @@ class _TrayCard extends StatelessWidget {
               // Keeps the diamond lattice (user 2026-09-30: "Nur beim
               // Baumenü nicht, dort die Vierecke behalten") — every other
               // screen switched to the plain gradient default.
-              child: creamCard(
-                pattern: CreamPatternStyle.blocks,
+              child: uiCard(
+                pattern: UiPatternStyle.blocks,
                 child: const SizedBox.expand(),
               ),
             ),
@@ -816,7 +816,7 @@ class _TrayCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
-                      color: CreamPalette.text,
+                      color: UiPalette.text,
                     ),
                   ),
                   Text(
@@ -827,7 +827,7 @@ class _TrayCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w400,
-                      color: CreamPalette.textSoft,
+                      color: UiPalette.textSoft,
                     ),
                   ),
                 ],
@@ -873,7 +873,7 @@ class _CarouselCard extends StatelessWidget {
     final status = BuildStatus.of(ctrl, def, stock);
     final enabled = status.enabled;
     final reason = status.reason;
-    final ink = enabled ? CreamPalette.text : CreamPalette.textFaint;
+    final ink = enabled ? UiPalette.text : UiPalette.textFaint;
 
     // Where the art's feet are: everything below is text.
     final artBottom = height - _textH;
@@ -901,8 +901,8 @@ class _CarouselCard extends StatelessWidget {
               // The same card whether buildable or not, so a maxed building is
               // exactly as tall and in the same UI as its neighbours (user
               // 2026-11-17); only its art and text are dimmed.
-              child: creamCard(
-                pattern: CreamPatternStyle.blocks,
+              child: uiCard(
+                pattern: UiPatternStyle.blocks,
                 child: const SizedBox.expand(),
               ),
             ),
@@ -951,7 +951,7 @@ class _CarouselCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w400,
-                        color: CreamPalette.warn,
+                        color: UiPalette.warn,
                       ),
                     )
                   else
@@ -983,7 +983,7 @@ class _CarouselCard extends StatelessWidget {
                           child: PixelIcon(
                             Icons.info_outline,
                             size: 24,
-                            color: CreamPalette.text,
+                            color: UiPalette.text,
                           ),
                         ),
                       ),
@@ -1069,7 +1069,7 @@ class _CarouselCard extends StatelessWidget {
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w400,
-          color: enabled ? CreamPalette.text : CreamPalette.textFaint,
+          color: enabled ? UiPalette.text : UiPalette.textFaint,
         ),
       );
     }
@@ -1096,8 +1096,8 @@ class _CarouselCard extends StatelessWidget {
                       fontWeight: FontWeight.w400,
                       // Only the resource you are SHORT of turns red.
                       color: (stock[e.key] ?? 0) >= e.value
-                          ? CreamPalette.text
-                          : CreamPalette.warn,
+                          ? UiPalette.text
+                          : UiPalette.warn,
                     ),
                   ),
                 ],

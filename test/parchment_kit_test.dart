@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:boddygame/core/theme/cream_kit.dart' show KitCloseButton;
+import 'package:boddygame/core/theme/ui_kit.dart' show KitCloseButton;
 
 import 'package:boddygame/core/ui/pressable.dart';
-import 'package:boddygame/features/common/widgets/parchment_kit.dart';
+import 'package:boddygame/features/common/widgets/kit_parts.dart';
 
 // The pieces the parchment SCREENS are built from (user 2026-07-29: "designe
 // den expeditions screen mitsamt hunt und gatherscreens komplett neu. Benutze
@@ -20,13 +20,13 @@ void main() {
     ),
   );
 
-  group('ParchmentCard', () {
+  group('KitCard', () {
     testWidgets('a muted card still shows its content', (tester) async {
       // Blocked targets are dimmed, never hidden: knowing WHICH spot is mined
       // out is what makes the regrow rate meaningful.
       await pump(
         tester,
-        const ParchmentCard(muted: true, child: Text('Mined out')),
+        const KitCard(muted: true, child: Text('Mined out')),
       );
       expect(find.text('Mined out'), findsOneWidget);
     });
@@ -35,7 +35,7 @@ void main() {
       var taps = 0;
       await pump(
         tester,
-        ParchmentCard(onTap: () => taps++, child: const Text('Gather wood')),
+        KitCard(onTap: () => taps++, child: const Text('Gather wood')),
       );
       await tester.tap(find.text('Gather wood'));
       // Same delayed-fire as ParchmentButton — see the comment above.
@@ -44,7 +44,7 @@ void main() {
     });
 
     testWidgets('without onTap it is not a button', (tester) async {
-      await pump(tester, const ParchmentCard(child: Text('x')));
+      await pump(tester, const KitCard(child: Text('x')));
       expect(find.byType(GestureDetector), findsNothing);
     });
   });
@@ -52,13 +52,13 @@ void main() {
   testWidgets('the section header shows its title and hint', (tester) async {
     await pump(
       tester,
-      const ParchmentSectionHeader(title: 'Out now', hint: '2 on the road'),
+      const KitSectionHeader(title: 'Out now', hint: '2 on the road'),
     );
     expect(find.text('OUT NOW'), findsOneWidget); // headers are set in caps
     expect(find.text('2 on the road'), findsOneWidget);
   });
 
-  group('ParchmentInfoButton', () {
+  group('KitInfoButton', () {
     // The ⓘ exists so a screen can DROP reference material from the page (user
     // 2026-07-30, on the hunt sheet). Two things have to hold for that trade to
     // be honest: the content is still reachable, and it is built fresh — the
@@ -66,7 +66,7 @@ void main() {
     testWidgets('opens its content and closes again', (tester) async {
       await pump(
         tester,
-        ParchmentInfoButton(
+        KitInfoButton(
           title: 'Find odds',
           content: (_) => const [Text('Rare 20 %')],
         ),
@@ -87,7 +87,7 @@ void main() {
       var opens = 0;
       await pump(
         tester,
-        ParchmentInfoButton(
+        KitInfoButton(
           title: 'Find odds',
           content: (_) => [Text('open #${++opens}')],
         ),
@@ -104,9 +104,9 @@ void main() {
     testWidgets('it rides in a section header', (tester) async {
       await pump(
         tester,
-        ParchmentSectionHeader(
+        KitSectionHeader(
           title: 'Hunt length',
-          trailing: ParchmentInfoButton(title: 'x', content: (_) => const []),
+          trailing: KitInfoButton(title: 'x', content: (_) => const []),
         ),
       );
       expect(find.text('HUNT LENGTH'), findsOneWidget);
@@ -114,7 +114,7 @@ void main() {
     });
   });
 
-  group('parchmentConfirm', () {
+  group('kitConfirm', () {
     Future<void> open(WidgetTester tester, void Function(bool) onResult) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -122,7 +122,7 @@ void main() {
             body: Builder(
               builder: (context) => TextButton(
                 onPressed: () async => onResult(
-                  await parchmentConfirm(
+                  await kitConfirm(
                     context,
                     title: 'Recall expedition?',
                     message: 'Frees them with no reward.',

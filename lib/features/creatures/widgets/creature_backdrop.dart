@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_theme.dart';
 
 import '../models/creature_enums.dart';
 import '../../../core/theme/voxel_icons.dart';
@@ -62,7 +62,7 @@ class CreatureBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipPath(
-    clipper: ShapeBorderClipper(shape: FoE.facet(radius: radius)),
+    clipper: ShapeBorderClipper(shape: Ui.facet(radius: radius)),
     child: CustomPaint(
       painter: _GradientBackdrop(baseColor ?? element.color),
       child: LayoutBuilder(

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/cream_kit.dart';
+import '../../../core/theme/ui_kit.dart';
 import '../../../core/ui/pressable.dart';
 
 /// An unfilled monster/egg slot — the "+" tile every picker in the game

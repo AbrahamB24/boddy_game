@@ -1,8 +1,8 @@
 import '../common/widgets/recess_bar.dart';
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/number_format.dart';
 import '../../core/ui/pressable.dart';
 import 'data/goods_definitions.dart';
@@ -90,7 +90,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
         final kinds = shelves.fold<int>(0, (n, s) => n + s.ids.length);
         return Text(
           'Era ${romanNumeral(_ctrl.dungeonMaxStage)} · $kinds kinds',
-          style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+          style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
         );
       },
     ),
@@ -127,7 +127,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: CreamPalette.tan.withValues(alpha: 0.4),
+            color: UiPalette.tan.withValues(alpha: 0.4),
             width: 3,
           ),
         ),
@@ -147,7 +147,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w400,
-                        color: CreamPalette.text,
+                        color: UiPalette.text,
                       ),
                     ),
                     if (isCurrent) ...[
@@ -156,7 +156,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                         width: 7,
                         height: 7,
                         decoration: const BoxDecoration(
-                          color: CreamPalette.gold,
+                          color: UiPalette.gold,
                           shape: BoxShape.rectangle,
                         ),
                       ),
@@ -171,7 +171,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                       : '${ids.length} kinds',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.dim(size: 10).copyWith(color: CreamPalette.textSoft),
+                  style: Ui.dim(size: 10).copyWith(color: UiPalette.textSoft),
                 ),
               ],
             ),
@@ -215,10 +215,10 @@ class ResourceTile extends StatelessWidget {
     final empty = amount < 1 && rate <= 0;
     final frac = cap > 0 ? (amount / cap).clamp(0.0, 1.0) : 0.0;
     final rateColor = rate < 0
-        ? CreamPalette.warn
+        ? UiPalette.warn
         : rate > 0
-        ? CreamPalette.better
-        : CreamPalette.textFaint;
+        ? UiPalette.better
+        : UiPalette.textFaint;
     return Opacity(
       opacity: empty ? 0.55 : 1,
       child: Pressable(
@@ -237,7 +237,7 @@ class ResourceTile extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(8, 3, 8, 3),
           decoration: raisedTile(
             radius: 10,
-            edge: full ? CreamPalette.warn : null,
+            edge: full ? UiPalette.warn : null,
             lines: full ? 1.5 : 1,
           ),
           child: Column(
@@ -249,12 +249,12 @@ class ResourceTile extends StatelessWidget {
                   const SizedBox(width: 5),
                   Text(
                     shortNumber(amount),
-                    style: FoE.value(size: 12.5).copyWith(color: CreamPalette.text),
+                    style: Ui.value(size: 12.5).copyWith(color: UiPalette.text),
                   ),
                   const Spacer(),
                   Text(
                     _rateText(rate),
-                    style: FoE.dim(
+                    style: Ui.dim(
                       size: 10.5,
                     ).copyWith(color: rateColor, fontWeight: FontWeight.w400),
                   ),
@@ -264,7 +264,7 @@ class ResourceTile extends StatelessWidget {
                 const SizedBox(height: 4),
                 RecessBar(
                   value: frac,
-                  color: full ? CreamPalette.warn : CreamPalette.gold,
+                  color: full ? UiPalette.warn : UiPalette.gold,
                   height: 6,
                   onDark: true,
                   animationDuration: Duration.zero,

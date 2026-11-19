@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../creatures/models/expedition.dart';
 import '../creatures/services/expedition_controller.dart';
@@ -18,10 +18,10 @@ import '../../core/ui/game_text.dart';
 /// cross ends it (and the jumpstart) for good.
 ///
 /// IN THE CREAM KIT since 2026-09-21 — it was the last surface still wearing
-/// the old dark/blue `FoE.panel` look after the app-wide redesign, which made
+/// the old dark/blue `Ui.panel` look after the app-wide redesign, which made
 /// the very first thing a new player ever sees the one thing that did not
 /// match the game around it. Same paper, tan shadow and gold button as every
-/// dialog and menu: [creamCard] for the body, [goldButton] for the
+/// dialog and menu: [uiCard] for the body, [goldButton] for the
 /// call-to-action, [KitCloseButton] for the skip, and the shared cream
 /// [confirmDialog] for the confirmation behind it.
 ///
@@ -69,7 +69,7 @@ class IntroCardPanel extends StatelessWidget {
         ? IntroDestination.trips
         : card.destination;
 
-    return creamCard(
+    return uiCard(
       padding: const EdgeInsets.fromLTRB(16, 13, 16, 16),
       // The skip cross rides the card's own corner, like every other cream
       // surface's leaving button — it no longer has to share the header row
@@ -82,15 +82,15 @@ class IntroCardPanel extends StatelessWidget {
           _stepTrail(step),
           const SizedBox(height: 9),
           // FLAT heading, never a gold pill — in this kit a pill means
-          // "pressable", and the title is not (see cream_kit.dart).
+          // "pressable", and the title is not (see ui_kit.dart).
           Text(
             card.title,
-            style: FoE.title(size: 16).copyWith(color: CreamPalette.text),
+            style: Ui.title(size: 16).copyWith(color: UiPalette.text),
           ),
           const SizedBox(height: 7),
           Text(
             card.body,
-            style: FoE.label(size: 12).copyWith(color: CreamPalette.textSoft, height: 1.3),
+            style: Ui.label(size: 12).copyWith(color: UiPalette.textSoft, height: 1.3),
           ),
           if (ctaLabel != null && destination != null) ...[
             const SizedBox(height: 14),
@@ -115,7 +115,7 @@ class IntroCardPanel extends StatelessWidget {
             fontSize: 10,
             fontWeight: FontWeight.w400,
             letterSpacing: 1.1,
-            color: CreamPalette.accent,
+            color: UiPalette.accent,
           ),
         ),
         const SizedBox(width: 10),
@@ -161,13 +161,13 @@ class IntroCardPanel extends StatelessWidget {
     },
     child: Container(
       width: double.infinity,
-      constraints: const BoxConstraints(minHeight: FoE.tapTarget),
+      constraints: const BoxConstraints(minHeight: Ui.tapTarget),
       alignment: Alignment.center,
       decoration: goldButton(),
       child: Text(
         label,
         textAlign: TextAlign.center,
-        style: FoE.title(size: 13).copyWith(color: goldButtonInk()),
+        style: Ui.title(size: 13).copyWith(color: goldButtonInk()),
       ),
     ),
   );
@@ -207,13 +207,13 @@ class _Pip extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.rectangle,
         color: current
-            ? CreamPalette.gold
+            ? UiPalette.gold
             : done
-            ? CreamPalette.tan
+            ? UiPalette.tan
             : Colors.transparent,
         border: done || current
             ? null
-            : Border.all(color: CreamPalette.tan.withValues(alpha: 0.5)),
+            : Border.all(color: UiPalette.tan.withValues(alpha: 0.5)),
       ),
     );
   }

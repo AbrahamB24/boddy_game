@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../../../core/theme/voxel_kit.dart';
 import '../../../core/ui/game_text.dart';
 import '../../../core/theme/voxel_icons.dart';
@@ -41,7 +41,7 @@ class EnemyCard extends StatelessWidget {
       decoration: ShapeDecoration(
         shape: VoxelShape(notch: 3, light: Voxel.rim, smooth: true),
         gradient: Voxel.shaded(
-          Color.lerp(CreamPalette.tileTop, element.color, 0.55)!,
+          Color.lerp(UiPalette.tileTop, element.color, 0.55)!,
         ),
         shadows: const [
           BoxShadow(color: Color(0x73000000), offset: Offset(3, 3)),
@@ -81,7 +81,7 @@ class EnemyCard extends StatelessWidget {
                       left: 5,
                       child: Text(
                         'Lv ${e.level}',
-                        style: FoE.value(size: 12 * s).copyWith(
+                        style: Ui.value(size: 12 * s).copyWith(
                           color: Colors.white,
                           shadows: const [
                             Shadow(color: Color(0xFF061219), offset: Offset(1, 0)),
@@ -115,7 +115,7 @@ class EnemyCard extends StatelessWidget {
                       e.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: FoE.title(size: 14 * s).copyWith(color: CreamPalette.text),
+                      style: Ui.title(size: 14 * s).copyWith(color: UiPalette.text),
                     ),
                     const SizedBox(height: 2),
                     Row(
@@ -129,7 +129,7 @@ class EnemyCard extends StatelessWidget {
                             child: Text(
                               e.rarity.label.toUpperCase(),
                               maxLines: 1,
-                              style: FoE.dim(size: 8.5 * s).copyWith(
+                              style: Ui.dim(size: 8.5 * s).copyWith(
                                 color: Color.lerp(rc, Colors.white, 0.35),
                                 letterSpacing: 1.0,
                               ),
@@ -138,7 +138,7 @@ class EnemyCard extends StatelessWidget {
                         ),
                         Text(
                           '$kPowerIcon${combatantPower(e)}',
-                          style: FoE.value(
+                          style: Ui.value(
                             size: 12 * s,
                           ).copyWith(color: const Color(0xFFFFD45A)),
                         ),

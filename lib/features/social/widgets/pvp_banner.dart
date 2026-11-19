@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/theme/kit_buttons.dart';
 
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../../../core/ui/app_navigator.dart';
 import '../../creatures/pvp_lobby_screen.dart';
 import '../models/pvp_match.dart';
@@ -171,9 +171,9 @@ class _Banner extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [CreamPalette.paperTop, CreamPalette.paperBottom],
+              colors: [UiPalette.paperTop, UiPalette.paperBottom],
             ),
-            border: Border.all(color: CreamPalette.gold, width: 2),
+            border: Border.all(color: UiPalette.gold, width: 2),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x66000000),
@@ -194,16 +194,16 @@ class _Banner extends StatelessWidget {
                     item.text,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: FoE.label(
+                    style: Ui.label(
                       size: 13,
-                    ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
+                    ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
                   ),
                 ),
                 if (more > 0) ...[
                   const SizedBox(width: 8),
                   Text(
                     '+$more',
-                    style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+                    style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
                   ),
                 ],
                 const SizedBox(width: 10),

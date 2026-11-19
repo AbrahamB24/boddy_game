@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart' show CreamPalette;
+import '../../../core/theme/ui_kit.dart' show UiPalette;
 import '../../../core/theme/voxel_kit.dart'
     show Voxel, VoxelBackdrop, VoxelBar, VoxelShape, vr;
 import '../../../core/ui/game_text.dart';
@@ -56,7 +56,7 @@ class CreatureHeadTile extends StatelessWidget {
                 shadows: [
                   if (glow)
                     BoxShadow(
-                      color: CreamPalette.gold.withValues(alpha: 0.85),
+                      color: UiPalette.gold.withValues(alpha: 0.85),
                       blurRadius: 9,
                     ),
                   const BoxShadow(

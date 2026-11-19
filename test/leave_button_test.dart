@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boddygame/core/theme/voxel_icons.dart';
 
-import 'package:boddygame/core/theme/cream_kit.dart';
-import 'package:boddygame/features/common/widgets/parchment_page.dart';
+import 'package:boddygame/core/theme/ui_kit.dart';
+import 'package:boddygame/features/common/widgets/kit_page.dart';
 
 // The kit's ONE leaving button (user 2026-09-22): round gold, at the right end of
 // the title row. A cross closes what was opened from the map, an arrow goes back
@@ -78,7 +78,7 @@ void main() {
             body: TextButton(
               onPressed: () => showDialog<void>(
                 context: context,
-                builder: (_) => ParchmentDialog(
+                builder: (_) => KitDialog(
                   title: 'Anything',
                   onClose: () => closed++,
                   child: const Text('body'),

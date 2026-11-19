@@ -4,8 +4,8 @@ import '../../core/theme/kit_buttons.dart';
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../../core/ui/snack.dart';
 import '../settlement/settlement_controller.dart';
@@ -134,7 +134,7 @@ class _CombatSchoolScreenState extends State<CombatSchoolScreen> {
   Widget _readout(int training, int? cap, int queued, int? qCap) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
     decoration: BoxDecoration(
-      color: CreamPalette.tan.withValues(alpha: 0.18),
+      color: UiPalette.tan.withValues(alpha: 0.18),
       borderRadius: vr(9),
     ),
     child: Text(
@@ -142,7 +142,7 @@ class _CombatSchoolScreenState extends State<CombatSchoolScreen> {
       ' training · '
       '${qCap == null ? queued : '$queued/${qCap < queued ? queued : qCap}'}'
       ' in line',
-      style: FoE.value(size: 11).copyWith(color: CreamPalette.text),
+      style: Ui.value(size: 11).copyWith(color: UiPalette.text),
     ),
   );
 
@@ -193,7 +193,7 @@ class _CombatSchoolScreenState extends State<CombatSchoolScreen> {
       if (queued.isEmpty)
         Text(
           'Nobody is waiting.',
-          style: FoE.dim(size: 11).copyWith(color: CreamPalette.textFaint),
+          style: Ui.dim(size: 11).copyWith(color: UiPalette.textFaint),
         )
       else
         Expanded(
@@ -287,14 +287,14 @@ class _MovePickerScreen extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w400,
-                          color: CreamPalette.text,
+                          color: UiPalette.text,
                         ),
                       ),
                       Text(
                         'Lv ${creature.level} · '
                         '${creature.equippedAbilityIds.length}/'
                         '$kMaxAbilitiesTotal moves equipped',
-                        style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+                        style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
                       ),
                       const SizedBox(height: 12),
                       Align(
@@ -305,7 +305,7 @@ class _MovePickerScreen extends StatelessWidget {
                             fontSize: 10,
                             fontWeight: FontWeight.w400,
                             letterSpacing: 0.9,
-                            color: CreamPalette.accent,
+                            color: UiPalette.accent,
                           ),
                         ),
                       ),
@@ -330,7 +330,7 @@ class _MovePickerScreen extends StatelessWidget {
                                       style: const TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w400,
-                                        color: CreamPalette.text,
+                                        color: UiPalette.text,
                                       ),
                                     ),
                                   ),
@@ -358,15 +358,15 @@ class _MovePickerScreen extends StatelessWidget {
                               fontSize: 10,
                               fontWeight: FontWeight.w400,
                               letterSpacing: 0.9,
-                              color: CreamPalette.accent,
+                              color: UiPalette.accent,
                             ),
                           ),
                           const Spacer(),
                           Text(
                             "time grows with the move's Power",
-                            style: FoE.dim(
+                            style: Ui.dim(
                               size: 10.5,
-                            ).copyWith(color: CreamPalette.textSoft),
+                            ).copyWith(color: UiPalette.textSoft),
                           ),
                         ],
                       ),
@@ -412,12 +412,12 @@ class _MovePickerScreen extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
-                    color: CreamPalette.text,
+                    color: UiPalette.text,
                   ),
                 ),
                 Text(
                   '${a.kind.label} · Power ${a.power}',
-                  style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+                  style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
                 ),
               ],
             ),
@@ -428,14 +428,14 @@ class _MovePickerScreen extends StatelessWidget {
             children: [
               Text(
                 'takes',
-                style: FoE.dim(size: 10).copyWith(color: CreamPalette.textSoft),
+                style: Ui.dim(size: 10).copyWith(color: UiPalette.textSoft),
               ),
               Text(
                 _CombatSchoolScreenState._fmt(trainingDuration(a)),
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
-                  color: CreamPalette.text,
+                  color: UiPalette.text,
                 ),
               ),
             ],

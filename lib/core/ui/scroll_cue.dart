@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../theme/cream_kit.dart';
+import '../theme/ui_kit.dart';
 import 'game_text.dart';
 
 /// A scrolling area that SAYS when there is more (user 2026-09-22, the fight
@@ -21,7 +21,7 @@ class ScrollCue extends StatefulWidget {
   const ScrollCue({
     super.key,
     this.axis = Axis.vertical,
-    this.fade = CreamPalette.paperBottom,
+    this.fade = UiPalette.paperBottom,
     required this.builder,
   });
 
@@ -120,8 +120,8 @@ class _ScrollCueState extends State<ScrollCue> {
                     vertical: 2,
                   ),
                   decoration: voxelBlock(
-                    color: CreamPalette.gold,
-                    shadow: CreamPalette.tanShadow,
+                    color: UiPalette.gold,
+                    shadow: UiPalette.tanShadow,
                     depth: 2,
                     notch: 1,
                   ),
@@ -130,7 +130,7 @@ class _ScrollCueState extends State<ScrollCue> {
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w400,
-                      color: CreamPalette.ink,
+                      color: UiPalette.ink,
                     ),
                   ),
                 ),

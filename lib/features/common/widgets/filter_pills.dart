@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../../../core/theme/voxel_kit.dart' show VoxelShape, voxelDrop;
 import '../../settlement/widgets/voxel_hud.dart' show VoxelHud;
-import '../../settlement/widgets/scroll_paper.dart'
-    show kParchmentInk, kParchmentLight;
+import '../../settlement/widgets/sheet_paper.dart'
+    show kSheetInk, kSheetLight;
 import '../../../core/ui/pressable.dart';
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/ui/game_text.dart';
@@ -43,7 +43,7 @@ class PillPalette {
 
   /// THE pill palette — ink on the page, whatever the page is made of.
   ///
-  /// It is built from the page's own tones ([kParchmentInk] and friends), so it
+  /// It is built from the page's own tones ([kSheetInk] and friends), so it
   /// followed the app into dark mode on 2026-07-31 without an edit: the "ink" is
   /// what you write on this stock with, and the fill is that ink at 6 % — a wash
   /// of the writing colour over the page, which is a recess on paper and a
@@ -53,23 +53,23 @@ class PillPalette {
   /// literal burnt amber picked to read on cream, and burnt amber on graphite is
   /// mud. It now points at the theme's own accent.
   static final PillPalette parchment = PillPalette(
-    ink: kParchmentInk,
-    inkFaint: kParchmentInk.withValues(alpha: 0.55),
-    accent: CreamPalette.goldInk,
-    fill: kParchmentInk.withValues(alpha: 0.06),
-    border: kParchmentInk.withValues(alpha: 0.22),
-    menuSurface: kParchmentLight,
+    ink: kSheetInk,
+    inkFaint: kSheetInk.withValues(alpha: 0.55),
+    accent: UiPalette.goldInk,
+    fill: kSheetInk.withValues(alpha: 0.06),
+    border: kSheetInk.withValues(alpha: 0.22),
+    menuSurface: kSheetLight,
   );
 
   /// The same pill on a CREAM card (the building dialog's template): navy ink,
   /// a light wash for the fill, a tan edge, and a cream menu.
   static final PillPalette cream = PillPalette(
-    ink: CreamPalette.text,
-    inkFaint: CreamPalette.textFaint,
-    accent: CreamPalette.accent,
+    ink: UiPalette.text,
+    inkFaint: UiPalette.textFaint,
+    accent: UiPalette.accent,
     fill: Colors.white.withValues(alpha: 0.55),
-    border: CreamPalette.tan.withValues(alpha: 0.7),
-    menuSurface: CreamPalette.paperTop,
+    border: UiPalette.tan.withValues(alpha: 0.7),
+    menuSurface: UiPalette.paperTop,
   );
 
   /// One pill's surface. ENGAGED — something typed, something filtered, a
@@ -126,7 +126,7 @@ class SearchPill extends StatelessWidget {
             child: TextField(
               controller: controller,
               onChanged: onChanged,
-              style: FoE.label(size: 12).copyWith(color: palette.ink),
+              style: Ui.label(size: 12).copyWith(color: palette.ink),
               cursorColor: palette.accent,
               decoration: InputDecoration(
                 isDense: true,
@@ -147,7 +147,7 @@ class SearchPill extends StatelessWidget {
                 focusedErrorBorder: InputBorder.none,
                 contentPadding: EdgeInsets.zero,
                 hintText: hint,
-                hintStyle: FoE.dim(size: 12).copyWith(color: palette.inkFaint),
+                hintStyle: Ui.dim(size: 12).copyWith(color: palette.inkFaint),
               ),
             ),
           ),
@@ -213,7 +213,7 @@ class MenuPill<T> extends StatelessWidget {
     elevation: 10,
     position: PopupMenuPosition.under,
     padding: EdgeInsets.zero,
-    shape: FoE.facet(radius: 12, side: BorderSide(color: palette.border)),
+    shape: Ui.facet(radius: 12, side: BorderSide(color: palette.border)),
     onSelected: onSelected,
     itemBuilder: (_) => [
       for (final e in entries)
@@ -225,7 +225,7 @@ class MenuPill<T> extends StatelessWidget {
               Expanded(
                 child: Text(
                   e.value,
-                  style: FoE.label(size: 12).copyWith(
+                  style: Ui.label(size: 12).copyWith(
                     color: e.key == value ? palette.accent : palette.ink,
                   ),
                 ),
@@ -233,7 +233,7 @@ class MenuPill<T> extends StatelessWidget {
               if (e.key == value)
                 Text(
                   selectedTrailing ?? '✓',
-                  style: FoE.value(size: 13).copyWith(color: palette.accent),
+                  style: Ui.value(size: 13).copyWith(color: palette.accent),
                 ),
             ],
           ),
@@ -256,7 +256,7 @@ class MenuPill<T> extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: FoE.label(size: 12).copyWith(color: palette.ink),
+              style: Ui.label(size: 12).copyWith(color: palette.ink),
             ),
           ),
           trailing ??

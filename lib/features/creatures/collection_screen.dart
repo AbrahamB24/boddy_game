@@ -3,9 +3,9 @@ import '../../core/theme/kit_inputs.dart';
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
+import '../../core/theme/ui_kit.dart';
 import '../../core/theme/voxel_kit.dart' show vr;
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../common/widgets/filter_pills.dart';
 import '../common/widgets/monster_tile_grid.dart' show kMonsterTileAspect;
@@ -313,14 +313,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
               PixelIcon(
                   icon,
                   size: 20,
-                  color: highlight ? CreamPalette.ink : CreamPalette.text,
+                  color: highlight ? UiPalette.ink : UiPalette.text,
                 ),
               const SizedBox(height: 3),
               Text(
                 stat,
                 maxLines: 1,
-                style: FoE.label(size: 10).copyWith(
-                  color: highlight ? CreamPalette.ink : CreamPalette.textFaint,
+                style: Ui.label(size: 10).copyWith(
+                  color: highlight ? UiPalette.ink : UiPalette.textFaint,
                   fontWeight: FontWeight.w400,
                 ),
               ),
@@ -370,7 +370,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       'Starters are the three fire/water/plant epics — add '
                       'them in Dev Mode (Species tab).',
             textAlign: TextAlign.center,
-            style: FoE.label(size: 13).copyWith(color: CreamPalette.text),
+            style: Ui.label(size: 13).copyWith(color: UiPalette.text),
           ),
         ),
       );
@@ -392,7 +392,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
           child: Text(
             'Choose your starter!',
             textAlign: TextAlign.center,
-            style: FoE.title(size: 18).copyWith(color: CreamPalette.text),
+            style: Ui.title(size: 18).copyWith(color: UiPalette.text),
           ),
         ),
         Padding(
@@ -401,7 +401,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
             'Your first creature — the three starters are fire, water and '
             'plant; pick your element.',
             textAlign: TextAlign.center,
-            style: FoE.dim(size: 12).copyWith(color: CreamPalette.textFaint),
+            style: Ui.dim(size: 12).copyWith(color: UiPalette.textFaint),
           ),
         ),
         Expanded(
@@ -514,7 +514,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
     child: PixelIcon(
       icon,
       size: 17,
-      color: engaged ? CreamPalette.ink : CreamPalette.text,
+      color: engaged ? UiPalette.ink : UiPalette.text,
     ),
   );
 
@@ -544,7 +544,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
-                  color: CreamPalette.text,
+                  color: UiPalette.text,
                 ),
               ),
             ],
@@ -592,13 +592,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
         message: 'Sort: ${_sort.label}${_sortReversed ? ' (reversed)' : ''}',
         child: PopupMenuButton<String>(
           tooltip: '',
-          color: CreamPalette.paperTop,
+          color: UiPalette.paperTop,
           elevation: 10,
           position: PopupMenuPosition.under,
           padding: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
             borderRadius: vr(8),
-            side: const BorderSide(color: CreamPalette.tan, width: 2),
+            side: const BorderSide(color: UiPalette.tan, width: 2),
           ),
           onSelected: (name) => setState(() {
             final mode = _SortMode.values.byName(name);
@@ -622,7 +622,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
-                          color: mode == _sort ? CreamPalette.warn : CreamPalette.text,
+                          color: mode == _sort ? UiPalette.warn : UiPalette.text,
                         ),
                       ),
                     ),
@@ -631,7 +631,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                         _sortReversed ? '↑' : '↓',
                         style: const TextStyle(
                           fontSize: 13,
-                          color: CreamPalette.warn,
+                          color: UiPalette.warn,
                         ),
                       ),
                   ],
@@ -756,7 +756,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
 
   Widget _menuDivider() => Container(
     height: 1,
-    color: CreamPalette.tan.withValues(alpha: 0.6),
+    color: UiPalette.tan.withValues(alpha: 0.6),
     margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
   );
 
@@ -774,7 +774,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
           PixelIcon(
             active ? Icons.check_box : Icons.check_box_outline_blank,
             size: 16,
-            color: active ? (color ?? CreamPalette.warn) : CreamPalette.textFaint,
+            color: active ? (color ?? UiPalette.warn) : UiPalette.textFaint,
           ),
           const SizedBox(width: 8),
           Text(
@@ -785,7 +785,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w400,
-              color: active && color == null ? CreamPalette.warn : CreamPalette.text,
+              color: active && color == null ? UiPalette.warn : UiPalette.text,
             ),
           ),
         ],
@@ -863,7 +863,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
   Widget _nothingMatches() => Center(
     child: Text(
       'Nothing matches the filter.',
-      style: TextStyle(color: CreamPalette.textFaint, fontSize: 12),
+      style: TextStyle(color: UiPalette.textFaint, fontSize: 12),
     ),
   );
 

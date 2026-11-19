@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/cream_kit.dart';
+import '../../../core/theme/ui_kit.dart';
 
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_theme.dart';
 import 'tap_button.dart';
 import '../../../core/theme/voxel_icons.dart';
 
@@ -15,7 +15,7 @@ class PlainIconButton extends StatelessWidget {
   final double size;
 
   /// Cut into a raised surface rather than printed flat on one — the
-  /// [ParchmentHeader] band's own icons all carry this. Null everywhere
+  /// [KitHeader] band's own icons all carry this. Null everywhere
   /// else, which is a plain flat icon.
   final List<Shadow>? shadows;
 
@@ -23,7 +23,7 @@ class PlainIconButton extends StatelessWidget {
     super.key,
     required this.icon,
     required this.onTap,
-    this.color = CreamPalette.text,
+    this.color = UiPalette.text,
     this.size = 26,
     this.shadows,
   });
@@ -32,7 +32,7 @@ class PlainIconButton extends StatelessWidget {
   Widget build(BuildContext context) => TapButton(
     onTap: onTap,
     background: Colors.transparent,
-    radius: FoE.radiusSmall,
+    radius: Ui.radiusSmall,
     padding: const EdgeInsets.all(6),
     child: PixelIcon(icon, color: color, size: size, shadows: shadows),
   );

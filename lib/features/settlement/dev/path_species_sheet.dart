@@ -1,4 +1,4 @@
-import '../../../core/theme/cream_kit.dart' show CreamPalette;
+import '../../../core/theme/ui_kit.dart' show UiPalette;
 import '../../../core/theme/voxel_kit.dart' show VoxelBar;
 import 'dart:math' as math;
 
@@ -276,7 +276,7 @@ class _PathSpeciesSheetState extends State<PathSpeciesSheet> {
           const SizedBox(height: 16),
           Text(
             'Kommt in dieser Region nicht vor (${unused.length})',
-            style: FoE.label(size: 12).copyWith(color: CreamPalette.warn),
+            style: FoE.label(size: 12).copyWith(color: UiPalette.warn),
           ),
           const SizedBox(height: 6),
           Wrap(

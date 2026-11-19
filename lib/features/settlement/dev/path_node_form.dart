@@ -1,4 +1,4 @@
-import '../../../core/theme/cream_kit.dart' show CreamPalette;
+import '../../../core/theme/ui_kit.dart' show UiPalette;
 import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
 
@@ -477,7 +477,7 @@ class _PathNodeFormState extends State<PathNodeForm> {
           IconButton(
             icon: const PixelIcon(
               Icons.remove_circle_outline,
-              color: CreamPalette.warn,
+              color: UiPalette.warn,
             ),
             onPressed: () => setState(() => _items.remove(row)),
           ),
@@ -531,7 +531,7 @@ class _PathNodeFormState extends State<PathNodeForm> {
           actions: [
             if (!_isNew)
               IconButton(
-                icon: const PixelIcon(Icons.delete_outline, color: CreamPalette.warn),
+                icon: const PixelIcon(Icons.delete_outline, color: UiPalette.warn),
                 onPressed: _delete,
               ),
           ],
@@ -606,7 +606,7 @@ class _PathNodeFormState extends State<PathNodeForm> {
                 kSpeciesDefs.isEmpty
                     ? 'No species defined yet (Dev Mode → Species).'
                     : 'No species in this region — set the filter to «All regions».',
-                style: FoE.dim(size: 10).copyWith(color: CreamPalette.warn),
+                style: FoE.dim(size: 10).copyWith(color: UiPalette.warn),
               )
             else
               _addButton('+ Enemy', () {
@@ -667,7 +667,7 @@ class _PathNodeFormState extends State<PathNodeForm> {
                 kItemDefs.isEmpty
                     ? 'No items defined yet (Dev Mode → Items).'
                     : 'No items in this region — set the filter to «All regions».',
-                style: FoE.dim(size: 10).copyWith(color: CreamPalette.warn),
+                style: FoE.dim(size: 10).copyWith(color: UiPalette.warn),
               )
             else
               _addButton('+ Item', () {
@@ -852,7 +852,7 @@ class _PathNodeFormState extends State<PathNodeForm> {
         IconButton(
           icon: const PixelIcon(
             Icons.remove_circle_outline,
-            color: CreamPalette.warn,
+            color: UiPalette.warn,
           ),
           onPressed: () => setState(() {
             _enemies.remove(e);
@@ -926,7 +926,7 @@ class _PathNodeFormState extends State<PathNodeForm> {
           IconButton(
             icon: const PixelIcon(
               Icons.remove_circle_outline,
-              color: CreamPalette.warn,
+              color: UiPalette.warn,
             ),
             onPressed: () => setState(() => _items.remove(i)),
           ),

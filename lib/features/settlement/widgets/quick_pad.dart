@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
+import '../../../core/theme/ui_kit.dart';
 import '../../../core/theme/ui_art.dart';
 import '../../../core/theme/voxel_kit.dart';
 import '../../../core/theme/voxel_icons.dart';
@@ -196,13 +196,13 @@ class _QuickDockState extends State<QuickDock> {
           Positioned.fill(
             child: VoxelCell(
               onTap: () => setState(() => _open = !_open),
-              color: _open ? CreamPalette.goldDeep : null,
+              color: _open ? UiPalette.goldDeep : null,
               padding: EdgeInsets.zero,
               child: Center(
                 child: PixelIcon(
                   _open ? Icons.chevron_left : Icons.chevron_right,
                   size: 16,
-                  color: CreamPalette.text,
+                  color: UiPalette.text,
                 ),
               ),
             ),
@@ -221,14 +221,14 @@ Widget _badge(int count) => Container(
   padding: const EdgeInsets.symmetric(horizontal: 5),
   alignment: Alignment.center,
   decoration: BoxDecoration(
-    color: CreamPalette.warn,
+    color: UiPalette.warn,
     borderRadius: vr(10),
-    border: Border.all(color: CreamPalette.paperTop, width: 2),
+    border: Border.all(color: UiPalette.paperTop, width: 2),
   ),
   child: Text(
     count > 99 ? '99+' : '$count',
     style: const TextStyle(
-      color: CreamPalette.ink,
+      color: UiPalette.ink,
       fontWeight: FontWeight.w400,
       fontSize: 11,
     ),
@@ -274,7 +274,7 @@ class _QuickTile extends StatelessWidget {
                 // is the place you are in, the pixel glyph over its label.
                 child: VoxelCell(
                   onTap: item.onTap,
-                  color: lit ? CreamPalette.goldDeep : null,
+                  color: lit ? UiPalette.goldDeep : null,
                   // Room for the plate's lit rim at the sides and its dark foot
                   // at the bottom, so a label never runs into either (user
                   // 2026-11-12).
@@ -289,7 +289,7 @@ class _QuickTile extends StatelessWidget {
                               : PixelIcon(
                                   item.icon,
                                   size: 26,
-                                  color: CreamPalette.text,
+                                  color: UiPalette.text,
                                 ),
                         ),
                       ),
@@ -301,7 +301,7 @@ class _QuickTile extends StatelessWidget {
                         maxLines: 1,
                         softWrap: false,
                         overflow: TextOverflow.visible,
-                        style: Voxel.text(size: 10, color: CreamPalette.text),
+                        style: Voxel.text(size: 10, color: UiPalette.text),
                       ),
                     ],
                   ),

@@ -2,18 +2,18 @@ import '../../../core/theme/kit_buttons.dart';
 import '../../../core/theme/kit_inputs.dart';
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/foe_theme.dart';
-import '../../settlement/widgets/parchment_sheet.dart';
-import '../../../core/theme/cream_kit.dart';
-import '../../settlement/widgets/scroll_paper.dart' show kActionGreen;
-import 'parchment_page.dart';
+import '../../../core/theme/ui_theme.dart';
+import '../../settlement/widgets/kit_sheet.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../settlement/widgets/sheet_paper.dart' show kActionGreen;
+import 'kit_page.dart';
 import '../../../core/ui/pressable.dart';
 import '../../../core/ui/game_text.dart';
 
 // ── The pieces a parchment SCREEN is made of ───────────────────────────────
 //
-// ParchmentPage gave every screen the same sheet of paper and the same running
-// head; ParchmentSheet did it for the bottom sheets. What neither covered is
+// KitPage gave every screen the same sheet of paper and the same running
+// head; KitSheet did it for the bottom sheets. What neither covered is
 // what goes ON the paper — the section rules, the cards, the buttons — so each
 // screen grew its own, and several never converted at all: the expeditions hub
 // was still printing DARK panels and dark buttons onto a light page, which is
@@ -25,29 +25,29 @@ import '../../../core/ui/game_text.dart';
 // fixes the ones that drifted.
 
 /// Ink at its three strengths — the same trio every parchment surface uses.
-/// Re-exported from [ParchmentSheet] so a screen needs one import, not two.
-const Color kInk = ParchmentSheet.ink;
-Color get kInkSoft => ParchmentSheet.inkSoft;
-Color get kInkFaint => ParchmentSheet.inkFaint;
+/// Re-exported from [KitSheet] so a screen needs one import, not two.
+const Color kInk = KitSheet.ink;
+Color get kInkSoft => KitSheet.inkSoft;
+Color get kInkFaint => KitSheet.inkFaint;
 
 /// The warm accent that marks a value worth looking at.
-const Color kAccent = ParchmentSheet.accent;
+const Color kAccent = KitSheet.accent;
 
 /// A heading with its one-line status, and a rule running to the edge.
 ///
 /// The rule is what makes a long scroll readable: without it the sections run
 /// together and the eye has nothing to catch on the way down.
-class ParchmentSectionHeader extends StatelessWidget {
+class KitSectionHeader extends StatelessWidget {
   final String title;
 
   /// What this section is currently worth reading for — "2 on the road".
   final String? hint;
 
-  /// A control at the far right — usually an [ParchmentInfoButton] holding the
+  /// A control at the far right — usually an [KitInfoButton] holding the
   /// reference material the section itself is better off without.
   final Widget? trailing;
 
-  const ParchmentSectionHeader({
+  const KitSectionHeader({
     super.key,
     required this.title,
     this.hint,
@@ -62,7 +62,7 @@ class ParchmentSectionHeader extends StatelessWidget {
       children: [
         Text(
           title.toUpperCase(),
-          style: FoE.label(
+          style: Ui.label(
             size: 11,
           ).copyWith(color: kAccent, letterSpacing: 1.2),
         ),
@@ -70,12 +70,12 @@ class ParchmentSectionHeader extends StatelessWidget {
         Expanded(
           child: Container(
             height: 1,
-            color: CreamPalette.tan.withValues(alpha: 0.55),
+            color: UiPalette.tan.withValues(alpha: 0.55),
           ),
         ),
         if (hint != null) ...[
           const SizedBox(width: 10),
-          Text(hint!, style: FoE.dim(size: 10).copyWith(color: kInkFaint)),
+          Text(hint!, style: Ui.dim(size: 10).copyWith(color: kInkFaint)),
         ],
         if (trailing != null) ...[const SizedBox(width: 6), trailing!],
       ],
@@ -90,14 +90,14 @@ class ParchmentSectionHeader extends StatelessWidget {
 /// timing tables never change with the choice being made, so on the page they
 /// are a wall between the player and the decision; behind an ⓘ they are still
 /// one tap away for whoever wants them.
-class ParchmentInfoButton extends StatelessWidget {
+class KitInfoButton extends StatelessWidget {
   final String title;
 
   /// Built when opened, so a table that depends on the current selection is
   /// computed fresh rather than captured stale.
   final List<Widget> Function(BuildContext context) content;
 
-  const ParchmentInfoButton({
+  const KitInfoButton({
     super.key,
     required this.title,
     required this.content,
@@ -109,13 +109,13 @@ class ParchmentInfoButton extends StatelessWidget {
       context: context,
       // The same shell every settlement popup converged on (user 2026-09-11:
       // "den find odds screen genau so gestalten wie der Gebäude
-      // Detailscreen") — [ParchmentDialog] already IS that shape (gradient
+      // Detailscreen") — [KitDialog] already IS that shape (gradient
       // card, meander bands, title band, Close button), so this stopped
       // needing its own flat, hand-rolled Dialog.
-      builder: (dctx) => ParchmentDialog(
+      builder: (dctx) => KitDialog(
         title: title,
         // Horizontal 32 (2026-09-11) — the dialog's own meander bands sit at
-        // x∈[14,30] from each edge (see ParchmentDialog), and this content
+        // x∈[14,30] from each edge (see KitDialog), and this content
         // used to start at 0, running straight under them.
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 4),
@@ -135,14 +135,14 @@ class ParchmentInfoButton extends StatelessWidget {
         shape: BoxShape.rectangle,
         border: Border.all(color: kAccent.withValues(alpha: 0.6)),
       ),
-      child: Text('i', style: FoE.label(size: 11).copyWith(color: kAccent)),
+      child: Text('i', style: Ui.label(size: 11).copyWith(color: kAccent)),
     ),
   );
 }
 
 /// A card on the paper: the light raised tile of the building-dialog template,
 /// with a gold rim for the one that wants attention.
-class ParchmentCard extends StatelessWidget {
+class KitCard extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
 
@@ -154,7 +154,7 @@ class ParchmentCard extends StatelessWidget {
 
   final VoidCallback? onTap;
 
-  const ParchmentCard({
+  const KitCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(12),
@@ -189,7 +189,7 @@ class ParchmentCard extends StatelessWidget {
 /// [showDialog] with Material's AlertDialog was the last dark surface the
 /// expeditions hub put on screen: a near-black panel over a parchment page,
 /// for the one moment the player is being asked to be sure.
-Future<bool> parchmentConfirm(
+Future<bool> kitConfirm(
   BuildContext context, {
   required String title,
   required String message,
@@ -205,17 +205,17 @@ Future<bool> parchmentConfirm(
       child: SizedBox(
         width: 320,
         // The template's card, with a flat heading (user 2026-09-18).
-        child: creamCard(
+        child: uiCard(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CreamHeading(title: title),
+              UiHeading(title: title),
               const SizedBox(height: 10),
               Text(
                 message,
-                style: FoE.label(size: 12).copyWith(color: kInkSoft),
+                style: Ui.label(size: 12).copyWith(color: kInkSoft),
               ),
               const SizedBox(height: 16),
               Row(
@@ -239,9 +239,9 @@ Future<bool> parchmentConfirm(
   return ok ?? false;
 }
 
-/// A one-line text prompt in the same card as [parchmentConfirm]. Returns the
+/// A one-line text prompt in the same card as [kitConfirm]. Returns the
 /// typed text, or null when cancelled.
-Future<String?> parchmentPrompt(
+Future<String?> kitPrompt(
   BuildContext context, {
   required String title,
   String? hint,
@@ -258,13 +258,13 @@ Future<String?> parchmentPrompt(
       elevation: 0,
       child: SizedBox(
         width: 320,
-        child: creamCard(
+        child: uiCard(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CreamHeading(title: title),
+              UiHeading(title: title),
               const SizedBox(height: 10),
               KitField(
                 controller: controller,
@@ -295,8 +295,8 @@ Future<String?> parchmentPrompt(
   );
 }
 
-/// Pick one of [options] in the same card as [parchmentConfirm].
-Future<T?> parchmentChoose<T>(
+/// Pick one of [options] in the same card as [kitConfirm].
+Future<T?> kitChoose<T>(
   BuildContext context, {
   required String title,
   required List<(T, String)> options,
@@ -307,13 +307,13 @@ Future<T?> parchmentChoose<T>(
     elevation: 0,
     child: SizedBox(
       width: 340,
-      child: creamCard(
+      child: uiCard(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            CreamHeading(title: title),
+            UiHeading(title: title),
             const SizedBox(height: 10),
             Flexible(
               child: SingleChildScrollView(
@@ -341,4 +341,4 @@ Future<T?> parchmentChoose<T>(
 /// The colour a positive/"go" state is drawn in on paper — the action green
 /// the parchment buttons already use, so a progress bar and the button that
 /// starts it agree.
-const Color kParchmentGo = kActionGreen;
+const Color kSheetGo = kActionGreen;

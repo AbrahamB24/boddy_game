@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/cream_kit.dart';
+import '../../../core/theme/ui_kit.dart';
 import '../../../core/theme/voxel_icons.dart';
 
 /// Three stars, [count] of them lit — a battle's best result on the map, the
@@ -26,8 +26,8 @@ class StarRow extends StatelessWidget {
             Icons.star_rounded,
             size: size,
             color: i < count
-                ? CreamPalette.gold
-                : (empty ?? CreamPalette.text.withValues(alpha: 0.18)),
+                ? UiPalette.gold
+                : (empty ?? UiPalette.text.withValues(alpha: 0.18)),
           ),
       ],
     ),

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/cream_kit.dart';
+import '../../../core/theme/ui_kit.dart';
 
 import 'plain_icon_button.dart';
 
@@ -18,7 +18,7 @@ class AppBackButton extends StatelessWidget {
   const AppBackButton({
     super.key,
     required this.onTap,
-    this.color = CreamPalette.text,
+    this.color = UiPalette.text,
     this.shadows,
   });
 

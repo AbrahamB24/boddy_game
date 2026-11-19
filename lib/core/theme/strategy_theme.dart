@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
 
 import '../ui/pressable.dart';
-import 'foe_theme.dart';
+import 'ui_theme.dart';
 import 'voxel_kit.dart';
 import '../../features/settlement/widgets/voxel_hud.dart' show VoxelHud;
 import '../ui/game_text.dart';
@@ -11,9 +11,9 @@ import '../ui/game_text.dart';
 /// The app-wide chunky "strategy HUD" look (2026-09-18 redesign, following
 /// Forge of Empires / Clash of Clans / Rise of Kingdoms: ribbon banners,
 /// gem-badge resource pills, bevelled 3D buttons, gold rivets) — the shapes
-/// every screen now builds its chrome from, alongside [FoE]'s own colour
+/// every screen now builds its chrome from, alongside [Ui]'s own colour
 /// tokens (which this reuses rather than replaces; see the doc comment on
-/// each Strategy.* colour below for which FoE token it stands in for).
+/// each Strategy.* colour below for which Ui token it stands in for).
 ///
 /// This supersedes `management_theme.dart`'s own scoping decision ("nothing
 /// here is meant to leak into any other screen") — the whole app shares one
@@ -22,21 +22,21 @@ class Strategy {
   Strategy._();
 
   /// True gold-yellow — the currency/premium accent every reference game
-  /// uses for its gold resource and "collect" highlight. Not one of FoE's
-  /// existing tokens (its own `FoE.gold` is actually a cyan-blue, kept for
+  /// uses for its gold resource and "collect" highlight. Not one of Ui's
+  /// existing tokens (its own `Ui.gold` is actually a cyan-blue, kept for
   /// historical reasons — see that file's own doc comment); this is a new,
-  /// deliberate addition in the same warm family as [FoE.danger]/coral.
+  /// deliberate addition in the same warm family as [Ui.danger]/coral.
   static const Color gold = Color(0xFFEBB752);
   static const Color goldDeep = Color(0xFFA0762A);
 
   /// The "active/positive" accent. Named `cyan` from the blue theme; since
   /// 2026-09-22 ("Alle blauen Reste im UI ersetzen") it is the kit's gold, and the
   /// name is kept only so no caller changes.
-  static const Color cyan = FoE.gold;
+  static const Color cyan = Ui.gold;
   static const Color cyanDeep = Color(0xFFA0762A);
 
-  /// Danger/alert — [FoE.danger], unchanged.
-  static const Color coral = FoE.danger;
+  /// Danger/alert — [Ui.danger], unchanged.
+  static const Color coral = Ui.danger;
   static const Color coralDeep = Color(0xFF7A2E15);
 
   /// A locked/disabled fill — distinct from every action colour so a
@@ -45,13 +45,13 @@ class Strategy {
   static const Color locked = Color(0xFF44686F);
   static const Color lockedDeep = Color(0xFF274A4F);
 
-  /// Card surfaces — [FoE.cream]/[FoE.tan], unchanged (the light card every
+  /// Card surfaces — [Ui.cream]/[Ui.tan], unchanged (the light card every
   /// resource/creature tile sits on against the navy chrome).
-  static const Color cream = FoE.cream;
-  static const Color tan = FoE.tan;
+  static const Color cream = Ui.cream;
+  static const Color tan = Ui.tan;
 
   /// The dark navy outline/rim every chunky shape casts its hard shadow in —
-  /// deliberately darker than [FoE.bg] itself so the shadow reads as a real
+  /// deliberately darker than [Ui.bg] itself so the shadow reads as a real
   /// drop rather than a slightly-darker fill.
   static const Color outline = Color(0xFF0B252A);
 }

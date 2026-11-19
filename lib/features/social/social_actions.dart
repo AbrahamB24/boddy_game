@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
 import '../../core/ui/snack.dart';
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../creatures/pvp_lobby_screen.dart';
 import 'models/pvp_match.dart';
@@ -158,26 +158,26 @@ Future<bool> confirmDialog(
 }) async {
   final ok = await showDialog<bool>(
     context: context,
-    barrierColor: CreamPalette.dim,
+    barrierColor: UiPalette.dim,
     builder: (ctx) => Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
       child: SizedBox(
         width: 300,
-        child: creamCard(
+        child: uiCard(
           padding: const EdgeInsets.all(18),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 title,
-                style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
+                style: Ui.title(size: 15).copyWith(color: UiPalette.text),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 6),
               Text(
                 body,
-                style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+                style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
@@ -192,7 +192,7 @@ Future<bool> confirmDialog(
                         decoration: raisedTile(radius: 12),
                         child: Text(
                           cancelLabel,
-                          style: FoE.label(size: 13).copyWith(color: CreamPalette.text),
+                          style: Ui.label(size: 13).copyWith(color: UiPalette.text),
                         ),
                       ),
                     ),
@@ -207,7 +207,7 @@ Future<bool> confirmDialog(
                         decoration: goldButton(),
                         child: Text(
                           confirmLabel,
-                          style: FoE.label(size: 13).copyWith(color: CreamPalette.text),
+                          style: Ui.label(size: 13).copyWith(color: UiPalette.text),
                         ),
                       ),
                     ),

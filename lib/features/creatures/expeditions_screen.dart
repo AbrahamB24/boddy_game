@@ -4,11 +4,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/theme/strategy_theme.dart';
 import '../../core/ui/snack.dart';
-import '../common/widgets/parchment_kit.dart' show parchmentConfirm;
+import '../common/widgets/kit_parts.dart' show kitConfirm;
 import '../onboarding/intro_flow.dart';
 import '../onboarding/intro_spotlight.dart';
 import '../settlement/settlement_controller.dart';
@@ -236,7 +236,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
         padding: const EdgeInsets.all(4),
         child: Text(
           'No region is open yet — win your first battles.',
-          style: TextStyle(color: CreamPalette.textSoft, fontSize: 12),
+          style: TextStyle(color: UiPalette.textSoft, fontSize: 12),
         ),
       );
     }
@@ -299,12 +299,12 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
                 style: TextStyle(
                   fontSize: 12,
                   letterSpacing: 1.0,
-                  color: CreamPalette.accent,
+                  color: UiPalette.accent,
                 ),
               ),
               Text(
                 '${_ctrl.activeCount}/${_ctrl.maxSlots}',
-                style: TextStyle(fontSize: 11, color: CreamPalette.textFaint),
+                style: TextStyle(fontSize: 11, color: UiPalette.textFaint),
               ),
             ],
           ),
@@ -355,7 +355,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
                   style: const TextStyle(
                     fontWeight: FontWeight.w400,
                     fontSize: 12,
-                    color: CreamPalette.tanShadow,
+                    color: UiPalette.tanShadow,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -365,7 +365,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
                       : e.isStepGated
                       ? '${e.stepsWalked}/${e.stepsTarget} steps'
                       : fmtTripDuration(e.remaining(now)),
-                  color: ready ? CreamPalette.gold : CreamPalette.tanShadow,
+                  color: ready ? UiPalette.gold : UiPalette.tanShadow,
                 ),
               ],
             ),
@@ -477,7 +477,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
         child: Center(
           child: Text(
             'Nothing to send yet.',
-            style: TextStyle(color: CreamPalette.textSoft, fontSize: 12),
+            style: TextStyle(color: UiPalette.textSoft, fontSize: 12),
           ),
         ),
       );
@@ -531,7 +531,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
   Widget _typeSwitch(ExpeditionTargetKind kind) => Container(
     padding: const EdgeInsets.all(3),
     decoration: BoxDecoration(
-      color: CreamPalette.text.withValues(alpha: 0.07),
+      color: UiPalette.text.withValues(alpha: 0.07),
       borderRadius: vr(10),
     ),
     child: Row(
@@ -566,7 +566,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: active ? CreamPalette.gold : Colors.transparent,
+        color: active ? UiPalette.gold : Colors.transparent,
         borderRadius: vr(8),
       ),
       child: Text(
@@ -574,7 +574,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w400,
-          color: active ? CreamPalette.text : CreamPalette.textFaint,
+          color: active ? UiPalette.text : UiPalette.textFaint,
         ),
       ),
     ),
@@ -594,7 +594,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
         : empty
         ? 'Mined out'
         : null;
-    final ink = blocked ? CreamPalette.textFaint : CreamPalette.text;
+    final ink = blocked ? UiPalette.textFaint : UiPalette.text;
     return Pressable(
       onTap: blocked
           ? null
@@ -635,7 +635,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w400,
-                      color: CreamPalette.textFaint,
+                      color: UiPalette.textFaint,
                     ),
                   ),
                 ],
@@ -704,7 +704,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w400,
-          color: active ? CreamPalette.text : CreamPalette.textFaint,
+          color: active ? UiPalette.text : UiPalette.textFaint,
         ),
       ),
     ),
@@ -717,7 +717,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
   }) {
     final option = kCaptureHuntOptions[i];
     final selected = _composerHuntOptionIndex == i;
-    final ink = locked ? CreamPalette.textFaint : CreamPalette.text;
+    final ink = locked ? UiPalette.textFaint : UiPalette.text;
     // ONE line per length (label left, finds right): five lengths have to fit
     // the step without scrolling, which two-line rows cannot do.
     return GestureDetector(
@@ -761,7 +761,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w400,
-                color: CreamPalette.textFaint,
+                color: UiPalette.textFaint,
               ),
             ),
           ],
@@ -785,7 +785,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
     child: IgnorePointer(
       child: SizedBox(
         width: 340,
-        child: creamCard(
+        child: uiCard(
           padding: const EdgeInsets.all(14),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -793,14 +793,14 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
             children: [
               Text(
                 'Trips',
-                style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
+                style: Ui.title(size: 15).copyWith(color: UiPalette.text),
               ),
               const SizedBox(height: 6),
               Text(
                 'Send monsters out to gather resources or hunt a wild one. '
                 'A spot you empty out regenerates over time, so it is worth '
                 'a return trip later.',
-                style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
+                style: Ui.label(size: 12).copyWith(color: UiPalette.text),
               ),
             ],
           ),
@@ -815,9 +815,9 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
     width: double.infinity,
     // A cream card with a gold underside, not a gold button-lookalike: it is
     // a notice, and only pressable things are gold.
-    child: creamCard(
+    child: uiCard(
       padding: const EdgeInsets.all(12),
-      deep: CreamPalette.tanShadow,
+      deep: UiPalette.tanShadow,
       child: Row(
         children: [
           const Text('🧭', style: TextStyle(fontSize: 22)),
@@ -831,7 +831,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
                   style: TextStyle(
                     fontWeight: FontWeight.w400,
                     fontSize: 13,
-                    color: CreamPalette.tanShadow,
+                    color: UiPalette.tanShadow,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -840,7 +840,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w400,
-                    color: CreamPalette.tanShadow,
+                    color: UiPalette.tanShadow,
                   ),
                 ),
               ],
@@ -883,7 +883,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
     final members = e.memberIds
         .map((id) => CreaturesController().byId(id)?.displayName ?? id)
         .join(', ');
-    final ok = await parchmentConfirm(
+    final ok = await kitConfirm(
       context,
       title: 'Recall expedition?',
       message: 'Frees $members immediately with no reward.',

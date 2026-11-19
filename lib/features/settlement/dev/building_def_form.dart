@@ -1,4 +1,4 @@
-import '../../../core/theme/cream_kit.dart' show CreamPalette;
+import '../../../core/theme/ui_kit.dart' show UiPalette;
 import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
@@ -536,7 +536,7 @@ class _BuildingDefFormState extends State<BuildingDefForm>
                   ),
             if (!_isNew)
               IconButton(
-                icon: const PixelIcon(Icons.delete_outline, color: CreamPalette.warn),
+                icon: const PixelIcon(Icons.delete_outline, color: UiPalette.warn),
                 tooltip: 'Delete',
                 onPressed: _delete,
               ),
@@ -983,7 +983,7 @@ class _BuildingDefFormState extends State<BuildingDefForm>
           IconButton(
             icon: const PixelIcon(
               Icons.delete_outline,
-              color: CreamPalette.warn,
+              color: UiPalette.warn,
               size: 20,
             ),
             onPressed: () => setState(() => _costByEra[band.era]?.remove(good)),
@@ -1305,7 +1305,7 @@ class _BuildingDefFormState extends State<BuildingDefForm>
           IconButton(
             icon: const PixelIcon(
               Icons.delete_outline,
-              color: CreamPalette.warn,
+              color: UiPalette.warn,
               size: 20,
             ),
             onPressed: () => setState(() {

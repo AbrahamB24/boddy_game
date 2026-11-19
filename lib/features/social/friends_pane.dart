@@ -2,8 +2,8 @@ import 'package:flutter/material.dart' hide Text;
 import '../../core/theme/kit_inputs.dart';
 import '../../core/theme/kit_buttons.dart';
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import 'models/friend.dart';
 import 'social_actions.dart';
 import 'social_controller.dart';
@@ -130,16 +130,16 @@ class _FriendsPaneState extends State<FriendsPane> {
           name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: FoE.label(
+          style: Ui.label(
             size: 13,
-          ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
+          ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
         ),
         if (sub != null)
           Text(
             sub,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+            style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
           ),
       ],
     ),
@@ -149,9 +149,9 @@ class _FriendsPaneState extends State<FriendsPane> {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     decoration: BoxDecoration(
       borderRadius: vr(8),
-      border: Border.all(color: CreamPalette.tan.withValues(alpha: 0.55)),
+      border: Border.all(color: UiPalette.tan.withValues(alpha: 0.55)),
     ),
-    child: Text(text, style: FoE.dim(size: 10).copyWith(color: CreamPalette.textFaint)),
+    child: Text(text, style: Ui.dim(size: 10).copyWith(color: UiPalette.textFaint)),
   );
 
   Widget _resultRow(FriendSearchResult r) {

@@ -2,21 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:boddygame/core/theme/kit_buttons.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:boddygame/core/theme/foe_theme.dart';
-import 'package:boddygame/core/theme/cream_kit.dart' show KitCloseButton;
+import 'package:boddygame/core/theme/ui_theme.dart';
+import 'package:boddygame/core/theme/ui_kit.dart' show KitCloseButton;
 import 'package:boddygame/features/common/widgets/monster_tile_grid.dart';
-import 'package:boddygame/features/common/widgets/parchment_page.dart';
-import 'package:boddygame/features/settlement/widgets/parchment_sheet.dart';
+import 'package:boddygame/features/common/widgets/kit_page.dart';
+import 'package:boddygame/features/settlement/widgets/kit_sheet.dart';
 
 /// The shared strategy-HUD chrome at the real landscape phone size (932x430,
 /// the long axis [PhoneFrame] allows by the short one it allows).
 ///
-/// Every screen built on [ParchmentPage] / [ParchmentSheet] / [ParchmentDialog]
+/// Every screen built on [KitPage] / [KitSheet] / [KitDialog]
 /// / [ParchmentButton] inherits this look from one place, so the place is what
 /// is pinned: it must lay out without an overflow at the size the game is
 /// actually played at, and hand back a working page rather than a blank one.
 void main() {
-  const phone = Size(932, FoE.phoneMaxWidth);
+  const phone = Size(932, Ui.phoneMaxWidth);
 
   Future<void> pumpAtPhone(WidgetTester tester, Widget home) async {
     tester.view.physicalSize = phone;
@@ -25,7 +25,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: home));
   }
 
-  testWidgets('ParchmentDialog fits the short axis with a long body', (
+  testWidgets('KitDialog fits the short axis with a long body', (
     tester,
   ) async {
     await pumpAtPhone(
@@ -35,7 +35,7 @@ void main() {
           body: TextButton(
             onPressed: () => showDialog<void>(
               context: context,
-              builder: (_) => ParchmentDialog(
+              builder: (_) => KitDialog(
                 title: 'Long one',
                 child: ListView(
                   shrinkWrap: true,
@@ -50,18 +50,18 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    final rect = tester.getRect(find.byType(ParchmentDialog));
+    final rect = tester.getRect(find.byType(KitDialog));
     expect(rect.height, lessThanOrEqualTo(phone.height));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('ParchmentSheet renders its heading and its leave button', (
+  testWidgets('KitSheet renders its heading and its leave button', (
     tester,
   ) async {
     await pumpAtPhone(
       tester,
       Scaffold(
-        body: ParchmentSheet(
+        body: KitSheet(
           title: 'Wood',
           builder: (_, c) => ListView(controller: c),
         ),

@@ -79,7 +79,7 @@ BorderRadius vr(double r) => BorderRadius.circular(r >= 18 ? 4 : (r >= 8 ? 3 : 2
 /// blocks), with a bevel and an outline drawn in [paint].
 ///
 /// It is a [ShapeBorder], so it drops in wherever the app used
-/// `FoE.facet(...)`: `ShapeDecoration(color: …, shape: VoxelShape())` fills
+/// `Ui.facet(...)`: `ShapeDecoration(color: …, shape: VoxelShape())` fills
 /// the stepped outline and this class adds the block edges on top.
 class VoxelShape extends OutlinedBorder {
   /// Corner steps. 1 = a single cut pixel, 2 = a two-step stair.

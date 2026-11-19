@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../../../core/ui/pressable.dart';
 import '../models/creature_enums.dart';
 import '../../../core/theme/voxel_kit.dart' show vr;
@@ -89,7 +89,7 @@ class _TypeChartScreenState extends State<TypeChartScreen> {
     title: 'Type chart',
     trailing: Text(
       'tap a type · green hits, red is hit',
-      style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+      style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
     ),
     // The ring is a different Gebiet from the words explaining the type it
     // has selected (user 2026-09-29, "Trennlinien und Zonen gemischt",
@@ -99,13 +99,13 @@ class _TypeChartScreenState extends State<TypeChartScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (widget.tutorialBanner) ...[
-          creamCard(
+          uiCard(
             padding: const EdgeInsets.all(10),
-            deep: CreamPalette.tanShadow,
+            deep: UiPalette.tanShadow,
             child: Text(
               'Look up what beats what here any time you need to. Close '
               'this once you are done.',
-              style: FoE.label(size: 11).copyWith(color: CreamPalette.text),
+              style: Ui.label(size: 11).copyWith(color: UiPalette.text),
             ),
           ),
           const SizedBox(height: 10),
@@ -143,7 +143,7 @@ const Color _kRed = Color(0xFFC0432B);
   if (v > 1) return (const Color(0xFF8CCB63), const Color(0xFF16320C));
   if (v < 0.75) return (_kRed, Colors.white);
   if (v < 1) return (const Color(0xFFEBA55A), const Color(0xFF3A1F04));
-  return (CreamPalette.text.withValues(alpha: 0.10), CreamPalette.textSoft);
+  return (UiPalette.text.withValues(alpha: 0.10), UiPalette.textSoft);
 }
 
 String _mult(double v) => '×${v % 1 == 0 ? v.toInt() : v}';
@@ -209,7 +209,7 @@ class _Ring extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            child: CustomPaint(painter: _ArrowPainter(selected, CreamPalette.text)),
+            child: CustomPaint(painter: _ArrowPainter(selected, UiPalette.text)),
           ),
           for (final e in kChartTypes) _node(e),
         ],
@@ -233,7 +233,7 @@ class _Ring extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.rectangle,
-            color: on ? CreamPalette.gold : null,
+            color: on ? UiPalette.gold : null,
           ),
           child: Container(
             width: r * 2,
@@ -361,11 +361,11 @@ class _InfoCard extends StatelessWidget {
                   children: [
                     Text(
                       type.label,
-                      style: FoE.value(size: 22).copyWith(color: CreamPalette.text),
+                      style: Ui.value(size: 22).copyWith(color: UiPalette.text),
                     ),
                     Text(
                       'tap a type in the ring',
-                      style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+                      style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
                     ),
                   ],
                 ),
@@ -396,7 +396,7 @@ class _InfoCard extends StatelessWidget {
             'Green arrow: ${type.label} → target. Red arrow: attacker → '
             '${type.label}. Thick = ×1.5, thin = ×1.25. Everything not listed '
             'is ×1.',
-            style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft, height: 1.3),
+            style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft, height: 1.3),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -440,7 +440,7 @@ class _InfoCard extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w400,
                   letterSpacing: 1.1,
-                  color: CreamPalette.accent,
+                  color: UiPalette.accent,
                 ),
               ),
             ],
@@ -466,7 +466,7 @@ class _InfoCard extends StatelessWidget {
         children: [
           _badge(e, 20),
           const SizedBox(width: 5),
-          Text(e.label, style: FoE.label(size: 12).copyWith(color: CreamPalette.text)),
+          Text(e.label, style: Ui.label(size: 12).copyWith(color: UiPalette.text)),
           const SizedBox(width: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
@@ -476,7 +476,7 @@ class _InfoCard extends StatelessWidget {
             ),
             child: Text(
               _mult(v),
-              style: FoE.value(size: 11).copyWith(color: fg),
+              style: Ui.value(size: 11).copyWith(color: fg),
             ),
           ),
         ],
@@ -495,10 +495,10 @@ class _InfoCard extends StatelessWidget {
             color: bg,
             borderRadius: vr(5),
           ),
-          child: Text(_mult(v), style: FoE.value(size: 10).copyWith(color: fg)),
+          child: Text(_mult(v), style: Ui.value(size: 10).copyWith(color: fg)),
         ),
         const SizedBox(width: 5),
-        Text(_word(v), style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft)),
+        Text(_word(v), style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft)),
       ],
     );
   }

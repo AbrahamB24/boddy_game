@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
+import '../../core/theme/ui_kit.dart';
 import '../../core/theme/voxel_icons.dart';
 import '../common/widgets/filter_pills.dart';
 import 'models/creature_instance.dart';
@@ -150,7 +150,7 @@ class _MonsterPickerScreenState extends State<MonsterPickerScreen> {
     trailing: PixelIcon(
       _descending ? Icons.arrow_downward : Icons.arrow_upward,
       size: 14,
-      color: CreamPalette.accent,
+      color: UiPalette.accent,
     ),
     selectedTrailing: _descending ? '↓' : '↑',
     onSelected: (v) => setState(() {

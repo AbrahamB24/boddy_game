@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../../../core/ui/pressable.dart';
 import '../models/pvp_match.dart';
 import '../../../core/theme/voxel_kit.dart' show vr;
@@ -104,8 +104,8 @@ class _SocialAvatarState extends State<SocialAvatar> {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: CreamPalette.tan.withValues(alpha: 0.35),
-          border: Border.all(color: CreamPalette.tan, width: 1.5),
+          color: UiPalette.tan.withValues(alpha: 0.35),
+          border: Border.all(color: UiPalette.tan, width: 1.5),
         ),
         child: PortraitView(ref: ref, size: size - 3),
       );
@@ -123,7 +123,7 @@ class _SocialAvatarState extends State<SocialAvatar> {
           center: const Alignment(-0.3, -0.45),
           colors: [Color.lerp(color, Colors.white, 0.3)!, color],
         ),
-        border: Border.all(color: CreamPalette.tan, width: 1.5),
+        border: Border.all(color: UiPalette.tan, width: 1.5),
       ),
       child: Text(
         letter,
@@ -159,12 +159,12 @@ Widget socialRow({
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                CreamPalette.gold.withValues(alpha: 0.42),
-                CreamPalette.gold.withValues(alpha: 0.3),
+                UiPalette.gold.withValues(alpha: 0.42),
+                UiPalette.gold.withValues(alpha: 0.3),
               ],
             ),
             boxShadow: const [
-              BoxShadow(color: CreamPalette.tanShadow, offset: Offset(0, 3)),
+              BoxShadow(color: UiPalette.tanShadow, offset: Offset(0, 3)),
             ],
           )
         : raisedTile(lit: lit),
@@ -184,7 +184,7 @@ Widget socialSection(String text, {Widget? trailing}) => Padding(
           fontSize: 10,
           fontWeight: FontWeight.w400,
           letterSpacing: 0.9,
-          color: CreamPalette.accent,
+          color: UiPalette.accent,
         ),
       ),
       const Spacer(),
@@ -196,7 +196,7 @@ Widget socialSection(String text, {Widget? trailing}) => Padding(
 /// A muted line for an empty list.
 Widget socialHint(String text) => Padding(
   padding: const EdgeInsets.symmetric(vertical: 10),
-  child: Text(text, style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft)),
+  child: Text(text, style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft)),
 );
 
 /// "Name · 1240 · 12W 5L" — the one way a player's record reads.
@@ -218,20 +218,20 @@ class StageChip extends StatelessWidget {
     final ready = stage == PvpOpponentStage.ready;
     final live = stage == PvpOpponentStage.inBattle;
     final Color fill = ready
-        ? CreamPalette.better.withValues(alpha: 0.18)
+        ? UiPalette.better.withValues(alpha: 0.18)
         : (waiting || live)
-        ? CreamPalette.gold.withValues(alpha: 0.4)
+        ? UiPalette.gold.withValues(alpha: 0.4)
         : Colors.transparent;
     final Color edge = ready
-        ? CreamPalette.better
+        ? UiPalette.better
         : (waiting || live)
-        ? CreamPalette.goldDeep
-        : CreamPalette.tan.withValues(alpha: 0.55);
+        ? UiPalette.goldDeep
+        : UiPalette.tan.withValues(alpha: 0.55);
     final Color ink = ready
-        ? CreamPalette.better
+        ? UiPalette.better
         : (waiting || live)
-        ? CreamPalette.accent
-        : CreamPalette.textFaint;
+        ? UiPalette.accent
+        : UiPalette.textFaint;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -242,7 +242,7 @@ class StageChip extends StatelessWidget {
       child: Text(
         stage.label,
         maxLines: 1,
-        style: FoE.dim(
+        style: Ui.dim(
           size: 10,
         ).copyWith(color: ink, fontWeight: FontWeight.w400),
       ),

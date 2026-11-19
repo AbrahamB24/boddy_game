@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:boddygame/features/common/widgets/parchment_page.dart';
+import 'package:boddygame/features/common/widgets/kit_page.dart';
 
-// The kit's popup shell (ParchmentDialog): the away digest lays two columns side
+// The kit's popup shell (KitDialog): the away digest lays two columns side
 // by side in it (user 2026-09-22, "Zwei Spalten"), so it takes a wider card, its
 // own exit word, and a hook that runs when the exit button is pressed.
 void main() {
@@ -18,7 +18,7 @@ void main() {
             body: TextButton(
               onPressed: () => showDialog<void>(
                 context: context,
-                builder: (_) => ParchmentDialog(
+                builder: (_) => KitDialog(
                   title: 'While you were away',
                   maxWidth: 800,
                   closeLabel: 'Continue',

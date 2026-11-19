@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/material.dart' hide Text;
 
-import '../theme/foe_theme.dart';
+import '../theme/ui_theme.dart';
 import '../theme/voxel_kit.dart' show vr;
 import '../theme/voxel_icons.dart';
 import 'game_text.dart';
@@ -20,7 +20,7 @@ import 'game_text.dart';
 ///
 /// LANDSCAPE (2026-09-18, the app-wide orientation switch): the phone shape
 /// this frames to is now wide-short rather than narrow-tall, so both axes get
-/// their own cap — [FoE.phoneMaxWidth] (430) is the SHORT axis now (a
+/// their own cap — [Ui.phoneMaxWidth] (430) is the SHORT axis now (a
 /// landscape phone's height), and [_maxLong] (932) is the LONG one (its
 /// width). On an actual landscape phone this is a no-op — neither cap is
 /// exceeded, so the app renders edge to edge exactly as before.
@@ -60,7 +60,7 @@ class PhoneFrame extends StatelessWidget {
           ],
         );
       }
-      final shortMax = FoE.phoneMaxWidth;
+      final shortMax = Ui.phoneMaxWidth;
       if (w <= _maxLong && h <= shortMax) return child;
 
       final frameW = w > _maxLong ? _maxLong : w;

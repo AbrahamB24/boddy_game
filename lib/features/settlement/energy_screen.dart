@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import 'data/building_definitions.dart';
 import 'models/energy_model.dart';
@@ -37,9 +37,9 @@ class EnergyScreen extends StatelessWidget {
           return Text(
             '${_pct(e.percent)} %'
             '${e.isEmpty ? '' : ' · ${hoursWords(e.hoursLeft)} left'}',
-            style: FoE.value(
+            style: Ui.value(
               size: 14,
-            ).copyWith(color: e.isEmpty ? CreamPalette.warn : CreamPalette.text),
+            ).copyWith(color: e.isEmpty ? UiPalette.warn : UiPalette.text),
           );
         },
       ),
@@ -52,7 +52,7 @@ class EnergyScreen extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               child: Text(
                 'Energy is loading…',
-                style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+                style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
               ),
             );
           }
@@ -145,7 +145,7 @@ class _PoolCard extends StatelessWidget {
               fontSize: 11,
               fontWeight: FontWeight.w400,
               letterSpacing: 1.1,
-              color: CreamPalette.accent,
+              color: UiPalette.accent,
             ),
           ),
           const SizedBox(height: 6),
@@ -156,16 +156,16 @@ class _PoolCard extends StatelessWidget {
             children: [
               Text(
                 '${EnergyScreen._pct(pct)} %',
-                style: FoE.value(
+                style: Ui.value(
                   size: 38,
-                ).copyWith(color: empty ? CreamPalette.warn : CreamPalette.text),
+                ).copyWith(color: empty ? UiPalette.warn : UiPalette.text),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Text(
                   headline,
-                  style: FoE.dim(size: 12).copyWith(
-                    color: full || empty ? CreamPalette.warn : CreamPalette.textSoft,
+                  style: Ui.dim(size: 12).copyWith(
+                    color: full || empty ? UiPalette.warn : UiPalette.textSoft,
                     fontWeight: full || empty ? FontWeight.w400 : null,
                   ),
                 ),
@@ -179,7 +179,7 @@ class _PoolCard extends StatelessWidget {
                 child: _tile(
                   empty ? '—' : hoursWords(energy.hoursLeft),
                   'until empty',
-                  color: empty ? CreamPalette.warn : null,
+                  color: empty ? UiPalette.warn : null,
                 ),
               ),
               const SizedBox(width: 10),
@@ -216,10 +216,10 @@ class _PoolCard extends StatelessWidget {
         Text(
           value,
           maxLines: 1,
-          style: FoE.value(size: 22).copyWith(color: color ?? CreamPalette.text),
+          style: Ui.value(size: 22).copyWith(color: color ?? UiPalette.text),
         ),
         const SizedBox(height: 2),
-        Text(caption, style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft)),
+        Text(caption, style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft)),
       ],
     ),
   );
@@ -262,7 +262,7 @@ class EnergyBattery extends StatelessWidget {
     this.cellPadding = 5,
     this.contactWidth = 11,
     this.contactHeight = 34,
-    this.borderColor = CreamPalette.text,
+    this.borderColor = UiPalette.text,
     this.borderWidth = 3.5,
     this.showLabels = true,
     this.showContact = true,
@@ -284,9 +284,9 @@ class EnergyBattery extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: Text(
                     '100 %',
-                    style: FoE.dim(
+                    style: Ui.dim(
                       size: 10,
-                    ).copyWith(color: CreamPalette.textSoft, fontWeight: FontWeight.w400),
+                    ).copyWith(color: UiPalette.textSoft, fontWeight: FontWeight.w400),
                   ),
                 ),
               ),
@@ -296,7 +296,7 @@ class EnergyBattery extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: Text(
                     '${kEnergyMaxPercent.round()} %',
-                    style: FoE.dim(
+                    style: Ui.dim(
                       size: 10,
                     ).copyWith(color: _cyanInk, fontWeight: FontWeight.w400),
                   ),
@@ -317,7 +317,7 @@ class EnergyBattery extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: vr(radius),
                     border: Border.all(color: borderColor, width: borderWidth),
-                    color: CreamPalette.text.withValues(alpha: 0.05),
+                    color: UiPalette.text.withValues(alpha: 0.05),
                   ),
                   // Whole device pixels per cell and gap, so every gap is
                   // the same width (user 2026-11-17).
@@ -376,7 +376,7 @@ class EnergyBattery extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ColoredBox(color: CreamPalette.text.withValues(alpha: 0.13)),
+          ColoredBox(color: UiPalette.text.withValues(alpha: 0.13)),
           if (fill > 0)
             Align(
               alignment: Alignment.bottomCenter,
@@ -435,7 +435,7 @@ class _StepsCard extends StatelessWidget {
                 children: [
                   Text(
                     _group(energy.stepsToday),
-                    style: FoE.value(size: 26).copyWith(color: CreamPalette.text),
+                    style: Ui.value(size: 26).copyWith(color: UiPalette.text),
                   ),
                   const SizedBox(width: 6),
                   Flexible(
@@ -443,7 +443,7 @@ class _StepsCard extends StatelessWidget {
                       'steps today',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: FoE.dim(size: 11.5).copyWith(color: CreamPalette.textSoft),
+                      style: Ui.dim(size: 11.5).copyWith(color: UiPalette.textSoft),
                     ),
                   ),
                 ],
@@ -462,7 +462,7 @@ class _StepsCard extends StatelessWidget {
               const SizedBox(height: 10),
               Container(
                 height: 1,
-                color: CreamPalette.tan.withValues(alpha: 0.5),
+                color: UiPalette.tan.withValues(alpha: 0.5),
               ),
               const SizedBox(height: 8),
               _rule(
@@ -505,9 +505,9 @@ class _StepsCard extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 2),
     child: Row(
       children: [
-        Text(label, style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft)),
+        Text(label, style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft)),
         const Spacer(),
-        Text(value, style: FoE.value(size: 12.5).copyWith(color: CreamPalette.text)),
+        Text(value, style: Ui.value(size: 12.5).copyWith(color: UiPalette.text)),
       ],
     ),
   );
@@ -524,7 +524,7 @@ class _StepsCard extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft, height: 1.3),
+            style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft, height: 1.3),
           ),
         ),
       ],
@@ -543,19 +543,19 @@ class _StepsCard extends StatelessWidget {
             const PixelIcon(
               Icons.directions_walk,
               size: 16,
-              color: CreamPalette.better,
+              color: UiPalette.better,
             ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'Auto-sync active — your phone counts the steps.',
-                style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+                style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
               ),
             ),
             if (tracker.sessionSteps > 0)
               Text(
                 '+${tracker.sessionSteps}',
-                style: FoE.value(size: 12).copyWith(color: CreamPalette.better),
+                style: Ui.value(size: 12).copyWith(color: UiPalette.better),
               ),
           ],
         );
@@ -568,13 +568,13 @@ class _StepsCard extends StatelessWidget {
                 const PixelIcon(
                   Icons.error_outline,
                   size: 16,
-                  color: CreamPalette.warn,
+                  color: UiPalette.warn,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Step tracking needs the activity permission.',
-                    style: FoE.dim(size: 11).copyWith(color: CreamPalette.warn),
+                    style: Ui.dim(size: 11).copyWith(color: UiPalette.warn),
                   ),
                 ),
               ],
@@ -592,7 +592,7 @@ class _StepsCard extends StatelessWidget {
                     decoration: goldButton(),
                     child: Text(
                       'Allow',
-                      style: FoE.label(
+                      style: Ui.label(
                         size: 12,
                       ).copyWith(color: goldButtonInk()),
                     ),
@@ -605,8 +605,8 @@ class _StepsCard extends StatelessWidget {
                   onTap: tracker.openPermissionSettings,
                   child: Text(
                     'Open settings',
-                    style: FoE.dim(size: 11).copyWith(
-                      color: CreamPalette.accent,
+                    style: Ui.dim(size: 11).copyWith(
+                      color: UiPalette.accent,
                       decoration: TextDecoration.underline,
                     ),
                   ),
@@ -618,12 +618,12 @@ class _StepsCard extends StatelessWidget {
       case StepTrackerStatus.unavailable:
         return Row(
           children: [
-            PixelIcon(Icons.sensors_off, size: 16, color: CreamPalette.textFaint),
+            PixelIcon(Icons.sensors_off, size: 16, color: UiPalette.textFaint),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'No step sensor available on this device.',
-                style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+                style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
               ),
             ),
           ],
@@ -631,7 +631,7 @@ class _StepsCard extends StatelessWidget {
       case StepTrackerStatus.idle:
         return Text(
           'Step sync starting…',
-          style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+          style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
         );
     }
   }

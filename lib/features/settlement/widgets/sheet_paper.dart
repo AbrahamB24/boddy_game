@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
 
 // ── Die Schriftrolle ist weg (user 2026-07-31) ──
 // "alles soll im low poly flatdesign sein"
@@ -21,23 +21,23 @@ import '../../../core/theme/foe_theme.dart';
 // Kept as one ladder, lightest to deepest, so the scroll's own painter still
 // gets a lit sheet and a darker roller without knowing the theme flipped.
 //
-// ALIASED to FoE's own steps (2026-09-05 blue/warm reskin), rather than a
+// ALIASED to Ui's own steps (2026-09-05 blue/warm reskin), rather than a
 // second set of literals duplicating them: this file used to hardcode its own
 // copy of the exact same graphite ladder, which is exactly why the palette
-// swap in foe_theme.dart didn't reach any of these 19 call sites the first
+// swap in ui_theme.dart didn't reach any of these 19 call sites the first
 // time (user: "es gibt noch sehr viele Hintergründe, mäanderband und buttons,
-// welche nicht übernommen wurden"). ONE PLACE means this file asks FoE for the
+// welche nicht übernommen wurden"). ONE PLACE means this file asks Ui for the
 // role instead of owning a competing answer.
-const Color kParchmentLight = CreamPalette.paperTop; // the sheet
-const Color kParchmentMid = CreamPalette.well; // its shade / the page ground
-const Color kParchmentDeep = CreamPalette.tileTop; // the band, the roller
-const Color kParchmentShade = Color(
+const Color kSheetLight = UiPalette.paperTop; // the sheet
+const Color kSheetMid = UiPalette.well; // its shade / the page ground
+const Color kSheetDeep = UiPalette.tileTop; // the band, the roller
+const Color kSheetShade = Color(
   0xFF0C2841,
-); // CreamPalette.well, shaded — deepest, under an edge
-const Color kParchmentInk = CreamPalette.text; // what you write with
+); // UiPalette.well, shaded — deepest, under an edge
+const Color kSheetInk = UiPalette.text; // what you write with
 
 /// WHAT A RAISED THING CASTS. Its own constant since the theme went dark (user
-/// 2026-07-31): every shadow in the app used to be [kParchmentInk] at a low
+/// 2026-07-31): every shadow in the app used to be [kSheetInk] at a low
 /// alpha, which was right while the ink was the darkest thing around — and the
 /// moment the ink became cream, every one of those shadows would have started
 /// painting a pale halo under the card it was meant to ground.
@@ -46,23 +46,23 @@ const Color kPageShadow = Color(0xFF000000);
 // ── Parchment buttons (user 2026-07-23) ──
 // ONE tappable-pill look for both the Build menu and the building dialog, so
 // every button matches the scroll. SOLID fill when live (no gradient, no
-// border — just the fill), faded parchment when not. Use [parchmentButton] for
-// the surface and [parchmentButtonInk] for whatever sits on it.
+// border — just the fill), faded parchment when not. Use [sheetButton] for
+// the surface and [sheetButtonInk] for whatever sits on it.
 /// The settlement's action colour — the button fill (was the lawn green of
-/// the map, then cyan-blue; green again since 2026-09-22, [CreamPalette.better]).
-const Color kActionGreen = CreamPalette.better;
+/// the map, then cyan-blue; green again since 2026-09-22, [UiPalette.better]).
+const Color kActionGreen = UiPalette.better;
 
-ShapeDecoration parchmentButton({bool active = true}) => ShapeDecoration(
-  color: active ? kActionGreen : kParchmentInk.withValues(alpha: 0.10),
-  shape: FoE.facet(radius: 12),
+ShapeDecoration sheetButton({bool active = true}) => ShapeDecoration(
+  color: active ? kActionGreen : kSheetInk.withValues(alpha: 0.10),
+  shape: Ui.facet(radius: 12),
 );
 
-/// Ink on a [parchmentButton]: dark on the fill when live (the fill is
+/// Ink on a [sheetButton]: dark on the fill when live (the fill is
 /// bright enough — coral, then this cyan-blue — that the old near-white ink
 /// it originally paired with, tuned for a much darker olive green, would
 /// read as low-contrast light-on-light), faint brown when not.
-Color parchmentButtonInk({bool active = true}) =>
-    active ? CreamPalette.well : kParchmentInk.withValues(alpha: 0.45);
+Color sheetButtonInk({bool active = true}) =>
+    active ? UiPalette.well : kSheetInk.withValues(alpha: 0.45);
 
 // kNavRollerDrop lived here: how far the nav bar's foot was clipped off the
 // bottom edge, shared so the fixed bar and the Build popup's copy of it stayed

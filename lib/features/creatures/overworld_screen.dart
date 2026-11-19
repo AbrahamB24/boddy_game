@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
+import '../../core/theme/ui_kit.dart';
 import '../../core/theme/fachwerk.dart' show Fachwerk;
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/snack.dart';
-import '../common/widgets/parchment_page.dart';
+import '../common/widgets/kit_page.dart';
 import '../onboarding/intro_flow.dart';
 import '../onboarding/intro_spotlight.dart';
 import '../settlement/settlement_controller.dart';
@@ -153,7 +153,7 @@ class _OverworldScreenState extends State<OverworldScreen> {
     return PopScope(
       canPop: !_tutorialLocksThisScreen,
       child: Scaffold(
-        backgroundColor: CreamPalette.groundBottom,
+        backgroundColor: UiPalette.groundBottom,
         body: Stack(
           children: [
             const Positioned.fill(child: MenuGround()),
@@ -236,11 +236,11 @@ class _OverworldScreenState extends State<OverworldScreen> {
     final locked = node.state == OverworldNodeState.locked;
     final stars = _settlement.starsFor(node.battleNumber);
     final Color fill = done
-        ? CreamPalette.gold
+        ? UiPalette.gold
         : current
         ? const Color(0xFFF6EFE0)
-        : CreamPalette.lockedTop;
-    final Color ink = done || current ? CreamPalette.ink : CreamPalette.textFaint;
+        : UiPalette.lockedTop;
+    final Color ink = done || current ? UiPalette.ink : UiPalette.textFaint;
     final chip = Pressable(
       key: ValueKey('battle-chip-${node.battleNumber}'),
       behavior: HitTestBehavior.opaque,
@@ -250,7 +250,7 @@ class _OverworldScreenState extends State<OverworldScreen> {
         height: _kStripH,
         decoration: voxelBlock(
           color: fill,
-          shadow: done ? CreamPalette.tanShadow : CreamPalette.lockedShadow,
+          shadow: done ? UiPalette.tanShadow : UiPalette.lockedShadow,
           edge: picked
               ? Colors.white
               : current || node.isBoss
@@ -264,7 +264,7 @@ class _OverworldScreenState extends State<OverworldScreen> {
                 ? PixelIcon(
                     Icons.workspace_premium_rounded,
                     size: 20,
-                    color: locked ? CreamPalette.textFaint : Fachwerk.windowGlow,
+                    color: locked ? UiPalette.textFaint : Fachwerk.windowGlow,
                   )
                 : Text(
                     '${node.battleNumber}',
@@ -360,7 +360,7 @@ class _OverworldScreenState extends State<OverworldScreen> {
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w400,
-              color: CreamPalette.text,
+              color: UiPalette.text,
             ),
           ),
           const Spacer(),
@@ -383,7 +383,7 @@ class _OverworldScreenState extends State<OverworldScreen> {
                     PixelIcon(
                       Icons.whatshot_rounded,
                       size: 16,
-                      color: CreamPalette.warn,
+                      color: UiPalette.warn,
                     ),
                     SizedBox(width: 5),
                     Text(
@@ -391,7 +391,7 @@ class _OverworldScreenState extends State<OverworldScreen> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
-                        color: CreamPalette.text,
+                        color: UiPalette.text,
                       ),
                     ),
                   ],
@@ -431,7 +431,7 @@ class _OverworldScreenState extends State<OverworldScreen> {
             const PixelIcon(
               Icons.star_rounded,
               size: 17,
-              color: CreamPalette.gold,
+              color: UiPalette.gold,
             ),
             const SizedBox(width: 4),
             Text(
@@ -439,7 +439,7 @@ class _OverworldScreenState extends State<OverworldScreen> {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
-                color: CreamPalette.text,
+                color: UiPalette.text,
               ),
             ),
           ],
@@ -620,8 +620,8 @@ class _OverworldScreenState extends State<OverworldScreen> {
     final cap = creatureLevelCap(_settlement.dungeonMaxStage);
     await showDialog<void>(
       context: context,
-      barrierColor: CreamPalette.dim,
-      builder: (_) => ParchmentDialog(
+      barrierColor: UiPalette.dim,
+      builder: (_) => KitDialog(
         title: 'Boss defeated!',
         closeLabel: 'Onwards',
         child: Padding(
@@ -643,18 +643,18 @@ class _OverworldScreenState extends State<OverworldScreen> {
                     if (caught != null)
                       Text(
                         '${caught.displayName} joins you!',
-                        style: FoE.title(size: 16).copyWith(color: CreamPalette.text),
+                        style: Ui.title(size: 16).copyWith(color: UiPalette.text),
                       ),
                     const SizedBox(height: 6),
                     Text(
                       'The next region is open, with new monsters and new '
                       'buildings.',
-                      style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
+                      style: Ui.label(size: 12).copyWith(color: UiPalette.text),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Your monsters can now grow to level $cap.',
-                      style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
+                      style: Ui.label(size: 12).copyWith(color: UiPalette.text),
                     ),
                   ],
                 ),

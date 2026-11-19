@@ -1,8 +1,9 @@
-import '../common/widgets/parchment_kit.dart';
+import '../common/widgets/kit_parts.dart';
+import '../../core/theme/kit_buttons.dart';
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/foe_theme.dart';
-import '../../core/theme/cream_kit.dart';
+import '../../core/theme/ui_theme.dart';
+import '../../core/theme/ui_kit.dart';
 import '../../core/theme/strategy_theme.dart'
     show chunkyDecoration, strategyDarken;
 import '../../core/ui/snack.dart';
@@ -88,23 +89,11 @@ class _TeamsScreenState extends State<TeamsScreen> {
 
   /// The one control left besides the rows themselves. Any number of teams may be
   /// saved — only the seats per team come from the map (see nextPartySeat).
-  Widget _newTeamButton() => Pressable(
+  Widget _newTeamButton() => GoldButton(
+    'New team',
+    icon: Icons.add,
+    height: null,
     onTap: () => _editTeam(null),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: goldButton(),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const PixelIcon(Icons.add, size: 16, color: CreamPalette.ink),
-          const SizedBox(width: 4),
-          Text(
-            'New team',
-            style: FoE.title(size: 12).copyWith(color: goldButtonInk()),
-          ),
-        ],
-      ),
-    ),
   );
 
   Widget _empty(int cap) => Center(
@@ -115,7 +104,7 @@ class _TeamsScreenState extends State<TeamsScreen> {
         '$cap monster${cap > 1 ? 's' : ''} that '
         'can go — your oldest. Build a team to choose for yourself.',
         textAlign: TextAlign.center,
-        style: FoE.label(size: 12.5).copyWith(color: CreamPalette.textSoft, height: 1.4),
+        style: Ui.label(size: 12.5).copyWith(color: UiPalette.textSoft, height: 1.4),
       ),
     ),
   );
@@ -165,7 +154,7 @@ class _TeamsScreenState extends State<TeamsScreen> {
                 size: 22,
                 // The buttons' light blue (user 2026-11-03), filled when
                 // active, outlined when not.
-                color: CreamPalette.gold,
+                color: UiPalette.gold,
               ),
             ),
           ),
@@ -180,14 +169,14 @@ class _TeamsScreenState extends State<TeamsScreen> {
                   team.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.title(size: 13.5).copyWith(color: CreamPalette.text),
+                  style: Ui.title(size: 13.5).copyWith(color: UiPalette.text),
                 ),
                 Text(
                   sub,
-                  style: FoE.dim(size: 10.5).copyWith(
+                  style: Ui.dim(size: 10.5).copyWith(
                     color: over > 0 || missing > 0
-                        ? CreamPalette.warn
-                        : CreamPalette.textSoft,
+                        ? UiPalette.warn
+                        : UiPalette.textSoft,
                     fontWeight: over > 0 || missing > 0
                         ? FontWeight.w400
                         : null,
@@ -255,14 +244,14 @@ class _TeamsScreenState extends State<TeamsScreen> {
                       height: _kSeatSize,
                       child: CustomPaint(
                         painter: DashedRRectPainter(
-                          color: CreamPalette.tan.withValues(alpha: 0.5),
+                          color: UiPalette.tan.withValues(alpha: 0.5),
                           radius: 10,
                         ),
                         child: Center(
                           child: PixelIcon(
                             Icons.lock_outline,
                             size: 18,
-                            color: CreamPalette.textFaint,
+                            color: UiPalette.textFaint,
                           ),
                         ),
                       ),
@@ -276,7 +265,7 @@ class _TeamsScreenState extends State<TeamsScreen> {
             child: Text(
               '$power',
               textAlign: TextAlign.right,
-              style: FoE.value(size: 14).copyWith(color: CreamPalette.accent),
+              style: Ui.value(size: 14).copyWith(color: UiPalette.accent),
             ),
           ),
           const SizedBox(width: 12),
@@ -332,7 +321,7 @@ class _TeamsScreenState extends State<TeamsScreen> {
             : DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: vr(10),
-                  border: Border.all(color: CreamPalette.gold, width: 3),
+                  border: Border.all(color: UiPalette.gold, width: 3),
                 ),
                 child: inner,
               ),
@@ -368,7 +357,7 @@ class _TeamsScreenState extends State<TeamsScreen> {
   }
 
   Future<void> _confirmDelete(SavedTeam team) async {
-    final ok = await parchmentConfirm(
+    final ok = await kitConfirm(
       context,
       title: 'Delete "${team.name}"?',
       message: 'The monsters are untouched — only the roster goes.',
@@ -412,15 +401,15 @@ class _TeamsScreenState extends State<TeamsScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
       decoration: danger
           ? chunkyDecoration(
-              fill: CreamPalette.warn,
-              deep: strategyDarken(CreamPalette.warn, 0.35),
+              fill: UiPalette.warn,
+              deep: strategyDarken(UiPalette.warn, 0.35),
               radius: 10,
               shadowOffset: 2,
             )
           : active
           ? chunkyDecoration(
-              fill: CreamPalette.gold,
-              deep: CreamPalette.tanShadow,
+              fill: UiPalette.gold,
+              deep: UiPalette.tanShadow,
               radius: 10,
               shadowOffset: 2,
             )
@@ -430,7 +419,7 @@ class _TeamsScreenState extends State<TeamsScreen> {
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w400,
-          color: danger ? CreamPalette.paperTop : CreamPalette.text,
+          color: danger ? UiPalette.paperTop : UiPalette.text,
         ),
       ),
     ),
@@ -587,23 +576,23 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
 
     final box = Container(
       decoration: BoxDecoration(
-        color: filled ? null : CreamPalette.tan.withValues(alpha: 0.12),
+        color: filled ? null : UiPalette.tan.withValues(alpha: 0.12),
         gradient: filled
             ? const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [CreamPalette.tileTop, CreamPalette.tileBottom],
+                colors: [UiPalette.tileTop, UiPalette.tileBottom],
               )
             : null,
         borderRadius: vr(10),
         border: Border.all(
           color: targeted
-              ? CreamPalette.gold
+              ? UiPalette.gold
               : overCap
-              ? CreamPalette.warn
+              ? UiPalette.warn
               : filled
-              ? CreamPalette.goldDeep
-              : CreamPalette.tan.withValues(alpha: 0.4),
+              ? UiPalette.goldDeep
+              : UiPalette.tan.withValues(alpha: 0.4),
           width: targeted ? 2.5 : 1.5,
         ),
       ),
@@ -613,7 +602,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
           if (c != null)
             CreatureAvatar.of(c, size: 36)
           else
-            PixelIcon(Icons.add, color: CreamPalette.textFaint, size: 22),
+            PixelIcon(Icons.add, color: UiPalette.textFaint, size: 22),
           if (filled)
             Positioned(
               top: 2,
@@ -623,7 +612,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w400,
-                  color: CreamPalette.accent,
+                  color: UiPalette.accent,
                 ),
               ),
             ),
@@ -646,7 +635,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
           : DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: vr(10),
-                border: Border.all(color: CreamPalette.gold, width: 3),
+                border: Border.all(color: UiPalette.gold, width: 3),
               ),
               child: preDrop,
             ),
@@ -695,7 +684,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
           trailing: PixelIcon(
             _descending ? Icons.arrow_downward : Icons.arrow_upward,
             size: 14,
-            color: CreamPalette.accent,
+            color: UiPalette.accent,
           ),
           selectedTrailing: _descending ? '↓' : '↑',
           onSelected: (v) => setState(() {
@@ -732,11 +721,11 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [CreamPalette.paperTop, CreamPalette.paperBottom],
+              colors: [UiPalette.paperTop, UiPalette.paperBottom],
             ),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
             border: Border(
-              top: BorderSide(color: CreamPalette.gold, width: 2.5),
+              top: BorderSide(color: UiPalette.gold, width: 2.5),
             ),
           ),
           padding: const EdgeInsets.all(16),
@@ -759,7 +748,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
               children: [
                 Text(
                   widget.team == null ? 'New team' : 'Edit team',
-                  style: FoE.title(size: 16).copyWith(color: CreamPalette.text),
+                  style: Ui.title(size: 16).copyWith(color: UiPalette.text),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -767,24 +756,24 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
                   onChanged: (_) {
                     if (_nameError) setState(() => _nameError = false);
                   },
-                  style: FoE.label(size: 14).copyWith(color: CreamPalette.text),
+                  style: Ui.label(size: 14).copyWith(color: UiPalette.text),
                   decoration: InputDecoration(
                     errorText: _nameError
                         ? 'Please enter a team name before saving.'
                         : null,
-                    errorStyle: TextStyle(color: CreamPalette.warn),
+                    errorStyle: TextStyle(color: UiPalette.warn),
                     enabledBorder: _nameError
                         ? OutlineInputBorder(
-                            borderRadius: vr(FoE.radiusSmall),
-                            borderSide: BorderSide(color: CreamPalette.warn),
+                            borderRadius: vr(Ui.radiusSmall),
+                            borderSide: BorderSide(color: UiPalette.warn),
                           )
                         : null,
                     hintText: 'Team name (e.g. Steinteam)',
-                    hintStyle: FoE.dim(size: 13).copyWith(color: CreamPalette.textFaint),
+                    hintStyle: Ui.dim(size: 13).copyWith(color: UiPalette.textFaint),
                     filled: true,
-                    fillColor: CreamPalette.tan.withValues(alpha: 0.16),
+                    fillColor: UiPalette.tan.withValues(alpha: 0.16),
                     border: OutlineInputBorder(
-                      borderRadius: vr(FoE.radiusSmall),
+                      borderRadius: vr(Ui.radiusSmall),
                       borderSide: BorderSide.none,
                     ),
                   ),
@@ -798,10 +787,10 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
                             'fill that slot.'
                       : 'Drag a slot to reorder (fight order) — tap a slot, '
                             'then a monster, to swap it in.',
-                  style: FoE.dim(size: 11).copyWith(
+                  style: Ui.dim(size: 11).copyWith(
                     color: _replaceTarget != null
-                        ? CreamPalette.accent
-                        : CreamPalette.textSoft,
+                        ? UiPalette.accent
+                        : UiPalette.textSoft,
                     fontWeight: _replaceTarget != null
                         ? FontWeight.w400
                         : FontWeight.normal,
@@ -828,7 +817,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
                       decoration: goldButton(),
                       child: Text(
                         'Save team',
-                        style: FoE.title(
+                        style: Ui.title(
                           size: 14,
                         ).copyWith(color: goldButtonInk()),
                       ),
@@ -865,12 +854,12 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
       final armed = target != null;
       final blocked = armed && picked && at != target;
       final (status, statusColor) = c.isKo
-          ? ('K.O.', CreamPalette.warn)
+          ? ('K.O.', UiPalette.warn)
           : overCap
-          ? ('Over cap', CreamPalette.warn)
+          ? ('Over cap', UiPalette.warn)
           : picked
-          ? ('Seat ${at + 1}', CreamPalette.better)
-          : ('Not picked', CreamPalette.textSoft);
+          ? ('Seat ${at + 1}', UiPalette.better)
+          : ('Not picked', UiPalette.textSoft);
       final label = blocked
           ? 'On the team already'
           : armed
@@ -936,7 +925,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
               child: PixelIcon(
                 Icons.check_circle,
                 size: 18,
-                color: at >= cap ? CreamPalette.warn : CreamPalette.better,
+                color: at >= cap ? UiPalette.warn : UiPalette.better,
               ),
             ),
         ],

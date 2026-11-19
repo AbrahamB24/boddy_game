@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:boddygame/core/theme/cream_kit.dart';
+import 'package:boddygame/core/theme/ui_kit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:boddygame/core/theme/foe_theme.dart';
+import 'package:boddygame/core/theme/ui_theme.dart';
 import 'package:boddygame/core/theme/voxel_kit.dart';
 import 'package:boddygame/core/ui/phone_frame.dart';
 
 void main() {
-  // The design direction is "modern chrome, pixel sprites" (see foe_theme.dart).
+  // The design direction is "modern chrome, pixel sprites" (see ui_theme.dart).
   // These pin the rules that a future restyle keeps tripping over — the pixel
   // pass left hard offset shadows and 12px tap targets behind, and they only
   // showed up on a device.
@@ -27,54 +27,54 @@ void main() {
     VoxelShape shapeOf(ShapeDecoration d) => d.shape as VoxelShape;
 
     test('panels and buttons are flat — no decorative shadow', () {
-      expect(FoE.panel().shadows, anyOf(isNull, isEmpty));
-      expect(FoE.panel(glow: true).shadows, anyOf(isNull, isEmpty));
-      expect(FoE.btn().shadows, anyOf(isNull, isEmpty));
-      expect(FoE.btn(active: true).shadows, anyOf(isNull, isEmpty));
+      expect(Ui.panel().shadows, anyOf(isNull, isEmpty));
+      expect(Ui.panel(glow: true).shadows, anyOf(isNull, isEmpty));
+      expect(Ui.btn().shadows, anyOf(isNull, isEmpty));
+      expect(Ui.btn(active: true).shadows, anyOf(isNull, isEmpty));
     });
 
     test('every corner is a BLOCK step (voxel, 2026-11-03)', () {
       // One shape for the whole app, whichever shape that is. The value of
       // pinning it has never been the bevel — it is that a single screen
       // cannot quietly pick a different corner from everything around it.
-      expect(FoE.panel().shape, isA<VoxelShape>());
-      expect(FoE.btn().shape, isA<VoxelShape>());
-      expect(FoE.facet(), isA<VoxelShape>());
+      expect(Ui.panel().shape, isA<VoxelShape>());
+      expect(Ui.btn().shape, isA<VoxelShape>());
+      expect(Ui.facet(), isA<VoxelShape>());
     });
 
     test('a panel is ONE tone — a gradient cannot be flat shading', () {
-      expect(FoE.panel().gradient, isNull);
-      expect(FoE.panel().color, CreamPalette.paperTop);
+      expect(Ui.panel().gradient, isNull);
+      expect(Ui.panel().color, UiPalette.paperTop);
       // The gradient tokens that survive for compatibility are flat in value.
-      expect(FoE.panelGradient.colors.toSet(), hasLength(1));
-      expect(FoE.topBarGradient.colors.toSet(), hasLength(1));
-      expect(FoE.goldGradient.colors.toSet(), hasLength(1));
+      expect(Ui.panelGradient.colors.toSet(), hasLength(1));
+      expect(Ui.topBarGradient.colors.toSet(), hasLength(1));
+      expect(Ui.goldGradient.colors.toSet(), hasLength(1));
     });
 
     test('a shadow is an offset facet, never a blur', () {
-      for (final s in FoE.drop()) {
+      for (final s in Ui.drop()) {
         expect(s.blurRadius, 0);
         expect(s.offset, isNot(Offset.zero));
       }
     });
 
     test('panel() maps the radius it is given to whole block steps', () {
-      expect(shapeOf(FoE.panel(radius: 18)).notch, 3);
-      expect(shapeOf(FoE.panel(radius: 10)).notch, 2);
-      expect(shapeOf(FoE.panel(radius: 4)).notch, 1);
+      expect(shapeOf(Ui.panel(radius: 18)).notch, 3);
+      expect(shapeOf(Ui.panel(radius: 10)).notch, 2);
+      expect(shapeOf(Ui.panel(radius: 4)).notch, 1);
     });
 
     test('the curve is generous, and the default is the shared token', () {
       // The radii went back UP with the shape. A 10-px cut is a dramatic
       // chamfer; a 10-px round is barely visible, so carrying the bevel's
       // numbers over would have read as square rather than as soft.
-      expect(FoE.radius, greaterThanOrEqualTo(14));
-      expect(FoE.radiusSmall, lessThan(FoE.radius));
-      expect(shapeOf(FoE.panel()).notch, 3);
+      expect(Ui.radius, greaterThanOrEqualTo(14));
+      expect(Ui.radiusSmall, lessThan(Ui.radius));
+      expect(shapeOf(Ui.panel()).notch, 3);
     });
 
     test('touch targets are thumb-sized', () {
-      expect(FoE.tapTarget, greaterThanOrEqualTo(44));
+      expect(Ui.tapTarget, greaterThanOrEqualTo(44));
     });
 
     test('body text stays legible against the background', () {
@@ -83,20 +83,20 @@ void main() {
       // contrast, since the app is a LIGHT theme now (dark ink on parchment) —
       // the sign flipped, the requirement did not.
       double lum(Color c) => c.computeLuminance();
-      expect((lum(CreamPalette.text) - lum(CreamPalette.well)).abs(), greaterThan(0.4));
-      expect((lum(CreamPalette.textSoft) - lum(CreamPalette.well)).abs(), greaterThan(0.15));
+      expect((lum(UiPalette.text) - lum(UiPalette.well)).abs(), greaterThan(0.4));
+      expect((lum(UiPalette.textSoft) - lum(UiPalette.well)).abs(), greaterThan(0.15));
     });
 
     test('the accent reads as an accent, not as body text', () {
-      expect(CreamPalette.gold, isNot(CreamPalette.text));
-      expect(CreamPalette.goldInk.computeLuminance(),
-          greaterThan(CreamPalette.gold.computeLuminance()));
+      expect(UiPalette.gold, isNot(UiPalette.text));
+      expect(UiPalette.goldInk.computeLuminance(),
+          greaterThan(UiPalette.gold.computeLuminance()));
     });
   });
 
   group('PhoneFrame', () {
     // LANDSCAPE (2026-09-18): a phone-shaped viewport is now wide-short —
-    // width the long axis, height the short one ([FoE.phoneMaxWidth]) —
+    // width the long axis, height the short one ([Ui.phoneMaxWidth]) —
     // rather than the narrow-tall shape this used to test.
     testWidgets('is a no-op at phone size — no letterboxing on a device',
         (tester) async {
@@ -133,7 +133,7 @@ void main() {
       // would otherwise lay out for a 2500px window that no player has.
       // Width is the LONG axis now, height the SHORT one.
       expect(seen.width, lessThanOrEqualTo(932));
-      expect(seen.height, FoE.phoneMaxWidth);
+      expect(seen.height, Ui.phoneMaxWidth);
       expect(find.byType(ClipRRect), findsOneWidget);
     });
   });
@@ -145,19 +145,19 @@ void main() {
   // read, or the app quietly goes back to looking airbrushed.
   group('facet steps', () {
     test('lit is lighter, shade is darker, and both by a visible amount', () {
-      for (final c in [CreamPalette.paperTop, CreamPalette.well, CreamPalette.gold, CreamPalette.better]) {
-        expect(FoE.lit(c).computeLuminance(), greaterThan(c.computeLuminance()));
-        expect(FoE.shade(c).computeLuminance(), lessThan(c.computeLuminance()));
+      for (final c in [UiPalette.paperTop, UiPalette.well, UiPalette.gold, UiPalette.better]) {
+        expect(Ui.lit(c).computeLuminance(), greaterThan(c.computeLuminance()));
+        expect(Ui.shade(c).computeLuminance(), lessThan(c.computeLuminance()));
         // A 4 % lift is a gradient's idea of a facet; this has to be a step.
         final spread =
-            FoE.lit(c).computeLuminance() - FoE.shade(c).computeLuminance();
+            Ui.lit(c).computeLuminance() - Ui.shade(c).computeLuminance();
         expect(spread, greaterThan(0.02), reason: '$c has no facet edge');
       }
     });
 
     test('black and white stay put rather than overflowing', () {
-      expect(FoE.shade(const Color(0xFF000000)), const Color(0xFF000000));
-      expect(FoE.lit(const Color(0xFFFFFFFF)), const Color(0xFFFFFFFF));
+      expect(Ui.shade(const Color(0xFF000000)), const Color(0xFF000000));
+      expect(Ui.lit(const Color(0xFFFFFFFF)), const Color(0xFFFFFFFF));
     });
   });
 }

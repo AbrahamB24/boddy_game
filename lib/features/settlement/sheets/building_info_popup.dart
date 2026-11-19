@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../data/building_definitions.dart';
 import '../models/placed_building.dart';
 import '../widgets/building_icon.dart';
@@ -23,13 +23,13 @@ Future<void> showBuildingInfoPopup(
   BuildingDef def,
 ) => showDialog<void>(
   context: context,
-  barrierColor: CreamPalette.dim,
+  barrierColor: UiPalette.dim,
   builder: (_) => Dialog(
     backgroundColor: Colors.transparent,
     elevation: 0,
     child: SizedBox(
       width: 280,
-      child: creamCard(
+      child: uiCard(
         padding: const EdgeInsets.all(18),
         corner: const KitCloseButton(),
         child: Column(
@@ -39,7 +39,7 @@ Future<void> showBuildingInfoPopup(
             const SizedBox(height: 8),
             Text(
               def.name,
-              style: FoE.title(size: 16).copyWith(color: CreamPalette.text),
+              style: Ui.title(size: 16).copyWith(color: UiPalette.text),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 4),
@@ -47,20 +47,20 @@ Future<void> showBuildingInfoPopup(
               building.isComplete
                   ? 'Level ${building.level}'
                   : 'Under construction',
-              style: FoE.label(size: 12).copyWith(color: CreamPalette.textSoft),
+              style: Ui.label(size: 12).copyWith(color: UiPalette.textSoft),
             ),
             if (building.isComplete && building.isPaused) ...[
               const SizedBox(height: 4),
               Text(
                 'Paused',
-                style: FoE.label(size: 11).copyWith(color: CreamPalette.warn),
+                style: Ui.label(size: 11).copyWith(color: UiPalette.warn),
               ),
             ],
             if (def.population > 0) ...[
               const SizedBox(height: 6),
               Text(
                 'Shelters ${def.population} monsters',
-                style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+                style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
               ),
             ],
           ],

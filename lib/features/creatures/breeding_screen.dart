@@ -5,9 +5,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/snack.dart';
-import '../../core/theme/cream_kit.dart';
+import '../../core/theme/ui_kit.dart';
 import '../common/widgets/empty_monster_slot.dart';
 import '../common/widgets/filter_pills.dart';
 import '../common/widgets/monster_tile_grid.dart';
@@ -54,16 +54,16 @@ class _BreedingPaneState extends State<BreedingPane> {
   // The build menu, the building dialog, the worker sheet and the upgrade
   // preview all share one surface; this page was the last dark screen among
   // them, and it is reached from the same building.
-  static const Color _ink = CreamPalette.text;
-  static final Color _inkSoft = CreamPalette.text.withValues(alpha: 0.78);
-  static const Color _accent = CreamPalette.accent;
+  static const Color _ink = UiPalette.text;
+  static final Color _inkSoft = UiPalette.text.withValues(alpha: 0.78);
+  static const Color _accent = UiPalette.accent;
 
   /// The page and the picker sheet are both the kit's cream now, so one ink
   /// serves both; these are the names the page's own text used while it sat on a
   /// dark ground.
-  static const Color _pageInk = CreamPalette.text;
-  static final Color _pageInkSoft = CreamPalette.text.withValues(alpha: 0.78);
-  static final Color _pageInkFaint = CreamPalette.text.withValues(alpha: 0.5);
+  static const Color _pageInk = UiPalette.text;
+  static final Color _pageInkSoft = UiPalette.text.withValues(alpha: 0.78);
+  static final Color _pageInkFaint = UiPalette.text.withValues(alpha: 0.5);
 
   /// This page is cream, so its pills are.
   static final PillPalette _pills = PillPalette.cream;
@@ -299,7 +299,7 @@ class _BreedingPaneState extends State<BreedingPane> {
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: FoE.dim(size: 15).copyWith(color: _pageInkSoft),
+        style: Ui.dim(size: 15).copyWith(color: _pageInkSoft),
       ),
     ),
   );
@@ -329,7 +329,7 @@ class _BreedingPaneState extends State<BreedingPane> {
             onChanged: (i) => setState(() => _refIndex = i),
             ink: _pageInk,
             inkFaint: _pageInkFaint,
-            accent: CreamPalette.accent,
+            accent: UiPalette.accent,
           ),
         ],
         if (both) ...[
@@ -340,7 +340,7 @@ class _BreedingPaneState extends State<BreedingPane> {
             onChanged: (v) => setState(() => _barsShowGrowth = v),
             ink: _pageInk,
             inkFaint: _pageInkFaint,
-            accent: CreamPalette.accent,
+            accent: UiPalette.accent,
           ),
         ],
         const SizedBox(width: 10),
@@ -367,13 +367,13 @@ class _BreedingPaneState extends State<BreedingPane> {
       children: [
         Text.rich(
           TextSpan(
-            style: FoE.dim(size: 13).copyWith(color: _pageInkSoft),
+            style: Ui.dim(size: 13).copyWith(color: _pageInkSoft),
             children: [
               const TextSpan(text: 'Each stat: '),
               TextSpan(
                 text: '${(favored * 100).round()} %',
                 style: const TextStyle(
-                  color: CreamPalette.better,
+                  color: UiPalette.better,
                   fontWeight: FontWeight.w400,
                 ),
               ),
@@ -400,44 +400,16 @@ class _BreedingPaneState extends State<BreedingPane> {
         : breedCost(a, b, stock);
     final affordable = canAffordBreed(cost, stock);
     final canStart = a != null && b != null && affordable && !_busy;
-    return Pressable(
+    return GoldButton(
+      a == null || b == null ? 'Pick the partner' : 'Breed',
       onTap: canStart ? _start : null,
-      child: Container(
-        alignment: Alignment.center,
-        decoration: goldButton(active: canStart),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // A greyed button that repeats its own label says it is off but
-            // not WHY. Name the missing half instead.
-            Text(
-              a == null || b == null ? 'Pick the partner' : 'Breed',
-              style: TextStyle(
-                fontSize: 17,
-                height: 1.1,
-                fontWeight: FontWeight.w400,
-                color: goldButtonInk(active: canStart),
-              ),
-            ),
-            if (cost.isNotEmpty && species != null)
-              Text(
-                '${breedCostLabel(cost)}   '
-                '⏱ ${_hoursText(_matingHours(species))}',
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.1,
-                  fontWeight: FontWeight.w400,
-                  color: affordable
-                      ? goldButtonInk(active: canStart)
-                      : CreamPalette.warn,
-                ),
-              ),
-          ],
-        ),
-      ),
+      height: double.infinity,
+      expand: true,
+      fontSize: 17,
+      subWarn: !affordable,
+      sub: cost.isNotEmpty && species != null
+          ? '${breedCostLabel(cost)}   ⏱ ${_hoursText(_matingHours(species))}'
+          : null,
     );
   }
 
@@ -462,7 +434,7 @@ class _BreedingPaneState extends State<BreedingPane> {
               jobs.isEmpty
                   ? 'No pair mating'
                   : '${jobs.length} mating · next ${_fmt(next!)}',
-              style: FoE.label(
+              style: Ui.label(
                 size: 13,
               ).copyWith(color: jobs.isEmpty ? _pageInkFaint : _ink),
             ),
@@ -493,11 +465,11 @@ class _BreedingPaneState extends State<BreedingPane> {
               gradient: const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [CreamPalette.paperTop, CreamPalette.paperBottom],
+                colors: [UiPalette.paperTop, UiPalette.paperBottom],
               ),
               borderRadius: vr(16),
               border: Border.all(
-                color: CreamPalette.tan.withValues(alpha: 0.6),
+                color: UiPalette.tan.withValues(alpha: 0.6),
               ),
             ),
             child: Column(
@@ -506,7 +478,7 @@ class _BreedingPaneState extends State<BreedingPane> {
               children: [
                 Text(
                   'Mating',
-                  style: FoE.title(size: 15).copyWith(color: _ink),
+                  style: Ui.title(size: 15).copyWith(color: _ink),
                 ),
                 const SizedBox(height: 10),
                 if (jobs.isEmpty)
@@ -514,7 +486,7 @@ class _BreedingPaneState extends State<BreedingPane> {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Text(
                       'No pair mating.',
-                      style: FoE.dim(size: 13).copyWith(color: _pageInkFaint),
+                      style: Ui.dim(size: 13).copyWith(color: _pageInkFaint),
                     ),
                   )
                 else
@@ -563,16 +535,16 @@ class _BreedingPaneState extends State<BreedingPane> {
               children: [
                 Text(
                   species?.name ?? job.speciesId,
-                  style: FoE.label(size: 14).copyWith(color: _ink),
+                  style: Ui.label(size: 14).copyWith(color: _ink),
                 ),
                 Text(
                   '${a?.displayName ?? '?'} ♂ × ${b?.displayName ?? '?'} ♀',
-                  style: FoE.dim(size: 10).copyWith(color: _inkSoft),
+                  style: Ui.dim(size: 10).copyWith(color: _inkSoft),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   '⏳ ${_fmt(job.remaining)}',
-                  style: FoE.label(size: 12).copyWith(color: _inkSoft),
+                  style: Ui.label(size: 12).copyWith(color: _inkSoft),
                 ),
               ],
             ),
@@ -657,7 +629,7 @@ class _BreedingPaneState extends State<BreedingPane> {
     return Center(
       child: Text.rich(
         TextSpan(
-          style: FoE.dim(size: 13).copyWith(color: _pageInkSoft),
+          style: Ui.dim(size: 13).copyWith(color: _pageInkSoft),
           children: [
             const TextSpan(text: 'Mating time  '),
             if (saved) ...[
@@ -669,14 +641,14 @@ class _BreedingPaneState extends State<BreedingPane> {
             ],
             TextSpan(
               text: _hoursText(eff),
-              style: FoE.value(size: 15).copyWith(color: _pageInk),
+              style: Ui.value(size: 15).copyWith(color: _pageInk),
             ),
             TextSpan(
               text: saved
                   ? '   −${(cut * 100).round()} % from your breeders'
                   : '   no breeders posted',
               style: TextStyle(
-                color: saved ? CreamPalette.better : _pageInkFaint,
+                color: saved ? UiPalette.better : _pageInkFaint,
                 fontWeight: FontWeight.w400,
               ),
             ),
@@ -776,10 +748,10 @@ class _BreedingPaneState extends State<BreedingPane> {
       text,
       textAlign: TextAlign.center,
       maxLines: 1,
-      style: (size >= 14 ? FoE.value(size: size) : FoE.dim(size: size))
+      style: (size >= 14 ? Ui.value(size: size) : Ui.dim(size: size))
           .copyWith(
             height: 1,
-            color: better ? CreamPalette.better : _pageInkFaint,
+            color: better ? UiPalette.better : _pageInkFaint,
             fontWeight: better ? FontWeight.w400 : FontWeight.w400,
           ),
     ),
@@ -837,8 +809,8 @@ class _BreedingPaneState extends State<BreedingPane> {
           // The winner's bar is the SAME green as its number, so colour and
           // length agree instead of being two separate readings.
           color: wins
-              ? CreamPalette.better
-              : CreamPalette.ink.withValues(alpha: 0.3),
+              ? UiPalette.better
+              : UiPalette.ink.withValues(alpha: 0.3),
           height: 9,
           onDark: false,
         ),
@@ -889,7 +861,7 @@ class _BreedingPaneState extends State<BreedingPane> {
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: FoE.dim(size: 13).copyWith(color: _pageInkSoft, height: 1),
+              style: Ui.dim(size: 13).copyWith(color: _pageInkSoft, height: 1),
             ),
           ),
           Expanded(
@@ -1223,7 +1195,7 @@ class _BreedingPaneState extends State<BreedingPane> {
                         child: const PixelIcon(
                           Icons.check_circle,
                           size: 18,
-                          color: CreamPalette.better,
+                          color: UiPalette.better,
                         ),
                       ),
                   ],
@@ -1242,7 +1214,7 @@ class _BreedingPaneState extends State<BreedingPane> {
             '${sortStat.label} ${(c.statBase[sortStat] ?? 0).round()}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.dim(size: 10).copyWith(color: _inkSoft),
+            style: Ui.dim(size: 10).copyWith(color: _inkSoft),
           ),
         ],
       ],

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../ui/game_text.dart';
 import '../ui/pressable.dart';
-import 'cream_kit.dart';
+import 'ui_kit.dart';
 import 'strategy_theme.dart' show voxelButtonDecoration;
 import 'voxel_icons.dart';
 import 'voxel_kit.dart' show vr;
@@ -28,7 +28,7 @@ class CountBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 5),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: CreamPalette.warn,
+        color: UiPalette.warn,
         borderRadius: vr(9),
       ),
       child: Text(
@@ -48,7 +48,10 @@ class CountBadge extends StatelessWidget {
 class GoldButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
-  final double height;
+
+  /// Fixed height; null = as tall as its content (plus [padding]);
+  /// double.infinity = fills the height it is given.
+  final double? height;
   final double fontSize;
   final EdgeInsetsGeometry padding;
 
@@ -57,6 +60,14 @@ class GoldButton extends StatelessWidget {
 
   /// The destructive variant (a confirm that deletes or resets).
   final bool danger;
+
+  /// A glyph before the label, and a quieter second line under it (a cost, a
+  /// duration).
+  final IconData? icon;
+  final String? sub;
+
+  /// Draws [sub] in the warning colour (a cost you cannot pay).
+  final bool subWarn;
 
   const GoldButton(
     this.label, {
@@ -67,30 +78,69 @@ class GoldButton extends StatelessWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 14),
     this.expand = false,
     this.danger = false,
+    this.icon,
+    this.sub,
+    this.subWarn = false,
   });
 
   @override
-  Widget build(BuildContext context) => Pressable(
-    onTap: onTap,
-    child: Container(
-      width: expand ? double.infinity : null,
-      height: height,
-      padding: padding,
-      alignment: Alignment.center,
-      decoration: danger
-          ? voxelButtonDecoration(fill: onTap != null ? CreamPalette.warn : null)
-          : goldButton(active: onTap != null),
-      child: Text(
-        label,
-        maxLines: 1,
-        style: TextStyle(
-          color: danger ? CreamPalette.ink : goldButtonInk(active: onTap != null),
-          fontSize: fontSize,
-          fontWeight: FontWeight.w400,
+  Widget build(BuildContext context) {
+    final ink = danger ? UiPalette.ink : goldButtonInk(active: onTap != null);
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        width: expand ? double.infinity : null,
+        height: height,
+        padding: height == null
+            ? padding.add(const EdgeInsets.symmetric(vertical: 8))
+            : padding,
+        alignment: Alignment.center,
+        decoration: danger
+            ? voxelButtonDecoration(fill: onTap != null ? UiPalette.warn : null)
+            : goldButton(active: onTap != null),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[
+                    PixelIcon(icon, size: fontSize + 3, color: ink),
+                    const SizedBox(width: 4),
+                  ],
+                  Text(
+                    label,
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: fontSize,
+                      height: sub == null ? null : 1.1,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ],
+              ),
+              if (sub != null)
+                Text(
+                  sub!,
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: subWarn ? UiPalette.warn : ink.withValues(alpha: 0.8),
+                    fontSize: 12,
+                    height: 1.1,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// A raised tile button — the secondary action next to a gold one.
@@ -128,14 +178,14 @@ class TileButton extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (icon != null) ...[
-            PixelIcon(icon, size: fontSize + 3, color: CreamPalette.text),
+            PixelIcon(icon, size: fontSize + 3, color: UiPalette.text),
             const SizedBox(width: 6),
           ],
           Text(
             label,
             maxLines: 1,
             style: TextStyle(
-              color: CreamPalette.text,
+              color: UiPalette.text,
               fontSize: fontSize,
               fontWeight: FontWeight.w400,
             ),
@@ -182,7 +232,7 @@ class GlyphButton extends StatelessWidget {
             child: PixelIcon(
               icon,
               size: size * 0.56,
-              color: gold ? CreamPalette.text : CreamPalette.text,
+              color: gold ? UiPalette.text : UiPalette.text,
             ),
           ),
           if (badge > 0)

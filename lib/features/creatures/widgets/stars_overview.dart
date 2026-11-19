@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
-import '../../common/widgets/parchment_page.dart' show ParchmentDialog;
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
+import '../../common/widgets/kit_page.dart' show KitDialog;
 import '../../common/widgets/recess_bar.dart';
 import '../services/battle_stars.dart';
 import '../services/star_overview.dart';
@@ -23,18 +23,18 @@ Future<void> showStarsOverview(
   final totals = starTotals(stars: stars, battlesCleared: battlesCleared);
   return showDialog<void>(
     context: context,
-    barrierColor: CreamPalette.dim,
-    builder: (_) => ParchmentDialog(
+    barrierColor: UiPalette.dim,
+    builder: (_) => KitDialog(
       title: 'Stars',
       maxWidth: 720,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const PixelIcon(Icons.star_rounded, size: 18, color: CreamPalette.gold),
+          const PixelIcon(Icons.star_rounded, size: 18, color: UiPalette.gold),
           const SizedBox(width: 3),
           Text(
             '${totals.earned} / ${totals.max}',
-            style: FoE.value(size: 14).copyWith(color: CreamPalette.text),
+            style: Ui.value(size: 14).copyWith(color: UiPalette.text),
           ),
         ],
       ),
@@ -72,7 +72,7 @@ class StarsOverviewBody extends StatelessWidget {
           '★★★ your team keeps $need % of its HP.  '
           'More stars pay more XP, and a star reached for the first time pays '
           'a little gold.',
-          style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+          style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
         ),
       ],
     );
@@ -96,23 +96,23 @@ class StarsOverviewBody extends StatelessWidget {
                     r.reached ? r.name : 'Region ${r.region} · not reached yet',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: FoE.title(size: 14).copyWith(color: CreamPalette.text),
+                    style: Ui.title(size: 14).copyWith(color: UiPalette.text),
                   ),
                 ),
                 const PixelIcon(
                   Icons.star_rounded,
                   size: 16,
-                  color: CreamPalette.gold,
+                  color: UiPalette.gold,
                 ),
                 const SizedBox(width: 3),
                 Text(
                   '${r.earned} / ${r.max}',
-                  style: FoE.value(size: 13).copyWith(color: CreamPalette.text),
+                  style: Ui.value(size: 13).copyWith(color: UiPalette.text),
                 ),
               ],
             ),
             const SizedBox(height: 6),
-            RecessBar(value: frac, color: CreamPalette.gold, height: 7),
+            RecessBar(value: frac, color: UiPalette.gold, height: 7),
             if (r.reached) ...[
               const SizedBox(height: 8),
               Wrap(
@@ -132,8 +132,8 @@ class StarsOverviewBody extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 4),
     decoration: BoxDecoration(
       color: b.cleared
-          ? CreamPalette.text.withValues(alpha: 0.07)
-          : CreamPalette.text.withValues(alpha: 0.03),
+          ? UiPalette.text.withValues(alpha: 0.07)
+          : UiPalette.text.withValues(alpha: 0.03),
       borderRadius: vr(8),
     ),
     child: Column(
@@ -141,9 +141,9 @@ class StarsOverviewBody extends StatelessWidget {
       children: [
         Text(
           b.isBoss ? '👑 ${b.battle}' : '${b.battle}',
-          style: FoE.value(
+          style: Ui.value(
             size: 11,
-          ).copyWith(color: b.cleared ? CreamPalette.text : CreamPalette.textFaint),
+          ).copyWith(color: b.cleared ? UiPalette.text : UiPalette.textFaint),
         ),
         const SizedBox(height: 1),
         StarRow(count: b.stars, size: 11),

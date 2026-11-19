@@ -1,4 +1,4 @@
-import '../../../core/theme/cream_kit.dart' show CreamPalette;
+import '../../../core/theme/ui_kit.dart' show UiPalette;
 import 'package:flutter/material.dart' hide Text;
 
 import 'dev_foe.dart';
@@ -169,7 +169,7 @@ class _ItemDefFormState extends State<ItemDefForm> {
           actions: [
             if (!_isNew)
               IconButton(
-                icon: const PixelIcon(Icons.delete_outline, color: CreamPalette.warn),
+                icon: const PixelIcon(Icons.delete_outline, color: UiPalette.warn),
                 onPressed: _delete,
               ),
           ],
@@ -389,7 +389,7 @@ class _ItemDefFormState extends State<ItemDefForm> {
         IconButton(
           icon: const PixelIcon(
             Icons.remove_circle_outline,
-            color: CreamPalette.warn,
+            color: UiPalette.warn,
           ),
           onPressed: () => setState(() => _ingredients.remove(i)),
         ),

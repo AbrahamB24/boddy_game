@@ -1,5 +1,5 @@
 import 'dart:ui' as ui;
-import '../../../core/theme/cream_kit.dart';
+import '../../../core/theme/ui_kit.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -111,7 +111,7 @@ class BattleScene extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: RadialGradient(
                   radius: 1.1,
-                  colors: [Colors.transparent, CreamPalette.well.withValues(alpha: 0.55)],
+                  colors: [Colors.transparent, UiPalette.well.withValues(alpha: 0.55)],
                   stops: const [0.55, 1.0],
                 ),
               ),
@@ -515,7 +515,7 @@ class TypePodium extends StatelessWidget {
                     color: Color.lerp(element.color, Colors.black, 0.5),
                     boxShadow: [
                       BoxShadow(
-                        color: CreamPalette.well.withValues(alpha: 0.55),
+                        color: UiPalette.well.withValues(alpha: 0.55),
                         blurRadius: 0,
                         offset: const Offset(0, 3),
                       ),
@@ -537,7 +537,7 @@ class TypePodium extends StatelessWidget {
                   borderRadius: oval,
                   boxShadow: [
                     BoxShadow(
-                      color: CreamPalette.well.withValues(alpha: 0.55),
+                      color: UiPalette.well.withValues(alpha: 0.55),
                       blurRadius: 0,
                       offset: const Offset(0, 3),
                     ),

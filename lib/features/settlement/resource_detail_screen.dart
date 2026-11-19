@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../common/widgets/filter_pills.dart';
 import 'build_menu_request.dart';
@@ -161,8 +161,8 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
                   'Storage',
                   trailing: Text(
                     '${_group(stored)} / ${_group(capacity)}',
-                    style: FoE.value(size: 13).copyWith(
-                      color: stored >= capacity ? CreamPalette.warn : CreamPalette.text,
+                    style: Ui.value(size: 13).copyWith(
+                      color: stored >= capacity ? UiPalette.warn : UiPalette.text,
                     ),
                   ),
                 ),
@@ -190,33 +190,33 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
           const SizedBox(height: 4),
           Text(
             _group(stored),
-            style: FoE.value(size: 26).copyWith(color: CreamPalette.text),
+            style: Ui.value(size: 26).copyWith(color: UiPalette.text),
           ),
           if (hasCap)
             Text(
               'of ${_group(capacity)}',
-              style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+              style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
             ),
           if (hasCap) ...[
             const SizedBox(height: 8),
-            _bar(frac, full ? CreamPalette.warn : CreamPalette.gold, 12),
+            _bar(frac, full ? UiPalette.warn : UiPalette.gold, 12),
           ],
           const SizedBox(height: 10),
           Text(
             _perHour(rate),
-            style: FoE.value(size: 18).copyWith(
+            style: Ui.value(size: 18).copyWith(
               color: rate < 0
-                  ? CreamPalette.warn
+                  ? UiPalette.warn
                   : rate > 0
-                  ? CreamPalette.better
-                  : CreamPalette.textFaint,
+                  ? UiPalette.better
+                  : UiPalette.textFaint,
             ),
           ),
           Text(
             _outlook(stored, capacity, rate),
             textAlign: TextAlign.center,
-            style: FoE.dim(size: 11.5).copyWith(
-              color: full ? CreamPalette.warn : CreamPalette.textSoft,
+            style: Ui.dim(size: 11.5).copyWith(
+              color: full ? UiPalette.warn : UiPalette.textSoft,
               fontWeight: full ? FontWeight.w400 : null,
             ),
           ),
@@ -253,7 +253,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
           children: [
             Text(
               'Nothing is producing this yet.',
-              style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+              style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
             ),
             const SizedBox(height: 12),
             // A way forward, not a dead end (user 2026-09-22): the build strip,
@@ -304,13 +304,13 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
                             '${energyDelta > 0 ? '+' : '−'}'
                             '${_amt(energyDelta.abs())}/h',
                             energyDelta > 0
-                                ? CreamPalette.better
-                                : CreamPalette.warn,
+                                ? UiPalette.better
+                                : UiPalette.warn,
                           ),
                         if (fullDelta < 0)
                           _chip(
                             '📦 Storage full · −${_amt(-fullDelta)}/h',
-                            CreamPalette.gold,
+                            UiPalette.gold,
                           ),
                       ],
                     ),
@@ -347,21 +347,21 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
               def.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: FoE.label(
+              style: Ui.label(
                 size: 12,
-              ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
+              ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
             ),
             Text(
               off
                   ? 'Lv ${b.level} · ${building ? 'Building' : 'Paused'}'
                   : 'Lv ${b.level}',
-              style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+              style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
             ),
             Text(
               off ? '0/h' : '+${_amt(amount)}/h',
-              style: FoE.value(
+              style: Ui.value(
                 size: 14,
-              ).copyWith(color: off ? CreamPalette.textFaint : CreamPalette.better),
+              ).copyWith(color: off ? UiPalette.textFaint : UiPalette.better),
             ),
           ],
         ),
@@ -378,9 +378,9 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
     ),
     child: Text(
       text,
-      style: FoE.label(
+      style: Ui.label(
         size: 12,
-      ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
+      ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
     ),
   );
 
@@ -397,16 +397,16 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: CreamPalette.gold, width: 3),
+            border: Border.all(color: UiPalette.gold, width: 3),
           ),
           child: Text(
             '${net < 0 ? '−' : ''}${_amt(net.abs())}',
-            style: FoE.value(size: 18).copyWith(
+            style: Ui.value(size: 18).copyWith(
               color: net < 0
-                  ? CreamPalette.warn
+                  ? UiPalette.warn
                   : net > 0
-                  ? CreamPalette.better
-                  : CreamPalette.textFaint,
+                  ? UiPalette.better
+                  : UiPalette.textFaint,
             ),
           ),
         ),
@@ -416,7 +416,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
             stoppedByStore
                 ? 'Total per hour — the store is full, so nothing more is made.'
                 : 'Total per hour',
-            style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+            style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
           ),
         ),
       ],
@@ -429,7 +429,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
       fontSize: 11,
       fontWeight: FontWeight.w400,
       letterSpacing: 1.1,
-      color: CreamPalette.accent,
+      color: UiPalette.accent,
     ),
   );
 
@@ -453,7 +453,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
     trailing: PixelIcon(
       _descending ? Icons.arrow_downward : Icons.arrow_upward,
       size: 14,
-      color: CreamPalette.accent,
+      color: UiPalette.accent,
     ),
     selectedTrailing: _descending ? '↓' : '↑',
     onSelected: (v) {
@@ -485,18 +485,18 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        _bar(frac, full ? CreamPalette.warn : CreamPalette.gold, 12),
+        _bar(frac, full ? UiPalette.warn : UiPalette.gold, 12),
         const SizedBox(height: 4),
         Text(
           _outlook(stored, capacity, rate).isEmpty
               ? ' '
               : _outlook(stored, capacity, rate),
-          style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+          style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
         ),
         const SizedBox(height: 8),
         if (baseCap > 0) _baseRoomRow(baseCap),
         for (final s in sources)
-          _builtRow(s.$1, s.$2, '+${s.$3.toStringAsFixed(0)}', color: CreamPalette.text),
+          _builtRow(s.$1, s.$2, '+${s.$3.toStringAsFixed(0)}', color: UiPalette.text),
         const SizedBox(height: 6),
         // More room is one tap away: the build strip, on the category of a
         // building that stores this. Amber when the store is already full.
@@ -522,7 +522,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
           def,
           '+${baseCap.toStringAsFixed(0)}',
           sub: 'base room',
-          color: CreamPalette.text,
+          color: UiPalette.text,
         );
       }
     }
@@ -531,7 +531,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
       name: 'Castle',
       sub: 'base room',
       value: '+${baseCap.toStringAsFixed(0)}',
-      color: CreamPalette.text,
+      color: UiPalette.text,
     );
   }
 
@@ -564,8 +564,8 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
       decoration: primary ? goldButton() : menuButton(),
       child: Text(
         label,
-        style: FoE.label(size: 13).copyWith(
-          color: primary ? goldButtonInk() : CreamPalette.text,
+        style: Ui.label(size: 13).copyWith(
+          color: primary ? goldButtonInk() : UiPalette.text,
           fontWeight: FontWeight.w400,
         ),
       ),
@@ -580,7 +580,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
     BuildingDef def,
     String value, {
     String? sub,
-    Color color = CreamPalette.better,
+    Color color = UiPalette.better,
   }) => Pressable(
     behavior: HitTestBehavior.opaque,
     onTap: () => showBuildingDetailDialog(context, _ctrl, b),
@@ -604,7 +604,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
     ),
     name: s.count > 1 ? '${s.label} ×${s.count}' : s.label,
     value: '−${_amt(s.amount.abs())}/h',
-    color: CreamPalette.warn,
+    color: UiPalette.warn,
   );
 
   Widget _row({
@@ -630,19 +630,19 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
                 name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: FoE.label(
+                style: Ui.label(
                   size: 12.5,
-                ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
+                ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
               ),
               if (sub != null)
                 Text(
                   sub,
-                  style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+                  style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
                 ),
             ],
           ),
         ),
-        Text(value, style: FoE.value(size: 12.5).copyWith(color: color)),
+        Text(value, style: Ui.value(size: 12.5).copyWith(color: color)),
       ],
     ),
   );

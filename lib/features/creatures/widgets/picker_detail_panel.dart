@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../../core/theme/kit_buttons.dart';
 
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
-import '../../../core/ui/pressable.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../../../core/theme/voxel_kit.dart' show vr;
 import '../../../core/ui/game_text.dart';
 
@@ -58,7 +58,7 @@ class PickerDetailPanel extends StatelessWidget {
               child: Text(
                 placeholder,
                 textAlign: TextAlign.center,
-                style: FoE.dim(size: 11.5).copyWith(color: CreamPalette.textFaint),
+                style: Ui.dim(size: 11.5).copyWith(color: UiPalette.textFaint),
               ),
             )
           // ONE scroll area for art/title/stats, the commit BUTTON pinned
@@ -89,7 +89,7 @@ class PickerDetailPanel extends StatelessWidget {
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: FoE.title(size: 13).copyWith(color: CreamPalette.text),
+                          style: Ui.title(size: 13).copyWith(color: UiPalette.text),
                         ),
                         if (subtitle != null)
                           Text(
@@ -97,8 +97,8 @@ class PickerDetailPanel extends StatelessWidget {
                             textAlign: TextAlign.center,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: FoE.dim(size: 10.5).copyWith(
-                              color: CreamPalette.accent,
+                            style: Ui.dim(size: 10.5).copyWith(
+                              color: UiPalette.accent,
                               fontWeight: FontWeight.w400,
                             ),
                           ),
@@ -133,7 +133,7 @@ Widget pickerStatRow(String label, String value, {Color? valueColor}) =>
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+              style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
             ),
           ),
           const SizedBox(width: 6),
@@ -141,7 +141,7 @@ Widget pickerStatRow(String label, String value, {Color? valueColor}) =>
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.value(size: 12).copyWith(color: valueColor ?? CreamPalette.text),
+            style: Ui.value(size: 12).copyWith(color: valueColor ?? UiPalette.text),
           ),
         ],
       ),
@@ -151,23 +151,7 @@ Widget pickerStatRow(String label, String value, {Color? valueColor}) =>
 /// set, the kit's own disabled grey otherwise. This is the ONLY thing that
 /// actually picks a monster now; tapping a tile just previews it.
 Widget pickerChooseButton({required String label, required VoidCallback? onTap}) =>
-    Pressable(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        alignment: Alignment.center,
-        decoration: goldButton(active: onTap != null),
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: FoE.title(
-            size: 12,
-          ).copyWith(color: goldButtonInk(active: onTap != null)),
-        ),
-      ),
-    );
+    GoldButton(label, expand: true, height: null, onTap: onTap);
 
 /// Frames a grid tile in gold while it is the one currently PREVIEWED (not
 /// yet chosen) in the detail panel beside it.
@@ -177,7 +161,7 @@ Widget pickerPreviewFrame({required Widget child, required bool active}) =>
         : Container(
             decoration: BoxDecoration(
               borderRadius: vr(20),
-              border: Border.all(color: CreamPalette.gold, width: 2.5),
+              border: Border.all(color: UiPalette.gold, width: 2.5),
             ),
             child: child,
           );

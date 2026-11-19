@@ -1,9 +1,9 @@
-import '../common/widgets/parchment_kit.dart';
+import '../common/widgets/kit_parts.dart';
 import '../../core/theme/kit_buttons.dart';
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/foe_theme.dart';
-import '../../core/theme/cream_kit.dart';
+import '../../core/theme/ui_theme.dart';
+import '../../core/theme/ui_kit.dart';
 import '../settlement/settlement_controller.dart';
 import '../../core/ui/pressable.dart';
 import 'hatchery_screen.dart';
@@ -55,8 +55,8 @@ class EggDetailScreen extends StatefulWidget {
 
 class _EggDetailScreenState extends State<EggDetailScreen> {
   // The parchment palette every page reached from a building wears.
-  static final Color _inkSoft = CreamPalette.text.withValues(alpha: 0.78);
-  static final Color _inkFaint = CreamPalette.text.withValues(alpha: 0.55);
+  static final Color _inkSoft = UiPalette.text.withValues(alpha: 0.78);
+  static final Color _inkFaint = UiPalette.text.withValues(alpha: 0.55);
 
   final _breeding = BreedingController();
 
@@ -76,7 +76,7 @@ class _EggDetailScreenState extends State<EggDetailScreen> {
   );
 
   Future<void> _discard(BreedingJob job) async {
-    final ok = await parchmentConfirm(
+    final ok = await kitConfirm(
       context,
       title: 'Discard this egg?',
       message: 'It is gone for good — the child inside it is never born.',
@@ -104,7 +104,7 @@ class _EggDetailScreenState extends State<EggDetailScreen> {
             ? Center(
                 child: Text(
                   'This egg has left your bag.',
-                  style: FoE.dim(size: 12).copyWith(color: _inkSoft),
+                  style: Ui.dim(size: 12).copyWith(color: _inkSoft),
                 ),
               )
             // LANDSCAPE (2026-09-18): the egg + its one action on the left,
@@ -186,7 +186,7 @@ class _EggDetailScreenState extends State<EggDetailScreen> {
             children: [
               Text(
                 noHatchery ? 'Open the Hatchery' : 'Incubate',
-                style: FoE.label(size: 13).copyWith(color: goldButtonInk()),
+                style: Ui.label(size: 13).copyWith(color: goldButtonInk()),
               ),
               const SizedBox(height: 3),
               Text(
@@ -196,7 +196,7 @@ class _EggDetailScreenState extends State<EggDetailScreen> {
                     ? '${_hatchHours(species).round()}h'
                     : 'Hatchery full — free a slot there',
                 textAlign: TextAlign.center,
-                style: FoE.dim(size: 10).copyWith(color: goldButtonInk()),
+                style: Ui.dim(size: 10).copyWith(color: goldButtonInk()),
               ),
             ],
           ),
@@ -216,7 +216,7 @@ class _EggDetailScreenState extends State<EggDetailScreen> {
         Text(
           'Its child is rolled at the moment it hatches.',
           textAlign: TextAlign.center,
-          style: FoE.dim(size: 10).copyWith(color: _inkFaint),
+          style: Ui.dim(size: 10).copyWith(color: _inkFaint),
         ),
       ],
     ];

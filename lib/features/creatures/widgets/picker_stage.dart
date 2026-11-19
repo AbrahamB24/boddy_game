@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/theme/voxel_kit.dart' show vr;
 import '../../../core/ui/game_text.dart';
@@ -37,7 +37,7 @@ Widget pickerCompareRow(String label, {int? from, required int to}) {
           width: 68,
           child: Text(
             label,
-            style: FoE.dim(size: 13).copyWith(color: CreamPalette.textSoft),
+            style: Ui.dim(size: 13).copyWith(color: UiPalette.textSoft),
           ),
         ),
         if (from != null) ...[
@@ -46,19 +46,19 @@ Widget pickerCompareRow(String label, {int? from, required int to}) {
             child: Text(
               '$from',
               textAlign: TextAlign.right,
-              style: FoE.value(size: 14).copyWith(color: CreamPalette.textFaint),
+              style: Ui.value(size: 14).copyWith(color: UiPalette.textFaint),
             ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: PixelIcon(Icons.arrow_forward, size: 15, color: CreamPalette.textSoft),
+            child: PixelIcon(Icons.arrow_forward, size: 15, color: UiPalette.textSoft),
           ),
         ],
         SizedBox(
           width: 42,
           child: Text(
             '$to',
-            style: FoE.value(size: 16).copyWith(color: CreamPalette.text),
+            style: Ui.value(size: 16).copyWith(color: UiPalette.text),
           ),
         ),
         if (d != null && d != 0) _pickerDelta(d),
@@ -68,7 +68,7 @@ Widget pickerCompareRow(String label, {int? from, required int to}) {
 }
 
 Widget _pickerDelta(int d) {
-  final c = d > 0 ? CreamPalette.better : const Color(0xFFFF7A66);
+  final c = d > 0 ? UiPalette.better : const Color(0xFFFF7A66);
   return Container(
     padding: const EdgeInsets.fromLTRB(1, 0, 6, 0),
     decoration: BoxDecoration(
@@ -83,7 +83,7 @@ Widget _pickerDelta(int d) {
           size: 18,
           color: c,
         ),
-        Text('${d.abs()}', style: FoE.value(size: 14).copyWith(color: c)),
+        Text('${d.abs()}', style: Ui.value(size: 14).copyWith(color: c)),
       ],
     ),
   );
@@ -100,12 +100,12 @@ Widget pickerPlateRow(String label, String value, {Color? valueColor}) =>
             width: 68,
             child: Text(
               label,
-              style: FoE.dim(size: 13).copyWith(color: CreamPalette.textSoft),
+              style: Ui.dim(size: 13).copyWith(color: UiPalette.textSoft),
             ),
           ),
           Text(
             value,
-            style: FoE.value(size: 15).copyWith(color: valueColor ?? CreamPalette.text),
+            style: Ui.value(size: 15).copyWith(color: valueColor ?? UiPalette.text),
           ),
         ],
       ),
@@ -119,7 +119,7 @@ Widget pickerBanner(String label, String text, {Widget? trailing}) => Container(
   decoration: BoxDecoration(
     color: const Color(0xFF0E2A36).withValues(alpha: 0.5),
     borderRadius: vr(10),
-    border: Border.all(color: CreamPalette.tan.withValues(alpha: 0.7)),
+    border: Border.all(color: UiPalette.tan.withValues(alpha: 0.7)),
   ),
   child: Row(
     children: [
@@ -131,13 +131,13 @@ Widget pickerBanner(String label, String text, {Widget? trailing}) => Container(
             Text(
               label,
               maxLines: 1,
-              style: FoE.label(size: 10).copyWith(color: CreamPalette.textSoft),
+              style: Ui.label(size: 10).copyWith(color: UiPalette.textSoft),
             ),
             Text(
               text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: FoE.value(size: 14).copyWith(color: CreamPalette.text),
+              style: Ui.value(size: 14).copyWith(color: UiPalette.text),
             ),
           ],
         ),
@@ -340,9 +340,9 @@ class _PickerStageState extends State<PickerStage> {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
       decoration: BoxDecoration(
-        color: CreamPalette.tan.withValues(alpha: 0.18),
+        color: UiPalette.tan.withValues(alpha: 0.18),
         borderRadius: vr(10),
-        border: Border.all(color: CreamPalette.tan.withValues(alpha: 0.9)),
+        border: Border.all(color: UiPalette.tan.withValues(alpha: 0.9)),
       ),
       child: tiles.isEmpty
           ? Center(
@@ -350,7 +350,7 @@ class _PickerStageState extends State<PickerStage> {
                 widget.tiles.isEmpty
                     ? widget.emptyText
                     : 'Nothing matches the filter.',
-                style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+                style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
               ),
             )
           : ScrollCue(
@@ -391,7 +391,7 @@ class _PickerStageState extends State<PickerStage> {
       decoration: BoxDecoration(
         color: const Color(0xFF0E2A36).withValues(alpha: 0.62),
         borderRadius: vr(12),
-        border: Border.all(color: CreamPalette.tan.withValues(alpha: 0.9)),
+        border: Border.all(color: UiPalette.tan.withValues(alpha: 0.9)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -415,7 +415,7 @@ class _PickerStageState extends State<PickerStage> {
                         padding: const EdgeInsets.only(bottom: 4),
                         child: Text(
                           widget.plateTitle!,
-                          style: FoE.title(size: 14).copyWith(color: CreamPalette.text),
+                          style: Ui.title(size: 14).copyWith(color: UiPalette.text),
                         ),
                       ),
                     for (final r in widget.rows!)
@@ -430,7 +430,7 @@ class _PickerStageState extends State<PickerStage> {
                       child: Text(
                         widget.placeholder,
                         textAlign: TextAlign.center,
-                        style: FoE.dim(size: 12).copyWith(color: CreamPalette.textFaint),
+                        style: Ui.dim(size: 12).copyWith(color: UiPalette.textFaint),
                       ),
                     ),
                 ],
@@ -468,7 +468,7 @@ class _PickerStageState extends State<PickerStage> {
               Text(
                 widget.currentLabel,
                 maxLines: 1,
-                style: FoE.label(size: 10).copyWith(color: CreamPalette.textSoft),
+                style: Ui.label(size: 10).copyWith(color: UiPalette.textSoft),
               ),
               const SizedBox(height: 3),
               SizedBox(
@@ -491,7 +491,7 @@ class _PickerStageState extends State<PickerStage> {
             child: PixelIcon(
               Icons.arrow_forward,
               size: 20,
-              color: CreamPalette.gold,
+              color: UiPalette.gold,
             ),
           ),
         ],
@@ -502,7 +502,7 @@ class _PickerStageState extends State<PickerStage> {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     borderRadius: vr(14),
-                    color: CreamPalette.tan.withValues(alpha: 0.12),
+                    color: UiPalette.tan.withValues(alpha: 0.12),
                   ),
                 ),
               )
@@ -526,24 +526,24 @@ class _PickerStageState extends State<PickerStage> {
                       c.displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: FoE.title(size: 17).copyWith(color: CreamPalette.text),
+                      style: Ui.title(size: 17).copyWith(color: UiPalette.text),
                     ),
                     Text(
                       '${rarity?.label ?? ''} · ${c.species?.element.label ?? ''}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: FoE.dim(size: 13).copyWith(
-                        color: rarity?.color ?? CreamPalette.textSoft,
+                      style: Ui.dim(size: 13).copyWith(
+                        color: rarity?.color ?? UiPalette.textSoft,
                       ),
                     ),
                     Text(
                       'Lv ${c.level}',
-                      style: FoE.dim(size: 13).copyWith(color: CreamPalette.textSoft),
+                      style: Ui.dim(size: 13).copyWith(color: UiPalette.textSoft),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'POWER',
-                      style: FoE.label(size: 10).copyWith(color: CreamPalette.textSoft),
+                      style: Ui.label(size: 10).copyWith(color: UiPalette.textSoft),
                     ),
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -551,7 +551,7 @@ class _PickerStageState extends State<PickerStage> {
                       children: [
                         Text(
                           '$power',
-                          style: FoE.value(size: 22).copyWith(color: CreamPalette.text),
+                          style: Ui.value(size: 22).copyWith(color: UiPalette.text),
                         ),
                         if (dPower != null && dPower != 0) _pickerDelta(dPower),
                       ],
@@ -584,10 +584,10 @@ class _PickerStageState extends State<PickerStage> {
               s.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: FoE.dim(size: 13).copyWith(color: CreamPalette.textSoft),
+              style: Ui.dim(size: 13).copyWith(color: UiPalette.textSoft),
             ),
           ),
-          Text('$v', style: FoE.value(size: 15).copyWith(color: CreamPalette.text)),
+          Text('$v', style: Ui.value(size: 15).copyWith(color: UiPalette.text)),
           if (d != 0) ...[const SizedBox(width: 3), _pickerDelta(d)],
         ],
       );
@@ -620,7 +620,7 @@ class _PickerStageState extends State<PickerStage> {
       children: [
         Text(
           'BEST AT (BUILDING BONUS)',
-          style: FoE.label(size: 10).copyWith(color: CreamPalette.textSoft),
+          style: Ui.label(size: 10).copyWith(color: UiPalette.textSoft),
         ),
         for (final s in roles.take(3))
           Padding(
@@ -632,12 +632,12 @@ class _PickerStageState extends State<PickerStage> {
                 Expanded(
                   child: Text(
                     s.label,
-                    style: FoE.dim(size: 13).copyWith(color: CreamPalette.text),
+                    style: Ui.dim(size: 13).copyWith(color: UiPalette.text),
                   ),
                 ),
                 Text(
                   '${c.statValue(s)}',
-                  style: FoE.value(size: 15).copyWith(color: CreamPalette.gold),
+                  style: Ui.value(size: 15).copyWith(color: UiPalette.gold),
                 ),
               ],
             ),

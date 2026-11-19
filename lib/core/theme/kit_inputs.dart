@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../theme/foe_theme.dart';
+import '../theme/ui_theme.dart';
 import '../ui/pressable.dart';
-import 'cream_kit.dart';
+import 'ui_kit.dart';
 import 'kit_buttons.dart' show CountBadge;
 import '../ui/game_text.dart';
 import 'voxel_icons.dart';
@@ -49,13 +49,13 @@ class KitField extends StatelessWidget {
     height: height,
     padding: const EdgeInsets.symmetric(horizontal: 12),
     decoration: BoxDecoration(
-      color: CreamPalette.tan.withValues(alpha: 0.18),
+      color: UiPalette.tan.withValues(alpha: 0.18),
       borderRadius: vr(12),
     ),
     child: Row(
       children: [
         if (leading != null) ...[
-          PixelIcon(leading, size: 16, color: CreamPalette.textFaint),
+          PixelIcon(leading, size: 16, color: UiPalette.textFaint),
           const SizedBox(width: 8),
         ],
         Expanded(
@@ -68,8 +68,8 @@ class KitField extends StatelessWidget {
             textInputAction: textInputAction,
             onChanged: onChanged,
             onSubmitted: onSubmitted,
-            style: FoE.label(size: fontSize).copyWith(color: CreamPalette.text),
-            cursorColor: CreamPalette.accent,
+            style: Ui.label(size: fontSize).copyWith(color: UiPalette.text),
+            cursorColor: UiPalette.accent,
             decoration: InputDecoration(
               isDense: true,
               filled: false,
@@ -79,7 +79,7 @@ class KitField extends StatelessWidget {
               focusedBorder: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(vertical: 10),
               hintText: hint,
-              hintStyle: FoE.label(size: fontSize).copyWith(color: CreamPalette.textFaint),
+              hintStyle: Ui.label(size: fontSize).copyWith(color: UiPalette.textFaint),
             ),
           ),
         ),
@@ -99,7 +99,7 @@ class KitSpinner extends StatelessWidget {
     height: size,
     child: CircularProgressIndicator(
       strokeWidth: size > 28 ? 3 : 2.5,
-      color: CreamPalette.gold,
+      color: UiPalette.gold,
     ),
   );
 }
@@ -114,13 +114,13 @@ class KitReadout extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
     decoration: BoxDecoration(
-      color: CreamPalette.tan.withValues(alpha: 0.18),
+      color: UiPalette.tan.withValues(alpha: 0.18),
       borderRadius: vr(9),
     ),
     child: Text(
       text,
       maxLines: 1,
-      style: FoE.value(size: 11).copyWith(color: CreamPalette.text),
+      style: Ui.value(size: 11).copyWith(color: UiPalette.text),
     ),
   );
 }
@@ -145,7 +145,7 @@ class KitTabs<T> extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(3),
     decoration: BoxDecoration(
-      color: CreamPalette.tan.withValues(alpha: 0.18),
+      color: UiPalette.tan.withValues(alpha: 0.18),
       borderRadius: vr(12),
     ),
     child: Row(
@@ -158,11 +158,11 @@ class KitTabs<T> extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: v == value
                   ? BoxDecoration(
-                      color: CreamPalette.gold,
+                      color: UiPalette.gold,
                       borderRadius: vr(9),
                       boxShadow: const [
                         BoxShadow(
-                          color: CreamPalette.tanShadow,
+                          color: UiPalette.tanShadow,
                           offset: Offset(0, 2),
                         ),
                       ],
@@ -178,8 +178,8 @@ class KitTabs<T> extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
                       color: v == value
-                          ? CreamPalette.ink
-                          : CreamPalette.textSoft,
+                          ? UiPalette.ink
+                          : UiPalette.textSoft,
                     ),
                   ),
                   if ((badges[v] ?? 0) > 0) ...[

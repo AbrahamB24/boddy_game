@@ -7,8 +7,8 @@ import 'package:flutter/material.dart' hide Text;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/supabase/supabase_client.dart';
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../common/widgets/empty_monster_slot.dart';
 import '../social/models/pvp_match.dart';
@@ -351,7 +351,7 @@ class _PvpLobbyScreenState extends State<PvpLobbyScreen> {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
-                color: CreamPalette.warn,
+                color: UiPalette.warn,
               ),
             ),
           ),
@@ -367,7 +367,7 @@ class _PvpLobbyScreenState extends State<PvpLobbyScreen> {
               maxLines: 2,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
-              style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+              style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
             ),
           ),
         ),
@@ -385,7 +385,7 @@ class _PvpLobbyScreenState extends State<PvpLobbyScreen> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w400,
-                      color: CreamPalette.text,
+                      color: UiPalette.text,
                     ),
                   ),
                 ),

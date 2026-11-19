@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../theme/cream_kit.dart';
+import '../theme/ui_kit.dart';
 import '../theme/voxel_kit.dart' show vr;
 import 'game_text.dart';
 
@@ -99,11 +99,11 @@ class _ToastView extends StatelessWidget {
                     gradient: const LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [CreamPalette.tileTop, CreamPalette.tileBottom],
+                      colors: [UiPalette.tileTop, UiPalette.tileBottom],
                     ),
                     borderRadius: vr(12),
                     border: Border.all(
-                      color: error ? CreamPalette.warn : CreamPalette.tan,
+                      color: error ? UiPalette.warn : UiPalette.tan,
                       width: 1.5,
                     ),
                     boxShadow: const [
@@ -122,7 +122,7 @@ class _ToastView extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w400,
-                      color: error ? CreamPalette.warn : CreamPalette.ink,
+                      color: error ? UiPalette.warn : UiPalette.ink,
                     ),
                   ),
                 ),

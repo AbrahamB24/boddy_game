@@ -5,8 +5,8 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart'
     show PointerScrollEvent, PointerSignalEvent;
 import 'package:flutter/material.dart' hide Text;
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../../../core/theme/strategy_theme.dart'
     show chunkyDecoration, strategyDarken;
 import '../../../core/ui/duration_format.dart';
@@ -70,7 +70,7 @@ class SettlementMap extends StatefulWidget {
   /// * `true` — opened explicitly (the Build menu's own right-edge button),
   ///   for a session that rearranges as many buildings as the player likes
   ///   and also offers "Alle Gebäude zurücknehmen" (see
-  ///   SettlementController.recallAllBuildings) — the FoE-style tool that
+  ///   SettlementController.recallAllBuildings) — the Ui-style tool that
   ///   takes the whole city off the map at once so a full replan never has
   ///   to shuffle around whatever is still standing in the way.
   ///
@@ -1272,14 +1272,14 @@ class SettlementMapState extends State<SettlementMap>
     showDialog<bool>(
       context: context,
       // The map behind goes brown with the kit.
-      barrierColor: CreamPalette.dim,
+      barrierColor: UiPalette.dim,
       builder: (_) => Dialog(
         backgroundColor: Colors.transparent,
         // A cream card on the live map, like the building detail dialog it
         // confirms deleting FROM.
         child: SizedBox(
           width: 280,
-          child: creamCard(
+          child: uiCard(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1296,7 +1296,7 @@ class SettlementMapState extends State<SettlementMap>
                     Flexible(
                       child: Text(
                         'Delete ${def.name}?',
-                        style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
+                        style: Ui.title(size: 15).copyWith(color: UiPalette.text),
                       ),
                     ),
                   ],
@@ -1304,7 +1304,7 @@ class SettlementMapState extends State<SettlementMap>
                 const SizedBox(height: 8),
                 Text(
                   'This cannot be undone.',
-                  style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+                  style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
                 ),
                 const SizedBox(height: 18),
                 Row(
@@ -1343,16 +1343,16 @@ class SettlementMapState extends State<SettlementMap>
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
           decoration: danger
               ? chunkyDecoration(
-                  fill: CreamPalette.warn,
-                  deep: strategyDarken(CreamPalette.warn, 0.35),
+                  fill: UiPalette.warn,
+                  deep: strategyDarken(UiPalette.warn, 0.35),
                   radius: 14,
                   shadowOffset: 3,
                 )
               : raisedTile(radius: 14),
           child: Text(
             label,
-            style: FoE.label(size: 14).copyWith(
-              color: danger ? CreamPalette.paperTop : CreamPalette.text,
+            style: Ui.label(size: 14).copyWith(
+              color: danger ? UiPalette.paperTop : UiPalette.text,
               fontWeight: FontWeight.w400,
             ),
           ),
@@ -2198,7 +2198,7 @@ class SettlementMapState extends State<SettlementMap>
               child: const PixelIcon(
                 Icons.remove_road,
                 size: 11,
-                color: CreamPalette.warn,
+                color: UiPalette.warn,
               ),
             ),
           ),
@@ -2466,7 +2466,7 @@ class SettlementMapState extends State<SettlementMap>
     final angle = isoScreenAngle(dx, dy);
     final centre =
         at + Offset(math.cos(angle), math.sin(angle)) * (size * 0.55);
-    final fill = erase ? CreamPalette.warn : CreamPalette.gold;
+    final fill = erase ? UiPalette.warn : UiPalette.gold;
     return Positioned(
       left: centre.dx - size / 2,
       top: centre.dy - size / 2,
@@ -2482,7 +2482,7 @@ class SettlementMapState extends State<SettlementMap>
               depth: 2,
               color: erase
                   ? strategyDarken(fill, 0.35)
-                  : CreamPalette.tanShadow,
+                  : UiPalette.tanShadow,
             ),
           ),
           child: Transform.rotate(
@@ -2490,7 +2490,7 @@ class SettlementMapState extends State<SettlementMap>
             child: PixelIcon(
               Icons.arrow_forward_rounded,
               size: size * 0.58,
-              color: erase ? CreamPalette.paperTop : CreamPalette.ink,
+              color: erase ? UiPalette.paperTop : UiPalette.ink,
             ),
           ),
         ),
@@ -2520,24 +2520,24 @@ class SettlementMapState extends State<SettlementMap>
           height: size,
           decoration: ShapeDecoration(
             color: primary && enabled
-                ? CreamPalette.gold
+                ? UiPalette.gold
                 : enabled
-                ? CreamPalette.tileBottom
-                : CreamPalette.lockedBottom,
+                ? UiPalette.tileBottom
+                : UiPalette.lockedBottom,
             shape: const VoxelShape(notch: 2, light: VoxelHud.rim),
             shadows: voxelDrop(
               depth: 2,
               color: !enabled
-                  ? CreamPalette.lockedShadow
-                  : CreamPalette.tanShadow,
+                  ? UiPalette.lockedShadow
+                  : UiPalette.tanShadow,
             ),
           ),
           child: PixelIcon(
             icon,
             size: 22,
             color: !enabled
-                ? CreamPalette.ink.withValues(alpha: 0.4)
-                : (ink ?? (primary ? CreamPalette.ink : CreamPalette.text)),
+                ? UiPalette.ink.withValues(alpha: 0.4)
+                : (ink ?? (primary ? UiPalette.ink : UiPalette.text)),
           ),
         ),
       ),
@@ -2548,14 +2548,14 @@ class SettlementMapState extends State<SettlementMap>
   Widget _tagFact(IconData icon, String text, {Color? colour}) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      PixelIcon(icon, size: 12, color: colour ?? CreamPalette.textSoft),
+      PixelIcon(icon, size: 12, color: colour ?? UiPalette.textSoft),
       const SizedBox(width: 3),
       Text(
         text,
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w400,
-          color: colour ?? CreamPalette.textSoft,
+          color: colour ?? UiPalette.textSoft,
         ),
       ),
     ],
@@ -2573,7 +2573,7 @@ class SettlementMapState extends State<SettlementMap>
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w400,
-          color: (stock[key] ?? 0) >= value ? CreamPalette.text : CreamPalette.warn,
+          color: (stock[key] ?? 0) >= value ? UiPalette.text : UiPalette.warn,
         ),
       ),
     ],
@@ -2646,7 +2646,7 @@ class SettlementMapState extends State<SettlementMap>
                       : const Color(0xFF427983),
                   boxShadow: [
                     BoxShadow(
-                      color: CreamPalette.tanShadow,
+                      color: UiPalette.tanShadow,
                       offset: const Offset(0, 2),
                     ),
                   ],
@@ -2679,9 +2679,9 @@ class SettlementMapState extends State<SettlementMap>
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: FoE.title(
+                            style: Ui.title(
                               size: 14.5,
-                            ).copyWith(color: CreamPalette.text),
+                            ).copyWith(color: UiPalette.text),
                           ),
                           const SizedBox(height: 3),
                           // ONE line, always (user 2026-09-19: "immer die drei
@@ -2715,8 +2715,8 @@ class SettlementMapState extends State<SettlementMap>
                                   decoration: BoxDecoration(
                                     shape: BoxShape.rectangle,
                                     color: ok
-                                        ? CreamPalette.better
-                                        : CreamPalette.warn,
+                                        ? UiPalette.better
+                                        : UiPalette.warn,
                                   ),
                                 ),
                                 const SizedBox(width: 6),
@@ -2729,8 +2729,8 @@ class SettlementMapState extends State<SettlementMap>
                                       fontSize: 11,
                                       fontWeight: FontWeight.w400,
                                       color: ok
-                                          ? CreamPalette.better
-                                          : CreamPalette.warn,
+                                          ? UiPalette.better
+                                          : UiPalette.warn,
                                     ),
                                   ),
                                 ),
@@ -2754,7 +2754,7 @@ class SettlementMapState extends State<SettlementMap>
                         icon: Icons.delete_outline_rounded,
                         label: 'Delete',
                         onTap: onDelete,
-                        ink: CreamPalette.warn,
+                        ink: UiPalette.warn,
                       ),
                       const SizedBox(width: 6),
                     ],
@@ -2984,7 +2984,7 @@ class SettlementMapState extends State<SettlementMap>
   /// Two tools live here now (user 2026-09-22): moving one building at a
   /// time, unchanged, and — in a PERSISTENT session only, see
   /// [SettlementMap.persistentEditMode] — "Alle Gebäude/Straßen
-  /// zurücknehmen", the FoE-style tool that takes the whole city off the map
+  /// zurücknehmen", the Ui-style tool that takes the whole city off the map
   /// into a tray. The TRAY ITSELF is no longer shown here (2026-09-22, "das
   /// Baumenü soll geöffnet werden… genau gleiche Oberfläche, aber nur mit
   /// den gespeicherten Gebäuden") — the settlement screen puts the Build
@@ -2997,7 +2997,7 @@ class SettlementMapState extends State<SettlementMap>
         widget.persistentEditMode && widget.ctrl.recallableBuildings.isNotEmpty;
     final canRecallRoads =
         widget.persistentEditMode && widget.ctrl.recallableRoads.isNotEmpty;
-    return creamCard(
+    return uiCard(
       padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -3005,12 +3005,12 @@ class SettlementMapState extends State<SettlementMap>
         children: [
           Row(
             children: [
-              PixelIcon(Icons.open_with, size: 18, color: CreamPalette.accent),
+              PixelIcon(Icons.open_with, size: 18, color: UiPalette.accent),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Tap a building to pick it up',
-                  style: FoE.label(size: 13).copyWith(color: CreamPalette.text),
+                  style: Ui.label(size: 13).copyWith(color: UiPalette.text),
                 ),
               ),
               if (!widget.persistentEditMode) ...[
@@ -3115,9 +3115,9 @@ class SettlementMapState extends State<SettlementMap>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          PixelIcon(icon, size: 15, color: CreamPalette.accent),
+          PixelIcon(icon, size: 15, color: UiPalette.accent),
           const SizedBox(width: 6),
-          Text(label, style: FoE.label(size: 12).copyWith(color: CreamPalette.text)),
+          Text(label, style: Ui.label(size: 12).copyWith(color: UiPalette.text)),
         ],
       ),
     ),
@@ -3132,7 +3132,7 @@ class SettlementMapState extends State<SettlementMap>
       decoration: goldButton(),
       child: Text(
         'Done',
-        style: FoE.title(size: 14).copyWith(color: goldButtonInk()),
+        style: Ui.title(size: 14).copyWith(color: goldButtonInk()),
       ),
     ),
   );
@@ -3324,8 +3324,8 @@ class _BuildingTile extends StatelessWidget {
     }
 
     final statusColor = done
-        ? FoE.borderGold
-        : (queued ? const Color(0xFFFF8C00) : CreamPalette.hairline);
+        ? Ui.borderGold
+        : (queued ? const Color(0xFFFF8C00) : UiPalette.hairline);
     return Container(
       margin: const EdgeInsets.all(1),
       decoration: BoxDecoration(
@@ -3339,8 +3339,8 @@ class _BuildingTile extends StatelessWidget {
         border: Border(
           top: BorderSide(color: statusColor, width: 1.5),
           left: BorderSide(color: statusColor, width: 1.5),
-          right: BorderSide(color: CreamPalette.hairline, width: 1),
-          bottom: BorderSide(color: CreamPalette.hairline, width: 1),
+          right: BorderSide(color: UiPalette.hairline, width: 1),
+          bottom: BorderSide(color: UiPalette.hairline, width: 1),
         ),
       ),
       child: Stack(
@@ -3386,12 +3386,12 @@ class _BuildingTile extends StatelessWidget {
                 children: [
                   Text(
                     '${(building.constructionProgress * 100).floor()} %',
-                    style: Voxel.text(size: 14, color: CreamPalette.text),
+                    style: Voxel.text(size: 14, color: UiPalette.text),
                   ),
                   const SizedBox(height: 3),
                   VoxelBar(
                     value: building.constructionProgress,
-                    color: CreamPalette.better,
+                    color: UiPalette.better,
                     height: 8,
                     block: 7,
                     onDark: true,
@@ -3799,7 +3799,7 @@ class _EntrancePainter extends CustomPainter {
           ..color = gold,
       );
     final road = _cell(cx + dx, cy + dy);
-    final roadColor = hasRoad ? CreamPalette.better : Colors.white;
+    final roadColor = hasRoad ? UiPalette.better : Colors.white;
     canvas
       ..drawPath(road, Paint()..color = roadColor.withValues(alpha: 0.22))
       ..drawPath(
@@ -3872,7 +3872,7 @@ class _RoadDiamondPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 0.6
-          ..color = FoE.shade(color),
+          ..color = Ui.shade(color),
       );
   }
 

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../../../core/ui/pressable.dart';
-import '../../../core/theme/cream_kit.dart';
+import '../../../core/theme/ui_kit.dart';
 import '../models/breeding_job.dart';
 import '../models/creature_enums.dart';
 import '../models/species_def.dart';
@@ -13,7 +13,7 @@ import '../../../core/ui/game_text.dart';
 
 /// The parchment screens' accent gold — the same value the Hatchery, the
 /// breeding page and the building dialog each declare for their own readouts.
-const Color _kParchmentAccent = CreamPalette.accent;
+const Color _kParchmentAccent = UiPalette.accent;
 
 /// Luminance-preserving greyscale (Rec. 709 weights), applied to the egg glyph
 /// before it is tinted — see the comment at its use. Alpha is passed through
@@ -102,7 +102,7 @@ class EggCard extends StatelessWidget {
                     child: PixelIcon(
                       Icons.check_circle,
                       size: 18,
-                      color: CreamPalette.better,
+                      color: UiPalette.better,
                     ),
                   ),
               ],
@@ -129,7 +129,7 @@ class EggCard extends StatelessWidget {
             offset: const Offset(-4, 0),
             child: Text(
               job.hasChildGenes ? '$kPowerIcon ${genePower(job.childBase)}' : '$kPowerIcon ?',
-              style: FoE.value(size: 13).copyWith(color: _kParchmentAccent),
+              style: Ui.value(size: 13).copyWith(color: _kParchmentAccent),
             ),
           ),
           // The SPECIES, not "<species> Egg" (user 2026-07-27: "man sieht, dass
@@ -139,7 +139,7 @@ class EggCard extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
+            style: Ui.label(size: 12).copyWith(color: UiPalette.text),
           ),
         ],
       ),

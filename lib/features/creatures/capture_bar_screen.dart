@@ -6,8 +6,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/scheduler.dart' show Ticker;
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import 'models/combatant.dart';
 import 'models/creature_enums.dart';
 import 'services/capture_math.dart';
@@ -243,7 +243,7 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
 
   Widget _wildHeader() => Text(
     '${widget.wild.name} · ${_rarityLabel(widget.wild.rarity)}',
-    style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
+    style: Ui.title(size: 15).copyWith(color: UiPalette.text),
   );
 
   String _rarityLabel(CreatureRarity r) => switch (r) {
@@ -277,8 +277,8 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
                     width: _halfW * 2 * w,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: CreamPalette.gold.withValues(alpha: 0.30),
-                        border: Border.all(color: CreamPalette.goldDeep, width: 2),
+                        color: UiPalette.gold.withValues(alpha: 0.30),
+                        border: Border.all(color: UiPalette.goldDeep, width: 2),
                         borderRadius: vr(8),
                       ),
                     ),
@@ -308,7 +308,7 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
       value: remain,
       height: 8,
       block: 7,
-      color: remain < 0.25 ? CreamPalette.warn : CreamPalette.better,
+      color: remain < 0.25 ? UiPalette.warn : UiPalette.better,
     );
   }
 
@@ -340,15 +340,15 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
             begin: dir < 0 ? Alignment.centerLeft : Alignment.centerRight,
             end: dir < 0 ? Alignment.centerRight : Alignment.centerLeft,
             colors: down
-                ? [CreamPalette.gold, CreamPalette.goldDeep]
-                : [CreamPalette.tileTop, CreamPalette.tileBottom],
+                ? [UiPalette.gold, UiPalette.goldDeep]
+                : [UiPalette.tileTop, UiPalette.tileBottom],
           ),
           borderRadius: vr(12),
-          border: Border.all(color: CreamPalette.tanShadow, width: 2),
+          border: Border.all(color: UiPalette.tanShadow, width: 2),
         ),
         child: Text(
           arrow,
-          style: FoE.title(size: 40).copyWith(color: const Color(0xFFF6E7C4)),
+          style: Ui.title(size: 40).copyWith(color: const Color(0xFFF6E7C4)),
         ),
       ),
     );
@@ -357,8 +357,8 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
   Widget _percentReadout() {
     final pct = _percent;
     final color = Color.lerp(
-      Color.lerp(CreamPalette.warn, CreamPalette.gold, (pct / 50).clamp(0.0, 1.0)),
-      CreamPalette.better,
+      Color.lerp(UiPalette.warn, UiPalette.gold, (pct / 50).clamp(0.0, 1.0)),
+      UiPalette.better,
       ((pct - 50) / 50).clamp(0.0, 1.0),
     );
     // Forced to the FULL width (not just as wide as "38%" wants to be) —
@@ -373,14 +373,14 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
           Text(
             '${pct.round()}%',
             textAlign: TextAlign.center,
-            style: FoE.title(size: 38).copyWith(color: color),
+            style: Ui.title(size: 38).copyWith(color: color),
           ),
           const SizedBox(height: 6),
           // Tall enough to read as the headline meter it is (user
           // 2026-10-04: "der Balken soll breit/hoch genug sein") — this is
           // the ONLY progress indicator on screen now that it sits above
           // the track instead of a thin strip underneath it.
-          VoxelBar(value: pct / 100, height: 18, block: 12, color: color ?? CreamPalette.better),
+          VoxelBar(value: pct / 100, height: 18, block: 12, color: color ?? UiPalette.better),
         ],
       ),
     );
@@ -395,7 +395,7 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
             Text(
               'Get the catch bar in position, then start the clock.',
               textAlign: TextAlign.center,
-              style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+              style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
             ),
             const SizedBox(height: 10),
             GoldButton('Ready!', height: 40, onTap: _startRound),
@@ -404,12 +404,12 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
       case _Phase.running:
         return Text(
           'Keep the catch bar over the wild.',
-          style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+          style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
         );
       case _Phase.rolling:
         return Text(
           'Rolling …',
-          style: FoE.title(size: 14).copyWith(color: CreamPalette.text),
+          style: Ui.title(size: 14).copyWith(color: UiPalette.text),
         );
       case _Phase.done:
         final caught = _caught ?? false;
@@ -418,9 +418,9 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
           children: [
             Text(
               caught ? 'Caught!' : 'Got away.',
-              style: FoE.title(
+              style: Ui.title(
                 size: 16,
-              ).copyWith(color: caught ? CreamPalette.better : CreamPalette.warn),
+              ).copyWith(color: caught ? UiPalette.better : UiPalette.warn),
             ),
             const SizedBox(height: 10),
             GoldButton(

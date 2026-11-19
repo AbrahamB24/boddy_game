@@ -4,8 +4,8 @@ import '../../core/theme/kit_buttons.dart';
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import 'models/message.dart';
 import 'models/pvp_match.dart';
 import 'services/message_notifier.dart';
@@ -126,7 +126,7 @@ class _ChatPaneState extends State<ChatPane> {
     builder: (context, _) => Column(
       children: [
         _header(),
-        Container(height: 1, color: CreamPalette.tan.withValues(alpha: 0.55)),
+        Container(height: 1, color: UiPalette.tan.withValues(alpha: 0.55)),
         Expanded(child: _thread()),
         _composer(),
       ],
@@ -149,16 +149,16 @@ class _ChatPaneState extends State<ChatPane> {
                   widget.friend.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.label(
+                  style: Ui.label(
                     size: 14,
-                  ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
+                  ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
                 ),
                 if (stats != null)
                   Text(
                     'Rating ${recordLine(stats.rating, stats.wins, stats.losses)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+                    style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
                   ),
               ],
             ),
@@ -201,7 +201,7 @@ class _ChatPaneState extends State<ChatPane> {
         child: Text(
           'No messages yet — say hello to ${widget.friend.name}.',
           textAlign: TextAlign.center,
-          style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+          style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
         ),
       );
     }
@@ -291,8 +291,8 @@ class _ChatPaneState extends State<ChatPane> {
       padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
       decoration: BoxDecoration(
         borderRadius: vr(12),
-        color: CreamPalette.gold.withValues(alpha: 0.34),
-        border: Border.all(color: CreamPalette.goldDeep),
+        color: UiPalette.gold.withValues(alpha: 0.34),
+        border: Border.all(color: UiPalette.goldDeep),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -300,14 +300,14 @@ class _ChatPaneState extends State<ChatPane> {
           const PixelIcon(
             Icons.sports_martial_arts,
             size: 16,
-            color: CreamPalette.accent,
+            color: UiPalette.accent,
           ),
           const SizedBox(width: 8),
           Text(
             text,
-            style: FoE.label(
+            style: Ui.label(
               size: 12,
-            ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
+            ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
           ),
           if (chip != null) ...[const SizedBox(width: 8), chip],
           const SizedBox(width: 12),
@@ -323,12 +323,12 @@ class _ChatPaneState extends State<ChatPane> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
         decoration: BoxDecoration(
-          color: CreamPalette.tan.withValues(alpha: 0.18),
+          color: UiPalette.tan.withValues(alpha: 0.18),
           borderRadius: vr(8),
         ),
         child: Text(
           _dayLabel(day),
-          style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+          style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
         ),
       ),
     ),
@@ -349,17 +349,17 @@ class _ChatPaneState extends State<ChatPane> {
             bottomLeft: Radius.circular(mine ? 3 : 1),
             bottomRight: Radius.circular(mine ? 1 : 3),
           ),
-          color: mine ? CreamPalette.gold : null,
+          color: mine ? UiPalette.gold : null,
           gradient: mine
               ? null
               : const LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [CreamPalette.tileTop, CreamPalette.tileBottom],
+                  colors: [UiPalette.tileTop, UiPalette.tileBottom],
                 ),
           boxShadow: [
             BoxShadow(
-              color: mine ? CreamPalette.goldDeep : CreamPalette.tanShadow,
+              color: mine ? UiPalette.goldDeep : UiPalette.tanShadow,
               offset: const Offset(0, 2),
             ),
           ],
@@ -372,13 +372,13 @@ class _ChatPaneState extends State<ChatPane> {
               alignment: Alignment.centerLeft,
               child: Text(
                 m.body,
-                style: FoE.label(size: 12.5).copyWith(color: CreamPalette.text),
+                style: Ui.label(size: 12.5).copyWith(color: UiPalette.text),
               ),
             ),
             const SizedBox(height: 1),
             Text(
               _hhmm(m.createdAt),
-              style: FoE.dim(size: 9.5).copyWith(color: CreamPalette.textFaint),
+              style: Ui.dim(size: 9.5).copyWith(color: UiPalette.textFaint),
             ),
           ],
         ),

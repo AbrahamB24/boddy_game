@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
 import '../../core/theme/kit_buttons.dart';
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../onboarding/intro_flow.dart';
 import '../settlement/settlement_controller.dart';
@@ -241,13 +241,13 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
       children: [
         Text(
           _wilds.length == 1 ? 'A wild encounter!' : 'A wild hunt!',
-          style: FoE.title(size: 17).copyWith(color: CreamPalette.text),
+          style: Ui.title(size: 17).copyWith(color: UiPalette.text),
         ),
         Text(
           _wilds.length == 1
               ? '1 find, Lv $_level'
               : '${_wilds.length} finds, Lv $_level',
-          style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+          style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
         ),
         Expanded(child: Center(child: _finds())),
         Center(
@@ -277,7 +277,7 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
             padding: const EdgeInsets.only(left: 12),
             child: Text(
               '+$more more',
-              style: FoE.dim(size: 13).copyWith(color: CreamPalette.textSoft),
+              style: Ui.dim(size: 13).copyWith(color: UiPalette.textSoft),
             ),
           ),
       ],
@@ -311,16 +311,16 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
               decoration: BoxDecoration(
-                color: CreamPalette.gold,
+                color: UiPalette.gold,
                 borderRadius: vr(6),
-                border: Border.all(color: CreamPalette.goldDeep),
+                border: Border.all(color: UiPalette.goldDeep),
               ),
               child: const Text(
                 'NEW',
                 style: TextStyle(
                   fontSize: 9,
                   fontWeight: FontWeight.w400,
-                  color: CreamPalette.text,
+                  color: UiPalette.text,
                   letterSpacing: 0.3,
                 ),
               ),
@@ -345,7 +345,7 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
               'the fight goes on, same as attacking. Catch what you want, '
               'fight the rest down for XP.',
               textAlign: TextAlign.center,
-              style: FoE.dim(size: 11.5).copyWith(color: CreamPalette.textSoft),
+              style: Ui.dim(size: 11.5).copyWith(color: UiPalette.textSoft),
             ),
             const SizedBox(height: 10),
             _bigBtn('Face them!', _startBattle),
@@ -365,7 +365,7 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
                 '${_pendingWilds.length > 1 ? 'they stay' : 'it stays'} '
                 'behind.',
                 textAlign: TextAlign.center,
-                style: FoE.dim(size: 11.5).copyWith(color: CreamPalette.warn),
+                style: Ui.dim(size: 11.5).copyWith(color: UiPalette.warn),
               ),
               const SizedBox(height: 10),
               _bigBtn('Free a slot (Monsters)', _goReleaseAndReturn),
@@ -375,7 +375,7 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
                 child: Text(
                   'Leave ${_pendingWilds.length > 1 ? 'them' : 'it'} behind '
                   '· Head home',
-                  style: FoE.dim(size: 12).copyWith(color: CreamPalette.textFaint),
+                  style: Ui.dim(size: 12).copyWith(color: UiPalette.textFaint),
                 ),
               ),
             ],
@@ -397,7 +397,7 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
       return Text(
         _doneNote!,
         textAlign: TextAlign.center,
-        style: FoE.title(size: 15).copyWith(color: CreamPalette.warn),
+        style: Ui.title(size: 15).copyWith(color: UiPalette.warn),
       );
     }
     final parts = <String>[
@@ -408,9 +408,9 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
     return Text(
       parts.isEmpty ? 'Nothing came of it.' : parts.join('  ·  '),
       textAlign: TextAlign.center,
-      style: FoE.title(
+      style: Ui.title(
         size: 15,
-      ).copyWith(color: _caughtCount > 0 ? CreamPalette.better : CreamPalette.text),
+      ).copyWith(color: _caughtCount > 0 ? UiPalette.better : UiPalette.text),
     );
   }
 
@@ -426,13 +426,13 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
           children: [
             Text(
               'The trail went cold…',
-              style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
+              style: Ui.title(size: 15).copyWith(color: UiPalette.text),
             ),
             const SizedBox(height: 8),
             Text(
               'Whatever left these tracks is gone (species removed).',
               textAlign: TextAlign.center,
-              style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+              style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
             ),
             const SizedBox(height: 14),
             _bigBtn('Head home', () => Navigator.of(context).pop()),

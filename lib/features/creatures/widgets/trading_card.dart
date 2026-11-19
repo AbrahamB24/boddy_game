@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/theme/voxel_kit.dart'
     show VoxelBackdrop, VoxelBar, VoxelShape, Voxel, vr;
@@ -195,7 +195,7 @@ class TradingCard extends StatelessWidget {
                                         child: Text(
                                           c.displayName,
                                           maxLines: 1,
-                                          style: FoE.title(size: 19 * s)
+                                          style: Ui.title(size: 19 * s)
                                               .copyWith(
                                                 color: Colors.white,
                                                 shadows: _edge,
@@ -216,7 +216,7 @@ class TradingCard extends StatelessWidget {
                                   SizedBox(height: 3 * s),
                                   VoxelBar(
                                     value: xp,
-                                    color: CreamPalette.gold,
+                                    color: UiPalette.gold,
                                     height: 4,
                                     block: 5,
                                     onDark: true,
@@ -263,7 +263,7 @@ class TradingCard extends StatelessWidget {
                                 SizedBox(width: 3 * s),
                                 Text(
                                   '$power',
-                                  style: FoE.value(size: 22 * s).copyWith(
+                                  style: Ui.value(size: 22 * s).copyWith(
                                     color: const Color(0xFFFFD45A),
                                     shadows: _edge,
                                   ),
@@ -274,7 +274,7 @@ class TradingCard extends StatelessWidget {
                               offset: Offset(0, -5 * s),
                               child: Text(
                                 'Lv ${atLevel ?? c.level}',
-                                style: FoE.dim(size: 11 * s).copyWith(
+                                style: Ui.dim(size: 11 * s).copyWith(
                                   color: Colors.white,
                                   shadows: _edge,
                                 ),
@@ -318,15 +318,15 @@ class TradingCard extends StatelessWidget {
                               ),
                               decoration: ShapeDecoration(
                                 color: c.isHealing && !ko
-                                    ? CreamPalette.gold
-                                    : CreamPalette.warn,
-                                shape: FoE.facet(radius: 6),
+                                    ? UiPalette.gold
+                                    : UiPalette.warn,
+                                shape: Ui.facet(radius: 6),
                               ),
                               child: Text(
                                 c.isHealing && !ko
                                     ? '🩹 ${_fmtShort(c.healingRemaining)}'
                                     : 'K.O.',
-                                style: FoE.title(
+                                style: Ui.title(
                                   size: 11 * s,
                                 ).copyWith(color: Colors.white),
                               ),
@@ -370,7 +370,7 @@ class TradingCard extends StatelessWidget {
         Text(
           v.label.toUpperCase(),
           maxLines: 1,
-          style: FoE.dim(
+          style: Ui.dim(
             size: 7 * s,
           ).copyWith(color: Colors.white.withValues(alpha: 0.7)),
         ),
@@ -378,7 +378,7 @@ class TradingCard extends StatelessWidget {
         Text(
           '${v.value}',
           maxLines: 1,
-          style: FoE.value(size: 9 * s).copyWith(color: Colors.white),
+          style: Ui.value(size: 9 * s).copyWith(color: Colors.white),
         ),
       ],
     ),
@@ -445,7 +445,7 @@ class TradingCard extends StatelessWidget {
                     alignment: Alignment.center,
                     child: Text(
                       '???',
-                      style: FoE.title(size: 14 * s).copyWith(
+                      style: Ui.title(size: 14 * s).copyWith(
                         color: Colors.white.withValues(alpha: 0.55),
                         letterSpacing: 2,
                       ),

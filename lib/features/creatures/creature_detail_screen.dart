@@ -1,9 +1,9 @@
-import '../common/widgets/parchment_kit.dart';
+import '../common/widgets/kit_parts.dart';
 import '../../core/theme/kit_buttons.dart';
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/foe_theme.dart';
-import '../../core/theme/cream_kit.dart';
+import '../../core/theme/ui_theme.dart';
+import '../../core/theme/ui_kit.dart';
 import '../../core/theme/voxel_kit.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/snack.dart';
@@ -113,10 +113,10 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
 
   // The page is drawn as blocks (stepped corners, flat tones, hard shadows, a
   // pixel face, bars cut into blocks); [_sh] gives the stepped shape.
-  Color _elem = CreamPalette.tan;
+  Color _elem = UiPalette.tan;
 
   ShapeBorder _sh({
-    double radius = FoE.radius,
+    double radius = Ui.radius,
     BorderSide side = BorderSide.none,
   }) => VoxelShape(notch: radius >= 12 ? 3 : (radius >= 8 ? 2 : 1));
 
@@ -241,7 +241,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
   //
   // The Pokédex layout is unchanged — a colourful element backdrop up top with
   // the monster straddling the seam, and everything else on a sheet below. That
-  // sheet was CreamPalette.paperBottom, the deeper tan the game's chrome uses; it is now
+  // sheet was UiPalette.paperBottom, the deeper tan the game's chrome uses; it is now
   // the same page every other screen is printed on, meander bordure included.
   // ── Das Papier trägt das Element (user 2026-07-31) ─────────
   // "Nimm anstelle des beigen hintergrunds, jeweils eine andere Ausprägung der
@@ -271,7 +271,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
 
   /// The dialogs and menus are still cream paper (they float above the page,
   /// like everywhere else in the app), so THEY keep the dark brown ink.
-  static const _dlgInk = CreamPalette.text;
+  static const _dlgInk = UiPalette.text;
   static const _dlgDim = Color(0x940B252A); // ink @ 58 %
 
   /// True for the starter-preview use ([widget.previewCreature]) — gates off
@@ -314,10 +314,10 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
   }
 
   // Rename dialog, styled to match this screen (dark sheet, Outfit font, the
-  // creature's element as the accent) rather than the global FoE gold theme
+  // creature's element as the accent) rather than the global Ui gold theme
   // (user 2026-07-18).
   Future<void> _rename(CreatureInstance creature) async {
-    final name = await parchmentPrompt(
+    final name = await kitPrompt(
       context,
       title: 'Rename',
       hint: 'Empty = species name',
@@ -330,7 +330,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
     // Asked up front so the dialog can SAY why, instead of the old flow
     // (confirm, then nothing happens) — the reason replaces the question.
     final blocked = _ctrl.releaseBlocker(creature);
-    final ok = await parchmentConfirm(
+    final ok = await kitConfirm(
       context,
       title: blocked == null ? 'Release?' : 'Cannot release',
       message: blocked ?? '${creature.displayName} leaves you forever.',
@@ -372,7 +372,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final scaffoldElement =
-        _creature?.species?.element.color ?? CreamPalette.tan;
+        _creature?.species?.element.color ?? UiPalette.tan;
     return Scaffold(
       backgroundColor: Color.lerp(scaffoldElement, Colors.black, 0.35),
       body: ListenableBuilder(
@@ -383,14 +383,14 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
             return Center(
               child: Text(
                 'Creature not found',
-                style: FoE.label().copyWith(color: _ink),
+                style: Ui.label().copyWith(color: _ink),
               ),
             );
           }
           final species = creature.species;
           // The tile background stays in the monster's TYPE colour (user
           // 2026-11-10, after trying the UI colour here for a moment).
-          final element = species?.element.color ?? CreamPalette.tan;
+          final element = species?.element.color ?? UiPalette.tan;
           // EVERY species now (user 2026-11-03: "der Monsterdetailscreen soll
           // noch überall angepasst werden wie bei tidelord") — only the art's
           // own scale-up stays Tidelord's, see [_leftArt].
@@ -749,13 +749,13 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                     vertical: 2,
                   ),
                   decoration: ShapeDecoration(
-                    color: CreamPalette.gold,
+                    color: UiPalette.gold,
                     shape: _sh(radius: 6),
                   ),
                   child: Text(
                     'NEW',
-                    style: FoE.dim(size: 9).copyWith(
-                      color: CreamPalette.ink,
+                    style: Ui.dim(size: 9).copyWith(
+                      color: UiPalette.ink,
                       fontWeight: FontWeight.w400,
                       letterSpacing: 0.4,
                     ),
@@ -785,7 +785,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
               'Lv ${creature.level}',
               bg: levelTint,
               fg: levelTint.computeLuminance() > 0.45
-                  ? CreamPalette.ink
+                  ? UiPalette.ink
                   : Colors.white,
             ),
             _chip('$kPowerIcon ${totalPower(creature)}'),
@@ -978,9 +978,9 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
     // Keep the HP-bar colour thresholds identical to the collection card's
     // (2026-07-18): red is the signal for "needs attention", not only K.O.
     final hpColor = hpFrac < 0.3
-        ? CreamPalette.warn
+        ? UiPalette.warn
         : hpFrac < 0.6
-        ? CreamPalette.gold
+        ? UiPalette.gold
         : const Color(0xFF7CE0A8);
     final top = topStats(creature, count: 4);
     final care = creature.isHealing
@@ -1540,7 +1540,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                     labels[i],
                     maxLines: 1,
                     style: TextStyle(
-                      color: i == selected ? CreamPalette.ink : _inkDim,
+                      color: i == selected ? UiPalette.ink : _inkDim,
                       fontSize: 11,
                       fontWeight: FontWeight.w400,
                     ),
@@ -1611,9 +1611,9 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                         : ready
                         ? 'Evolve'
                         : 'Level too low',
-                    CreamPalette.gold,
+                    UiPalette.gold,
                     filled: true,
-                    ink: CreamPalette.ink,
+                    ink: UiPalette.ink,
                     onTap: ready ? () => _evolve(creature) : null,
                   ),
                 ),
@@ -1942,9 +1942,9 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
     return showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: CreamPalette.paperTop,
+        backgroundColor: UiPalette.paperTop,
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-        shape: _sh(radius: 14, side: BorderSide(color: CreamPalette.tan)),
+        shape: _sh(radius: 14, side: BorderSide(color: UiPalette.tan)),
         child: Stack(
           children: [
             ConstrainedBox(
@@ -1957,7 +1957,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                   children: [
                     Text(
                       current?.name ?? 'Add an ability',
-                      style: FoE.title(size: 16).copyWith(color: _dlgInk),
+                      style: Ui.title(size: 16).copyWith(color: _dlgInk),
                     ),
                     const SizedBox(height: 10),
                     SizedBox(
@@ -1975,7 +1975,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                                                 'else learned yet.'
                                           : 'This slot is empty. Pick one of the '
                                                 'abilities it has learned.',
-                                      style: FoE.label(
+                                      style: Ui.label(
                                         size: 12.5,
                                       ).copyWith(color: _dlgDim),
                                     )
@@ -1987,7 +1987,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                                           '${current.element.emoji} '
                                           '${_kindLine(current)} · '
                                           '${CombatEngine.abilityApCost(current)} AP',
-                                          style: FoE.label(size: 12.5).copyWith(
+                                          style: Ui.label(size: 12.5).copyWith(
                                             color: _dlgInk,
                                             fontWeight: FontWeight.w400,
                                           ),
@@ -1998,7 +1998,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                                             shortAbilityDescription(
                                               current.description,
                                             ),
-                                            style: FoE.label(
+                                            style: Ui.label(
                                               size: 12.5,
                                             ).copyWith(color: _dlgInk),
                                           ),
@@ -2010,7 +2010,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                                             ),
                                             child: Text(
                                               line,
-                                              style: FoE.label(
+                                              style: Ui.label(
                                                 size: 12,
                                               ).copyWith(color: _dlgDim),
                                             ),
@@ -2026,7 +2026,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                               child: candidates.isEmpty
                                   ? Text(
                                       'Nothing else learned yet.',
-                                      style: FoE.label(
+                                      style: Ui.label(
                                         size: 12.5,
                                       ).copyWith(color: _dlgDim),
                                     )
@@ -2121,20 +2121,20 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                       a.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: FoE.label(
+                      style: Ui.label(
                         size: 13,
                       ).copyWith(color: _dlgInk, fontWeight: FontWeight.w400),
                     ),
                     Text(
                       '${_kindLine(a)} · ${CombatEngine.abilityApCost(a)} AP',
-                      style: FoE.dim(size: 11).copyWith(color: _dlgDim),
+                      style: Ui.dim(size: 11).copyWith(color: _dlgDim),
                     ),
                     if (a.description.isNotEmpty)
                       Text(
                         shortAbilityDescription(a.description),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: FoE.dim(size: 11).copyWith(color: _dlgDim),
+                        style: Ui.dim(size: 11).copyWith(color: _dlgDim),
                       ),
                   ],
                 ),
@@ -2184,13 +2184,13 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: ShapeDecoration(
-        color: CreamPalette.gold,
+        color: UiPalette.gold,
         shape: _sh(radius: 12),
       ),
       child: const Text(
         'Learn new',
         style: TextStyle(
-          color: CreamPalette.ink,
+          color: UiPalette.ink,
           fontSize: 12,
           fontWeight: FontWeight.w400,
         ),

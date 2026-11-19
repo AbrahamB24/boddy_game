@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/cream_kit.dart';
+import '../../../core/theme/ui_kit.dart';
 import '../../../core/theme/voxel_kit.dart' show vr;
 
 /// The bottom sheet every settlement menu wears (user 2026-07-27: "Bag und
@@ -15,7 +15,7 @@ import '../../../core/theme/voxel_kit.dart' show vr;
 ///
 /// [builder] gets the sheet's own [ScrollController] — hand it to the scrollable
 /// inside, or the sheet cannot be dragged by its content.
-class ParchmentSheet extends StatelessWidget {
+class KitSheet extends StatelessWidget {
   final String title;
 
   /// Right-hand side of the header — a count, a total, a small action.
@@ -28,7 +28,7 @@ class ParchmentSheet extends StatelessWidget {
   final Widget Function(BuildContext context, ScrollController scrollCtrl)
   builder;
 
-  const ParchmentSheet({
+  const KitSheet({
     super.key,
     required this.title,
     required this.builder,
@@ -40,10 +40,10 @@ class ParchmentSheet extends StatelessWidget {
     this.maxSize = 0.92,
   });
 
-  static const Color ink = CreamPalette.text;
-  static Color get inkSoft => CreamPalette.textSoft;
-  static Color get inkFaint => CreamPalette.textFaint;
-  static const Color accent = CreamPalette.accent;
+  static const Color ink = UiPalette.text;
+  static Color get inkSoft => UiPalette.textSoft;
+  static Color get inkFaint => UiPalette.textFaint;
+  static const Color accent = UiPalette.accent;
 
   /// A card standing on this cream: the light raised tile every card in the
   /// template uses.
@@ -56,7 +56,7 @@ class ParchmentSheet extends StatelessWidget {
       initialChildSize: initialSize,
       minChildSize: minSize,
       maxChildSize: maxSize,
-      builder: (_, scrollCtrl) => creamSurface(
+      builder: (_, scrollCtrl) => uiSurface(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -68,7 +68,7 @@ class ParchmentSheet extends StatelessWidget {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: CreamPalette.textFaint.withValues(alpha: 0.35),
+                    color: UiPalette.textFaint.withValues(alpha: 0.35),
                     borderRadius: vr(2),
                   ),
                 ),
@@ -79,7 +79,7 @@ class ParchmentSheet extends StatelessWidget {
               // The kit's one leaving button at the right end of the heading (user
               // 2026-09-22) — a sheet can still be swiped away, but it can be closed
               // the way every other screen is.
-              child: CreamHeading(
+              child: UiHeading(
                 title: title,
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,

@@ -4,8 +4,8 @@ import '../../core/theme/kit_buttons.dart';
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../common/widgets/recess_bar.dart';
 import '../settlement/bag_screen.dart' show openBag;
@@ -196,7 +196,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w400,
-                      color: CreamPalette.better,
+                      color: UiPalette.better,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -229,14 +229,14 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
                       fontSize: 10,
                       fontWeight: FontWeight.w400,
                       letterSpacing: 0.9,
-                      color: CreamPalette.accent,
+                      color: UiPalette.accent,
                     ),
                   ),
                   if (isSurvivalBossFloor(next))
                     Text(
                       'The next floor holds a boss.',
                       textAlign: TextAlign.center,
-                      style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+                      style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
                     ),
                   const SizedBox(height: 12),
                   TileButton(
@@ -265,7 +265,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
-                          color: CreamPalette.warn,
+                          color: UiPalette.warn,
                         ),
                       ),
                     ),
@@ -301,7 +301,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
-                  color: CreamPalette.text,
+                  color: UiPalette.text,
                 ),
               ),
             ),
@@ -309,7 +309,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
               width: 70,
               child: RecessBar(
                 value: frac,
-                color: frac < 0.3 ? CreamPalette.warn : CreamPalette.better,
+                color: frac < 0.3 ? UiPalette.warn : UiPalette.better,
                 height: 8,
               ),
             ),
@@ -322,7 +322,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w400,
-                  color: c.isKo ? CreamPalette.warn : CreamPalette.textSoft,
+                  color: c.isKo ? UiPalette.warn : UiPalette.textSoft,
                 ),
               ),
             ),
@@ -346,7 +346,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
           children: [
             Text(
               _resultFloors > 0 ? 'Run over' : 'No floor cleared',
-              style: FoE.title(size: 18).copyWith(color: CreamPalette.text),
+              style: Ui.title(size: 18).copyWith(color: UiPalette.text),
             ),
             const SizedBox(height: 12),
             Text(
@@ -354,7 +354,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
-                color: CreamPalette.text,
+                color: UiPalette.text,
               ),
             ),
             const SizedBox(height: 4),
@@ -363,7 +363,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
-                color: CreamPalette.goldInk,
+                color: UiPalette.goldInk,
               ),
             ),
             if (_isNewBest) ...[
@@ -373,7 +373,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
-                  color: CreamPalette.better,
+                  color: UiPalette.better,
                 ),
               ),
             ],

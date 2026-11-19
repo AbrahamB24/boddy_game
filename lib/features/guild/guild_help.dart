@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
 
 import '../../core/supabase/supabase_client.dart';
-import '../../core/theme/cream_kit.dart';
+import '../../core/theme/ui_kit.dart';
 import '../../core/ui/game_text.dart';
 import '../../core/ui/pressable.dart';
 import '../../core/ui/snack.dart';
@@ -256,7 +256,7 @@ class GuildHelpButton extends StatelessWidget {
                 : (asked ? 'Asked · $helps helped' : 'Ask guild'),
             style: TextStyle(
               fontSize: 12,
-              color: asked ? CreamPalette.textSoft : goldButtonInk(),
+              color: asked ? UiPalette.textSoft : goldButtonInk(),
             ),
           ),
         ),

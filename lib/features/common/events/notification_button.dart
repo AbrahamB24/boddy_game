@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart' show pushMenu;
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_kit.dart' show pushMenu;
+import '../../../core/theme/ui_theme.dart';
 import '../../../core/ui/feel.dart';
 import '../../creatures/collection_screen.dart';
 import '../../creatures/creature_detail_screen.dart';
@@ -11,8 +11,8 @@ import '../../creatures/services/creatures_controller.dart';
 import '../../settlement/crafting_screen.dart';
 import '../../settlement/settlement_controller.dart';
 import '../../settlement/sheets/building_detail_dialog.dart';
-import '../../settlement/widgets/parchment_sheet.dart';
-import '../widgets/parchment_page.dart';
+import '../../settlement/widgets/kit_sheet.dart';
+import '../widgets/kit_page.dart';
 import 'game_events.dart';
 import '../../../core/ui/pressable.dart';
 import '../../../core/theme/voxel_icons.dart';
@@ -165,7 +165,7 @@ class _EventSheetState extends State<_EventSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => ParchmentDialog(
+  Widget build(BuildContext context) => KitDialog(
     title: 'Welcome back',
     child: _log.events.isEmpty
         ? Center(
@@ -175,14 +175,14 @@ class _EventSheetState extends State<_EventSheet> {
                 'Nothing yet.\n\nExpeditions, research and your monsters '
                 'levelling up will show up here.',
                 textAlign: TextAlign.center,
-                style: FoE.dim(
+                style: Ui.dim(
                   size: 12,
-                ).copyWith(color: ParchmentSheet.inkSoft),
+                ).copyWith(color: KitSheet.inkSoft),
               ),
             ),
           )
         : ListView.separated(
-            // +12/+12 (2026-09-06): ParchmentDialog's own bands widened by
+            // +12/+12 (2026-09-06): KitDialog's own bands widened by
             // that on each side.
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             itemCount: _log.events.length,
@@ -201,13 +201,13 @@ class _EventSheetState extends State<_EventSheet> {
         Expanded(
           child: Text(
             e.message,
-            style: FoE.label(size: 12).copyWith(color: ParchmentSheet.ink),
+            style: Ui.label(size: 12).copyWith(color: KitSheet.ink),
           ),
         ),
         const SizedBox(width: 8),
         Text(
           _ago(e.at),
-          style: FoE.dim(size: 9).copyWith(color: ParchmentSheet.inkFaint),
+          style: Ui.dim(size: 9).copyWith(color: KitSheet.inkFaint),
         ),
         // The chevron is the whole affordance — without it a tappable row and a
         // dead one look identical, which is worse than none of them being
@@ -217,7 +217,7 @@ class _EventSheetState extends State<_EventSheet> {
           PixelIcon(
             Icons.chevron_right_rounded,
             size: 16,
-            color: ParchmentSheet.inkFaint,
+            color: KitSheet.inkFaint,
           ),
         ],
       ],
@@ -225,7 +225,7 @@ class _EventSheetState extends State<_EventSheet> {
     if (!destination) {
       return Container(
         padding: const EdgeInsets.all(12),
-        decoration: ParchmentSheet.card,
+        decoration: KitSheet.card,
         child: body,
       );
     }
@@ -234,7 +234,7 @@ class _EventSheetState extends State<_EventSheet> {
       onTap: () => openGameEvent(context, e),
       child: Container(
         padding: const EdgeInsets.all(12),
-        decoration: ParchmentSheet.card,
+        decoration: KitSheet.card,
         child: body,
       ),
     );

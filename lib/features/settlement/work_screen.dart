@@ -2,8 +2,8 @@ import 'package:flutter/material.dart' hide Text;
 import '../../core/ui/snack.dart';
 import '../../core/theme/kit_buttons.dart';
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../creatures/models/creature_instance.dart';
 import '../creatures/services/creatures_controller.dart';
@@ -185,14 +185,14 @@ class _WorkScreenState extends State<WorkScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                PixelIcon(icon, size: 22, color: CreamPalette.text),
+                PixelIcon(icon, size: 22, color: UiPalette.text),
                 const SizedBox(height: 3),
                 Text(
                   title,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w400,
-                    color: CreamPalette.text,
+                    color: UiPalette.text,
                   ),
                 ),
                 const SizedBox(height: 1),
@@ -206,8 +206,8 @@ class _WorkScreenState extends State<WorkScreen> {
                     fontWeight: FontWeight.w400,
                     height: 1.15,
                     color: !on && t == WorkTab.housing && full
-                        ? CreamPalette.warn
-                        : CreamPalette.textSoft,
+                        ? UiPalette.warn
+                        : UiPalette.textSoft,
                   ),
                 ),
               ],
@@ -255,7 +255,7 @@ class _WorkScreenState extends State<WorkScreen> {
               warn: full,
               bottom: _bar(
                 cap == 0 ? 0 : used / cap,
-                color: full ? CreamPalette.warn : CreamPalette.gold,
+                color: full ? UiPalette.warn : UiPalette.gold,
               ),
             ),
             const SizedBox(width: 8),
@@ -300,7 +300,7 @@ class _WorkScreenState extends State<WorkScreen> {
             fontSize: 12,
             fontWeight: FontWeight.w400,
             letterSpacing: 0.9,
-            color: CreamPalette.accent,
+            color: UiPalette.accent,
           ),
         ),
         const SizedBox(width: 10),
@@ -377,9 +377,9 @@ class _WorkScreenState extends State<WorkScreen> {
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     decoration: warn
         ? BoxDecoration(
-            color: CreamPalette.warn.withValues(alpha: 0.1),
+            color: UiPalette.warn.withValues(alpha: 0.1),
             borderRadius: vr(12),
-            border: Border.all(color: CreamPalette.warn.withValues(alpha: 0.4)),
+            border: Border.all(color: UiPalette.warn.withValues(alpha: 0.4)),
           )
         : null,
     child: Text(
@@ -388,9 +388,9 @@ class _WorkScreenState extends State<WorkScreen> {
           ? const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
-              color: CreamPalette.warn,
+              color: UiPalette.warn,
             )
-          : FoE.dim(size: 11.5).copyWith(color: CreamPalette.textSoft),
+          : Ui.dim(size: 11.5).copyWith(color: UiPalette.textSoft),
     ),
   );
 
@@ -424,13 +424,13 @@ class _WorkScreenState extends State<WorkScreen> {
                   h.def.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.label(
+                  style: Ui.label(
                     size: 12.5,
-                  ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
+                  ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
                 ),
                 Text(
                   'Lv ${h.building.level}',
-                  style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+                  style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
                 ),
               ],
             ),
@@ -440,20 +440,20 @@ class _WorkScreenState extends State<WorkScreen> {
               alignment: Alignment.centerLeft,
               child: _bar(
                 maxRooms <= 0 ? 0 : h.rooms / maxRooms,
-                color: CreamPalette.better,
+                color: UiPalette.better,
               ),
             ),
           ),
           Text(
             '+${h.rooms.round()}',
-            style: FoE.value(size: 14).copyWith(color: CreamPalette.accent),
+            style: Ui.value(size: 14).copyWith(color: UiPalette.accent),
           ),
           const SizedBox(width: 4),
           Text(
             'rooms',
-            style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+            style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
           ),
-          PixelIcon(Icons.chevron_right_rounded, size: 18, color: CreamPalette.textFaint),
+          PixelIcon(Icons.chevron_right_rounded, size: 18, color: UiPalette.textFaint),
         ],
       ),
     ),
@@ -516,7 +516,7 @@ class _WorkScreenState extends State<WorkScreen> {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
-        color: CreamPalette.tan.withValues(alpha: 0.18),
+        color: UiPalette.tan.withValues(alpha: 0.18),
         borderRadius: vr(12),
       ),
       child: Column(
@@ -526,17 +526,17 @@ class _WorkScreenState extends State<WorkScreen> {
           if (top != null)
             Text(
               top,
-              style: FoE.value(
+              style: Ui.value(
                 size: 17,
-              ).copyWith(color: warn ? CreamPalette.warn : CreamPalette.accent),
+              ).copyWith(color: warn ? UiPalette.warn : UiPalette.accent),
             ),
           Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.dim(
+            style: Ui.dim(
               size: 10.5,
-            ).copyWith(color: CreamPalette.textSoft, fontWeight: FontWeight.w400),
+            ).copyWith(color: UiPalette.textSoft, fontWeight: FontWeight.w400),
           ),
           if (bottom != null) ...[const SizedBox(height: 3), bottom],
         ],
@@ -548,7 +548,7 @@ class _WorkScreenState extends State<WorkScreen> {
     width: width,
     child: RecessBar(
       value: fraction,
-      color: color ?? (fraction >= 1 ? CreamPalette.better : CreamPalette.gold),
+      color: color ?? (fraction >= 1 ? UiPalette.better : UiPalette.gold),
       height: 8,
       onDark: true,
       animationDuration: Duration.zero,
@@ -599,7 +599,7 @@ class _WorkScreenState extends State<WorkScreen> {
             fontSize: 12,
             fontWeight: FontWeight.w400,
             letterSpacing: 0.9,
-            color: CreamPalette.accent,
+            color: UiPalette.accent,
           ),
         ),
         const SizedBox(width: 8),
@@ -650,7 +650,7 @@ class _WorkScreenState extends State<WorkScreen> {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
-              color: CreamPalette.text,
+              color: UiPalette.text,
             ),
           ),
         ),
@@ -671,7 +671,7 @@ class _WorkScreenState extends State<WorkScreen> {
             'No functional workshops yet — build (and road-connect) a work '
             'building first.',
             textAlign: TextAlign.center,
-            style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+            style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
           ),
         ),
       );
@@ -685,7 +685,7 @@ class _WorkScreenState extends State<WorkScreen> {
             child: Text(
               'Every seat is staffed.',
               textAlign: TextAlign.center,
-              style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+              style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
             ),
           ),
         for (final s in shown) ...[_siteRow(s), const SizedBox(height: 7)],
@@ -726,9 +726,9 @@ class _WorkScreenState extends State<WorkScreen> {
                   s.def.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.label(
+                  style: Ui.label(
                     size: 12.5,
-                  ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
+                  ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
                 ),
                 Text(
                   'Lv ${s.building.level} · '
@@ -736,7 +736,7 @@ class _WorkScreenState extends State<WorkScreen> {
                   '${s.paused ? '  ⏸️ paused' : ''}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+                  style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
                 ),
               ],
             ),
@@ -756,10 +756,10 @@ class _WorkScreenState extends State<WorkScreen> {
               children: [
                 Text(
                   '${s.staffed}/${s.cap}',
-                  style: FoE.value(size: 13).copyWith(
+                  style: Ui.value(size: 13).copyWith(
                     color: s.empty > 0
-                        ? CreamPalette.warn
-                        : CreamPalette.better,
+                        ? UiPalette.warn
+                        : UiPalette.better,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -770,17 +770,17 @@ class _WorkScreenState extends State<WorkScreen> {
                     part,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: FoE.value(size: 11).copyWith(color: CreamPalette.text),
+                    style: Ui.value(size: 11).copyWith(color: UiPalette.text),
                   ),
                 if (s.totalParts.isEmpty)
                   Text(
                     '—',
-                    style: FoE.dim(size: 11).copyWith(color: CreamPalette.textFaint),
+                    style: Ui.dim(size: 11).copyWith(color: UiPalette.textFaint),
                   ),
               ],
             ),
           ),
-          PixelIcon(Icons.chevron_right_rounded, size: 18, color: CreamPalette.textFaint),
+          PixelIcon(Icons.chevron_right_rounded, size: 18, color: UiPalette.textFaint),
         ],
       ),
     ),
@@ -800,15 +800,15 @@ class _WorkScreenState extends State<WorkScreen> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.rectangle,
-                color: CreamPalette.gold.withValues(alpha: 0.3),
-                border: Border.all(color: CreamPalette.goldDeep, width: 2),
+                color: UiPalette.gold.withValues(alpha: 0.3),
+                border: Border.all(color: UiPalette.goldDeep, width: 2),
               ),
               child: const Text(
                 '+',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w400,
-                  color: CreamPalette.goldInk,
+                  color: UiPalette.goldInk,
                   height: 1,
                 ),
               ),
@@ -831,7 +831,7 @@ class _WorkScreenState extends State<WorkScreen> {
             style: TextStyle(
               fontSize: 9,
               fontWeight: FontWeight.w400,
-              color: c == null ? CreamPalette.warn : CreamPalette.textSoft,
+              color: c == null ? UiPalette.warn : UiPalette.textSoft,
             ),
           ),
           if (c != null)
@@ -842,7 +842,7 @@ class _WorkScreenState extends State<WorkScreen> {
               style: TextStyle(
                 fontSize: 9,
                 fontWeight: FontWeight.w400,
-                color: away ? CreamPalette.textFaint : CreamPalette.text,
+                color: away ? UiPalette.textFaint : UiPalette.text,
               ),
             ),
         ],
@@ -853,9 +853,9 @@ class _WorkScreenState extends State<WorkScreen> {
   Widget _unlinkedRow(BuildingDef def) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     decoration: BoxDecoration(
-      color: CreamPalette.warn.withValues(alpha: 0.1),
+      color: UiPalette.warn.withValues(alpha: 0.1),
       borderRadius: vr(12),
-      border: Border.all(color: CreamPalette.warn.withValues(alpha: 0.4)),
+      border: Border.all(color: UiPalette.warn.withValues(alpha: 0.4)),
     ),
     child: Row(
       children: [
@@ -867,14 +867,14 @@ class _WorkScreenState extends State<WorkScreen> {
             children: [
               Text(
                 '${def.name} · not connected to a road',
-                style: FoE.label(size: 12.5).copyWith(
-                  color: CreamPalette.warn,
+                style: Ui.label(size: 12.5).copyWith(
+                  color: UiPalette.warn,
                   fontWeight: FontWeight.w400,
                 ),
               ),
               Text(
                 'Nobody can work here until a road reaches it.',
-                style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+                style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
               ),
             ],
           ),

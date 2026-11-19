@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:boddygame/core/theme/cream_kit.dart';
+import 'package:boddygame/core/theme/ui_kit.dart';
 import 'package:boddygame/core/ui/pressable.dart';
 import 'package:boddygame/features/onboarding/intro_card_panel.dart';
 import 'package:boddygame/features/onboarding/intro_flow.dart';

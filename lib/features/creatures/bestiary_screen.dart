@@ -1,8 +1,8 @@
 import '../../core/theme/voxel_kit.dart' show VoxelBackdrop;
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/foe_theme.dart';
-import '../../core/theme/cream_kit.dart';
+import '../../core/theme/ui_theme.dart';
+import '../../core/theme/ui_kit.dart';
 import 'creature_detail_screen.dart';
 import 'models/creature_instance.dart';
 import 'models/species_def.dart';
@@ -123,13 +123,13 @@ class _BestiaryScreenState extends State<BestiaryScreen> {
             ? null
             : Text(
                 '${(discovered / totalStages * 100).round()} %',
-                style: FoE.value(size: 13).copyWith(color: CreamPalette.accent),
+                style: Ui.value(size: 13).copyWith(color: UiPalette.accent),
               ),
         child: species.isEmpty
             ? Center(
                 child: Text(
                   'No species defined yet.',
-                  style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+                  style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
                 ),
               )
             // No card of its own any more (user 2026-09-30, "hier und
@@ -147,14 +147,14 @@ class _BestiaryScreenState extends State<BestiaryScreen> {
                       children: [
                         RecessBar(
                           value: discovered / totalStages,
-                          color: CreamPalette.gold,
+                          color: UiPalette.gold,
                           height: 12,
                         ),
                         const SizedBox(height: 5),
                         Text(
                           '$discovered/$totalStages stages seen · '
                           '$mastered/${species.length} species fully evolved',
-                          style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+                          style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
                         ),
                       ],
                     ),
@@ -233,8 +233,8 @@ class _BestiaryScreenState extends State<BestiaryScreen> {
                       discovered ? species.name : '???',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: FoE.label(size: 13).copyWith(
-                        color: discovered ? CreamPalette.text : CreamPalette.textFaint,
+                      style: Ui.label(size: 13).copyWith(
+                        color: discovered ? UiPalette.text : UiPalette.textFaint,
                         fontWeight: FontWeight.w400,
                       ),
                     ),
@@ -242,12 +242,12 @@ class _BestiaryScreenState extends State<BestiaryScreen> {
                   Text(
                     // How far this line has come: 0/3 through 3/3.
                     '${(progress.bestStage + 1).clamp(0, 3)}/3',
-                    style: FoE.value(size: 11).copyWith(
+                    style: Ui.value(size: 11).copyWith(
                       color: progress.bestStage >= 2
-                          ? CreamPalette.better
+                          ? UiPalette.better
                           : discovered
-                          ? CreamPalette.accent
-                          : CreamPalette.textFaint,
+                          ? UiPalette.accent
+                          : UiPalette.textFaint,
                     ),
                   ),
                 ],
@@ -305,11 +305,11 @@ class _BestiaryScreenState extends State<BestiaryScreen> {
             decoration: seen
                 ? null
                 : ShapeDecoration(
-                    color: CreamPalette.tan.withValues(alpha: 0.2),
-                    shape: FoE.facet(radius: 10),
+                    color: UiPalette.tan.withValues(alpha: 0.2),
+                    shape: Ui.facet(radius: 10),
                   ),
             child: url == null
-                ? PixelIcon(Icons.help_outline, size: 20, color: CreamPalette.textFaint)
+                ? PixelIcon(Icons.help_outline, size: 20, color: UiPalette.textFaint)
                 : seen
                 // The type's backdrop behind a stage you have reached, as on
                 // the monster cards (user 2026-11-17).
@@ -336,7 +336,7 @@ class _BestiaryScreenState extends State<BestiaryScreen> {
                     // the rest of the app gives a silhouette.
                     colorFilter: ColorFilter.mode(
                       // Light on the dark tile (Nacht, 2026-11-03).
-                      CreamPalette.text.withValues(alpha: 0.42),
+                      UiPalette.text.withValues(alpha: 0.42),
                       BlendMode.srcIn,
                     ),
                     child: CreatureSprite(url: url),
@@ -349,9 +349,9 @@ class _BestiaryScreenState extends State<BestiaryScreen> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
-          style: FoE.dim(
+          style: Ui.dim(
             size: 9,
-          ).copyWith(color: seen ? CreamPalette.textSoft : CreamPalette.textFaint),
+          ).copyWith(color: seen ? UiPalette.textSoft : UiPalette.textFaint),
         ),
       ],
     );

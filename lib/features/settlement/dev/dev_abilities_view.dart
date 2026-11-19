@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
+import '../../../core/theme/ui_kit.dart';
 import '../../creatures/models/ability_def.dart';
 import '../../creatures/models/creature_enums.dart';
 import '../../creatures/models/species_def.dart';
@@ -46,7 +46,7 @@ class _DevAbilitiesViewState extends State<DevAbilitiesView> {
       children: [
         SizedBox(
           width: 292,
-          child: creamCard(
+          child: uiCard(
             padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -59,7 +59,7 @@ class _DevAbilitiesViewState extends State<DevAbilitiesView> {
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w400,
-                      color: CreamPalette.accent,
+                      color: UiPalette.accent,
                     ),
                   ),
                 ),
@@ -89,13 +89,13 @@ class _DevAbilitiesViewState extends State<DevAbilitiesView> {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: creamCard(
+          child: uiCard(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
             child: picked == null
                 ? Center(
                     child: Text(
                       'Keine Abilities.',
-                      style: TextStyle(color: CreamPalette.textSoft),
+                      style: TextStyle(color: UiPalette.textSoft),
                     ),
                   )
                 : _Explanation(a: picked),
@@ -158,7 +158,7 @@ class _Explanation extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w400,
-                    color: CreamPalette.text,
+                    color: UiPalette.text,
                   ),
                 ),
               ),
@@ -168,12 +168,12 @@ class _Explanation extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 2),
-          Text(a.id, style: TextStyle(fontSize: 11, color: CreamPalette.textFaint)),
+          Text(a.id, style: TextStyle(fontSize: 11, color: UiPalette.textFaint)),
           if (a.description.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
               a.description,
-              style: TextStyle(fontSize: 13, height: 1.45, color: CreamPalette.textSoft),
+              style: TextStyle(fontSize: 13, height: 1.45, color: UiPalette.textSoft),
             ),
           ],
           _section('Was sie tut'),
@@ -220,7 +220,7 @@ class _Explanation extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: CreamPalette.tan.withValues(alpha: 0.14),
+              color: UiPalette.tan.withValues(alpha: 0.14),
               borderRadius: vr(10),
             ),
             child: Text(
@@ -228,7 +228,7 @@ class _Explanation extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
-                color: CreamPalette.textSoft,
+                color: UiPalette.textSoft,
               ),
             ),
           ),
@@ -240,7 +240,7 @@ class _Explanation extends StatelessWidget {
   Widget _chip(String t, {bool gold = false}) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
     decoration: BoxDecoration(
-      color: gold ? CreamPalette.gold : CreamPalette.tan.withValues(alpha: 0.2),
+      color: gold ? UiPalette.gold : UiPalette.tan.withValues(alpha: 0.2),
       borderRadius: vr(9),
     ),
     child: Text(
@@ -248,7 +248,7 @@ class _Explanation extends StatelessWidget {
       style: const TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w400,
-        color: CreamPalette.text,
+        color: UiPalette.text,
       ),
     ),
   );
@@ -263,14 +263,14 @@ class _Explanation extends StatelessWidget {
             fontSize: 11,
             fontWeight: FontWeight.w400,
             letterSpacing: 1.1,
-            color: CreamPalette.accent,
+            color: UiPalette.accent,
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
           child: Container(
             height: 1,
-            color: CreamPalette.tan.withValues(alpha: 0.55),
+            color: UiPalette.tan.withValues(alpha: 0.55),
           ),
         ),
       ],
@@ -285,7 +285,7 @@ class _Explanation extends StatelessWidget {
         fontSize: 13,
         height: 1.45,
         fontWeight: FontWeight.w400,
-        color: warn ? CreamPalette.warn : CreamPalette.textSoft,
+        color: warn ? UiPalette.warn : UiPalette.textSoft,
       ),
     ),
   );
@@ -295,7 +295,7 @@ class _Explanation extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('•  ', style: TextStyle(color: CreamPalette.accent)),
+        const Text('•  ', style: TextStyle(color: UiPalette.accent)),
         Expanded(
           child: Text(
             t,
@@ -303,7 +303,7 @@ class _Explanation extends StatelessWidget {
               fontSize: 13,
               height: 1.4,
               fontWeight: FontWeight.w400,
-              color: CreamPalette.textSoft,
+              color: UiPalette.textSoft,
             ),
           ),
         ),

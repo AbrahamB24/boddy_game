@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/foe_theme.dart';
-import '../../../core/theme/cream_kit.dart';
+import '../../../core/theme/ui_theme.dart';
+import '../../../core/theme/ui_kit.dart';
 import '../creature_detail_screen.dart';
 import '../models/breeding_job.dart';
 import '../models/creature_enums.dart';
@@ -12,7 +12,7 @@ import '../models/species_def.dart';
 import '../services/creature_power.dart';
 import '../services/creatures_controller.dart';
 import 'gene_bar_toggle.dart';
-import '../../common/widgets/parchment_kit.dart';
+import '../../common/widgets/kit_parts.dart';
 import '../../common/widgets/recess_bar.dart';
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/ui/game_text.dart';
@@ -28,9 +28,9 @@ import '../../../core/ui/game_text.dart';
 
 /// The parchment screens' accent gold, as every page reached from a building
 /// declares it.
-const Color _kAccent = CreamPalette.accent;
-final Color _kInkSoft = CreamPalette.text.withValues(alpha: 0.78);
-final Color _kInkFaint = CreamPalette.text.withValues(alpha: 0.55);
+const Color _kAccent = UiPalette.accent;
+final Color _kInkSoft = UiPalette.text.withValues(alpha: 0.78);
+final Color _kInkFaint = UiPalette.text.withValues(alpha: 0.55);
 
 /// WHO MADE IT AND WHEN (user 2026-07-27). Two facts the genes cannot give you:
 /// which pair this came from, and how long it has been sitting.
@@ -72,7 +72,7 @@ class EggFacts extends StatelessWidget {
           children: [
             Text(
               'PARENTS',
-              style: FoE.dim(size: 9).copyWith(
+              style: Ui.dim(size: 9).copyWith(
                 color: _kInkFaint,
                 fontWeight: FontWeight.w400,
                 letterSpacing: 1,
@@ -83,7 +83,7 @@ class EggFacts extends StatelessWidget {
             // it was laid. It has no running clock of its own.
             Text(
               'laid ${ageLabel(job.readyAt)} ago',
-              style: FoE.dim(size: 10).copyWith(color: _kInkFaint),
+              style: Ui.dim(size: 10).copyWith(color: _kInkFaint),
             ),
           ],
         ),
@@ -141,24 +141,24 @@ class _ParentCard extends StatelessWidget {
     if (creature == null) {
       // Released, or from a save this account no longer holds. The shared
       // card (2026-08-31 audit) — this used to hand-roll the exact same
-      // fill and radius as [ParchmentCard] with the border alpha retyped
+      // fill and radius as [KitCard] with the border alpha retyped
       // slightly off (0.15 vs the shared 0.18).
-      return ParchmentCard(
+      return KitCard(
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
         child: Row(
           children: [
             Text(
               gender.symbol,
-              style: FoE.label(size: 13).copyWith(color: _kInkFaint),
+              style: Ui.label(size: 13).copyWith(color: _kInkFaint),
             ),
             const SizedBox(width: 6),
-            Text('gone', style: FoE.dim(size: 11).copyWith(color: _kInkFaint)),
+            Text('gone', style: Ui.dim(size: 11).copyWith(color: _kInkFaint)),
           ],
         ),
       );
     }
 
-    return ParchmentCard(
+    return KitCard(
       padding: const EdgeInsets.fromLTRB(10, 7, 6, 7),
       onTap: () => Navigator.push(
         context,
@@ -177,7 +177,7 @@ class _ParentCard extends StatelessWidget {
                   children: [
                     Text(
                       gender.symbol,
-                      style: FoE.label(size: 13).copyWith(color: gender.color),
+                      style: Ui.label(size: 13).copyWith(color: gender.color),
                     ),
                     const SizedBox(width: 4),
                     Flexible(
@@ -185,7 +185,7 @@ class _ParentCard extends StatelessWidget {
                         creature.displayName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
+                        style: Ui.label(size: 12).copyWith(color: UiPalette.text),
                       ),
                     ),
                   ],
@@ -195,7 +195,7 @@ class _ParentCard extends StatelessWidget {
                   'Lv ${creature.level}   $kPowerIcon ${totalPower(creature)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.dim(size: 10).copyWith(color: _kInkSoft),
+                  style: Ui.dim(size: 10).copyWith(color: _kInkSoft),
                 ),
               ],
             ),
@@ -237,15 +237,15 @@ class _EggGeneTableState extends State<EggGeneTable> {
     if (!job.hasChildGenes) {
       // The shared "highlighted note" card (2026-08-31 audit) — this used
       // to hand-roll its own accent fill/radius at 8 with no border, where
-      // [ParchmentCard]'s highlight variant already covers exactly this
+      // [KitCard]'s highlight variant already covers exactly this
       // "worth noticing" card at radius 10 with an accent hairline.
-      return const ParchmentCard(
+      return const KitCard(
         highlight: true,
         padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         child: Text(
           'This egg was laid before its child was frozen onto it — its stats '
           'are rolled when it hatches.',
-          style: TextStyle(fontSize: 12, color: CreamPalette.text),
+          style: TextStyle(fontSize: 12, color: UiPalette.text),
         ),
       );
     }
@@ -283,7 +283,7 @@ class _EggGeneTableState extends State<EggGeneTable> {
               width: 86,
               child: Text(
                 stat.label,
-                style: FoE.dim(size: 11).copyWith(color: _kInkSoft),
+                style: Ui.dim(size: 11).copyWith(color: _kInkSoft),
               ),
             ),
             Expanded(
@@ -302,7 +302,7 @@ class _EggGeneTableState extends State<EggGeneTable> {
               child: Text(
                 '${v.round()}',
                 textAlign: TextAlign.right,
-                style: FoE.value(size: 12).copyWith(color: CreamPalette.text),
+                style: Ui.value(size: 12).copyWith(color: UiPalette.text),
               ),
             ),
             SizedBox(
@@ -310,7 +310,7 @@ class _EggGeneTableState extends State<EggGeneTable> {
               child: Text(
                 '+${g.toStringAsFixed(1)}',
                 textAlign: TextAlign.right,
-                style: FoE.dim(size: 10).copyWith(color: _kInkFaint),
+                style: Ui.dim(size: 10).copyWith(color: _kInkFaint),
               ),
             ),
           ],
@@ -330,7 +330,7 @@ class _EggGeneTableState extends State<EggGeneTable> {
               GeneBarToggle(
                 showGrowth: _showGrowth,
                 onChanged: (v) => setState(() => _showGrowth = v),
-                ink: CreamPalette.text,
+                ink: UiPalette.text,
                 inkFaint: _kInkFaint,
                 accent: _kAccent,
               ),

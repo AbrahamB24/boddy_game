@@ -3,7 +3,7 @@ import 'package:flutter/material.dart' hide Text;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/supabase/supabase_client.dart';
-import '../../core/theme/cream_kit.dart';
+import '../../core/theme/ui_kit.dart';
 import '../../core/theme/fachwerk.dart';
 import '../../core/ui/pressable.dart';
 import '../settlement/widgets/building_icon.dart';
@@ -42,7 +42,7 @@ class AuthShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: CreamPalette.groundBottom,
+    backgroundColor: UiPalette.groundBottom,
     body: VoxelGround(
       child: SafeArea(
         child: Center(
@@ -54,7 +54,7 @@ class AuthShell extends StatelessWidget {
                 builder: (context, box) {
                   final card = SizedBox(
                     width: box.maxWidth >= 720 ? 394 : null,
-                    child: creamCard(
+                    child: uiCard(
                       padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
                       framed: true,
                       roof: true,
@@ -142,7 +142,7 @@ class _Brand extends StatelessWidget {
             style: TextStyle(
               fontSize: 15,
               height: 1.5,
-              color: CreamPalette.text.withValues(alpha: 0.78),
+              color: UiPalette.text.withValues(alpha: 0.78),
             ),
           ),
         ),
@@ -204,7 +204,7 @@ class _CreamFieldState extends State<_CreamField> {
           fontSize: 10,
           fontWeight: FontWeight.w400,
           letterSpacing: 1.1,
-          color: CreamPalette.accent,
+          color: UiPalette.accent,
         ),
       ),
       const SizedBox(height: 4),
@@ -221,7 +221,7 @@ class _CreamFieldState extends State<_CreamField> {
             bevel: false,
             shade: false,
             lines: _focus.hasFocus ? 1.5 : 1,
-            edge: _focus.hasFocus ? CreamPalette.gold : Voxel.outline,
+            edge: _focus.hasFocus ? UiPalette.gold : Voxel.outline,
           ),
         ),
         child: Row(
@@ -238,7 +238,7 @@ class _CreamFieldState extends State<_CreamField> {
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
                     size: 18,
-                    color: CreamPalette.accent,
+                    color: UiPalette.accent,
                   ),
                 ),
               ),
@@ -255,11 +255,11 @@ class _CreamFieldState extends State<_CreamField> {
     autofocus: widget.autofocus,
     keyboardType: widget.keyboardType,
     textInputAction: widget.action,
-    cursorColor: CreamPalette.text,
+    cursorColor: UiPalette.text,
     style: const TextStyle(
       fontSize: 14,
       fontWeight: FontWeight.w400,
-      color: CreamPalette.text,
+      color: UiPalette.text,
     ),
     decoration: const InputDecoration.collapsed(hintText: null),
     // Enter submits — moves to the next field, or logs in/signs up from
@@ -296,7 +296,7 @@ class _SubmitButton extends StatelessWidget {
           ? const SizedBox(
               width: 18,
               height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2, color: CreamPalette.text),
+              child: CircularProgressIndicator(strokeWidth: 2, color: UiPalette.text),
             )
           : Text(
               label,
@@ -331,7 +331,7 @@ class _ModeSwitch extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w400,
-              color: on ? CreamPalette.ink : CreamPalette.text,
+              color: on ? UiPalette.ink : UiPalette.text,
             ),
           ),
         ),
@@ -361,7 +361,7 @@ Widget _messageLine(String text, {required bool error}) => Padding(
     style: TextStyle(
       fontSize: 12,
       fontWeight: FontWeight.w400,
-      color: error ? CreamPalette.warn : CreamPalette.textSoft,
+      color: error ? UiPalette.warn : UiPalette.textSoft,
     ),
   ),
 );
@@ -550,7 +550,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
-                    color: CreamPalette.accent,
+                    color: UiPalette.accent,
                     decoration: TextDecoration.underline,
                   ),
                 ),
@@ -598,7 +598,7 @@ class _ResetDialogState extends State<_ResetDialog> {
     insetPadding: const EdgeInsets.all(24),
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 340),
-      child: creamCard(
+      child: uiCard(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
         framed: true,
         roof: true,
@@ -611,13 +611,13 @@ class _ResetDialogState extends State<_ResetDialog> {
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w400,
-                color: CreamPalette.text,
+                color: UiPalette.text,
               ),
             ),
             const SizedBox(height: 3),
             Text(
               'We send a link to this address.',
-              style: TextStyle(fontSize: 11, color: CreamPalette.textSoft),
+              style: TextStyle(fontSize: 11, color: UiPalette.textSoft),
             ),
             const SizedBox(height: 12),
             _CreamField(
@@ -644,7 +644,7 @@ class _ResetDialogState extends State<_ResetDialog> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
-                        color: CreamPalette.text,
+                        color: UiPalette.text,
                       ),
                     ),
                   ),
@@ -740,7 +740,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w400,
-            color: CreamPalette.text,
+            color: UiPalette.text,
           ),
         ),
         const SizedBox(height: 12),

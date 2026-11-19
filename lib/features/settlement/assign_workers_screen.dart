@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/snack.dart';
 import '../../core/ui/pressable.dart';
@@ -79,7 +79,7 @@ class AssignWorkersScreen extends StatefulWidget {
 class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
   /// The "already employed somewhere else" mark: a MOVE, which costs another
   /// building its worker — neither the green of a free hire nor an error.
-  static const Color _takenInk = CreamPalette.warn;
+  static const Color _takenInk = UiPalette.warn;
 
   /// Set when a filled seat was tapped: the next roster pick REPLACES this
   /// monster instead of filling a fresh seat.
@@ -300,14 +300,14 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
               children: [
                 Text(
                   _training ? 'Training' : _role.stat.label,
-                  style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+                  style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
                 ),
                 const SizedBox(width: 6),
                 Text(
                   '${posted.length} / $_slots',
-                  style: FoE.value(
+                  style: Ui.value(
                     size: 13,
-                  ).copyWith(color: free <= 0 ? CreamPalette.accent : CreamPalette.text),
+                  ).copyWith(color: free <= 0 ? UiPalette.accent : UiPalette.text),
                 ),
               ],
             ),
@@ -375,29 +375,29 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
               fontSize: 10,
               fontWeight: FontWeight.w400,
               letterSpacing: 1.1,
-              color: CreamPalette.textFaint,
+              color: UiPalette.textFaint,
             ),
           ),
           if (posted.isEmpty)
             Text(
               'Nobody works here. This building produces nothing.',
-              style: FoE.dim(size: 11).copyWith(color: CreamPalette.warn),
+              style: Ui.dim(size: 11).copyWith(color: UiPalette.warn),
             )
           else ...[
             Text(
               total ?? '—',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: FoE.value(size: 20).copyWith(color: CreamPalette.text),
+              style: Ui.value(size: 20).copyWith(color: UiPalette.text),
             ),
             Text(
               'Lv ${_building.level} · energy '
               '×${widget.ctrl.energyMultiplier.toStringAsFixed(2)}',
-              style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+              style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
             ),
           ],
           const SizedBox(height: 8),
-          Container(height: 1, color: CreamPalette.tan.withValues(alpha: 0.4)),
+          Container(height: 1, color: UiPalette.tan.withValues(alpha: 0.4)),
           // Seats wrap into rows and scroll when a building has many.
           Expanded(
             child: ScrollCue(
@@ -446,7 +446,7 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
                       ? BoxDecoration(
                           borderRadius: vr(14),
                           border: Border.all(
-                            color: CreamPalette.gold,
+                            color: UiPalette.gold,
                             width: 2.5,
                           ),
                         )
@@ -458,7 +458,7 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
                   c.displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.label(size: 11).copyWith(color: CreamPalette.text),
+                  style: Ui.label(size: 11).copyWith(color: UiPalette.text),
                 ),
                 // A posted monster that is not actually IN the building is the one
                 // thing a seat must not hide: it looks staffed and yields nothing.
@@ -469,16 +469,16 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
                         : c.isKo
                         ? 'no output'
                         : 'no output',
-                    style: FoE.label(size: 9.5).copyWith(color: _takenInk),
+                    style: Ui.label(size: 9.5).copyWith(color: _takenInk),
                   )
                 else if (figure != null)
                   Text(
                     figure,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: FoE.value(
+                    style: Ui.value(
                       size: 11,
-                    ).copyWith(color: CreamPalette.better),
+                    ).copyWith(color: UiPalette.better),
                   ),
               ],
             ),
@@ -493,7 +493,7 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
                 width: 20,
                 height: 20,
                 decoration: const BoxDecoration(
-                  color: CreamPalette.warn,
+                  color: UiPalette.warn,
                   shape: BoxShape.rectangle,
                 ),
                 child: const PixelIcon(
@@ -530,7 +530,7 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
           const SizedBox(height: 2),
           Text(
             'Free seat',
-            style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+            style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
           ),
         ],
       ),
@@ -563,12 +563,12 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
                   Expanded(
                     child: Text(
                       'Swapping ${swapping.displayName} — pick the replacement',
-                      style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+                      style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
                     ),
                   ),
                   Pressable(
                     onTap: () => setState(() => _swapTargetId = null),
-                    child: PixelIcon(Icons.close, size: 16, color: CreamPalette.textSoft),
+                    child: PixelIcon(Icons.close, size: 16, color: UiPalette.textSoft),
                   ),
                 ],
               ),
@@ -597,12 +597,12 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
       final elsewhere = _postedElsewhere(c);
       final taken = elsewhere != null && !away && !idle;
       final (status, statusColor) = away
-          ? ('Away', CreamPalette.warn)
+          ? ('Away', UiPalette.warn)
           : idle
-          ? ('Unfit', CreamPalette.warn)
+          ? ('Unfit', UiPalette.warn)
           : taken
-          ? ('At $elsewhere', CreamPalette.warn)
-          : ('Free', CreamPalette.better);
+          ? ('At $elsewhere', UiPalette.warn)
+          : ('Free', UiPalette.better);
       final gain = (away || idle) ? null : _figureOf(_power(c));
       rows = [
         pickerCompareRow(
@@ -647,12 +647,12 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
     final elsewhere = _postedElsewhere(c);
     final taken = elsewhere != null && !away && !idle;
     final (status, statusColor) = away
-        ? ('Away', CreamPalette.warn)
+        ? ('Away', UiPalette.warn)
         : idle
-        ? ('Unfit', CreamPalette.warn)
+        ? ('Unfit', UiPalette.warn)
         : taken
-        ? ('At $elsewhere', CreamPalette.warn)
-        : ('Free', CreamPalette.better);
+        ? ('At $elsewhere', UiPalette.warn)
+        : ('Free', UiPalette.better);
     final card = pickerPreviewFrame(
       active: _preview?.id == c.id,
       child: Opacity(
@@ -678,7 +678,7 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
               status,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: FoE.dim(size: 10).copyWith(color: statusColor),
+              style: Ui.dim(size: 10).copyWith(color: statusColor),
             ),
           ),
         ),
@@ -721,7 +721,7 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
       trailing: PixelIcon(
         _sortDescending ? Icons.arrow_downward : Icons.arrow_upward,
         size: 14,
-        color: CreamPalette.accent,
+        color: UiPalette.accent,
       ),
       selectedTrailing: _sortDescending ? '↓' : '↑',
       onSelected: (v) => setState(() {

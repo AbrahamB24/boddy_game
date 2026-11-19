@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/theme/kit_buttons.dart';
 
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../../../core/ui/pressable.dart';
 import '../../common/widgets/recess_bar.dart';
 import '../../../core/theme/voxel_kit.dart' show vr;
@@ -88,14 +88,14 @@ class SlotCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
-                        color: CreamPalette.text,
+                        color: UiPalette.text,
                       ),
                     ),
                     Text(
                       sub,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+                      style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
                     ),
                   ],
                 ),
@@ -106,8 +106,8 @@ class SlotCard extends StatelessWidget {
           RecessBar(
             value: ready ? 1 : progress,
             color: ready
-                ? CreamPalette.better
-                : (barColor ?? CreamPalette.gold),
+                ? UiPalette.better
+                : (barColor ?? UiPalette.gold),
             height: 10,
           ),
           const Spacer(),
@@ -118,7 +118,7 @@ class SlotCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
-                  color: ready ? CreamPalette.better : CreamPalette.accent,
+                  color: ready ? UiPalette.better : UiPalette.accent,
                 ),
               ),
               const Spacer(),
@@ -154,19 +154,19 @@ class FreeSlotCard extends StatelessWidget {
       height: SlotCard.height,
       child: CustomPaint(
         painter: const DashedRRectPainter(
-          color: CreamPalette.goldDeep,
+          color: UiPalette.goldDeep,
           radius: 12,
         ),
         child: Container(
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: CreamPalette.gold.withValues(alpha: 0.16),
+            color: UiPalette.gold.withValues(alpha: 0.16),
             borderRadius: vr(12),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const PixelIcon(Icons.add, size: 24, color: CreamPalette.goldInk),
+              const PixelIcon(Icons.add, size: 24, color: UiPalette.goldInk),
               const SizedBox(height: 2),
               Text(
                 label,
@@ -174,7 +174,7 @@ class FreeSlotCard extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
-                  color: CreamPalette.goldInk,
+                  color: UiPalette.goldInk,
                 ),
               ),
             ],
@@ -209,7 +209,7 @@ class SlotPill extends StatelessWidget {
           style: const TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w400,
-            color: CreamPalette.text,
+            color: UiPalette.text,
           ),
         ),
       ),
@@ -248,12 +248,12 @@ class SlotChip extends StatelessWidget {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
-              color: CreamPalette.text,
+              color: UiPalette.text,
             ),
           ),
           if (onRemove != null) ...[
             const SizedBox(width: 5),
-            PixelIcon(Icons.close, size: 12, color: CreamPalette.textFaint),
+            PixelIcon(Icons.close, size: 12, color: UiPalette.textFaint),
           ],
         ],
       ),
@@ -318,14 +318,14 @@ class SlotTile extends StatelessWidget {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
-              color: CreamPalette.text,
+              color: UiPalette.text,
             ),
           ),
           Text(
             sub,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.dim(size: 10).copyWith(color: CreamPalette.textSoft),
+            style: Ui.dim(size: 10).copyWith(color: UiPalette.textSoft),
           ),
           if (bar != null) ...[
             const SizedBox(height: 3),
@@ -333,7 +333,7 @@ class SlotTile extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6),
               child: RecessBar(
                 value: bar!,
-                color: barColor ?? CreamPalette.better,
+                color: barColor ?? UiPalette.better,
                 height: 6,
               ),
             ),
@@ -347,7 +347,7 @@ class SlotTile extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w400,
-                color: noteWarn ? CreamPalette.warn : CreamPalette.textSoft,
+                color: noteWarn ? UiPalette.warn : UiPalette.textSoft,
               ),
             ),
           ],
@@ -431,7 +431,7 @@ class SlotFamilyLayout extends StatelessWidget {
                   width: 1,
                   height: SlotCard.height,
                   margin: const EdgeInsets.symmetric(horizontal: 12),
-                  color: CreamPalette.tan.withValues(alpha: 0.4),
+                  color: UiPalette.tan.withValues(alpha: 0.4),
                 ),
                 SizedBox(
                   width: lineWidth,
@@ -490,7 +490,7 @@ Widget slotLineHeading(String label, String count) => Padding(
           fontSize: 10,
           fontWeight: FontWeight.w400,
           letterSpacing: 0.9,
-          color: CreamPalette.accent,
+          color: UiPalette.accent,
         ),
       ),
       const SizedBox(width: 8),
@@ -499,7 +499,7 @@ Widget slotLineHeading(String label, String count) => Padding(
         style: const TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w400,
-          color: CreamPalette.text,
+          color: UiPalette.text,
         ),
       ),
     ],
@@ -518,14 +518,14 @@ Widget slotEmptyNote(String title, String body) => Padding(
         style: const TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w400,
-          color: CreamPalette.text,
+          color: UiPalette.text,
         ),
       ),
       const SizedBox(height: 4),
       Text(
         body,
         textAlign: TextAlign.center,
-        style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+        style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
       ),
     ],
   ),

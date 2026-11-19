@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
+import '../../../core/theme/ui_kit.dart';
 import '../../creatures/models/creature_enums.dart';
 import '../../creatures/models/species_balance.dart';
 import '../../../core/theme/voxel_kit.dart' show vr;
@@ -115,7 +115,7 @@ class DevBudgetsView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: CreamPalette.tan.withValues(alpha: 0.14),
+              color: UiPalette.tan.withValues(alpha: 0.14),
               borderRadius: vr(10),
             ),
             child: Text(
@@ -124,7 +124,7 @@ class DevBudgetsView extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
-                color: CreamPalette.textSoft,
+                color: UiPalette.textSoft,
               ),
             ),
           ),
@@ -149,7 +149,7 @@ class DevBudgetsView extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
-                color: CreamPalette.text,
+                color: UiPalette.text,
               ),
             ),
           ),
@@ -160,14 +160,14 @@ class DevBudgetsView extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w400,
-                color: CreamPalette.accent,
+                color: UiPalette.accent,
               ),
             ),
           ),
           Expanded(
             child: Text(
               help,
-              style: TextStyle(fontSize: 11, height: 1.35, color: CreamPalette.textSoft),
+              style: TextStyle(fontSize: 11, height: 1.35, color: UiPalette.textSoft),
             ),
           ),
         ],
@@ -238,7 +238,7 @@ class DevBudgetsView extends StatelessWidget {
               fontSize: 12,
               height: 1.45,
               fontWeight: FontWeight.w400,
-              color: CreamPalette.textSoft,
+              color: UiPalette.textSoft,
             ),
           ),
           const SizedBox(height: 10),
@@ -269,7 +269,7 @@ class DevBudgetsView extends StatelessWidget {
           fontSize: head ? 10 : 12,
           fontWeight: head ? FontWeight.w400 : FontWeight.w400,
           letterSpacing: head ? 0.6 : 0,
-          color: color ?? (head ? CreamPalette.accent : CreamPalette.text),
+          color: color ?? (head ? UiPalette.accent : UiPalette.text),
         ),
       ),
     );
@@ -290,7 +290,7 @@ class DevBudgetsView extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4),
             decoration: BoxDecoration(
               color: r.index.isEven
-                  ? CreamPalette.tan.withValues(alpha: 0.10)
+                  ? UiPalette.tan.withValues(alpha: 0.10)
                   : null,
               borderRadius: vr(7),
             ),

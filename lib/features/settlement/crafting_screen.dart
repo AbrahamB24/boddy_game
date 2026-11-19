@@ -4,8 +4,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/duration_format.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/pressable.dart';
@@ -64,9 +64,9 @@ class _CraftingScreenState extends State<CraftingScreen> {
   int _qty = 1;
   bool _busy = false;
 
-  static const _ink = CreamPalette.text;
-  static final _inkSoft = CreamPalette.textSoft;
-  static final _inkFaint = CreamPalette.textFaint;
+  static const _ink = UiPalette.text;
+  static final _inkSoft = UiPalette.textSoft;
+  static final _inkFaint = UiPalette.textFaint;
 
   @override
   void initState() {
@@ -156,21 +156,21 @@ class _CraftingScreenState extends State<CraftingScreen> {
         trailing: Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
           decoration: BoxDecoration(
-            color: CreamPalette.tan.withValues(alpha: 0.18),
+            color: UiPalette.tan.withValues(alpha: 0.18),
             borderRadius: vr(9),
           ),
           child: Text(
             '⚒️ $crafters ${crafters == 1 ? 'crafter' : 'crafters'}',
-            style: FoE.value(
+            style: Ui.value(
               size: 11,
-            ).copyWith(color: crafters == 0 ? CreamPalette.warn : CreamPalette.text),
+            ).copyWith(color: crafters == 0 ? UiPalette.warn : UiPalette.text),
           ),
         ),
         child: def == null
             ? Center(
                 child: Text(
                   'Nothing can be crafted yet.',
-                  style: FoE.dim(size: 12).copyWith(color: Colors.white70),
+                  style: Ui.dim(size: 12).copyWith(color: Colors.white70),
                 ),
               )
             // The rail and the list are two halves of the same picker (user
@@ -266,7 +266,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                 fontSize: 10,
                 fontWeight: FontWeight.w400,
                 letterSpacing: 0.9,
-                color: CreamPalette.accent,
+                color: UiPalette.accent,
               ),
             ),
           ),
@@ -298,9 +298,9 @@ class _CraftingScreenState extends State<CraftingScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: raisedTile(
           edge: selected
-              ? CreamPalette.gold
+              ? UiPalette.gold
               : making > 0
-              ? CreamPalette.gold.withValues(alpha: 0.7)
+              ? UiPalette.gold.withValues(alpha: 0.7)
               : null,
           lines: selected ? 2 : 1,
         ),
@@ -332,7 +332,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w400,
-                      color: can >= 1 ? CreamPalette.better : CreamPalette.warn,
+                      color: can >= 1 ? UiPalette.better : UiPalette.warn,
                     ),
                   ),
                 ],
@@ -344,7 +344,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
-                  color: CreamPalette.goldInk,
+                  color: UiPalette.goldInk,
                 ),
               ),
           ],
@@ -368,7 +368,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
               decoration: BoxDecoration(
-                color: CreamPalette.accent,
+                color: UiPalette.accent,
                 borderRadius: vr(7),
               ),
               child: Text(
@@ -416,7 +416,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                         height: 58,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: CreamPalette.tan.withValues(alpha: 0.18),
+                          color: UiPalette.tan.withValues(alpha: 0.18),
                           shape: BoxShape.rectangle,
                         ),
                         child: Text(
@@ -443,7 +443,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                               '${def.description} · in bag $owned',
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: FoE.dim(
+                              style: Ui.dim(
                                 size: 11,
                               ).copyWith(color: _inkSoft),
                             ),
@@ -499,7 +499,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                                     '${total.entries.map((e) => '${resourceEmoji(e.key)} ${_n(e.value)}').join(' · ')}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: FoE.dim(size: 11).copyWith(color: _inkSoft),
+                          style: Ui.dim(size: 11).copyWith(color: _inkSoft),
                         ),
                       ),
                       GoldButton(
@@ -522,7 +522,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
           Container(
             height: 1,
             margin: const EdgeInsets.only(top: 8, bottom: 8),
-            color: CreamPalette.tan.withValues(alpha: 0.4),
+            color: UiPalette.tan.withValues(alpha: 0.4),
           ),
           _benchArea(crafters),
         ],
@@ -536,7 +536,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
       fontSize: 10,
       fontWeight: FontWeight.w400,
       letterSpacing: 0.9,
-      color: CreamPalette.accent,
+      color: UiPalette.accent,
     ),
   );
 
@@ -544,7 +544,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
   /// you hold less than it needs.
   Widget _ingredient(String id, double need, double have) {
     final short = have < need;
-    final color = short ? CreamPalette.warn : _ink;
+    final color = short ? UiPalette.warn : _ink;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: raisedTile(),
@@ -569,7 +569,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w400,
-                      color: short ? CreamPalette.warn : _inkSoft,
+                      color: short ? UiPalette.warn : _inkSoft,
                     ),
                   ),
                 ],
@@ -584,7 +584,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
   Widget _canTile(int can) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
     decoration: BoxDecoration(
-      color: CreamPalette.tan.withValues(alpha: 0.18),
+      color: UiPalette.tan.withValues(alpha: 0.18),
       borderRadius: vr(12),
     ),
     child: Column(
@@ -600,7 +600,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w400,
-            color: can >= 1 ? CreamPalette.better : CreamPalette.warn,
+            color: can >= 1 ? UiPalette.better : UiPalette.warn,
           ),
         ),
       ],
@@ -698,14 +698,14 @@ class _CraftingScreenState extends State<CraftingScreen> {
               'the store holds.';
     return showDialog<_Short>(
       context: context,
-      barrierColor: CreamPalette.dim,
+      barrierColor: UiPalette.dim,
       builder: (ctx) => Dialog(
         backgroundColor: Colors.transparent,
         elevation: 0,
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
         child: SizedBox(
           width: 340,
-          child: creamCard(
+          child: uiCard(
             padding: const EdgeInsets.all(18),
             child: SingleChildScrollView(
               child: Column(
@@ -715,13 +715,13 @@ class _CraftingScreenState extends State<CraftingScreen> {
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
+                    style: Ui.title(size: 15).copyWith(color: UiPalette.text),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     body,
                     textAlign: TextAlign.center,
-                    style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+                    style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
                   ),
                   const SizedBox(height: 10),
                   Wrap(
@@ -738,7 +738,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                     'You can still put it in the line — the bar waits until the '
                     'goods are there.',
                     textAlign: TextAlign.center,
-                    style: FoE.dim(size: 11).copyWith(color: CreamPalette.textSoft),
+                    style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
                   ),
                   const SizedBox(height: 14),
                   GoldButton(
@@ -797,7 +797,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
           PixelIcon(
             ok ? Icons.check : Icons.close,
             size: 14,
-            color: ok ? CreamPalette.better : CreamPalette.warn,
+            color: ok ? UiPalette.better : UiPalette.warn,
           ),
         ],
       ),
@@ -817,10 +817,10 @@ class _CraftingScreenState extends State<CraftingScreen> {
             margin: EdgeInsets.only(bottom: active.isEmpty ? 0 : 8),
             padding: const EdgeInsets.only(left: 10, right: 4),
             decoration: BoxDecoration(
-              color: CreamPalette.warn.withValues(alpha: 0.12),
+              color: UiPalette.warn.withValues(alpha: 0.12),
               borderRadius: vr(10),
               border: Border.all(
-                color: CreamPalette.warn.withValues(alpha: 0.6),
+                color: UiPalette.warn.withValues(alpha: 0.6),
               ),
             ),
             child: Row(
@@ -835,7 +835,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w400,
-                      color: CreamPalette.warn,
+                      color: UiPalette.warn,
                     ),
                   ),
                 ),
@@ -855,7 +855,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
       return warning ??
           Text(
             'The benches are empty. Pick a recipe and your crafters start on it.',
-            style: FoE.dim(size: 11.5).copyWith(color: _inkSoft),
+            style: Ui.dim(size: 11.5).copyWith(color: _inkSoft),
           );
     }
 
@@ -888,7 +888,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                           fontSize: 10,
                           fontWeight: FontWeight.w400,
                           letterSpacing: 0.9,
-                          color: CreamPalette.accent,
+                          color: UiPalette.accent,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -954,7 +954,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w400,
-                  color: waiting ? CreamPalette.warn : _inkSoft,
+                  color: waiting ? UiPalette.warn : _inkSoft,
                 ),
               ),
               Pressable(
@@ -974,7 +974,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
             padding: const EdgeInsets.only(right: 5),
             child: RecessBar(
               value: progress,
-              color: waiting ? CreamPalette.warn : CreamPalette.gold,
+              color: waiting ? UiPalette.warn : UiPalette.gold,
               height: 8,
             ),
           ),

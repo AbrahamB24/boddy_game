@@ -4,8 +4,8 @@ import '../../core/ui/snack.dart';
 import '../../core/theme/kit_buttons.dart';
 
 import '../../core/supabase/supabase_client.dart';
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/pressable.dart';
 import '../creatures/services/creatures_controller.dart';
@@ -91,12 +91,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           : Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
-                color: CreamPalette.tan.withValues(alpha: 0.18),
+                color: UiPalette.tan.withValues(alpha: 0.18),
                 borderRadius: vr(9),
               ),
               child: Text(
                 '@$_username',
-                style: FoE.value(size: 11).copyWith(color: CreamPalette.text),
+                style: Ui.value(size: 11).copyWith(color: UiPalette.text),
               ),
             ),
       // Identity/stats and Settings ARE different Gebiete (user 2026-09-29,
@@ -130,10 +130,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [CreamPalette.paperTop, CreamPalette.paperBottom],
+          colors: [UiPalette.paperTop, UiPalette.paperBottom],
         ),
         borderRadius: vr(14),
-        border: Border.all(color: CreamPalette.tanShadow, width: 4),
+        border: Border.all(color: UiPalette.tanShadow, width: 4),
         boxShadow: const [
           BoxShadow(color: Color(0xFF18383E), offset: Offset(0, 4)),
         ],
@@ -150,21 +150,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _playerCardBody(PvpStats? s) {
-    const plate = CreamPalette.tileTop;
-    const rust = CreamPalette.goldInk;
+    const plate = UiPalette.tileTop;
+    const rust = UiPalette.goldInk;
     Widget fig(String v, String l) => Expanded(
       child: Column(
         children: [
           Text(
             v,
             maxLines: 1,
-            style: FoE.value(size: 15).copyWith(color: rust),
+            style: Ui.value(size: 15).copyWith(color: rust),
           ),
           Text(
             l,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.dim(size: 9).copyWith(color: CreamPalette.textSoft),
+            style: Ui.dim(size: 9).copyWith(color: UiPalette.textSoft),
           ),
         ],
       ),
@@ -185,12 +185,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       : '…',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.title(size: 17).copyWith(color: CreamPalette.text),
+                  style: Ui.title(size: 17).copyWith(color: UiPalette.text),
                 ),
               ),
               Text(
                 s == null ? '' : 'PvP ${s.rating}',
-                style: FoE.dim(size: 10).copyWith(color: CreamPalette.textSoft),
+                style: Ui.dim(size: 10).copyWith(color: UiPalette.textSoft),
               ),
             ],
           ),
@@ -202,9 +202,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onTap: _editAvatar,
             child: Container(
               decoration: BoxDecoration(
-                color: CreamPalette.well,
+                color: UiPalette.well,
                 borderRadius: vr(8),
-                border: Border.all(color: CreamPalette.tanShadow, width: 3),
+                border: Border.all(color: UiPalette.tanShadow, width: 3),
               ),
               alignment: Alignment.center,
               child: LayoutBuilder(
@@ -236,7 +236,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           maxLines: 1,
           textAlign: TextAlign.center,
           overflow: TextOverflow.ellipsis,
-          style: FoE.dim(size: 10).copyWith(color: plate, shadows: const [Shadow(color: Color(0xAA0B252A), blurRadius: 2)]),
+          style: Ui.dim(size: 10).copyWith(color: plate, shadows: const [Shadow(color: Color(0xAA0B252A), blurRadius: 2)]),
         ),
       ],
     );
@@ -348,7 +348,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     onTap: () => onChanged(!value),
     child: Row(
       children: [
-        PixelIcon(icon, size: 20, color: CreamPalette.accent),
+        PixelIcon(icon, size: 20, color: UiPalette.accent),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -357,15 +357,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               Text(
                 title,
-                style: FoE.label(
+                style: Ui.label(
                   size: 13,
-                ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
+                ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
               ),
               Text(
                 subtitle,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+                style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
               ),
             ],
           ),
@@ -389,7 +389,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         PixelIcon(
           icon,
           size: 19,
-          color: danger ? CreamPalette.warn : CreamPalette.accent,
+          color: danger ? UiPalette.warn : UiPalette.accent,
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -397,8 +397,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.label(size: 12.5).copyWith(
-              color: danger ? CreamPalette.warn : CreamPalette.text,
+            style: Ui.label(size: 12.5).copyWith(
+              color: danger ? UiPalette.warn : UiPalette.text,
               fontWeight: FontWeight.w400,
             ),
           ),
@@ -413,13 +413,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final ctrl = TextEditingController(text: _username ?? '');
     final result = await showDialog<String>(
       context: context,
-      barrierColor: CreamPalette.dim,
+      barrierColor: UiPalette.dim,
       builder: (ctx) => Dialog(
         backgroundColor: Colors.transparent,
         elevation: 0,
         child: SizedBox(
           width: 320,
-          child: creamCard(
+          child: uiCard(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
             child: StatefulBuilder(
               builder: (ctx, setInner) => Column(
@@ -429,13 +429,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Text(
                     'Username',
                     textAlign: TextAlign.center,
-                    style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
+                    style: Ui.title(size: 15).copyWith(color: UiPalette.text),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'How friends find you in Social search.',
                     textAlign: TextAlign.center,
-                    style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+                    style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
                   ),
                   const SizedBox(height: 12),
                   _dialogField(
@@ -450,9 +450,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
                         '${ctrl.text.length}/24',
-                        style: FoE.dim(
+                        style: Ui.dim(
                           size: 10.5,
-                        ).copyWith(color: CreamPalette.textFaint),
+                        ).copyWith(color: UiPalette.textFaint),
                       ),
                     ),
                   ),
@@ -520,13 +520,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final ctrl = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      barrierColor: CreamPalette.dim,
+      barrierColor: UiPalette.dim,
       builder: (ctx) => Dialog(
         backgroundColor: Colors.transparent,
         elevation: 0,
         child: SizedBox(
           width: 360,
-          child: creamCard(
+          child: uiCard(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
             child: StatefulBuilder(
               builder: (ctx, setInner) {
@@ -538,7 +538,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Text(
                       'Reset EVERYTHING?',
                       textAlign: TextAlign.center,
-                      style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
+                      style: Ui.title(size: 15).copyWith(color: UiPalette.text),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -547,7 +547,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       'expeditions, and your level and region progress. The '
                       'intro starts over.\n\nThis cannot be undone.',
                       textAlign: TextAlign.center,
-                      style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+                      style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
                     ),
                     const SizedBox(height: 12),
                     Text.rich(
@@ -557,7 +557,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           TextSpan(
                             text: word,
                             style: const TextStyle(
-                              color: CreamPalette.warn,
+                              color: UiPalette.warn,
                               fontWeight: FontWeight.w400,
                             ),
                           ),
@@ -565,7 +565,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ],
                       ),
                       textAlign: TextAlign.center,
-                      style: FoE.dim(size: 11.5).copyWith(color: CreamPalette.textSoft),
+                      style: Ui.dim(size: 11.5).copyWith(color: UiPalette.textSoft),
                     ),
                     const SizedBox(height: 6),
                     _dialogField(
@@ -642,8 +642,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           : menuButton(),
       child: Text(
         label,
-        style: FoE.label(size: 13).copyWith(
-          color: gold ? goldButtonInk(active: onTap != null) : CreamPalette.text,
+        style: Ui.label(size: 13).copyWith(
+          color: gold ? goldButtonInk(active: onTap != null) : UiPalette.text,
         ),
       ),
     ),
@@ -665,12 +665,12 @@ class _Switch extends StatelessWidget {
     alignment: value ? Alignment.centerRight : Alignment.centerLeft,
     decoration: BoxDecoration(
       color: value
-          ? CreamPalette.gold
-          : CreamPalette.tan.withValues(alpha: 0.22),
+          ? UiPalette.gold
+          : UiPalette.tan.withValues(alpha: 0.22),
       borderRadius: vr(12),
       boxShadow: value
           ? const [
-              BoxShadow(color: CreamPalette.tanShadow, offset: Offset(0, 2)),
+              BoxShadow(color: UiPalette.tanShadow, offset: Offset(0, 2)),
             ]
           : null,
     ),
@@ -679,7 +679,7 @@ class _Switch extends StatelessWidget {
       height: 17,
       decoration: BoxDecoration(
         shape: BoxShape.rectangle,
-        color: value ? CreamPalette.ink : CreamPalette.tan,
+        color: value ? UiPalette.ink : UiPalette.tan,
       ),
     ),
   );

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
 import '../../core/theme/kit_inputs.dart';
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../common/widgets/filter_pills.dart';
 import '../common/widgets/monster_tile_grid.dart';
 import '../creatures/models/creature_enums.dart';
@@ -42,8 +42,8 @@ class CaravanPickerScreen extends StatefulWidget {
 }
 
 class _CaravanPickerScreenState extends State<CaravanPickerScreen> {
-  static final Color _inkSoft = CreamPalette.textSoft;
-  static const Color _accent = CreamPalette.goldDeep;
+  static final Color _inkSoft = UiPalette.textSoft;
+  static const Color _accent = UiPalette.goldDeep;
 
   /// Room UNDER a tile for its carry/speed line, on top of the tile's own
   /// height. See the grid's comment: a caption must not cost tile.
@@ -181,7 +181,7 @@ class _CaravanPickerScreenState extends State<CaravanPickerScreen> {
                 '⏱ ${c.statValue(CreatureStat.speed)}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: FoE.dim(size: 10).copyWith(color: _inkSoft),
+                style: Ui.dim(size: 10).copyWith(color: _inkSoft),
               ),
             ),
           ),

@@ -3,19 +3,19 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
-import '../../settlement/widgets/scroll_paper.dart'
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
+import '../../settlement/widgets/sheet_paper.dart'
     show
         kPageShadow,
-        kParchmentDeep,
-        kParchmentInk,
-        kParchmentLight,
-        kParchmentMid;
+        kSheetDeep,
+        kSheetInk,
+        kSheetLight,
+        kSheetMid;
 import 'app_back_button.dart';
 import '../../../core/ui/game_text.dart';
 
-/// The bar at the top of a [ParchmentPage].
+/// The bar at the top of a [KitPage].
 ///
 /// It was a flat 48-px box of one colour with a back arrow and a word in it —
 /// correct, and completely inert. What it is now (user 2026-07-27: "bitte den
@@ -29,15 +29,15 @@ import '../../../core/ui/game_text.dart';
 ///  • a soft shadow, so the content scrolls UNDER the bar instead of stopping
 ///    at an arbitrary line.
 ///
-/// Split out from [ParchmentPage] because the settlement's own screens are not
+/// Split out from [KitPage] because the settlement's own screens are not
 /// pages (they are a map with a scroll for a nav bar) but still want this bar.
-class ParchmentHeader extends StatelessWidget {
+class KitHeader extends StatelessWidget {
   final String title;
   final Widget? trailing;
   final bool showBack;
   final VoidCallback? onBack;
 
-  const ParchmentHeader({
+  const KitHeader({
     super.key,
     required this.title,
     this.trailing,
@@ -60,24 +60,24 @@ class ParchmentHeader extends StatelessWidget {
   /// settlement's corner buttons, the eras pull — uses this exact value instead
   /// of a paler paper that reads as a different material.
   ///
-  /// [kParchmentLight], not [kParchmentDeep] (2026-09-05 fix): the blue/warm
+  /// [kSheetLight], not [kSheetDeep] (2026-09-05 fix): the blue/warm
   /// reskin spread its three surface steps across a much wider range than the
   /// old graphite ladder ever did, so the "raised" step that used to read as
   /// a subtly lighter shade of the SAME material now reads as a whole
-  /// different, washed-out blue next to [ParchmentPage.pageGradient]'s own
+  /// different, washed-out blue next to [KitPage.pageGradient]'s own
   /// teal top stop — user: "der Header und die Buttons haben nicht den
   /// gleichen Blauton wie der Gebäudedetailscreen" (that dialog's card is
   /// exactly [pageGradient]). Matching its top stop here is what makes the
   /// main menu's opaque header/buttons read as the same blue everywhere else
   /// gets it from a gradient instead.
-  static const Color bandFill = kParchmentLight;
+  static const Color bandFill = kSheetLight;
 
   /// The band's lit top edge, for a control that draws its own.
   ///
   /// The band itself no longer uses it: it has two real facet edges now — a lit
   /// plane on top, a shaded one at the foot (see [band]) — and a white hairline
   /// over those was the gradient's finishing move, not a facet's.
-  static Color get bandHighlight => FoE.lit(bandFill);
+  static Color get bandHighlight => Ui.lit(bandFill);
 
   /// The colour a letter or a glyph is CUT INTO the band with — the band's own
   /// material, taken well down towards ink so the recess has a floor.
@@ -88,10 +88,10 @@ class ParchmentHeader extends StatelessWidget {
   /// top. Shared with the settlement's corner keys so the two match exactly.
   /// The band's material taken well towards what you write on it with. On dark
   /// stock that means UP, not down — but it is the same rule and the same 0.62,
-  /// because [kParchmentInk] flipped with the theme.
+  /// because [kSheetInk] flipped with the theme.
   static final Color engravedInk = Color.lerp(
-    kParchmentDeep,
-    kParchmentInk,
+    kSheetDeep,
+    kSheetInk,
     0.62,
   )!;
 
@@ -120,7 +120,7 @@ class ParchmentHeader extends StatelessWidget {
 
   /// The band's own edge tone. A control CUT from the band still needs an
   /// outline, and the corner keys take theirs from here.
-  static final Color bandRule = kParchmentInk.withValues(alpha: 0.28);
+  static final Color bandRule = kSheetInk.withValues(alpha: 0.28);
 
   /// What ENDS the band — NOTHING now (user 2026-08-31: "überall diesen
   /// kleinen Schatten unter dem Header entfernen").
@@ -132,12 +132,12 @@ class ParchmentHeader extends StatelessWidget {
   /// more thing than the header needed.
   static const List<BoxShadow> bandShadow = [];
 
-  /// The band on dark stock: the same three-stop shape, cut from FoE's panels.
+  /// The band on dark stock: the same three-stop shape, cut from Ui's panels.
   ///
   /// [fill] defaults to the flat [bandFill] every standalone caller (the
-  /// battle screen's own bar) still wants. [ParchmentHeader] itself is the
+  /// battle screen's own bar) still wants. [KitHeader] itself is the
   /// one caller that passes `Colors.transparent`: it sits directly on
-  /// [ParchmentPage.pageGradient] now (user 2026-09-05: the page background
+  /// [KitPage.pageGradient] now (user 2026-09-05: the page background
   /// gradient runs "inkl. header"), so its own band must let that show
   /// through rather than paint a third, flat tone over it.
   ///
@@ -145,7 +145,7 @@ class ParchmentHeader extends StatelessWidget {
   /// than showing one through from behind — for a screen that draws its own
   /// band directly on a plain background (the settlement's, user
   /// 2026-09-06: "nimm ... den genau gleichen Hintergrund wie für den
-  /// Gebäudedetailscreen" — matching [ParchmentPage.pageGradient] pixel for
+  /// Gebäudedetailscreen" — matching [KitPage.pageGradient] pixel for
   /// pixel rather than [bandFill]'s flat approximation of its top stop).
   /// Same seamless treatment as the transparent case: no facet border lines,
   /// since those draw a seam that only makes sense cutting a flat band off
@@ -179,9 +179,9 @@ class ParchmentHeader extends StatelessWidget {
         border: seamless
             ? null
             : Border(
-                top: BorderSide(color: FoE.lit(fill ?? bandFill), width: 2),
+                top: BorderSide(color: Ui.lit(fill ?? bandFill), width: 2),
                 bottom: BorderSide(
-                  color: FoE.shade(fill ?? bandFill),
+                  color: Ui.shade(fill ?? bandFill),
                   width: 2,
                 ),
               ),
@@ -197,7 +197,7 @@ class ParchmentHeader extends StatelessWidget {
   /// lettering off the paper. Engraving is the exact inverse, and it is the
   /// treatment the whole app's chrome now wears.
   static TextStyle titleStyle({double size = 15}) =>
-      FoE.title(size: size).copyWith(
+      Ui.title(size: size).copyWith(
         color: engravedInk,
         letterSpacing: 0.3,
         shadows: engraved(depth: 1),
@@ -213,7 +213,7 @@ class ParchmentHeader extends StatelessWidget {
       // band too (2026-08-31) and show straight through its transparent
       // fill, so the back arrow and trailing icons sat half inside the
       // band's own 14-30 span at the old 8px inset. 30 clears its outer
-      // edge exactly, same as [ParchmentPage.kParchmentPagePad] does for
+      // edge exactly, same as [KitPage.kPagePad] does for
       // the body below it.
       padding: const EdgeInsets.symmetric(horizontal: 30),
       child: Row(
@@ -241,7 +241,7 @@ class ParchmentHeader extends StatelessWidget {
   );
 }
 
-/// A centred [Dialog] on [ParchmentPage.pageGradient] — the shape a growing
+/// A centred [Dialog] on [KitPage.pageGradient] — the shape a growing
 /// list of settlement popups converged on by hand (the building detail
 /// dialog, its upgrade preview, Today's Goals) before this pulled the
 /// repeated Dialog/Container/ClipRRect/meander-band/header-band scaffolding
@@ -260,7 +260,7 @@ class ParchmentHeader extends StatelessWidget {
 /// title-band shape doesn't fit; converting them is a separate, bigger job
 /// than pulling out what Today's Goals and this already agreed on by
 /// coincidence.
-class ParchmentDialog extends StatelessWidget {
+class KitDialog extends StatelessWidget {
   final String title;
   final Widget? trailing;
   final Widget child;
@@ -283,7 +283,7 @@ class ParchmentDialog extends StatelessWidget {
   /// Runs just before the dialog closes with its exit button.
   final VoidCallback? onClose;
 
-  const ParchmentDialog({
+  const KitDialog({
     super.key,
     required this.title,
     required this.child,
@@ -317,7 +317,7 @@ class ParchmentDialog extends StatelessWidget {
           maxHeight: size.height * maxHeightFraction,
         ),
         // Fachwerk (2026-11-02): a dialog is a framed wall under a roof.
-        child: creamCard(
+        child: uiCard(
           framed: true,
           roof: true,
           child: Column(
@@ -328,7 +328,7 @@ class ParchmentDialog extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 // The kit's ONE leaving button, at the right end of the heading
                 // (user 2026-09-22: "Zurück und Schliessenbutton vereinheitlichen").
-                child: CreamHeading(
+                child: UiHeading(
                   title: title,
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -386,7 +386,7 @@ class _BackArrow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppBackButton(
     onTap: onTap,
-    color: ParchmentHeader.engravedInk,
-    shadows: ParchmentHeader.engraved(depth: 1.2),
+    color: KitHeader.engravedInk,
+    shadows: KitHeader.engraved(depth: 1.2),
   );
 }

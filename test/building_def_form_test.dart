@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:boddygame/core/theme/foe_theme.dart';
+import 'package:boddygame/core/theme/ui_theme.dart';
 import 'package:boddygame/features/creatures/models/creature_enums.dart';
 import 'package:boddygame/features/settlement/data/building_definitions.dart';
 import 'package:boddygame/features/settlement/dev/building_def_form.dart';
@@ -20,7 +20,7 @@ import 'package:boddygame/features/settlement/dev/building_def_form.dart';
 /// Phone width, because the overflow only happens on a narrow surface — and
 /// tall, because the tab is a scrolling list of sections.
 Future<void> _pumpBasics(WidgetTester tester, BuildingDef def) async {
-  tester.view.physicalSize = const Size(FoE.phoneMaxWidth, 2400);
+  tester.view.physicalSize = const Size(Ui.phoneMaxWidth, 2400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(home: BuildingDefForm(existing: def)));

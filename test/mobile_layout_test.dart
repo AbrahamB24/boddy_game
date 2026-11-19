@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:boddygame/core/theme/cream_kit.dart';
+import 'package:boddygame/core/theme/ui_kit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:boddygame/core/theme/foe_theme.dart';
+import 'package:boddygame/core/theme/ui_theme.dart';
 import 'package:boddygame/core/ui/phone_frame.dart';
 import 'package:boddygame/features/settlement/widgets/building_carousel.dart';
 
@@ -16,12 +16,12 @@ import 'package:boddygame/features/settlement/widgets/building_carousel.dart';
 ///
 /// LANDSCAPE (2026-09-18): "phone size" is wide-short now — width is the
 /// long axis (up to 932, [PhoneFrame]'s own cap), height the short one
-/// ([FoE.phoneMaxWidth], still 430 despite the name — see that constant's
+/// ([Ui.phoneMaxWidth], still 430 despite the name — see that constant's
 /// own doc comment). These rows are still meaningfully width-sensitive even
 /// though 932 is roomier than the old 430 portrait width: they pin that the
 /// REAL device constraint doesn't overflow, not an arbitrarily strict one.
 void main() {
-  const phone = Size(932, FoE.phoneMaxWidth);
+  const phone = Size(932, Ui.phoneMaxWidth);
 
   Future<void> pumpAtPhoneSize(WidgetTester tester, Widget child) async {
     tester.view.physicalSize = phone;
@@ -29,7 +29,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(backgroundColor: CreamPalette.well, body: child),
+        home: Scaffold(backgroundColor: UiPalette.well, body: child),
       ),
     );
   }
@@ -50,13 +50,13 @@ void main() {
                     'A Very Long Settlement Name That Nobody Would Pick',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: FoE.title(size: 14),
+                    style: Ui.title(size: 14),
                   ),
-                  Text('🏺 Stone Age', style: FoE.dim(size: 10)),
+                  Text('🏺 Stone Age', style: Ui.dim(size: 10)),
                 ],
               ),
             ),
-            Container(width: 90, height: 40, color: CreamPalette.paperBottom),
+            Container(width: 90, height: 40, color: UiPalette.paperBottom),
           ],
         ),
       );
@@ -71,7 +71,7 @@ void main() {
             for (final label in ['Build', 'Map', 'Monsters', 'Research'])
               Expanded(
                 child: Container(
-                  constraints: const BoxConstraints(minHeight: FoE.tapTarget),
+                  constraints: const BoxConstraints(minHeight: Ui.tapTarget),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -80,7 +80,7 @@ void main() {
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: FoE.dim(size: 9),
+                        style: Ui.dim(size: 9),
                       ),
                     ],
                   ),
@@ -102,7 +102,7 @@ void main() {
     // The build carousel's own height is a FRACTION of the screen's short
     // axis now (2026-09-18), not a flat constant — it has to scale from the
     // smallest realistic landscape phone (~375px tall, an iPhone SE) up to
-    // this app's own 430px cap ([FoE.phoneMaxWidth]) without either eating
+    // this app's own 430px cap ([Ui.phoneMaxWidth]) without either eating
     // the map on a small phone or leaving it cramped on a slightly bigger
     // one. Pinned here as its own check, separate from the widget it sizes,
     // because a future retune of the fraction/clamp is exactly the kind of
@@ -137,7 +137,7 @@ void main() {
 
     testWidgets('does not run away on the tallest phone this app allows',
         (tester) async {
-      final h = await heightAt(tester, FoE.phoneMaxWidth);
+      final h = await heightAt(tester, Ui.phoneMaxWidth);
       // The clamp's ceiling: 250 since the cards grew (2026-09-18, bigger
       // tiles/assets and no backdrop), from 190.
       expect(h, lessThanOrEqualTo(250));
@@ -173,8 +173,8 @@ void main() {
       final dialog = tester.getRect(find.byType(AlertDialog));
       final frame = tester.getRect(find.byType(ClipRRect).first);
       // LANDSCAPE (2026-09-18): width is the long axis now, height the
-      // short one ([FoE.phoneMaxWidth]).
-      expect(frame.height, FoE.phoneMaxWidth);
+      // short one ([Ui.phoneMaxWidth]).
+      expect(frame.height, Ui.phoneMaxWidth);
       expect(dialog.left, greaterThanOrEqualTo(frame.left));
       expect(dialog.right, lessThanOrEqualTo(frame.right));
     });

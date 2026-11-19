@@ -6,7 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/diagnostics/crash_reporting.dart';
 import 'core/ui/feel.dart';
 import 'core/supabase/supabase_client.dart';
-import 'core/theme/parchment_theme.dart';
+import 'core/theme/app_theme.dart';
 import 'core/ui/phone_frame.dart';
 import 'core/ui/app_navigator.dart';
 import 'features/auth/auth_screens.dart';
@@ -81,7 +81,7 @@ class BoddyGameApp extends StatelessWidget {
     navigatorKey: appNavigatorKey,
     title: 'Bøddy Game',
     debugShowCheckedModeBanner: false,
-    // ONE theme for the whole app (user 2026-07-27) — see parchment_theme.dart
+    // ONE theme for the whole app (user 2026-07-27) — see app_theme.dart
     // for why a theme rather than a sweep of call sites.
     theme: buildParchmentTheme(),
     // Wraps the Navigator, so pushed routes, dialogs and sheets are all inside

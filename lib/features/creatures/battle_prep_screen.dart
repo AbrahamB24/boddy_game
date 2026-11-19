@@ -2,8 +2,8 @@ import 'package:flutter/material.dart' hide Text;
 import '../../core/theme/kit_inputs.dart';
 import '../../core/theme/kit_buttons.dart';
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../common/widgets/empty_monster_slot.dart';
 import '../common/widgets/filter_pills.dart';
@@ -180,12 +180,12 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
       behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => _showPrepIntro = false),
       child: Container(
-        color: CreamPalette.dim,
+        color: UiPalette.dim,
         alignment: Alignment.center,
         padding: const EdgeInsets.all(24),
         child: SizedBox(
           width: 360,
-          child: creamCard(
+          child: uiCard(
             padding: const EdgeInsets.all(16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -193,7 +193,7 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
               children: [
                 Text(
                   'Before you fight',
-                  style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
+                  style: Ui.title(size: 15).copyWith(color: UiPalette.text),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -204,14 +204,14 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
                   // hides.
                   'You can see what you face, and set your team to earn '
                   'great rewards.',
-                  style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
+                  style: Ui.label(size: 12).copyWith(color: UiPalette.text),
                 ),
                 const SizedBox(height: 12),
                 Align(
                   alignment: Alignment.centerRight,
                   child: Text(
                     'Tap anywhere to continue',
-                    style: FoE.dim(size: 11).copyWith(color: CreamPalette.accent),
+                    style: Ui.dim(size: 11).copyWith(color: UiPalette.accent),
                   ),
                 ),
               ],
@@ -288,12 +288,12 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
             fontSize: 10,
             fontWeight: FontWeight.w400,
             letterSpacing: 0.9,
-            color: CreamPalette.accent,
+            color: UiPalette.accent,
           ),
         ),
         if (sub != null) ...[
           const SizedBox(width: 8),
-          Text(sub, style: FoE.dim(size: 11.5).copyWith(color: CreamPalette.textSoft)),
+          Text(sub, style: Ui.dim(size: 11.5).copyWith(color: UiPalette.textSoft)),
         ],
       ],
     ),
@@ -501,7 +501,7 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
-              color: CreamPalette.text,
+              color: UiPalette.text,
             ),
           ),
         ),
@@ -767,7 +767,7 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
             child: PixelIcon(
               Icons.check_circle,
               size: 18,
-              color: CreamPalette.better,
+              color: UiPalette.better,
             ),
           ),
       ],
@@ -801,7 +801,7 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
     trailing: PixelIcon(
       _descending ? Icons.arrow_downward : Icons.arrow_upward,
       size: 14,
-      color: CreamPalette.goldInk,
+      color: UiPalette.goldInk,
     ),
     selectedTrailing: _descending ? '↓' : '↑',
     onSelected: (v) => setState(() {

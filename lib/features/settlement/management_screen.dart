@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/cream_kit.dart';
+import '../../core/theme/ui_kit.dart';
 import '../creatures/expeditions_screen.dart';
 
 /// The settlement's expeditions hub — reachable from the main screen's

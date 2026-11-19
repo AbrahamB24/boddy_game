@@ -30,7 +30,7 @@ void main() {
     // element colour: a light monster and a shadow monster must both end up on
     // a page the same cream ink reads on. Going dark (2026-07-31) moved the two
     // numbers and changed nothing else.
-    const inkLuminance = 0.79; // kParchmentInk #EDE3CB
+    const inkLuminance = 0.79; // kSheetInk #EDE3CB
     for (final e in CreatureElement.values) {
       for (final l in [0.16, 0.10]) {
         final p = paper(e.color, l);

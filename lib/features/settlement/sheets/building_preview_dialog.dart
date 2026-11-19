@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
-import '../../../core/theme/foe_theme.dart';
+import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/ui_theme.dart';
 import '../../../core/ui/duration_format.dart';
 import '../../../core/ui/pressable.dart';
 import '../data/building_definitions.dart';
@@ -94,7 +94,7 @@ Future<void> showBuildingPreview(
   required VoidCallback onBuild,
 }) => showDialog<void>(
   context: context,
-  barrierColor: CreamPalette.dim,
+  barrierColor: UiPalette.dim,
   builder: (_) => _BuildingPreview(ctrl: ctrl, def: def, onBuild: onBuild),
 );
 
@@ -240,7 +240,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
                   def.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.title(size: 16).copyWith(color: CreamPalette.text),
+                  style: Ui.title(size: 16).copyWith(color: UiPalette.text),
                 ),
                 const SizedBox(height: 5),
                 Wrap(
@@ -276,20 +276,20 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
   Widget _fact(IconData icon, String text) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     decoration: BoxDecoration(
-      color: CreamPalette.tan.withValues(alpha: 0.18),
+      color: UiPalette.tan.withValues(alpha: 0.18),
       borderRadius: vr(9),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        PixelIcon(icon, size: 12, color: CreamPalette.textSoft),
+        PixelIcon(icon, size: 12, color: UiPalette.textSoft),
         const SizedBox(width: 4),
         Text(
           text,
           style: const TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w400,
-            color: CreamPalette.text,
+            color: UiPalette.text,
           ),
         ),
       ],
@@ -322,7 +322,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
               decoration: goldButton(active: enabled),
               child: Text(
                 'Build',
-                style: FoE.label(
+                style: Ui.label(
                   size: 14,
                 ).copyWith(color: goldButtonInk(active: enabled)),
               ),
@@ -338,7 +338,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
               style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w400,
-                color: CreamPalette.warn,
+                color: UiPalette.warn,
               ),
             )
           else
@@ -358,7 +358,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w400,
-          color: CreamPalette.text,
+          color: UiPalette.text,
         ),
       );
     }
@@ -376,8 +376,8 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
                   color: (stock[e.key] ?? 0) >= e.value
-                      ? CreamPalette.text
-                      : CreamPalette.warn,
+                      ? UiPalette.text
+                      : UiPalette.warn,
                 ),
               ),
             ),
@@ -395,7 +395,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
         width: 26,
         height: 26,
         decoration: raisedTile(radius: 9),
-        child: PixelIcon(icon, size: 18, color: on ? CreamPalette.text : CreamPalette.textFaint),
+        child: PixelIcon(icon, size: 18, color: on ? UiPalette.text : UiPalette.textFaint),
       ),
     );
     return Row(
@@ -411,7 +411,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
           child: Text(
             'Lv $_level',
             textAlign: TextAlign.center,
-            style: FoE.value(size: 12).copyWith(color: CreamPalette.accent),
+            style: Ui.value(size: 12).copyWith(color: UiPalette.accent),
           ),
         ),
         arrow(
@@ -474,7 +474,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
                   'road reaches it.'
             : 'It has no effect of its own${def.workshops.isEmpty ? '' : ' — '
                         'its crew does the work'}.',
-        style: FoE.dim(size: 11.5).copyWith(color: CreamPalette.textSoft),
+        style: Ui.dim(size: 11.5).copyWith(color: UiPalette.textSoft),
       );
     }
     return ListView(
@@ -490,7 +490,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
                   fontSize: 10,
                   fontWeight: FontWeight.w400,
                   letterSpacing: 0.9,
-                  color: CreamPalette.accent,
+                  color: UiPalette.accent,
                 ),
               ),
             )
@@ -504,18 +504,18 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
                       r.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: FoE.label(
+                      style: Ui.label(
                         size: 12,
-                      ).copyWith(color: r.faint ? CreamPalette.textFaint : CreamPalette.text),
+                      ).copyWith(color: r.faint ? UiPalette.textFaint : UiPalette.text),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     r.value,
                     maxLines: 1,
-                    style: FoE.value(
+                    style: Ui.value(
                       size: 12,
-                    ).copyWith(color: r.faint ? CreamPalette.textFaint : CreamPalette.text),
+                    ).copyWith(color: r.faint ? UiPalette.textFaint : UiPalette.text),
                   ),
                 ],
               ),
@@ -580,7 +580,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
     if (def.workshops.isEmpty) {
       return Text(
         'Nobody works here — it does its job on its own.',
-        style: FoE.dim(size: 11.5).copyWith(color: CreamPalette.textSoft),
+        style: Ui.dim(size: 11.5).copyWith(color: UiPalette.textSoft),
       );
     }
     return ListView(
@@ -606,13 +606,13 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
                         _resLabel(role.resource),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: FoE.label(size: 12).copyWith(color: CreamPalette.text),
+                        style: Ui.label(size: 12).copyWith(color: UiPalette.text),
                       ),
                       Text(
                         'Reads the monster’s ${role.stat.label}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+                        style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
                       ),
                     ],
                   ),
@@ -621,7 +621,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
                 Text(
                   '${math.max(effectiveSlots(role, _level), 0)} seat'
                   '${effectiveSlots(role, _level) == 1 ? '' : 's'}',
-                  style: FoE.value(size: 12).copyWith(color: CreamPalette.accent),
+                  style: Ui.value(size: 12).copyWith(color: UiPalette.accent),
                 ),
               ],
             ),

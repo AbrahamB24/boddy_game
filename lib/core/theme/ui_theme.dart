@@ -25,8 +25,8 @@ import 'voxel_kit.dart';
 ///     sharp (FilterQuality.none at the Image, not here).
 ///   • Touch targets are >= [tapTarget]. This is a phone game; there is no
 ///     hover and no mouse precision.
-class FoE {
-  FoE._();
+class Ui {
+  Ui._();
 
   // ── Colours ───────────────────────────────────────────────
   // THE app palette. Blue/warm reskin since 2026-09-05 (user handed over 6
@@ -134,7 +134,7 @@ class FoE {
   // it — the expedition target tiles were tinted per-resource (brown for
   // Wood, grey for Stone, gold for Gold) before this; now every tile shares
   // this same pair regardless of what it targets. Dark ink ([bg]) belongs on
-  // both, the same rule [parchmentButtonInk] uses for a fill this light.
+  // both, the same rule [sheetButtonInk] uses for a fill this light.
   static const cream = Color(0xFF244B52);
   static const tan = Color(0xFF5F9AA3);
 
@@ -167,10 +167,10 @@ class FoE {
   static const double radiusSmall = 11;
 
   /// The app's one shape. Pass it to [ShapeDecoration] or any Material
-  /// `shape:`. Still called `facet` because every caller says `FoE.facet(...)`
+  /// `shape:`. Still called `facet` because every caller says `Ui.facet(...)`
   /// and the name is about WHICH shape, not about its corners.
   static OutlinedBorder facet({
-    double radius = FoE.radius,
+    double radius = Ui.radius,
     BorderSide side = BorderSide.none,
   }) => VoxelShape(
     light: Voxel.rim,
@@ -186,7 +186,7 @@ class FoE {
   /// The same corner as a [BorderRadius], for the many places that take one
   /// directly (ClipRRect, InkWell, BoxDecoration). Keeps the RADIUS consistent
   /// so a clip lines up with the shape under it.
-  static BorderRadius cut([double r = FoE.radius]) => vr(r);
+  static BorderRadius cut([double r = Ui.radius]) => vr(r);
 
   /// ── THE FACET STEPS ──
   /// A faceted object is shaded by ITS NEIGHBOURS: one plane catches the light,
@@ -253,7 +253,7 @@ class FoE {
   /// another, which is why [panelMid] and [panelLight] exist as separate steps.
   /// [glow] is kept for API compatibility and paints nothing.
   static ShapeDecoration panel({
-    double radius = FoE.radius,
+    double radius = Ui.radius,
     Color? overrideBorder,
     bool glow = false,
   }) => ShapeDecoration(

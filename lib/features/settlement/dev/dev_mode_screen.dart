@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
+import '../../../core/theme/ui_kit.dart';
 import '../../../core/ui/pressable.dart';
-import '../../common/widgets/parchment_page.dart';
+import '../../common/widgets/kit_page.dart';
 import '../../creatures/services/creature_defs_controller.dart';
 import '../services/game_defs_controller.dart';
 import 'dev_abilities_view.dart';
@@ -69,7 +69,7 @@ class _DevModeScreenState extends State<DevModeScreen> {
   Widget build(BuildContext context) => Theme(
     data: buildDevModeTheme(),
     child: Scaffold(
-      backgroundColor: CreamPalette.groundBottom,
+      backgroundColor: UiPalette.groundBottom,
       body: DecoratedBox(
         decoration: const BoxDecoration(gradient: kMenuGround),
         child: SafeArea(
@@ -107,9 +107,9 @@ class _DevModeScreenState extends State<DevModeScreen> {
 
   // ── Frame ─────────────────────────────────────────────────
 
-  Widget _band() => ParchmentHeader.band(
+  Widget _band() => KitHeader.band(
     height: 46,
-    fill: CreamPalette.groundTop,
+    fill: UiPalette.groundTop,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Row(
@@ -124,11 +124,11 @@ class _DevModeScreenState extends State<DevModeScreen> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [CreamPalette.tileTop, CreamPalette.tileBottom],
+                  colors: [UiPalette.tileTop, UiPalette.tileBottom],
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: CreamPalette.tanShadow,
+                    color: UiPalette.tanShadow,
                     offset: Offset(0, 2),
                   ),
                 ],
@@ -136,7 +136,7 @@ class _DevModeScreenState extends State<DevModeScreen> {
               child: const PixelIcon(
                 Icons.chevron_left_rounded,
                 size: 22,
-                color: CreamPalette.text,
+                color: UiPalette.text,
               ),
             ),
           ),
@@ -146,7 +146,7 @@ class _DevModeScreenState extends State<DevModeScreen> {
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w400,
-              color: CreamPalette.paperTop,
+              color: UiPalette.paperTop,
             ),
           ),
           const SizedBox(width: 14),
@@ -176,11 +176,11 @@ class _DevModeScreenState extends State<DevModeScreen> {
               alignment: Alignment.center,
               decoration: i == _sub
                   ? BoxDecoration(
-                      color: CreamPalette.gold,
+                      color: UiPalette.gold,
                       borderRadius: vr(9),
                       boxShadow: const [
                         BoxShadow(
-                          color: CreamPalette.goldDeep,
+                          color: UiPalette.goldDeep,
                           offset: Offset(0, 2),
                         ),
                       ],
@@ -192,8 +192,8 @@ class _DevModeScreenState extends State<DevModeScreen> {
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
                   color: i == _sub
-                      ? CreamPalette.text
-                      : CreamPalette.paperTop.withValues(alpha: 0.85),
+                      ? UiPalette.text
+                      : UiPalette.paperTop.withValues(alpha: 0.85),
                 ),
               ),
             ),
@@ -225,17 +225,17 @@ class _DevModeScreenState extends State<DevModeScreen> {
                   alignment: Alignment.center,
                   decoration: m == _menu
                       ? BoxDecoration(
-                          color: CreamPalette.gold,
+                          color: UiPalette.gold,
                           borderRadius: vr(11),
                           boxShadow: const [
                             BoxShadow(
-                              color: CreamPalette.goldDeep,
+                              color: UiPalette.goldDeep,
                               offset: Offset(0, 3),
                             ),
                           ],
                         )
                       : BoxDecoration(
-                          color: CreamPalette.paperTop.withValues(alpha: 0.08),
+                          color: UiPalette.paperTop.withValues(alpha: 0.08),
                           borderRadius: vr(11),
                         ),
                   child: Column(
@@ -249,7 +249,7 @@ class _DevModeScreenState extends State<DevModeScreen> {
                         style: TextStyle(
                           fontSize: 9,
                           fontWeight: FontWeight.w400,
-                          color: m == _menu ? CreamPalette.text : CreamPalette.paperTop,
+                          color: m == _menu ? UiPalette.text : UiPalette.paperTop,
                         ),
                       ),
                     ],
@@ -303,7 +303,7 @@ class _DevModeScreenState extends State<DevModeScreen> {
   };
 
   /// A full-width page on one cream card (the forms that are not list + pane).
-  Widget _card(Widget child) => creamCard(
+  Widget _card(Widget child) => uiCard(
     child: ClipRRect(
       borderRadius: vr(13),
       child: Material(color: Colors.transparent, child: child),

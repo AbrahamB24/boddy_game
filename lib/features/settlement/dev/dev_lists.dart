@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/cream_kit.dart';
+import '../../../core/theme/ui_kit.dart';
 import '../../../core/ui/pressable.dart';
 import '../../creatures/dev/species_def_form.dart';
 import '../../creatures/models/area.dart';
@@ -72,14 +72,14 @@ class _DevMasterDetailState extends State<DevMasterDetail> {
     children: [
       SizedBox(
         width: 292,
-        child: creamCard(
+        child: uiCard(
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
           child: widget.list(context, _open, _selected),
         ),
       ),
       const SizedBox(width: 8),
       Expanded(
-        child: creamCard(
+        child: uiCard(
           child: ClipRRect(
             borderRadius: vr(13),
             child: Navigator(
@@ -95,7 +95,7 @@ class _DevMasterDetailState extends State<DevMasterDetail> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
-                        color: CreamPalette.textSoft,
+                        color: UiPalette.textSoft,
                       ),
                     ),
                   ),
@@ -136,26 +136,26 @@ class DevSearch extends StatelessWidget {
       color: Colors.white.withValues(alpha: 0.5),
       borderRadius: vr(10),
       border: Border.all(
-        color: CreamPalette.tan.withValues(alpha: 0.55),
+        color: UiPalette.tan.withValues(alpha: 0.55),
         width: 1.5,
       ),
     ),
     child: Row(
       children: [
-        PixelIcon(Icons.search, size: 15, color: CreamPalette.textFaint),
+        PixelIcon(Icons.search, size: 15, color: UiPalette.textFaint),
         const SizedBox(width: 6),
         Expanded(
           child: TextField(
             onChanged: onChanged,
-            cursorColor: CreamPalette.text,
+            cursorColor: UiPalette.text,
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
-              color: CreamPalette.text,
+              color: UiPalette.text,
             ),
             decoration: InputDecoration.collapsed(
               hintText: 'Search name or id…',
-              hintStyle: TextStyle(fontSize: 12, color: CreamPalette.textFaint),
+              hintStyle: TextStyle(fontSize: 12, color: UiPalette.textFaint),
             ),
           ),
         ),
@@ -184,7 +184,7 @@ class DevDrop<T> extends StatelessWidget {
       color: Colors.white.withValues(alpha: 0.5),
       borderRadius: vr(10),
       border: Border.all(
-        color: CreamPalette.tan.withValues(alpha: 0.55),
+        color: UiPalette.tan.withValues(alpha: 0.55),
         width: 1.5,
       ),
     ),
@@ -196,12 +196,12 @@ class DevDrop<T> extends StatelessWidget {
         isDense: true,
         isExpanded: true,
         iconSize: 18,
-        icon: PixelIcon(Icons.arrow_drop_down, color: CreamPalette.textFaint),
-        dropdownColor: CreamPalette.paperBottom,
+        icon: PixelIcon(Icons.arrow_drop_down, color: UiPalette.textFaint),
+        dropdownColor: UiPalette.paperBottom,
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w400,
-          color: CreamPalette.text,
+          color: UiPalette.text,
         ),
       ),
     ),
@@ -265,7 +265,7 @@ Widget devRow({
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
-                    color: CreamPalette.text,
+                    color: UiPalette.text,
                   ),
                 ),
               ),
@@ -279,11 +279,11 @@ Widget devRow({
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w400,
-              color: noteColor ?? CreamPalette.textSoft,
+              color: noteColor ?? UiPalette.textSoft,
             ),
           ),
         const SizedBox(width: 2),
-        PixelIcon(Icons.chevron_right, size: 16, color: CreamPalette.textFaint),
+        PixelIcon(Icons.chevron_right, size: 16, color: UiPalette.textFaint),
       ],
     ),
   ),
@@ -299,7 +299,7 @@ const Widget devRedDot = SizedBox(
 );
 
 Widget _emptyNote(String text) => Center(
-  child: Text(text, style: TextStyle(fontSize: 12, color: CreamPalette.textSoft)),
+  child: Text(text, style: TextStyle(fontSize: 12, color: UiPalette.textSoft)),
 );
 
 // ── Species ─────────────────────────────────────────────────
@@ -427,7 +427,7 @@ class _SpeciesListPaneState extends State<SpeciesListPane> {
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w400,
-              color: CreamPalette.accent,
+              color: UiPalette.accent,
             ),
           ),
         ),
@@ -561,7 +561,7 @@ class _BuildingsListPaneState extends State<BuildingsListPane> {
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w400,
-              color: CreamPalette.accent,
+              color: UiPalette.accent,
             ),
           ),
         ),
@@ -610,7 +610,7 @@ class _BuildingsListPaneState extends State<BuildingsListPane> {
         children: [
           Text(
             'Gelöscht (${ids.length}) — tippen zum Zurückholen',
-            style: TextStyle(fontSize: 11, color: CreamPalette.textSoft),
+            style: TextStyle(fontSize: 11, color: UiPalette.textSoft),
           ),
           const SizedBox(height: 4),
           Wrap(
@@ -631,7 +631,7 @@ class _BuildingsListPaneState extends State<BuildingsListPane> {
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w400,
-                        color: CreamPalette.text,
+                        color: UiPalette.text,
                       ),
                     ),
                   ),
@@ -736,7 +736,7 @@ class _ApplyModelsButtonState extends State<_ApplyModelsButton> {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w400,
-                  color: n == 0 ? CreamPalette.textFaint : CreamPalette.text,
+                  color: n == 0 ? UiPalette.textFaint : UiPalette.text,
                 ),
               ),
       ),
@@ -810,7 +810,7 @@ class _DefListPaneState extends State<DefListPane> {
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w400,
-              color: CreamPalette.accent,
+              color: UiPalette.accent,
             ),
           ),
         ),

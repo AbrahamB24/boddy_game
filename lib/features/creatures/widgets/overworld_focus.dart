@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/theme/kit_buttons.dart';
 
-import '../../../core/theme/cream_kit.dart';
+import '../../../core/theme/ui_kit.dart';
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/ui/pressable.dart';
 import '../../../core/ui/scroll_cue.dart';
 import '../../settlement/widgets/building_icon.dart';
-import '../../common/widgets/parchment_page.dart' show ParchmentDialog;
+import '../../common/widgets/kit_page.dart' show KitDialog;
 import '../models/combatant.dart';
 import '../services/battle_rewards.dart';
 import '../services/battle_stars.dart' show kStarHpFraction;
@@ -83,7 +83,7 @@ class OverworldFocusView extends StatelessWidget {
         _arrow(Icons.chevron_left_rounded, 'Previous battle', onPrev),
         const SizedBox(width: 8),
         Expanded(
-          child: creamCard(
+          child: uiCard(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -94,7 +94,7 @@ class OverworldFocusView extends StatelessWidget {
                     child: enemies == null || enemies!.isEmpty
                         ? Text(
                             'Nobody lives here yet.',
-                            style: TextStyle(fontSize: 15, color: CreamPalette.textSoft),
+                            style: TextStyle(fontSize: 15, color: UiPalette.textSoft),
                           )
                         : _BigEnemies(enemies!),
                   ),
@@ -120,7 +120,7 @@ class OverworldFocusView extends StatelessWidget {
     );
   }
 
-  Widget _info(bool locked, bool done) => creamCard(
+  Widget _info(bool locked, bool done) => uiCard(
     padding: const EdgeInsets.fromLTRB(15, 12, 15, 12),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -132,7 +132,7 @@ class OverworldFocusView extends StatelessWidget {
           style: const TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.w400,
-            color: CreamPalette.text,
+            color: UiPalette.text,
           ),
         ),
         if (!locked) ...[
@@ -151,8 +151,8 @@ class OverworldFocusView extends StatelessWidget {
                     behavior: HitTestBehavior.opaque,
                     onTap: () => showDialog<void>(
                       context: context,
-                      barrierColor: CreamPalette.dim,
-                      builder: (_) => ParchmentDialog(
+                      barrierColor: UiPalette.dim,
+                      builder: (_) => KitDialog(
                         title: 'Stars',
                         closeLabel: 'Got it',
                         child: Padding(
@@ -164,7 +164,7 @@ class OverworldFocusView extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 15,
                               height: 1.5,
-                              color: CreamPalette.text,
+                              color: UiPalette.text,
                             ),
                           ),
                         ),
@@ -176,14 +176,14 @@ class OverworldFocusView extends StatelessWidget {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: CreamPalette.textSoft, width: 1.5),
+                        border: Border.all(color: UiPalette.textSoft, width: 1.5),
                       ),
                       child: Text(
                         'i',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w400,
-                          color: CreamPalette.textSoft,
+                          color: UiPalette.textSoft,
                         ),
                       ),
                     ),
@@ -205,7 +205,7 @@ class OverworldFocusView extends StatelessWidget {
                         ? 'Nothing new here — XP for your team, more for '
                               'more stars.'
                         : 'XP for your team.',
-                    style: TextStyle(fontSize: 14, color: CreamPalette.textSoft),
+                    style: TextStyle(fontSize: 14, color: UiPalette.textSoft),
                   ),
                 )
               : ScrollCue(
@@ -228,14 +228,14 @@ class OverworldFocusView extends StatelessWidget {
           fontSize: 12,
           fontWeight: FontWeight.w400,
           letterSpacing: 1.1,
-          color: CreamPalette.accent,
+          color: UiPalette.accent,
         ),
       ),
       const SizedBox(width: 8),
       Expanded(
         child: Container(
           height: 1,
-          color: CreamPalette.tan.withValues(alpha: 0.55),
+          color: UiPalette.tan.withValues(alpha: 0.55),
         ),
       ),
     ],
@@ -254,7 +254,7 @@ class OverworldFocusView extends StatelessWidget {
             width: 40,
             height: 72,
             decoration: voxelBlock(),
-            child: PixelIcon(icon, size: 28, color: CreamPalette.text),
+            child: PixelIcon(icon, size: 28, color: UiPalette.text),
           ),
         ),
       ),
@@ -330,7 +330,7 @@ class _RewardRow extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w400,
-                color: CreamPalette.text,
+                color: UiPalette.text,
               ),
             ),
           ),

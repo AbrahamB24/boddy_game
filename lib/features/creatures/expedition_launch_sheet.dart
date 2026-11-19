@@ -2,11 +2,11 @@ import '../../core/theme/kit_buttons.dart';
 import '../../core/theme/kit_inputs.dart';
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/feel.dart';
 import '../settlement/settlement_controller.dart';
-import '../settlement/widgets/parchment_sheet.dart';
+import '../settlement/widgets/kit_sheet.dart';
 import 'models/area.dart';
 import 'models/expedition.dart' show ExpeditionType;
 import 'models/creature_enums.dart';
@@ -24,7 +24,7 @@ import 'widgets/picker_stage.dart';
 import '../common/widgets/empty_monster_slot.dart';
 import '../common/widgets/filter_pills.dart';
 import '../common/widgets/monster_tile_grid.dart';
-import '../common/widgets/parchment_kit.dart';
+import '../common/widgets/kit_parts.dart';
 import '../common/widgets/recess_bar.dart';
 import '../../core/ui/pressable.dart';
 import '../../core/ui/snack.dart';
@@ -208,10 +208,10 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
   Widget _whereRow() {
     if (_isHunt) return const SizedBox.shrink();
     return Padding(
-      // kMonsterTilePageMargin (24), not ParchmentPage.kParchmentPagePad —
+      // kMonsterTilePageMargin (24), not KitPage.kPagePad —
       // this comment used to claim those were the same value (2026-08-31
       // audit: "24, not 26... matching the Monsters screen"), but
-      // kParchmentPagePad is actually 36 (2026-09-11 fix, alongside the
+      // kPagePad is actually 36 (2026-09-11 fix, alongside the
       // Group grid below finally getting the same margin): this row sat
       // 12px further right than the content under it the whole time.
       padding: const EdgeInsets.fromLTRB(
@@ -227,7 +227,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
           Expanded(
             child: Text(
               '${_area.emoji} ${_area.name}',
-              style: FoE.dim(size: 11).copyWith(color: ParchmentSheet.inkSoft),
+              style: Ui.dim(size: 11).copyWith(color: KitSheet.inkSoft),
             ),
           ),
         ],
@@ -271,7 +271,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
           _groupStep(),
           trailing: Text(
             '${_members.length}/$_groupCap',
-            style: FoE.dim(size: 11).copyWith(color: kInkFaint),
+            style: Ui.dim(size: 11).copyWith(color: kInkFaint),
           ),
         ),
       ),
@@ -377,7 +377,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
         child: Text(
           'No species are defined yet.\nAdd some in Dev Mode → Species.',
           textAlign: TextAlign.center,
-          style: FoE.dim(size: 12),
+          style: Ui.dim(size: 12),
         ),
       );
     }
@@ -418,7 +418,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
     padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
     decoration: ShapeDecoration(
       color: kInk.withValues(alpha: 0.05),
-      shape: FoE.facet(
+      shape: Ui.facet(
         radius: 10,
         side: BorderSide(color: kInk.withValues(alpha: 0.16)),
       ),
@@ -430,12 +430,12 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: FoE.title(size: 14).copyWith(color: kInk),
+          style: Ui.title(size: 14).copyWith(color: kInk),
         ),
         const SizedBox(height: 2),
         Text(
           label.toUpperCase(),
-          style: FoE.dim(
+          style: Ui.dim(
             size: 9,
           ).copyWith(color: kInkFaint, letterSpacing: 0.6),
         ),
@@ -474,7 +474,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
   /// find odds for a hunt.
   Widget _infoButton() {
     if (_isHunt) {
-      return ParchmentInfoButton(
+      return KitInfoButton(
         title: 'Find odds',
         content: (_) => _oddsRows(_pool.map((s) => s.rarity).toSet()),
       );
@@ -485,7 +485,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
     // Capacity / regen / mining speed are per-RESOURCE dials now (Dev Mode →
     // Resources), not per spot.
     final dials = gatherDefFor(spot.resource);
-    return ParchmentInfoButton(
+    return KitInfoButton(
       title: 'Spot',
       content: (_) => [
         _kv(
@@ -495,7 +495,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
         ),
         _bar(
           dials.spotCapacity <= 0 ? 0 : stock / dials.spotCapacity,
-          kParchmentGo,
+          kSheetGo,
         ),
         const SizedBox(height: 8),
         _kv('Regrows', '${dials.regenPerHour.toStringAsFixed(0)}/h'),
@@ -572,25 +572,25 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
             children: [
               Text(
                 r.label,
-                style: FoE.label(size: 11).copyWith(color: r.color),
+                style: Ui.label(size: 11).copyWith(color: r.color),
               ),
               const SizedBox(width: 6),
               Text(
                 '${qteHitsRequired(r)} hit${qteHitsRequired(r) > 1 ? 's' : ''}',
-                style: FoE.dim(size: 9).copyWith(color: kInkFaint),
+                style: Ui.dim(size: 9).copyWith(color: kInkFaint),
               ),
               const Spacer(),
               if (r == CreatureRarity.legendary && !legendaryUnlocked)
                 Text(
                   'beat the 1st boss',
-                  style: FoE.dim(size: 9).copyWith(color: kInkFaint),
+                  style: Ui.dim(size: 9).copyWith(color: kInkFaint),
                 )
               else
                 Text(
                   total > 0
                       ? '${((weights[r] ?? 0) / total * 100).round()}%'
                       : '0%',
-                  style: FoE.value(size: 11).copyWith(color: kInk),
+                  style: Ui.value(size: 11).copyWith(color: kInk),
                 ),
             ],
           ),
@@ -618,12 +618,12 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
     required String Function(CreatureInstance) caption,
   }) => [
     if (header)
-      ParchmentSectionHeader(
+      KitSectionHeader(
         title: 'Group',
         hint: '${_members.length} / $_groupCap chosen',
       ),
     if (hint != null)
-      Text(hint, style: FoE.dim(size: 10).copyWith(color: kInkFaint)),
+      Text(hint, style: Ui.dim(size: 10).copyWith(color: kInkFaint)),
     // "THE SAME AGAIN" (user 2026-07-30). Sending a party is the most repeated
     // action in the game, and it was a fresh hunt through the roster every time.
     // Only shown when it would actually DO something: there is a remembered
@@ -729,7 +729,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
             const SizedBox(width: 6),
             Text(
               'Same as last time (${party.length})',
-              style: FoE.label(size: 11).copyWith(color: kInk),
+              style: Ui.label(size: 11).copyWith(color: kInk),
             ),
             // Honest about what it CANNOT bring back — silently sending a
             // smaller party than the one you remember is the worse failure.
@@ -737,7 +737,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
               const SizedBox(width: 6),
               Text(
                 '· $missing busy',
-                style: FoE.dim(size: 10).copyWith(color: kInkFaint),
+                style: Ui.dim(size: 10).copyWith(color: kInkFaint),
               ),
             ],
           ],
@@ -862,7 +862,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
                                 ? Icons.arrow_downward
                                 : Icons.arrow_upward,
                             size: 14,
-                            color: CreamPalette.goldInk,
+                            color: UiPalette.goldInk,
                           ),
                           selectedTrailing: descending ? '↓' : '↑',
                           onSelected: (v) => setSheetState(() {
@@ -973,7 +973,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
         swapping ? 'Pick the replacement' : 'Pick who joins the group',
         trailing: Text(
           '${_members.length} / $_groupCap',
-          style: FoE.value(size: 16).copyWith(color: CreamPalette.gold),
+          style: Ui.value(size: 16).copyWith(color: UiPalette.gold),
         ),
       ),
       currentLabel: swapping ? 'SWAPPING OUT' : 'FREE SEAT',
@@ -1124,11 +1124,11 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.dim(size: 11).copyWith(color: kInkFaint),
+            style: Ui.dim(size: 11).copyWith(color: kInkFaint),
           ),
         ),
         const SizedBox(width: 6),
-        Text(value, style: FoE.value(size: 12).copyWith(color: kInk)),
+        Text(value, style: Ui.value(size: 12).copyWith(color: kInk)),
       ],
     ),
   );

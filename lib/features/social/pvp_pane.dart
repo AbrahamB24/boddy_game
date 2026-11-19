@@ -4,8 +4,8 @@ import '../../core/theme/kit_buttons.dart';
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import 'models/pvp_match.dart';
 import 'social_actions.dart';
 import 'social_controller.dart';
@@ -77,7 +77,7 @@ class _PvpPaneState extends State<PvpPane> {
           child: Text(
             'No pending challenges.\nChallenge a friend from their chat.',
             textAlign: TextAlign.center,
-            style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+            style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
           ),
         );
       }
@@ -110,16 +110,16 @@ class _PvpPaneState extends State<PvpPane> {
           title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: FoE.label(
+          style: Ui.label(
             size: 13,
-          ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
+          ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
         ),
         if (sub != null)
           Text(
             sub,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+            style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
           ),
       ],
     ),

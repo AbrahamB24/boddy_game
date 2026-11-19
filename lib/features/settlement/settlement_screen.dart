@@ -14,8 +14,8 @@ import '../creatures/widgets/battle_scene.dart' show BattleScene;
 import '../creatures/widgets/monster_sheet.dart' show precacheMonsterSheets;
 import 'data/road_tiles.dart' show roadAsset, kRoadDecodeWidth;
 import 'data/resource_icons.dart';
-import '../../core/theme/foe_theme.dart';
-import '../../core/theme/cream_kit.dart';
+import '../../core/theme/ui_theme.dart';
+import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_art.dart';
 import '../../core/ui/duration_format.dart';
 import '../../core/ui/number_format.dart';
@@ -49,7 +49,7 @@ import 'resources_screen.dart';
 import 'widgets/settlement_map.dart';
 import 'widgets/terrain_layer.dart';
 import '../common/events/game_events.dart';
-import '../common/widgets/parchment_page.dart';
+import '../common/widgets/kit_page.dart';
 import '../common/events/notification_button.dart'
     show NotificationBadge, gameEventHasDestination, openGameEvent;
 import 'widgets/trips_status_builder.dart';
@@ -572,7 +572,7 @@ class _SettlementScreenState extends State<SettlementScreen>
   /// it picks that one building up, and [SettlementMap] itself leaves edit
   /// mode again the moment the move confirms — see
   /// [SettlementMap.persistentEditMode]. Rearranging several buildings (or
-  /// the FoE-style "take the whole city back") now lives in
+  /// the Ui-style "take the whole city back") now lives in
   /// [_enterLayoutMode], its own door into the same mode.
   void _enterEditMode() => setState(() {
     _editMode = true;
@@ -671,7 +671,7 @@ class _SettlementScreenState extends State<SettlementScreen>
       // The map fills this itself; the colour only shows while it loads and
       // behind the edges, so it is the wood ground like every menu (was the
       // navy page tone, which showed blue at the map's edges).
-      backgroundColor: CreamPalette.groundBottom,
+      backgroundColor: UiPalette.groundBottom,
       body: _ctrl.error != null
           ? _error()
           : Stack(
@@ -777,13 +777,13 @@ class _SettlementScreenState extends State<SettlementScreen>
           Text(resourceEmoji(e.key), style: const TextStyle(fontSize: 22)),
           Text(
             '+${e.value.toStringAsFixed(0)}',
-            style: FoE.value(size: 18).copyWith(color: CreamPalette.text),
+            style: Ui.value(size: 18).copyWith(color: UiPalette.text),
           ),
           Text(
             resourceName(e.key),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+            style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
           ),
         ],
       ),
@@ -799,7 +799,7 @@ class _SettlementScreenState extends State<SettlementScreen>
           const SizedBox(width: 4),
           Text(
             '+${e.value.toStringAsFixed(0)}',
-            style: FoE.value(size: 12).copyWith(color: CreamPalette.text),
+            style: Ui.value(size: 12).copyWith(color: UiPalette.text),
           ),
         ],
       ),
@@ -816,14 +816,14 @@ class _SettlementScreenState extends State<SettlementScreen>
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: CreamPalette.warn.withValues(alpha: 0.13),
+        color: UiPalette.warn.withValues(alpha: 0.13),
         borderRadius: vr(10),
       ),
       child: Text(
         text,
-        style: FoE.label(
+        style: Ui.label(
           size: 11.5,
-        ).copyWith(color: CreamPalette.warn, fontWeight: FontWeight.w400),
+        ).copyWith(color: UiPalette.warn, fontWeight: FontWeight.w400),
       ),
     );
     final notices = <Widget>[
@@ -846,13 +846,13 @@ class _SettlementScreenState extends State<SettlementScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _digestHeading('Gathered', CreamPalette.text),
+          _digestHeading('Gathered', UiPalette.text),
           const SizedBox(height: 8),
           if (d.gained.isEmpty)
             Text(
               'Nothing came in — station monsters in your buildings so the '
               'settlement works while you are gone.',
-              style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+              style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
             )
           else ...[
             Wrap(
@@ -862,7 +862,7 @@ class _SettlementScreenState extends State<SettlementScreen>
             ),
             if (others.isNotEmpty) ...[
               const SizedBox(height: 12),
-              _digestHeading('Other resources', CreamPalette.text),
+              _digestHeading('Other resources', UiPalette.text),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 6,
@@ -873,7 +873,7 @@ class _SettlementScreenState extends State<SettlementScreen>
           ],
           if (notices.isNotEmpty) ...[
             const SizedBox(height: 12),
-            _digestHeading('Lost', CreamPalette.text),
+            _digestHeading('Lost', UiPalette.text),
             const SizedBox(height: 8),
             ...notices,
           ],
@@ -885,7 +885,7 @@ class _SettlementScreenState extends State<SettlementScreen>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _digestHeading('What happened', CreamPalette.text),
+        _digestHeading('What happened', UiPalette.text),
         const SizedBox(height: 8),
         Flexible(
           child: Container(
@@ -899,7 +899,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     child: Text(
                       'Nothing else to report.',
-                      style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+                      style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
                     ),
                   )
                 // ALL of them. The list scrolls, so a long night away is a
@@ -910,7 +910,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                     itemCount: events.length,
                     separatorBuilder: (_, _) => Divider(
                       height: 1,
-                      color: CreamPalette.text.withValues(alpha: 0.13),
+                      color: UiPalette.text.withValues(alpha: 0.13),
                     ),
                     itemBuilder: (ctx, i) {
                       final e = events[i];
@@ -928,9 +928,9 @@ class _SettlementScreenState extends State<SettlementScreen>
                             Expanded(
                               child: Text(
                                 e.message,
-                                style: FoE.label(
+                                style: Ui.label(
                                   size: 12,
-                                ).copyWith(color: CreamPalette.text),
+                                ).copyWith(color: UiPalette.text),
                               ),
                             ),
                             // WHEN, as the bell prints it — the only way to
@@ -939,9 +939,9 @@ class _SettlementScreenState extends State<SettlementScreen>
                             const SizedBox(width: 8),
                             Text(
                               _digestAgo(e.at),
-                              style: FoE.dim(
+                              style: Ui.dim(
                                 size: 10,
-                              ).copyWith(color: CreamPalette.textFaint),
+                              ).copyWith(color: UiPalette.textFaint),
                             ),
                             // The chevron is the whole affordance — the same
                             // door the bell's rows are.
@@ -949,7 +949,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                               PixelIcon(
                                 Icons.chevron_right_rounded,
                                 size: 16,
-                                color: CreamPalette.textFaint,
+                                color: UiPalette.textFaint,
                               ),
                           ],
                         ),
@@ -974,8 +974,8 @@ class _SettlementScreenState extends State<SettlementScreen>
 
     showDialog<void>(
       context: context,
-      barrierColor: CreamPalette.dim,
-      builder: (ctx) => ParchmentDialog(
+      barrierColor: UiPalette.dim,
+      builder: (ctx) => KitDialog(
         title: 'Welcome back',
         maxWidth: 800,
         trailing: Container(
@@ -983,7 +983,7 @@ class _SettlementScreenState extends State<SettlementScreen>
           decoration: raisedTile(radius: 10),
           child: Text(
             '🕒 $awayLabel',
-            style: FoE.label(size: 11).copyWith(color: CreamPalette.text),
+            style: Ui.label(size: 11).copyWith(color: UiPalette.text),
           ),
         ),
         closeLabel: 'Continue',
@@ -1019,7 +1019,7 @@ class _SettlementScreenState extends State<SettlementScreen>
 
   Widget _digestHeading(String label, Color ink) => Text(
     label.toUpperCase(),
-    style: FoE.label(
+    style: Ui.label(
       size: 10,
     ).copyWith(color: ink.withValues(alpha: 0.6), letterSpacing: 1),
   );
@@ -1039,7 +1039,7 @@ class _SettlementScreenState extends State<SettlementScreen>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('Bøddy Game', style: FoE.title(size: 22)),
+          Text('Bøddy Game', style: Ui.title(size: 22)),
           const SizedBox(height: 28),
           SizedBox(
             width: 180,
@@ -1047,14 +1047,14 @@ class _SettlementScreenState extends State<SettlementScreen>
               value: _progress,
               height: 10,
               block: 8,
-              color: CreamPalette.gold,
+              color: UiPalette.gold,
               onDark: true,
             ),
           ),
           const SizedBox(height: 16),
           Text(
             _ctrl.isLoading ? 'Loading your settlement…' : 'Preparing the map…',
-            style: FoE.dim(size: 12),
+            style: Ui.dim(size: 12),
           ),
         ],
       ),
@@ -1062,7 +1062,7 @@ class _SettlementScreenState extends State<SettlementScreen>
   );
 
   Widget _error() => Center(
-    child: Text(_ctrl.error!, style: const TextStyle(color: CreamPalette.warn)),
+    child: Text(_ctrl.error!, style: const TextStyle(color: UiPalette.warn)),
   );
 
   /// TEST button for the map's day / night (dial `nightMode`): auto (real clock)
@@ -1583,7 +1583,7 @@ class _SettlementScreenState extends State<SettlementScreen>
   Widget _topBar() => Column(
     children: [
       // STRATEGY-HUD RESOURCE BAR (2026-09-18): one flat navy plate
-      // (the same [CreamPalette.well] the pull tab below fills itself with, so the
+      // (the same [UiPalette.well] the pull tab below fills itself with, so the
       // two still read as one shape) lifted off the map by the shadow,
       // with the resource cells sitting on it as gem badges. The meander
       // bordure it used to carry is gone with the rest of it.
@@ -1631,12 +1631,12 @@ class _SettlementScreenState extends State<SettlementScreen>
     triggerMode: TooltipTriggerMode.tap,
     showDuration: const Duration(seconds: 4),
     child: Container(
-      constraints: const BoxConstraints(minHeight: FoE.tapTarget),
+      constraints: const BoxConstraints(minHeight: Ui.tapTarget),
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: const PixelIcon(
         Icons.cloud_off_rounded,
-        color: CreamPalette.warn,
+        color: UiPalette.warn,
         size: 20,
       ),
     ),
@@ -1650,12 +1650,12 @@ class _SettlementScreenState extends State<SettlementScreen>
     DailyChest? got;
     showDialog<void>(
       context: context,
-      barrierColor: CreamPalette.dim,
+      barrierColor: UiPalette.dim,
       builder: (dialogCtx) => StatefulBuilder(
         builder: (ctx, setLocal) {
           final state = _ctrl.dailyTasks;
           final tasks = state.tasks;
-          return ParchmentDialog(
+          return KitDialog(
             title: "Today's goals",
             maxWidth: 780,
             child: Padding(
@@ -1671,9 +1671,9 @@ class _SettlementScreenState extends State<SettlementScreen>
                           Text(
                             'Three fresh goals every day. Finish all three for '
                             "today's chest.",
-                            style: FoE.dim(
+                            style: Ui.dim(
                               size: 11,
-                            ).copyWith(color: CreamPalette.textSoft),
+                            ).copyWith(color: UiPalette.textSoft),
                           ),
                           const SizedBox(height: 10),
                           for (var i = 0; i < tasks.length; i++)
@@ -1729,7 +1729,7 @@ class _SettlementScreenState extends State<SettlementScreen>
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 borderRadius: vr(8),
-                color: on ? CreamPalette.gold : CreamPalette.text.withValues(alpha: 0.12),
+                color: on ? UiPalette.gold : UiPalette.text.withValues(alpha: 0.12),
               ),
               child: special
                   ? Text(day == kStreakCycle ? '🏆' : '🎁')
@@ -1738,7 +1738,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w400,
-                        color: on ? CreamPalette.ink : CreamPalette.textSoft,
+                        color: on ? UiPalette.ink : UiPalette.textSoft,
                       ),
                     ),
             ),
@@ -1770,9 +1770,9 @@ class _SettlementScreenState extends State<SettlementScreen>
                         : streak == 1
                         ? 'Streak: 1 day'
                         : 'Streak: $streak days',
-                    style: FoE.label(
+                    style: Ui.label(
                       size: 13,
-                    ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
+                    ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
                   ),
                 ],
               ),
@@ -1782,7 +1782,7 @@ class _SettlementScreenState extends State<SettlementScreen>
               Text(
                 'Open the chest every day. Miss a day and it starts over. '
                 'Days 3, 5 and 7 give more.',
-                style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+                style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
               ),
             ],
           ),
@@ -1808,7 +1808,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                     decoration: goldButton(),
                     child: Text(
                       'Open chest',
-                      style: FoE.label(
+                      style: Ui.label(
                         size: 14,
                       ).copyWith(color: goldButtonInk()),
                     ),
@@ -1820,10 +1820,10 @@ class _SettlementScreenState extends State<SettlementScreen>
                       ? 'Opened — come back tomorrow.'
                       : '$doneCount of ${state.tasks.length} goals claimed',
                   textAlign: TextAlign.center,
-                  style: FoE.dim(size: 11.5).copyWith(
+                  style: Ui.dim(size: 11.5).copyWith(
                     color: state.chestOpened
-                        ? CreamPalette.better
-                        : CreamPalette.textSoft,
+                        ? UiPalette.better
+                        : UiPalette.textSoft,
                     fontWeight: state.chestOpened ? FontWeight.w400 : null,
                   ),
                 ),
@@ -1844,9 +1844,9 @@ class _SettlementScreenState extends State<SettlementScreen>
           const SizedBox(width: 6),
           Text(
             label,
-            style: FoE.label(
+            style: Ui.label(
               size: 13,
-            ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
+            ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
           ),
         ],
       ),
@@ -1857,12 +1857,12 @@ class _SettlementScreenState extends State<SettlementScreen>
         children: [
           Text(
             '🪙 ${chest.gold}',
-            style: FoE.value(size: 13).copyWith(color: CreamPalette.text),
+            style: Ui.value(size: 13).copyWith(color: UiPalette.text),
           ),
           for (final e in chest.items.entries)
             Text(
               '${kItemDefs[e.key]?.emoji ?? '🎁'} ×${e.value}',
-              style: FoE.value(size: 13).copyWith(color: CreamPalette.text),
+              style: Ui.value(size: 13).copyWith(color: UiPalette.text),
             ),
         ],
       ),
@@ -1892,21 +1892,21 @@ class _SettlementScreenState extends State<SettlementScreen>
               children: [
                 Text(
                   t.kind.label,
-                  style: FoE.label(
+                  style: Ui.label(
                     size: 13,
-                  ).copyWith(color: CreamPalette.text, fontWeight: FontWeight.w400),
+                  ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
                 ),
                 const SizedBox(height: 4),
                 VoxelBar(
                   value: frac,
                   height: 8,
                   block: 6,
-                  color: t.done ? CreamPalette.better : CreamPalette.gold,
+                  color: t.done ? UiPalette.better : UiPalette.gold,
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '${t.progress}/${t.target} · reward: $rewardText',
-                  style: FoE.dim(size: 10.5).copyWith(color: CreamPalette.textSoft),
+                  style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
                 ),
               ],
             ),
@@ -1915,7 +1915,7 @@ class _SettlementScreenState extends State<SettlementScreen>
           if (t.claimed)
             Text(
               '✓',
-              style: FoE.label(size: 18).copyWith(color: CreamPalette.better),
+              style: Ui.label(size: 18).copyWith(color: UiPalette.better),
             )
           else
             Pressable(
@@ -1937,8 +1937,8 @@ class _SettlementScreenState extends State<SettlementScreen>
                       : menuButton(),
                   child: Text(
                     'Claim',
-                    style: FoE.label(size: 12).copyWith(
-                      color: t.claimable ? goldButtonInk() : CreamPalette.textSoft,
+                    style: Ui.label(size: 12).copyWith(
+                      color: t.claimable ? goldButtonInk() : UiPalette.textSoft,
                     ),
                   ),
                 ),
@@ -2198,7 +2198,7 @@ class _SettlementScreenState extends State<SettlementScreen>
           // erreicht wurde, dies bitte in der Farbe Koralle darstellen") —
           // one colour for both, since [over] used to fall through this
           // chain with no colour of its own at all.
-          subColor: losing || full || over ? CreamPalette.warn : null,
+          subColor: losing || full || over ? UiPalette.warn : null,
         );
       },
     ),
@@ -2213,7 +2213,7 @@ class _SettlementScreenState extends State<SettlementScreen>
     final full = amount >= cap;
     return VoxelBar(
       value: amount / cap,
-      color: full ? CreamPalette.warn : VoxelHud.stockColor(resourceId),
+      color: full ? UiPalette.warn : VoxelHud.stockColor(resourceId),
       height: 7,
       block: 6,
       onDark: true,
@@ -2276,8 +2276,8 @@ class _SettlementScreenState extends State<SettlementScreen>
             Text(
               value,
               maxLines: 1,
-              style: FoE.value(size: 17).copyWith(
-                color: valueColor ?? CreamPalette.text,
+              style: Ui.value(size: 17).copyWith(
+                color: valueColor ?? UiPalette.text,
                 shadows: _hudTextShadow,
               ),
             ),
@@ -2289,8 +2289,8 @@ class _SettlementScreenState extends State<SettlementScreen>
               child: Text(
                 sub,
                 maxLines: 1,
-                style: FoE.dim(size: _kHeaderSubSize).copyWith(
-                  color: subColor ?? CreamPalette.textSoft,
+                style: Ui.dim(size: _kHeaderSubSize).copyWith(
+                  color: subColor ?? UiPalette.textSoft,
                   shadows: _hudTextShadow,
                 ),
               ),
@@ -2325,8 +2325,8 @@ class _SettlementScreenState extends State<SettlementScreen>
               : s.noSlots
               ? 'no post'
               : 'idle',
-          valueColor: ready ? CreamPalette.better : null,
-          subColor: ready ? CreamPalette.better : null,
+          valueColor: ready ? UiPalette.better : null,
+          subColor: ready ? UiPalette.better : null,
         ),
       );
     },
@@ -2393,14 +2393,14 @@ class _SettlementScreenState extends State<SettlementScreen>
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 alignment: Alignment.center,
                 decoration: ShapeDecoration(
-                  color: CreamPalette.warn,
+                  color: UiPalette.warn,
                   shape: const VoxelShape(notch: 1),
                 ),
                 child: Text(
                   // Caps the badge: "99+" keeps it stable no matter how
                   // long you were away.
                   unread > 99 ? '99+' : '$unread',
-                  style: Voxel.text(size: 13, color: CreamPalette.ink),
+                  style: Voxel.text(size: 13, color: UiPalette.ink),
                 ),
               ),
             ),
@@ -2421,7 +2421,7 @@ class _SettlementScreenState extends State<SettlementScreen>
     return _headerCell(
       bar: VoxelBar(
         value: cap <= 0 ? 0 : used / cap,
-        color: full ? CreamPalette.warn : VoxelHud.stockColor('housing'),
+        color: full ? UiPalette.warn : VoxelHud.stockColor('housing'),
         height: 7,
         block: 6,
         onDark: true,
@@ -2434,8 +2434,8 @@ class _SettlementScreenState extends State<SettlementScreen>
         emoji: '🏠',
         value: '$used/$cap',
         sub: full ? 'full' : '${cap - used} free',
-        valueColor: full ? CreamPalette.warn : null,
-        subColor: full ? CreamPalette.warn : null,
+        valueColor: full ? UiPalette.warn : null,
+        subColor: full ? UiPalette.warn : null,
       ),
     );
   }

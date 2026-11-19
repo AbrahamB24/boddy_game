@@ -13,14 +13,14 @@ import '../ui/game_text.dart';
 // diesen als Vorlage." The dialog had grown these pieces privately; they live
 // here now so every screen builds its menu out of the SAME parts:
 //
-//  * [creamCard]      — the card surface: paper-to-sand gradient, the map's iso
+//  * [uiCard]      — the card surface: paper-to-sand gradient, the map's iso
 //                       grid faintly through it, a thin inner frame, a hard tan
 //                       shadow.
 //  * [sectionCard]    — a card with a FLAT heading (glyph, capitals, hairline).
 //                       Never a pill: pills are for things you can press.
 //  * [raisedTile]     — a small light tile standing on a card (a monster, a trip).
 //  * [goldButton]     — the one button look: chunky gold, navy ink.
-//  * the [CreamPalette.text] family — navy ink for text ON a card.
+//  * the [UiPalette.text] family — navy ink for text ON a card.
 //  * [pushMenu] / [MenuScaffold] — a full screen built of those parts: a deep
 //                       navy ground, a cream title card, cream cards on it. (Only
 //                       the building dialog shows the dimmed map behind it —
@@ -37,7 +37,7 @@ import '../ui/game_text.dart';
 /// lines and shadows are TIMBER (red-brown, not leather tan), headings take
 /// the dark of a roof tile, and the ground is a timber beam in shade. Gold
 /// stays — it is the lit windows and the ridge finial.
-abstract final class CreamPalette {
+abstract final class UiPalette {
   static const Color paperTop = Color(0xFF244B52);
   static const Color paperBottom = Color(0xFF1F434B);
 
@@ -80,7 +80,7 @@ abstract final class CreamPalette {
   /// "Gets better" — the upgrade deltas. The lawn's shaded green.
   static const Color better = Color(0xFF4AE08F);
 
-  /// A warning ON paper — what you are short of, MAX, QUEUE. [FoE.danger] is
+  /// A warning ON paper — what you are short of, MAX, QUEUE. [Ui.danger] is
   /// the light coral for dark grounds; on cream it is too faint to read.
   static const Color warn = Color(0xFFFF8A5C);
   static const Color warnDeep = Color(0xFF7A2E15);
@@ -97,7 +97,7 @@ abstract final class CreamPalette {
 
 /// Ink on the cards, in three weights, plus a deep brown for headings
 /// ("Production", "Storage").
-// NACHT (2026-11-03): the cards are dark now, so ink ON THEM is light. [CreamPalette.ink]
+// NACHT (2026-11-03): the cards are dark now, so ink ON THEM is light. [UiPalette.ink]
 // stays the dark navy that goes on the orange buttons.
 // Voxel pass (2026-11-03): a pixel face has thin strokes, so ink that was fine
 // for a smooth face at 78 % / 50 % is too faint now. Raised to read at 11-12 px.
@@ -110,19 +110,19 @@ abstract final class CreamPalette {
 /// default now; [diamond] (the map's own iso grid, faint) is kept ONLY for
 /// the build menu's own cards (`building_carousel.dart`), the one place the
 /// user asked to leave alone.
-enum CreamPatternStyle { none, diamond, blocks }
+enum UiPatternStyle { none, diamond, blocks }
 
 /// The card surface. Still the build menu's cream and tan — but not a flat fill:
 /// a warm gradient from paper to sand, a faint background texture (see
-/// [CreamPatternStyle]) showing through it, and a thin inner frame, so it
+/// [UiPatternStyle]) showing through it, and a thin inner frame, so it
 /// reads as a printed plate rather than a white rectangle. Drawn by
 /// [_CreamPatternPainter], which does its own rounded clipping — a ClipRRect
 /// here would cut off art that rises out of a card's top edge.
-Widget creamCard({
+Widget uiCard({
   required Widget child,
   EdgeInsetsGeometry padding = EdgeInsets.zero,
   Color? deep,
-  CreamPatternStyle pattern = CreamPatternStyle.none,
+  UiPatternStyle pattern = UiPatternStyle.none,
 
   /// A control laid on the card's top-right corner — the dialog's
   /// [KitCloseButton] (user 2026-09-22: one leaving button, always there).
@@ -145,7 +145,7 @@ Widget creamCard({
   // timber beam and roof tiles.
   Container(
     decoration: ShapeDecoration(
-      color: CreamPalette.paperTop,
+      color: UiPalette.paperTop,
       shape: VoxelShape(
         notch: framed ? 3 : 2,
         lines: framed ? 2 : 1,
@@ -153,10 +153,10 @@ Widget creamCard({
       ),
       shadows: voxelDrop(
         depth: framed ? 4 : 3,
-        color: deep ?? CreamPalette.tanShadow,
+        color: deep ?? UiPalette.tanShadow,
       ),
     ),
-    child: pattern != CreamPatternStyle.none
+    child: pattern != UiPatternStyle.none
         ? CustomPaint(
             painter: _CreamPatternPainter(
               radius: 2,
@@ -169,10 +169,10 @@ Widget creamCard({
   ),
 );
 
-/// The beam width of a framed [creamCard].
+/// The beam width of a framed [uiCard].
 const double kTimberWidth = 4;
 
-/// The height of the roof-tile course a roofed [creamCard] wears.
+/// The height of the roof-tile course a roofed [uiCard] wears.
 const double kRoofHeight = 0;
 
 Widget _withCorner(Widget? corner, Widget card) => corner == null
@@ -188,12 +188,12 @@ class _CreamPatternPainter extends CustomPainter {
   const _CreamPatternPainter({
     this.radius = 14,
     this.frame = true,
-    this.pattern = CreamPatternStyle.none,
+    this.pattern = UiPatternStyle.none,
   });
 
   final double radius;
   final bool frame;
-  final CreamPatternStyle pattern;
+  final UiPatternStyle pattern;
   final bool timber = false;
   final bool roof = false;
 
@@ -206,8 +206,8 @@ class _CreamPatternPainter extends CustomPainter {
     canvas.save();
     canvas.clipRRect(card);
 
-    if (pattern == CreamPatternStyle.diamond) _paintDiamond(canvas, size);
-    if (pattern == CreamPatternStyle.blocks) _paintBlocks(canvas, size);
+    if (pattern == UiPatternStyle.diamond) _paintDiamond(canvas, size);
+    if (pattern == UiPatternStyle.blocks) _paintBlocks(canvas, size);
     // No plaster grain: the speckles read as sparkles (user 2026-11-11).
 
     // A warm glow in the top-left corner, where the light comes from.
@@ -239,7 +239,7 @@ class _CreamPatternPainter extends CustomPainter {
     canvas.drawRRect(
       card.deflate(3),
       Paint()
-        ..color = CreamPalette.tan.withValues(alpha: 0.32)
+        ..color = UiPalette.tan.withValues(alpha: 0.32)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1,
     );
@@ -279,7 +279,7 @@ class _CreamPatternPainter extends CustomPainter {
   // settlement map has. Faint enough that the ink on top never fights it.
   void _paintDiamond(Canvas canvas, Size size) {
     final grid = Paint()
-      ..color = CreamPalette.tan.withValues(alpha: 0.14)
+      ..color = UiPalette.tan.withValues(alpha: 0.14)
       ..strokeWidth = 1
       ..style = PaintingStyle.stroke;
     const step = 28.0;
@@ -299,7 +299,7 @@ class _CreamPatternPainter extends CustomPainter {
       old.roof != roof;
 }
 
-/// One grouped block: a titled [creamCard]. Grouping is what turns a long run of
+/// One grouped block: a titled [uiCard]. Grouping is what turns a long run of
 /// loose rows into something scannable.
 ///
 /// The title is a HEADING, not a control: a small glyph, the title in capitals,
@@ -316,7 +316,7 @@ Widget sectionCard({
   Widget? trailing,
   EdgeInsetsGeometry? padding,
   bool expand = false,
-}) => creamCard(
+}) => uiCard(
   padding: padding ?? EdgeInsets.fromLTRB(12, title == null ? 14 : 11, 12, 14),
   child: Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -325,7 +325,7 @@ Widget sectionCard({
         Row(
           children: [
             if (icon != null) ...[
-              PixelIcon(icon, size: 17, color: CreamPalette.accent),
+              PixelIcon(icon, size: 17, color: UiPalette.accent),
               const SizedBox(width: 6),
             ],
             Expanded(
@@ -336,7 +336,7 @@ Widget sectionCard({
                 style: TextStyle(
                   fontSize: 13,
                   letterSpacing: 1.0,
-                  color: CreamPalette.accent,
+                  color: UiPalette.accent,
                 ),
               ),
             ),
@@ -344,7 +344,7 @@ Widget sectionCard({
           ],
         ),
         const SizedBox(height: 6),
-        Container(height: 2, color: CreamPalette.tan.withValues(alpha: 0.6)),
+        Container(height: 2, color: UiPalette.tan.withValues(alpha: 0.6)),
         const SizedBox(height: 10),
       ],
       if (expand) Expanded(child: child) else child,
@@ -374,12 +374,12 @@ Widget sectionCard({
 /// The one surface a multi-facet menu body stands on, replacing what used to
 /// be several separate [sectionCard]s. Compose its [child] from
 /// [sectionLabel], [zoneBox], [hairline] and [vHairline] — never nest another
-/// [creamCard] inside it, or the "several boxes" look is right back.
+/// [uiCard] inside it, or the "several boxes" look is right back.
 Widget pageCard({
   required Widget child,
   EdgeInsetsGeometry padding = const EdgeInsets.fromLTRB(14, 11, 14, 14),
   bool framed = false,
-}) => creamCard(padding: padding, framed: framed, child: child);
+}) => uiCard(padding: padding, framed: framed, child: child);
 
 /// A facet's heading with no card of its own — the surface comes from the
 /// enclosing [pageCard]. The same glyph/capitals/[trailing] row
@@ -387,12 +387,12 @@ Widget pageCard({
 Widget sectionLabel(String title, {IconData? icon, Widget? trailing}) => Row(
   children: [
     if (icon != null) ...[
-      PixelIcon(icon, size: 17, color: CreamPalette.accent),
+      PixelIcon(icon, size: 17, color: UiPalette.accent),
       const SizedBox(width: 6),
     ],
     Text(
       title.toUpperCase(),
-      style: TextStyle(fontSize: 13, letterSpacing: 1.0, color: CreamPalette.accent),
+      style: TextStyle(fontSize: 13, letterSpacing: 1.0, color: UiPalette.accent),
     ),
     const Spacer(),
     if (trailing != null) trailing,
@@ -404,14 +404,14 @@ Widget sectionLabel(String title, {IconData? icon, Widget? trailing}) => Row(
 /// instead). Stacks two facets in a [Column].
 Widget hairline({double gap = 10}) => Padding(
   padding: EdgeInsets.symmetric(vertical: gap),
-  child: Container(height: 2, color: CreamPalette.tan.withValues(alpha: 0.6)),
+  child: Container(height: 2, color: UiPalette.tan.withValues(alpha: 0.6)),
 );
 
 /// [hairline]'s vertical twin, for two facets sitting side by side in a
 /// [Row].
 Widget vHairline({double gap = 12}) => Padding(
   padding: EdgeInsets.symmetric(horizontal: gap),
-  child: Container(width: 2, color: CreamPalette.tan.withValues(alpha: 0.6)),
+  child: Container(width: 2, color: UiPalette.tan.withValues(alpha: 0.6)),
 );
 
 /// A tonal zone — for a facet that is a genuinely different SYSTEM from its
@@ -431,12 +431,12 @@ Widget zoneBox({
   // 2026-11-17: "viele Kacheln sind noch nicht im neuen UI-Stil"). The fill
   // stays translucent, so there is no shadow slab behind it.
   decoration: ShapeDecoration(
-    color: tint ?? CreamPalette.tan.withValues(alpha: 0.18),
+    color: tint ?? UiPalette.tan.withValues(alpha: 0.18),
     shape: VoxelShape(
       notch: 2,
       bevel: false,
       shade: false,
-      edge: CreamPalette.tan.withValues(alpha: 0.9),
+      edge: UiPalette.tan.withValues(alpha: 0.9),
     ),
   ),
   child: child,
@@ -452,16 +452,16 @@ ShapeDecoration voxelBlock({
   double depth = 3,
   int notch = 2,
 }) => ShapeDecoration(
-  color: color ?? CreamPalette.tileTop,
+  color: color ?? UiPalette.tileTop,
   shape: VoxelShape(notch: notch, edge: edge, light: Voxel.rim),
-  shadows: voxelDrop(depth: depth, color: shadow ?? CreamPalette.tanShadow)
+  shadows: voxelDrop(depth: depth, color: shadow ?? UiPalette.tanShadow)
       .map(
         (s) => BoxShadow(color: s.color, offset: Offset(0, depth)),
       )
       .toList(),
 );
 
-/// A small light tile standing on a [creamCard] — lighter than the card, with a
+/// A small light tile standing on a [uiCard] — lighter than the card, with a
 /// hard tan shadow: a trip, a target, a monster. [lit] gives it a gold rim (a
 /// trip that is READY); [locked] greys it (a spot you cannot use).
 ShapeDecoration raisedTile({
@@ -474,17 +474,17 @@ ShapeDecoration raisedTile({
   // One shaded tone, a stair-cut pixel outline and a hard slab of shadow: a
   // block standing on the card, the same finish as every other tile. [edge] /
   // [lines] recolour and thicken the outline (a selected or flagged tile).
-  color: locked ? CreamPalette.lockedTop : CreamPalette.tileTop,
+  color: locked ? UiPalette.lockedTop : UiPalette.tileTop,
   shape: VoxelShape(
     notch: radius <= 9 ? 1 : 2,
-    edge: edge ?? (lit ? CreamPalette.goldDeep : null),
+    edge: edge ?? (lit ? UiPalette.goldDeep : null),
     lines: lines,
     light: Voxel.rim,
     shade: true,
   ),
   shadows: voxelDrop(
     depth: 3,
-    color: lit ? CreamPalette.goldDeep : CreamPalette.tanShadow,
+    color: lit ? UiPalette.goldDeep : UiPalette.tanShadow,
   ),
 );
 
@@ -492,14 +492,14 @@ ShapeDecoration raisedTile({
 /// category, navy ink on it — or, when it can't be pressed, the grey the menu
 /// shows for a card you cannot afford.
 Decoration goldButton({bool active = true}) =>
-    voxelButtonDecoration(fill: active ? CreamPalette.gold : Strategy.locked);
+    voxelButtonDecoration(fill: active ? UiPalette.gold : Strategy.locked);
 
 /// The quiet button next to a [goldButton]: the main menu's blue plate.
 Decoration menuButton({bool locked = false}) =>
     voxelButtonDecoration(fill: locked ? Strategy.locked : null);
 
 Color goldButtonInk({bool active = true}) =>
-    active ? CreamPalette.ink : CreamPalette.text.withValues(alpha: 0.6);
+    active ? UiPalette.ink : UiPalette.text.withValues(alpha: 0.6);
 
 // ── Full-screen menus ───────────────────────────────────────────────────────
 
@@ -508,7 +508,7 @@ Color goldButtonInk({bool active = true}) =>
 const LinearGradient kMenuGround = LinearGradient(
   begin: Alignment.topCenter,
   end: Alignment.bottomCenter,
-  colors: [CreamPalette.groundTop, CreamPalette.groundBottom],
+  colors: [UiPalette.groundTop, UiPalette.groundBottom],
 );
 
 /// The ground every menu stands on (user 2026-11-16, picked from a mock-up): calm
@@ -587,7 +587,7 @@ Future<T?> pushMenu<T>(BuildContext context, Widget page) =>
 
 /// The frame of a menu screen: a navy ground ([kMenuGround]), a cream title card
 /// with a close button along the top, and the body below it. The body builds its
-/// own cards ([sectionCard], [creamCard]) — text sits on those, never straight
+/// own cards ([sectionCard], [uiCard]) — text sits on those, never straight
 /// on the ground.
 ///
 /// Push it with [pushMenu].
@@ -595,7 +595,7 @@ class MenuScaffold extends StatelessWidget {
   final String title;
 
   /// A readout at the right of the title card — a count, a purse. It sits on
-  /// cream, so it must use [CreamPalette.text], not white.
+  /// cream, so it must use [UiPalette.text], not white.
   final Widget? trailing;
   final Widget child;
 
@@ -626,12 +626,12 @@ class MenuScaffold extends StatelessWidget {
   /// Passed straight to the [Scaffold].
   final Widget? floatingActionButton;
 
-  /// The screen's background texture — [CreamPatternStyle.none] (just the
+  /// The screen's background texture — [UiPatternStyle.none] (just the
   /// paper gradient) app-wide by default (user 2026-09-30); only the build
-  /// menu's own cards keep [CreamPatternStyle.diamond] — see
+  /// menu's own cards keep [UiPatternStyle.diamond] — see
   /// `building_carousel.dart`, which sets it directly rather than through a
   /// [MenuScaffold].
-  final CreamPatternStyle pattern;
+  final UiPatternStyle pattern;
 
   /// The main screen's own materials (user 2026-11-05): walnut ground, the
   /// header's timber bar with its terracotta eave as the title, a studded
@@ -654,7 +654,7 @@ class MenuScaffold extends StatelessWidget {
     this.onClose,
     this.back,
     this.floatingActionButton,
-    this.pattern = CreamPatternStyle.none,
+    this.pattern = UiPatternStyle.none,
     this.timber = false,
     // User 2026-11-11: the big card is gone from every menu, the way the
     // Monsters screen already had it.
@@ -667,7 +667,7 @@ class MenuScaffold extends StatelessWidget {
 
   Widget _buildCream(BuildContext context) => _MenuDepth(
     builder: (nested) => Scaffold(
-      backgroundColor: CreamPalette.groundBottom,
+      backgroundColor: UiPalette.groundBottom,
       floatingActionButton: floatingActionButton,
       body: Stack(
         fit: StackFit.expand,
@@ -696,7 +696,7 @@ class MenuScaffold extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(8),
                   child: _cardOrBare(
-                    creamCard: (body) => creamCard(
+                    uiCard: (body) => uiCard(
                       padding: const EdgeInsets.fromLTRB(14, 9, 10, 10),
                       pattern: pattern,
                       // Fachwerk (2026-11-02): the screen is a house wall — a
@@ -719,7 +719,7 @@ class MenuScaffold extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 21,
                                     letterSpacing: 0.3,
-                                    color: CreamPalette.text,
+                                    color: UiPalette.text,
                                     shadows: bare
                                         ? const [
                                             Shadow(
@@ -758,11 +758,11 @@ class MenuScaffold extends StatelessWidget {
   );
 
   Widget _cardOrBare({
-    required Widget Function(Widget body) creamCard,
+    required Widget Function(Widget body) uiCard,
     required Widget body,
   }) => bare
       ? Padding(padding: const EdgeInsets.fromLTRB(14, 9, 10, 10), child: body)
-      : creamCard(body);
+      : uiCard(body);
 }
 
 /// Knows whether a menu was opened OVER another menu: the first one on the stack
@@ -823,7 +823,7 @@ class KitCloseButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fill = color ?? CreamPalette.gold;
+    final fill = color ?? UiPalette.gold;
     return Semantics(
       label: back ? 'Back' : 'Close',
       button: true,
@@ -841,7 +841,7 @@ class KitCloseButton extends StatelessWidget {
               // Dark, never gold: a gold slab outside the outline reads as
               // colour spilling over the edge (user 2026-11-11).
               color: color == null
-                  ? CreamPalette.tanShadow
+                  ? UiPalette.tanShadow
                   : Color.lerp(fill, Colors.black, 0.35)!,
             ),
           ),
@@ -853,14 +853,14 @@ class KitCloseButton extends StatelessWidget {
 }
 
 /// A cream SURFACE for a sheet or a page body: the same paper, iso grid and glow
-/// as [creamCard], but no hard shadow and only the corners you ask for rounded,
+/// as [uiCard], but no hard shadow and only the corners you ask for rounded,
 /// so it can fill the width of a bottom sheet or sit flush in a page.
-Widget creamSurface({
+Widget uiSurface({
   required Widget child,
   BorderRadius radius = const BorderRadius.vertical(top: Radius.circular(4)),
 }) => DecoratedBox(
   decoration: BoxDecoration(
-    color: CreamPalette.paperTop,
+    color: UiPalette.paperTop,
     borderRadius: radius,
     border: Border.all(color: Voxel.outline, width: 2),
   ),
@@ -876,12 +876,12 @@ Widget creamSurface({
 /// The flat heading row for a sheet, dialog or page section: glyph (optional),
 /// the title in capitals, a hairline under it — the same heading [sectionCard]
 /// draws, as a widget of its own. [trailing] sits at the right.
-class CreamHeading extends StatelessWidget {
+class UiHeading extends StatelessWidget {
   final String title;
   final IconData? icon;
   final Widget? trailing;
 
-  const CreamHeading({
+  const UiHeading({
     super.key,
     required this.title,
     this.icon,
@@ -896,7 +896,7 @@ class CreamHeading extends StatelessWidget {
       Row(
         children: [
           if (icon != null) ...[
-            PixelIcon(icon, size: 17, color: CreamPalette.accent),
+            PixelIcon(icon, size: 17, color: UiPalette.accent),
             const SizedBox(width: 6),
           ],
           // EXPANDED, not Flexible + Spacer (user 2026-09-28: "das X ist nicht
@@ -912,7 +912,7 @@ class CreamHeading extends StatelessWidget {
                 fontSize: 13,
                 fontWeight: FontWeight.w400,
                 letterSpacing: 1.1,
-                color: CreamPalette.accent,
+                color: UiPalette.accent,
               ),
             ),
           ),
@@ -920,7 +920,7 @@ class CreamHeading extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 6),
-      Container(height: 2, color: CreamPalette.tan.withValues(alpha: 0.6)),
+      Container(height: 2, color: UiPalette.tan.withValues(alpha: 0.6)),
     ],
   );
 }
@@ -972,7 +972,7 @@ class EmptySeat extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     painter: DashedRRectPainter(
-      color: CreamPalette.tan.withValues(alpha: 0.85),
+      color: UiPalette.tan.withValues(alpha: 0.85),
       radius: radius,
     ),
     child: Center(
@@ -988,7 +988,7 @@ class EmptySeat extends StatelessWidget {
             const PixelIcon(
               Icons.add,
               size: 28,
-              color: CreamPalette.ink,
+              color: UiPalette.ink,
             ),
             if (label != null) ...[
               const SizedBox(height: 5),
@@ -997,7 +997,7 @@ class EmptySeat extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
-                  color: CreamPalette.accent,
+                  color: UiPalette.accent,
                 ),
               ),
             ],

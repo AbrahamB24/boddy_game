@@ -2,8 +2,8 @@ import 'package:flutter/material.dart' hide Text;
 import '../../core/theme/kit_inputs.dart';
 import '../../core/theme/kit_buttons.dart';
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../settlement/models/placed_building.dart';
 import '../settlement/services/settlement_read_service.dart';
 import '../settlement/sheets/building_info_popup.dart';
@@ -75,7 +75,7 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: CreamPalette.groundBottom,
+    backgroundColor: UiPalette.groundBottom,
     body: Stack(
       children: [
         Positioned.fill(child: _body()),
@@ -129,7 +129,7 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
       gradient: const LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [CreamPalette.groundTop, CreamPalette.groundBottom],
+        colors: [UiPalette.groundTop, UiPalette.groundBottom],
       ),
       boxShadow: const [
         BoxShadow(color: Color(0x6B000000), offset: Offset(0, 3)),
@@ -142,15 +142,15 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
         const SizedBox(width: 10),
         Text(
           "${widget.friendName}'s city",
-          style: FoE.title(size: 15).copyWith(color: CreamPalette.text),
+          style: Ui.title(size: 15).copyWith(color: UiPalette.text),
         ),
         if (widget.record != null) ...[
           const SizedBox(width: 10),
           Text(
             'Rating ${widget.record}',
-            style: FoE.dim(
+            style: Ui.dim(
               size: 11,
-            ).copyWith(color: CreamPalette.text.withValues(alpha: 0.72)),
+            ).copyWith(color: UiPalette.text.withValues(alpha: 0.72)),
           ),
         ],
       ],
@@ -166,7 +166,7 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
       ),
       child: Text(
         "Tap a building to look inside · visitors can't change anything",
-        style: FoE.label(size: 11.5).copyWith(color: CreamPalette.text),
+        style: Ui.label(size: 11.5).copyWith(color: UiPalette.text),
       ),
     ),
   );
@@ -179,7 +179,7 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
           child: Text(
             _error!,
             textAlign: TextAlign.center,
-            style: FoE.label().copyWith(color: CreamPalette.text),
+            style: Ui.label().copyWith(color: UiPalette.text),
           ),
         ),
       );

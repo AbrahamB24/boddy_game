@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
 import '../../core/theme/kit_buttons.dart';
 
-import '../../core/theme/cream_kit.dart';
-import '../../core/theme/foe_theme.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
 import '../../core/ui/game_text.dart';
 import '../../core/ui/pressable.dart';
 import '../creatures/models/species_def.dart';
@@ -147,7 +147,7 @@ class _PortraitPickerScreenState extends State<PortraitPickerScreen> {
                   ref?.name ?? 'No portrait',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.label(size: 13).copyWith(color: CreamPalette.text),
+                  style: Ui.label(size: 13).copyWith(color: UiPalette.text),
                 ),
               ],
             ),
@@ -176,7 +176,7 @@ class _PortraitPickerScreenState extends State<PortraitPickerScreen> {
                   child: Text(
                     _saving ? 'Saving…' : 'Save',
                     style: const TextStyle(
-                      color: CreamPalette.ink,
+                      color: UiPalette.ink,
                       fontSize: 13,
                       fontWeight: FontWeight.w400,
                     ),
@@ -193,7 +193,7 @@ class _PortraitPickerScreenState extends State<PortraitPickerScreen> {
             child: Text(
               _note,
               maxLines: 1,
-              style: FoE.dim(size: 11).copyWith(color: CreamPalette.warn),
+              style: Ui.dim(size: 11).copyWith(color: UiPalette.warn),
             ),
           ),
         ),
@@ -208,7 +208,7 @@ class _PortraitPickerScreenState extends State<PortraitPickerScreen> {
           _loaded
               ? 'Catch a monster and it shows up here.'
               : '…',
-          style: FoE.dim(size: 12).copyWith(color: CreamPalette.textSoft),
+          style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
         ),
       );
     }
@@ -246,7 +246,7 @@ class _PortraitPickerScreenState extends State<PortraitPickerScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: CreamPalette.text,
+                    color: UiPalette.text,
                     fontSize: 10.5,
                     fontWeight: FontWeight.w400,
                   ),
