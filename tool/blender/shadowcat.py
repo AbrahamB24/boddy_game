@@ -1,0 +1,325 @@
+"""Nightblade line (species 'nightblade', 3 stages): shadow cat -> lynx -> lion, near-black fur, violet eyes + violet flames.
+
+    blender --background --python tool/blender/shadowcat.py -- --out docs/renders/monsters/shadowcat_vN [--stages 0,1,2] [--views front,q,side,back] --samples 12 --size 360
+    --views none  voxelises + saves <out>/vox_sN.blend ;  --cached  renders from it (fast)
+
+Sheet: stage 1 kitten with a tiny horn, stage 2 lynx (tall pointed ears, flames on tail/back/paws), stage 3 lion (violet mane,
+crystals on the shoulders, big tail flame). Axes: x forward, y sideways, z up. Eyes = owl.eyes() phoenix recipe (violet iris).
+Reuses the helpers of griffin.py (SE, tri_feather, prism, voxel pipeline).
+"""
+import math
+import os
+import sys
+
+import bmesh
+import bpy
+from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import griffin as g  # noqa: E402
+import owl as ow  # noqa: E402
+import phoenix as ph  # noqa: E402
+import pro_kit as K  # noqa: E402
+import thunderwake_voxel as tw  # noqa: E402
+
+V = Vector
+SE = g.SE
+VIEWS = dict(front=Vector((6.0, 0.01, 1.0)), side=Vector((0.01, -6.0, 1.0)), back=Vector((-6.0, 0.01, 1.0)), q=Vector((3.9, 5.0, 1.6)))
+Q_Z = {0: 1.4, 1: 1.6, 2: 1.4}
+
+BASE = dict(fur='#2b2338', fur2='#3a3050', fur3='#1d1728', belly='#241d30', paw='#a77bd0', nose='#b08ad0',
+            vio='#b266ff', vio2='#d4a0ff', vio3='#7a3fd0', glow='#f6dcff', crystal='#b57cff',
+            dark='#b57cff', white='#ffffff', eyewhite='#7a3fd0', brow='#241d30',
+            beak='#6a2fc0', beak2='#6a2fc0', foot='#4a3d63', claw='#c880ff',
+            cream='#3a3050', cream2='#4a3d63', cream3='#2b2338', brown='#2b2338', brown2='#3a3050',
+            wing='#3a3050', wing2='#4a3d63', wing3='#2b2338', tip='#9a4dff', gold='#c880ff')
+
+
+def ribbon(b, pts, wl, wr, y, t, mat, yaw=0.0):
+    """Flat swept ribbon in the x-z plane: centre line pts [(x, z)], left/right half widths wl/wr per point, thickness +-t in y.
+    Rectangular cross-section sections joined by quads, ends capped -> one clean flat flame sheet."""
+    bm = bmesh.new()
+    secs = []
+    n = len(pts)
+    for i, (x, z) in enumerate(pts):
+        nx = pts[min(i + 1, n - 1)][0] - pts[max(i - 1, 0)][0]
+        nz = pts[min(i + 1, n - 1)][1] - pts[max(i - 1, 0)][1]
+        ln = math.hypot(nx, nz) or 1.0
+        sx, sz = -nz / ln, nx / ln
+        L = (x + sx * wl[i], z + sz * wl[i])
+        R = (x - sx * wr[i], z - sz * wr[i])
+        def Y(px, py, pz):                                   # yaw the whole sheet about the vertical axis through its base
+            dx = px - pts[0][0]
+            return V((pts[0][0] + dx * math.cos(yaw) - (py - y) * math.sin(yaw), y + dx * math.sin(yaw) + (py - y) * math.cos(yaw), pz))
+        secs.append([bm.verts.new(Y(L[0], y + t, L[1])), bm.verts.new(Y(R[0], y + t, R[1])),
+                     bm.verts.new(Y(R[0], y - t, R[1])), bm.verts.new(Y(L[0], y - t, L[1]))])
+    for i in range(n - 1):
+        for k in range(4):
+            j = (k + 1) % 4
+            try:
+                bm.faces.new((secs[i][k], secs[i][j], secs[i + 1][j], secs[i + 1][k]))
+            except ValueError:
+                pass
+    bm.faces.new(secs[0][::-1])
+    bm.faces.new(secs[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ob = K._mesh('ribbon', bm)
+    ob = K._put(ob, b.M[mat], 0, True)
+    ob['grp'] = getattr(b, 'grp', 'tail')
+    b.objs.append(ob)
+
+
+def flame(b, spine, w, y=0.0, ry=.05, tip=.5, yaw=0.0):
+    """Violet flame sheet (sheet: crescent tongue, wide at the base, hooked point, serrated edge): a smoothed spine from the
+    control points, an asymmetric width profile (fuller outer edge) and four nested ribbons (dark -> violet -> light -> glow)."""
+    pts = []
+    for (x0, z0), (x1, z1) in zip(spine, spine[1:]):
+        for k in range(6):
+            f = k / 6
+            pts.append([x0 + (x1 - x0) * f, z0 + (z1 - z0) * f])
+    pts.append(list(spine[-1]))
+    for _ in range(3):                                            # smooth the polyline
+        pts = [pts[0]] + [[(pts[i - 1][0] + 2 * pts[i][0] + pts[i + 1][0]) / 4, (pts[i - 1][1] + 2 * pts[i][1] + pts[i + 1][1]) / 4]
+                          for i in range(1, len(pts) - 1)] + [pts[-1]]
+    n = len(pts)
+    b.grp = 'tail'
+    for lay, (k, th, mat) in enumerate(((1.0, ry, 'vio3'), (.72, ry * 1.4, 'vio'), (.44, ry * 1.8, 'vio2'), (.18, ry * 2.1, 'glow'))):
+        wl, wr = [], []
+        for i in range(n):
+            t = i / (n - 1.0)
+            prof = (math.sin(math.pi * min(1.0, t ** .75 * .96 + .02))) ** .75 * (1 - tip * .5 * t) + .10 * (1 - t)
+            serr = 1 + .24 * math.sin(t * 23 + lay * 1.7)
+            if lay >= 2 and t < .12:
+                prof *= t / .12
+            wl.append(max(.004, w * k * prof * 1.25 * serr))            # fuller outer edge
+            wr.append(max(.004, w * k * prof * .65 * serr))
+        ribbon(b, [tuple(p) for p in pts], wl, wr, y, th, mat, yaw)
+
+
+def wisps(b, pts, y=0.0):
+    """Loose little flame tips floating beside a flame (sheet: small detached flickers)."""
+    for x, z, h in pts:
+        flame(b, [(x, z), (x - .02, z + h * .5), (x + .01, z + h)], h * .22, y=y, ry=.03, tip=.7)
+
+
+def flames(b, x, z, h, n=4, sp=.10, y=0.0, lean=-.10, ry=.045, w=.36):
+    """A cluster of flame tongues (a real flame silhouette: several pointed tips of different heights) rising from (x, z)."""
+    for i in range(n):
+        u = (i - (n - 1) / 2) / max(1.0, (n - 1) / 2)
+        hi = h * (1 - .38 * abs(u)) * (1.0 if i % 2 == 0 else .84)
+        bx = x + u * sp * (n - 1) / 2
+        lx = lean * (1 + .6 * abs(u)) + u * .02
+        flame(b, [(bx, z), (bx + lx * .4, z + hi * .35), (bx + lx * .9 - .02 * u, z + hi * .72), (bx + lx * 1.6, z + hi)], hi * w, y=y, ry=ry, tip=.7)
+
+
+def paw(b, x, y, s, fl=False):
+    b.E(x + .035 * s, y, .035 * s, .075 * s, .06 * s, .035 * s, 'fur2')
+    for k in (-1, 0, 1):
+        b.E(x + .09 * s, y + k * .035 * s, .014 * s, .017 * s, .014 * s, .012 * s, 'paw')
+    if fl:                                              # violet flame lick at the heel (sheet stage 2/3)
+        b.E(x - .02 * s, y, .10 * s, .03 * s, .025 * s, .075 * s, 'vio')
+        b.E(x - .035 * s, y, .06 * s, .025 * s, .02 * s, .05 * s, 'vio2')
+
+
+def leg(b, sg, top, ank, y, r, s, front=True, fl=False, bulge=None):
+    b.grp = ('legf_' if front else 'legh_') + ('p' if sg > 0 else 'n')
+    if bulge:                                           # muscle: elbow / thigh
+        b.E(bulge[0], sg * y, bulge[1], bulge[2], bulge[3] * .9, bulge[4], 'fur')
+    b.L((top[0], sg * y, top[2]), (ank, sg * y, .06 * s), r, r * .85, 'fur', seg=8)
+    paw(b, ank, sg * y, s, fl)
+
+
+def ear(b, c, r, sg, h, w, tuft=False, lat=.62, rnd=False):
+    """Cat ear: pointed prism (violet inner) or, rnd=True, a round bear-like ear (stage 1)."""
+    base = V((c[0] - r[0] * .10, sg * r[1] * lat, c[2] + r[2] * .70))
+    if rnd:
+        SE(b, base.x - .02, base.y + sg * .02, base.z - .01, w * .40, w * .36, w * .40, 'fur', e=.8)
+        b.E(base.x + .01, base.y + sg * .01, base.z, w * .30, w * .24, w * .30, 'vio3')
+        return
+    g.prism(b, base + V((-w * .5, -sg * w * .3, 0)), base + V((w * .5, sg * w * .3, 0)),
+            base + V((-w * .1, sg * w * .15, h)), w * .20, 'fur')
+    g.prism(b, base + V((-w * .25, -sg * w * .12, .01)), base + V((w * .25, sg * w * .12, .01)),
+            base + V((-w * .08, sg * w * .10, h * .70)), w * .24, 'vio3')
+    if tuft:
+        g.prism(b, base + V((-w * .1, sg * w * .15, h * .9)), base + V((w * .1, sg * w * .15, h * .9)),
+                base + V((-w * .15, sg * w * .20, h * 1.45)), w * .08, 'fur')
+
+
+def head(b, c, r, k, ears=None, rnd=False, ek=None):
+    b.grp = 'head'
+    SE(b, *c, *r, 'fur', e=.9, ez=.85, ex=.92)
+    SE(b, c[0] + r[0] * .72, 0, c[2] - r[2] * .30, r[0] * .40, r[1] * .52, r[2] * .38, 'fur2', e=.8)   # muzzle
+    b.E(c[0] + r[0] * 1.08, 0, c[2] - r[2] * .12, .030 * k, .045 * k, .030 * k, 'nose')
+    ex, ey, ez = c[0] + r[0] * .70, r[1] * .44, c[2] + r[2] * .06
+    ow.eyes(b, (ex, ey, ez), ek or k, patch=False)
+    b.grp = 'head'
+    kk = ek or k
+    for sg in (-1, 1):                                  # pale violet ring round the iris
+        b.grp = 'eye_' + ('p' if sg > 0 else 'n')
+        b.E(ex - .012 * kk, sg * ey, ez, .046 * kk, .076 * kk, .086 * kk, 'vio')
+    b.grp = 'head'
+    for sg in (-1, 1):                                  # dark pupil inside the violet iris (sheet: dark crescent in a bright disc)
+        b.E(ex + .028 * (ek or k), sg * (ey - .006 * (ek or k)), ez - .004, .030 * (ek or k), .030 * (ek or k), .052 * (ek or k), 'fur3')
+    if ears:
+        for sg in (-1, 1):
+            ear(b, c, r, sg, *ears[:2], tuft=ears[2], rnd=rnd, lat=ears[3] if len(ears) > 3 else .62)
+
+
+def tail(b, pts, yend=0.0):
+    b.grp = 'tail'
+    n = len(pts)
+    b.chain([(x, yend * (i / (n - 1.0)) ** 1.5, z, r) for i, (x, z, r) in enumerate(pts)], 'fur')
+
+
+def sparks(b, pts):
+    """Floating violet cubes round the monster (the sheet has them on every stage): (x, y, z, size, light?)."""
+    b.grp = 'tail'
+    for x, y, z, r, lt in pts:
+        b.E(x, y, z, r, r, r, 'vio2' if lt else 'vio3')
+
+
+# ── stage 1: kitten (sheet "Stage 1") ───────────────────────────────────────────────────────────
+def stage0(b):
+    b.grp = 'body'
+    SE(b, -.10, 0, .32, .31, .23, .20, 'fur', e=.8)
+    b.E(.08, 0, .33, .17, .22, .18, 'fur2')
+    b.E(.17, 0, .30, .05, .10, .08, 'vio3')                                  # violet chest glow
+    for sg in (-1, 1):
+        leg(b, sg, (.09, 0, .26), .10, .13, .075, 1.05, bulge=(.08, .22, .10, .10, .12))
+        leg(b, sg, (-.22, 0, .26), -.24, .14, .08, 1.05, front=False, bulge=(-.22, .24, .12, .12, .13))
+    head(b, (.16, 0, .64), (.21, .23, .19), .85, ears=(.16, .20, False, .70), rnd=True, ek=1.15)
+    sparks(b, [(-.52, .30, .92, .03, 1), (-.60, -.28, .60, .025, 0), (.36, .36, .78, .028, 1), (.30, -.34, .90, .022, 0), (-.30, .34, .72, .02, 1), (-.44, -.20, .36, .02, 0)])
+    tail(b, [(-.34, .30, .06), (-.48, .34, .055), (-.56, .50, .05), (-.52, .68, .045), (-.42, .80, .04)])
+
+
+# ── stage 2: lynx ────────────────────────────────────────────────────────────────────────────────
+def stage1(b):
+    b.grp = 'body'
+    SE(b, -.08, 0, .56, .42, .21, .26, 'fur', e=.8)
+    b.E(.28, 0, .58, .22, .18, .27, 'fur2')
+    b.E(.34, 0, .56, .07, .10, .11, 'vio3')                                  # chest glow
+    for sg in (-1, 1):
+        leg(b, sg, (.30, 0, .52), .32, .13, .09, 1.35, fl=True, bulge=(.28, .46, .13, .10, .16))
+        leg(b, sg, (-.36, 0, .52), -.40, .14, .095, 1.35, front=False, fl=True, bulge=(-.34, .52, .16, .11, .20))
+    head(b, (.52, 0, .98), (.27, .26, .24), 1.0, ears=(.44, .30, False, .62), ek=1.7)
+    b.E(.36, 0, .84, .16, .18, .20, 'fur')       # thick neck
+    sparks(b, [(.70, .34, .98, .03, 1), (.62, -.40, .62, .024, 0), (-.20, .38, 1.06, .026, 1), (-.60, -.30, .80, .022, 0), (-1.12, .34, .92, .03, 1), (.10, -.34, .96, .02, 1), (-.80, .30, .40, .024, 0)])
+    b.grp = 'body'
+    for x, h in ((.26, .20), (.04, .28), (-.16, .24), (-.34, .18)):
+        flame(b, [(x + .06, .74), (x - .03, .74 + h * .4), (x + .06, .74 + h * .75), (x - .02, .74 + h)], .085, ry=.04, tip=.6)
+    tail(b, [(-.54, .66, .05), (-.76, .60, .045), (-.92, .46, .04), (-.98, .52, .035), (-.98, .62, .03)])
+    flame(b, [(-.98, .54), (-1.06, .70), (-1.04, .84), (-.96, .94)], .11, ry=.045)
+
+
+# ── stage 3: lion ────────────────────────────────────────────────────────────────────────────────
+def stage2(b):
+    b.grp = 'body'
+    SE(b, -.18, 0, .80, .72, .33, .34, 'fur', e=.8)
+    b.E(.38, 0, .78, .30, .31, .35, 'fur2')
+    for sg in (-1, 1):
+        leg(b, sg, (.40, 0, .66), .42, .17, .12, 2.0, fl=True, bulge=(.36, .62, .17, .15, .22))
+        leg(b, sg, (-.66, 0, .66), -.72, .20, .12, 2.0, front=False, fl=True, bulge=(-.60, .70, .26, .17, .30))
+    head(b, (.72, 0, 1.22), (.24, .22, .21), 1.0, ears=(.10, .15, False, .66), rnd=True, ek=1.1)
+    b.grp = 'head'
+    # mane: swept-back shaggy mass of violet clumps over the neck and shoulders (face stays dark)
+    SE(b, .40, 0, 1.16, .32, .30, .34, 'vio3', e=.8)
+    mats = ('vio3', 'vio', 'vio3', 'vio2')
+    for i in range(54):
+        f = i / 53.0
+        ang = (i * 2.399) % (2 * math.pi)
+        rad = .22 + .08 * (i % 3)
+        if math.sin(ang) < -.25:
+            ang = -ang
+        y = rad * math.cos(ang) * 1.05
+        z = 1.16 + rad * math.sin(ang) - .22 * f
+        x = .58 - .70 * f
+        d = V((-.85, y * .9, .20 + .20 * math.sin(ang) - .25 * f)).normalized()
+        g.tri_feather(b, V((x, y, z)), d, V((0, 1, 0)) if abs(d.y) < .8 else V((1, 0, 0)), .38 - .08 * (i % 2), .06, .04, mats[i % 4])
+    for j, (zz, wf) in enumerate(((1.02, .26), (.92, .20), (.82, .13))):          # purple V bib on the chest
+        for i in range(3 - j + 1):
+            yy = (i - (3 - j) / 2) * .11
+            g.tri_feather(b, V((.58, yy, zz)), V((.30, yy * .5, -1)).normalized(), V((0, 1, 0)), .20, .06, .045, 'vio' if (i + j) % 2 else 'vio3')
+    for sg in (-1, 1):                                    # flat shoulder crystals
+        for k, (dy, dz, ln) in enumerate(((.18, .30, .28), (.30, .12, .20))):
+            p = V((.30 - .08 * k, sg * (.36 + k * .02), 1.0 - .06 * k))
+            d = V((-.15, sg * dy * 2, dz * 3)).normalized()
+            g.tri_feather(b, p, d, V((1, 0, 0)), ln, .06, .03, 'crystal')
+    b.grp = 'body'
+    sparks(b, [(-1.60, .50, 1.55, .035, 1), (-1.70, .10, 1.20, .03, 1), (-1.20, .70, 1.62, .03, 0), (.20, .56, 1.62, .03, 1), (.90, -.50, 1.52, .03, 0), (-.30, -.62, 1.46, .028, 1), (.50, .60, .70, .024, 0)])
+    tail(b, [(-.84, .84, .07), (-1.06, .70, .06), (-1.22, .54, .05), (-1.30, .52, .045)], yend=.30)
+    flame(b, [(-1.30, .52), (-1.46, .72), (-1.54, .98), (-1.52, 1.34), (-1.40, 1.62)], .36, y=.30, ry=.06, yaw=.38)
+    flame(b, [(-1.34, .70), (-1.24, .96), (-1.18, 1.14)], .13, y=.30, ry=.06, yaw=.38)
+    wisps(b, [(-1.66, 1.18, .16), (-1.22, 1.40, .14), (-1.70, 0.92, .12)], y=.30)
+
+
+STAGES = {0: stage0, 1: stage1, 2: stage2}
+
+
+def render_all(st, out, views, samples, size, cached=False):
+    import time
+    t0 = time.time()
+    blend = os.path.abspath(os.path.join(out, 'vox_s%d.blend' % st))
+    if cached:
+        bpy.ops.wm.open_mainfile(filepath=blend)
+        ob = bpy.data.objects['voxels']
+    else:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        tw.SMOOTH_MATS = not g.FAST
+        tw.DEPTH = 8
+        b = ph.P(dict(BASE), 1.0)
+        STAGES[st](b)
+        ob = tw.voxelise(b.objs)
+        print('TIME voxelise %.1f' % (time.time() - t0))
+        K.lighting(sky=0.9, sun=4.5)
+        K.rim_light(Vector((-0.6, 0.5, 0.7)))
+        if views == ['none']:
+            bpy.ops.wm.save_as_mainfile(filepath=blend)
+            return
+    sc = bpy.context.scene
+    corners = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
+    c = sum(corners, Vector()) / 8
+    sc.render.resolution_x = sc.render.resolution_y = size
+    sc.render.engine = 'CYCLES'
+    sc.cycles.device = 'CPU'
+    sc.cycles.samples = samples
+    sc.cycles.use_denoising = True
+    sc.render.film_transparent = True
+    sc.view_settings.view_transform = 'Standard'
+    for v in views:
+        cam = bpy.data.cameras.new('cam_' + v)
+        cam.type = 'ORTHO'
+        co = bpy.data.objects.new('cam_' + v, cam)
+        sc.collection.objects.link(co)
+        off = VIEWS[v] if v != 'q' else Vector((VIEWS[v].x, VIEWS[v].y, Q_Z[st]))
+        co.location = c + off
+        co.rotation_euler = (c - co.location).to_track_quat('-Z', 'Y').to_euler()
+        cam.ortho_scale = g.tight(co, corners)
+        sc.camera = co
+        K.render(os.path.join(out, 'shadowcat_s%d_%s.png' % (st, v)))
+
+
+def main():
+    argv = sys.argv[sys.argv.index('--') + 1:]
+    import argparse
+    import traceback
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--stages', default='0,1,2')
+    ap.add_argument('--views', default='front')
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--samples', type=int, default=32)
+    ap.add_argument('--size', type=int, default=560)
+    ap.add_argument('--fast', action='store_true')
+    ap.add_argument('--cached', action='store_true')
+    a = ap.parse_args(argv)
+    g.FAST = a.fast
+    os.makedirs(a.out, exist_ok=True)
+    for st in [int(s) for s in a.stages.split(',')]:
+        try:
+            render_all(st, a.out, a.views.split(','), a.samples, a.size, a.cached)
+        except Exception:
+            print('FAILED', st)
+            traceback.print_exc()
+
+
+if __name__ == '__main__':
+    main()

@@ -60,6 +60,7 @@ flutter:
     - assets/images/buildings/
     - assets/images/ui/
     - assets/images/ui_px/
+    - assets/images/cards/
     # Baked, animated 3D monsters (tool/blender/monster_anim_pro.py): one folder
     # per species, WebP sheets played by creatures/widgets/monster_sheet.dart.
     - assets/images/monsters/tidelord/

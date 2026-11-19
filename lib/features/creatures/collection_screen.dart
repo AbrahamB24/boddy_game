@@ -577,7 +577,6 @@ class _CollectionScreenState extends State<CollectionScreen> {
       _toggleFilterMenu,
       tooltip: _filterTooltip,
       engaged: count > 0,
-      badge: count > 0 ? '$count' : null,
     );
   }
 

@@ -13,6 +13,7 @@ import '../services/creature_power.dart';
 import 'creature_card.dart' show TileValue;
 import 'creature_family.dart' show CreatureFigure, creatureHpColor;
 import 'creature_sprite.dart';
+import 'card_scene.dart';
 import 'rarity_frame.dart';
 
 /// A monster as a TRADING CARD — the card of the Monsters library (user
@@ -133,11 +134,9 @@ class TradingCard extends StatelessWidget {
                     fit: StackFit.expand,
                     children: [
                       Positioned.fill(
-                        child: VoxelBackdrop(
-                          color: element.color,
-                          vignette: 0.7,
-                          darken: 0.22,
-                          cell: 18,
+                        child: CardScene(
+                          element: element,
+                          speciesId: c.speciesId,
                         ),
                       ),
                       // BIG, standing on the bottom edge and sinking a little

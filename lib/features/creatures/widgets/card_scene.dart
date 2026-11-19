@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/voxel_kit.dart' show VoxelBackdrop;
+import '../models/creature_enums.dart';
+
+/// The picture behind a monster on its trading card: a small scene built from
+/// the game's own terrain and props, chosen by the monster's type (a few
+/// species have a scene of their own). The images live in
+/// assets/images/cards/ and are rendered once from the card mock-up.
+class CardScene extends StatelessWidget {
+  final CreatureElement element;
+  final String? speciesId;
+
+  const CardScene({super.key, required this.element, this.speciesId});
+
+  /// Species with their own scene instead of their type's.
+  static const Map<String, String> _bySpecies = {'blazeling': 'fire2'};
+
+  static String keyFor(CreatureElement element, String? speciesId) =>
+      _bySpecies[speciesId] ??
+      switch (element) {
+        CreatureElement.fire => 'fire',
+        CreatureElement.ice => 'ice',
+        CreatureElement.plant => 'plant',
+        CreatureElement.lightning => 'lightning',
+        CreatureElement.water => 'water',
+        CreatureElement.stone => 'stone',
+        CreatureElement.light => 'light',
+        CreatureElement.shadow => 'shadow',
+        CreatureElement.neutral => 'stone',
+      };
+
+  static String assetFor(String key) => 'assets/images/cards/bg_$key.webp';
+
+  static const List<String> _all = [
+    'fire',
+    'fire2',
+    'ice',
+    'plant',
+    'lightning',
+    'water',
+    'stone',
+    'light',
+    'shadow',
+  ];
+
+  /// Decodes every scene once, so the first card of a type does not pop in.
+  static Future<void> precache(BuildContext context) => Future.wait([
+    for (final k in _all)
+      precacheImage(
+        ResizeImage(AssetImage(assetFor(k)), width: _decodeWidth),
+        context,
+      ),
+  ]);
+
+  // Cards are never wider than ~300 px on screen; this keeps the texture small.
+  static const int _decodeWidth = 360;
+
+  @override
+  Widget build(BuildContext context) => Image(
+    image: ResizeImage(
+      AssetImage(assetFor(keyFor(element, speciesId))),
+      width: _decodeWidth,
+    ),
+    fit: BoxFit.cover,
+    alignment: Alignment.bottomCenter,
+    filterQuality: FilterQuality.medium,
+    gaplessPlayback: true,
+    errorBuilder: (_, __, ___) =>
+        VoxelBackdrop(color: element.color, vignette: 0.7, darken: 0.22, cell: 18),
+  );
+}
