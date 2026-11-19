@@ -25,11 +25,12 @@ import thunderwake_voxel as tw  # noqa: E402
 V = Vector
 SE = g.SE
 VIEWS = dict(front=Vector((6.0, 0.01, 1.0)), side=Vector((0.01, -6.0, 1.0)), back=Vector((-6.0, 0.01, 1.0)), q=Vector((3.9, 5.0, 1.6)))
+SCALE = {0: 1.6, 1: 1.3, 2: 1.0}
 Q_Z = {0: 1.4, 1: 1.6, 2: 1.4}
 
-BASE = dict(fur='#2b2338', fur2='#3a3050', fur3='#1d1728', belly='#241d30', paw='#a77bd0', nose='#b08ad0',
+BASE = dict(mane1='#5b2f8c', mane2='#7a45b4', mane3='#9c66cf', fur='#2b2338', fur2='#3a3050', fur3='#1d1728', belly='#241d30', paw='#a77bd0', nose='#b08ad0',
             vio='#b266ff', vio2='#d4a0ff', vio3='#7a3fd0', glow='#f6dcff', crystal='#b57cff',
-            dark='#b57cff', white='#ffffff', eyewhite='#7a3fd0', brow='#241d30',
+            dark='#a95cff', white='#ffffff', eyewhite='#7a3fd0', brow='#241d30',
             beak='#6a2fc0', beak2='#6a2fc0', foot='#4a3d63', claw='#c880ff',
             cream='#3a3050', cream2='#4a3d63', cream3='#2b2338', brown='#2b2338', brown2='#3a3050',
             wing='#3a3050', wing2='#4a3d63', wing3='#2b2338', tip='#9a4dff', gold='#c880ff')
@@ -133,8 +134,8 @@ def ear(b, c, r, sg, h, w, tuft=False, lat=.62, rnd=False):
     """Cat ear: pointed prism (violet inner) or, rnd=True, a round bear-like ear (stage 1)."""
     base = V((c[0] - r[0] * .10, sg * r[1] * lat, c[2] + r[2] * .70))
     if rnd:
-        SE(b, base.x - .02, base.y + sg * .02, base.z - .01, w * .40, w * .36, w * .40, 'fur', e=.8)
-        b.E(base.x + .01, base.y + sg * .01, base.z, w * .30, w * .24, w * .30, 'vio3')
+        SE(b, base.x - .02, base.y + sg * .03, base.z - .03, w * .36, w * .34, w * .38, 'fur', e=1.0)
+        b.E(base.x + .015, base.y + sg * .02, base.z - .02, w * .26, w * .22, w * .28, 'vio3')
         return
     g.prism(b, base + V((-w * .5, -sg * w * .3, 0)), base + V((w * .5, sg * w * .3, 0)),
             base + V((-w * .1, sg * w * .15, h)), w * .20, 'fur')
@@ -147,7 +148,7 @@ def ear(b, c, r, sg, h, w, tuft=False, lat=.62, rnd=False):
 
 def head(b, c, r, k, ears=None, rnd=False, ek=None):
     b.grp = 'head'
-    SE(b, *c, *r, 'fur', e=.9, ez=.85, ex=.92)
+    SE(b, *c, *r, 'fur', e=1.0, ez=1.0, ex=1.0)
     SE(b, c[0] + r[0] * .72, 0, c[2] - r[2] * .30, r[0] * .40, r[1] * .52, r[2] * .38, 'fur2', e=.8)   # muzzle
     b.E(c[0] + r[0] * 1.08, 0, c[2] - r[2] * .12, .030 * k, .045 * k, .030 * k, 'nose')
     ex, ey, ez = c[0] + r[0] * .70, r[1] * .44, c[2] + r[2] * .06
@@ -156,7 +157,7 @@ def head(b, c, r, k, ears=None, rnd=False, ek=None):
     kk = ek or k
     for sg in (-1, 1):                                  # pale violet ring round the iris
         b.grp = 'eye_' + ('p' if sg > 0 else 'n')
-        b.E(ex - .012 * kk, sg * ey, ez, .046 * kk, .076 * kk, .086 * kk, 'vio')
+        b.E(ex - .012 * kk, sg * ey, ez, .040 * kk, .080 * kk, .090 * kk, 'vio3')
     b.grp = 'head'
     for sg in (-1, 1):                                  # dark pupil inside the violet iris (sheet: dark crescent in a bright disc)
         b.E(ex + .028 * (ek or k), sg * (ey - .006 * (ek or k)), ez - .004, .030 * (ek or k), .030 * (ek or k), .052 * (ek or k), 'fur3')
@@ -175,7 +176,7 @@ def sparks(b, pts):
     """Floating violet cubes round the monster (the sheet has them on every stage): (x, y, z, size, light?)."""
     b.grp = 'tail'
     for x, y, z, r, lt in pts:
-        b.E(x, y, z, r, r, r, 'vio2' if lt else 'vio3')
+        b.E(x, y, z, r * .6, r * .6, r * .6, 'vio2' if lt else 'vio3')
 
 
 # ── stage 1: kitten (sheet "Stage 1") ───────────────────────────────────────────────────────────
@@ -187,7 +188,7 @@ def stage0(b):
     for sg in (-1, 1):
         leg(b, sg, (.09, 0, .26), .10, .13, .075, 1.05, bulge=(.08, .22, .10, .10, .12))
         leg(b, sg, (-.22, 0, .26), -.24, .14, .08, 1.05, front=False, bulge=(-.22, .24, .12, .12, .13))
-    head(b, (.16, 0, .64), (.21, .23, .19), .85, ears=(.16, .20, False, .70), rnd=True, ek=1.15)
+    head(b, (.16, 0, .64), (.21, .23, .23), .85, ears=(.16, .20, False, .70), rnd=True, ek=1.15)
     sparks(b, [(-.52, .30, .92, .03, 1), (-.60, -.28, .60, .025, 0), (.36, .36, .78, .028, 1), (.30, -.34, .90, .022, 0), (-.30, .34, .72, .02, 1), (-.44, -.20, .36, .02, 0)])
     tail(b, [(-.34, .30, .06), (-.48, .34, .055), (-.56, .50, .05), (-.52, .68, .045), (-.42, .80, .04)])
 
@@ -222,19 +223,32 @@ def stage2(b):
     head(b, (.72, 0, 1.22), (.24, .22, .21), 1.0, ears=(.10, .15, False, .66), rnd=True, ek=1.1)
     b.grp = 'head'
     # mane: swept-back shaggy mass of violet clumps over the neck and shoulders (face stays dark)
-    SE(b, .40, 0, 1.16, .32, .30, .34, 'vio3', e=.8)
-    mats = ('vio3', 'vio', 'vio3', 'vio2')
-    for i in range(54):
-        f = i / 53.0
-        ang = (i * 2.399) % (2 * math.pi)
-        rad = .22 + .08 * (i % 3)
-        if math.sin(ang) < -.25:
-            ang = -ang
-        y = rad * math.cos(ang) * 1.05
-        z = 1.16 + rad * math.sin(ang) - .22 * f
-        x = .58 - .70 * f
-        d = V((-.85, y * .9, .20 + .20 * math.sin(ang) - .25 * f)).normalized()
-        g.tri_feather(b, V((x, y, z)), d, V((0, 1, 0)) if abs(d.y) < .8 else V((1, 0, 0)), .38 - .08 * (i % 2), .06, .04, mats[i % 4])
+    SE(b, .38, 0, 1.12, .32, .31, .33, 'mane1', e=.8)
+    # mane (sheet: deep mid-purple mass rising to a crest above the head and sweeping back over the shoulders in ragged,
+    # almost horizontal shards, lighter highlights on top)
+    mats = ('mane1', 'mane2', 'mane1', 'mane3', 'mane2')
+    n = 150
+    k = 0
+    for i in range(n):                                          # golden-spiral points on a shell round the head/neck
+        zc = 1 - 2 * (i + .5) / n
+        th = i * 2.399963
+        rr = math.sqrt(max(0.0, 1 - zc * zc))
+        o = V((rr * math.cos(th), rr * math.sin(th), zc))      # outward direction (x forward, y side, z up)
+        if o.x > .30 or o.z < -.45:                            # no mane on the face or under the chin
+            continue
+        pc = V((.46 - .10 * max(0.0, -o.x), 0, 1.20 - .12 * max(0.0, -o.x)))
+        org = pc + V((.27 * o.x, .31 * o.y, .31 * o.z))
+        d = (o * .16 + V((-1.0, 0, -.10 - .12 * max(0.0, -o.z)))).normalized()          # BACK, not up
+        ln = .42 + .14 * (1 - o.x) / 2 + .05 * math.cos(i * 1.7)
+        # swept lock: tapered tube along a curve that runs back, sags a little, then flicks UP at the tip (flame-like sweep);
+        # the side drift alternates per lock so neighbours wave against each other
+        sw = (1 if k % 2 else -1) * .14 * ln
+        P0 = org
+        P1 = org + d * ln * .45 + V((0, sw, -.02 * ln))
+        P2 = org + d * ln * .80 + V((0, -sw * .6, -.03 * ln))
+        P3 = org + d * ln * 1.10 + V((0, -sw, -.06 * ln))
+        b.chain([(P.x, P.y, P.z, r) for P, r in ((P0, .052), (P1, .046), (P2, .032), (P3, .012))], mats[k % 5])
+        k += 1
     for j, (zz, wf) in enumerate(((1.02, .26), (.92, .20), (.82, .13))):          # purple V bib on the chest
         for i in range(3 - j + 1):
             yy = (i - (3 - j) / 2) * .11
@@ -268,6 +282,13 @@ def render_all(st, out, views, samples, size, cached=False):
         tw.DEPTH = 8
         b = ph.P(dict(BASE), 1.0)
         STAGES[st](b)
+        k = SCALE.get(st, 1.0)                           # finer voxels for the small stages: scale up before the fixed-size voxel grid
+        if k != 1.0:
+            from mathutils import Matrix
+            bpy.context.view_layer.update()
+            for o in b.objs:
+                o.matrix_world = Matrix.Scale(k, 4) @ o.matrix_world
+            bpy.context.view_layer.update()
         ob = tw.voxelise(b.objs)
         print('TIME voxelise %.1f' % (time.time() - t0))
         K.lighting(sky=0.9, sun=4.5)
