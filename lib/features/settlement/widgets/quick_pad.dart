@@ -197,7 +197,7 @@ class _QuickDockState extends State<QuickDock> {
           Positioned.fill(
             child: VoxelCell(
               onTap: () => setState(() => _open = !_open),
-              color: _open ? const Color(0xFFC07A1E) : null,
+              color: _open ? CreamPalette.goldDeep : null,
               padding: EdgeInsets.zero,
               child: Center(
                 child: PixelIcon(
@@ -239,19 +239,6 @@ Widget _badge(int count) => Container(
 Color _lighten(Color c, double t) => Color.lerp(c, Colors.white, t)!;
 Color _darken(Color c, double t) => Color.lerp(c, Colors.black, t)!;
 
-/// The gold "gem" look every round quick-pad button is lit with — pulled out
-/// so anything ELSE that wants to read as the same family of button (the
-/// fold tab beside it, the news bell up in the header) can share the exact
-/// gradient instead of drifting to its own colour (user 2026-09-29: "der
-/// Aufklappbutton und der Notificationsbutton ... sollen die gleiche Farbe
-/// haben wie Buttons Build, Management etc.").
-RadialGradient gemGradient(Color accent) => RadialGradient(
-  center: const Alignment(-0.35, -0.55),
-  radius: 1.05,
-  colors: [_lighten(accent, 0.38), accent, _darken(accent, 0.22)],
-  stops: const [0, 0.55, 1],
-);
-
 /// A ROUND GEM BUTTON: the accent colour lit from the top left, a cream rim, a
 /// glossy highlight across the top and a hard shadow underneath, the glyph big and
 /// white (ink on the light amber ones). Icon only; the label is the accessible
@@ -288,7 +275,7 @@ class _QuickTile extends StatelessWidget {
                 // is the place you are in, the pixel glyph over its label.
                 child: VoxelCell(
                   onTap: item.onTap,
-                  color: lit ? const Color(0xFFC07A1E) : null,
+                  color: lit ? CreamPalette.goldDeep : null,
                   // Room for the plate's lit rim at the sides and its dark foot
                   // at the bottom, so a label never runs into either (user
                   // 2026-11-12).

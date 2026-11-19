@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../core/ui/snack.dart';
 
 import '../../core/theme/cream_kit.dart';
 import '../../core/theme/foe_theme.dart';
@@ -43,26 +44,19 @@ Future<void> challengeFriend(
   SocialController ctrl,
   SocialFriend friend,
 ) async {
-  final messenger = ScaffoldMessenger.of(context);
   // One open challenge per friend: a second one would only stack up in their
   // list. The chat and the PvP list both offer the cancel.
   if (ctrl.sent.any((m) => m.playerB == friend.userId)) {
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          'You already challenged ${friend.name} - cancel that one first.',
-        ),
-      ),
+    context.snack(
+      'You already challenged ${friend.name} - cancel that one first.',
     );
     return;
   }
   try {
     await ctrl.challenge(friend.userId);
-    messenger.showSnackBar(
-      SnackBar(content: Text('Challenge sent to ${friend.name}.')),
-    );
+    if (context.mounted) context.snack('Challenge sent to ${friend.name}.');
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('Could not send it: $e')));
+    if (context.mounted) context.snack('Could not send it: $e', error: true);
   }
 }
 

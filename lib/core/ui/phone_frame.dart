@@ -109,7 +109,7 @@ class _RotatePrompt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const ColoredBox(
-    color: Color(0xFF26120B),
+    color: Color(0xFF0B252A),
     child: Center(
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 32),
@@ -122,7 +122,7 @@ class _RotatePrompt extends StatelessWidget {
               'Turn your phone',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Color(0xFFF7F0E2),
+                color: Color(0xFFEBF5F5),
                 fontSize: 22,
                 fontWeight: FontWeight.w400,
                 decoration: TextDecoration.none,
@@ -134,7 +134,7 @@ class _RotatePrompt extends StatelessWidget {
               'off your phone\'s rotation lock.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Color(0xFFE9DABE),
+                color: Color(0xFFA9C9CC),
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
                 decoration: TextDecoration.none,

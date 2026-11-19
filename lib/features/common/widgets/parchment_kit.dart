@@ -33,31 +33,6 @@ Color get kInkFaint => ParchmentSheet.inkFaint;
 /// The warm accent that marks a value worth looking at.
 const Color kAccent = ParchmentSheet.accent;
 
-/// The rule that separates two sections of a [ParchmentPage] — the Work tab's
-/// TabBar from its list, a "Produced by" block from the Total line below it.
-///
-/// INSET, NOT EDGE TO EDGE, AND THICKER (user 2026-08-31, first on
-/// Management's own tab divider: "sollen nicht über die ganze Breite
-/// gehen... dafür ein bisschen dicker machen", then app-wide: "diese
-/// Trennstriche überall in der App so umsetzen"). It used to run the full
-/// page width, straight through the meander bands on both sides — a
-/// decorative border with a working line drawn across it. Stopping at the
-/// same [ParchmentPage.kParchmentPagePad] inset the content already keeps
-/// off the bands leaves the bands looking like a frame again, and the extra
-/// weight (2 px, not 1) is what a shorter line needs to still read as a
-/// rule instead of a scratch.
-class ParchmentDivider extends StatelessWidget {
-  const ParchmentDivider({super.key});
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(
-      horizontal: ParchmentPage.kParchmentPagePad,
-    ),
-    child: Container(height: 2, color: Strategy.tan.withValues(alpha: 0.5)),
-  );
-}
-
 /// A heading with its one-line status, and a rule running to the edge.
 ///
 /// The rule is what makes a long scroll readable: without it the sections run
@@ -285,60 +260,6 @@ class ParchmentButton extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A readout CUT INTO the running head — the slot count, a purse, a tally.
-///
-/// The header band is a raised strip of parchment with everything on it
-/// engraved; a filled chip with a coloured border sits ON it instead, which is
-/// the one thing that made the expeditions bar look bolted together.
-class ParchmentHeaderChip extends StatelessWidget {
-  final String text;
-
-  /// Marks the count as spent — nothing left, everything busy.
-  final bool alert;
-
-  const ParchmentHeaderChip({
-    super.key,
-    required this.text,
-    this.alert = false,
-  });
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 6),
-    child: Text(
-      text,
-      style: FoE.value(
-        size: 12,
-      ).copyWith(color: alert ? const Color(0xFF9B3B22) : kBoxInk),
-    ),
-  );
-}
-
-/// A small labelled figure — "3 🐾  ·  Danger 2". Used in card headers where a
-/// full row per fact would be three rows of almost nothing.
-class ParchmentFact extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color? color;
-
-  const ParchmentFact({
-    super.key,
-    required this.label,
-    required this.value,
-    this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.end,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text(value, style: FoE.value(size: 14).copyWith(color: color ?? kInk)),
-      Text(label, style: FoE.dim(size: 9).copyWith(color: kInkFaint)),
-    ],
-  );
 }
 
 /// The app's own confirm box, on paper.

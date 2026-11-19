@@ -1,4 +1,5 @@
 import '../common/widgets/parchment_kit.dart';
+import '../../core/theme/kit_buttons.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:google_fonts/google_fonts.dart';
 
@@ -281,7 +282,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
   /// The dialogs and menus are still cream paper (they float above the page,
   /// like everywhere else in the app), so THEY keep the dark brown ink.
   static const _dlgInk = kBoxInk;
-  static const _dlgDim = Color(0x942A1A0C); // ink @ 58 %
+  static const _dlgDim = Color(0x940B252A); // ink @ 58 %
 
   /// True for the starter-preview use ([widget.previewCreature]) — gates off
   /// every action that assumes a real, owned, persisted creature (rename,
@@ -2135,33 +2136,21 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                     Row(
                       children: [
                         if (canEdit && current != null)
-                          TextButton(
-                            onPressed: () {
+                          TileButton(
+                            'Empty this slot',
+                            onTap: () {
                               Navigator.pop(ctx);
                               _setSlot(creature, slot, null);
                             },
-                            child: Text(
-                              'Empty this slot',
-                              style: FoE.dim(size: 13).copyWith(
-                                color: CreamPalette.warn,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
                           ),
                         const Spacer(),
                         if (canEdit && _hasCombatSchool)
-                          TextButton(
-                            onPressed: () {
+                          TileButton(
+                            'Learn new abilities',
+                            onTap: () {
                               Navigator.pop(ctx);
                               _openCombatSchool();
                             },
-                            child: Text(
-                              'Learn new abilities',
-                              style: FoE.label(size: 13).copyWith(
-                                color: CreamPalette.accent,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
                           ),
                       ],
                     ),

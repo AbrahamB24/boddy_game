@@ -108,7 +108,7 @@ class _ToastView extends StatelessWidget {
                     ),
                     boxShadow: const [
                       BoxShadow(
-                        color: Color(0x552A1A0C),
+                        color: Color(0x550B252A),
                         blurRadius: 10,
                         offset: Offset(0, 3),
                       ),

@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:boddygame/features/creatures/services/overworld_layout.dart'
-    show OverworldNodeState;
 import 'package:boddygame/features/creatures/services/star_overview.dart';
-import 'package:boddygame/features/creatures/widgets/overworld_card.dart';
 import 'package:boddygame/features/creatures/widgets/star_row.dart';
 import 'package:boddygame/features/creatures/widgets/stars_overview.dart';
 
@@ -33,49 +30,6 @@ void main() {
     final lit = [for (var i = 0; i < 3; i++) star(t, i).color];
     expect(lit[0], lit[1]);
     expect(lit[2], isNot(lit[0]));
-  });
-
-  testWidgets('the fight card shows the best stars of a cleared battle', (
-    t,
-  ) async {
-    await pump(
-      t,
-      SizedBox(
-        width: 330,
-        height: 400,
-        child: OverworldFightCard(
-          battleNumber: 7,
-          isBoss: false,
-          state: OverworldNodeState.done,
-          stars: 2,
-          enemies: null,
-          rewards: const [],
-          onFight: () {},
-        ),
-      ),
-    );
-    expect(find.byType(StarRow), findsOneWidget);
-    expect(find.textContaining('★★★'), findsOneWidget);
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('a locked battle shows no stars', (t) async {
-    await pump(
-      t,
-      SizedBox(
-        width: 330,
-        height: 400,
-        child: OverworldFightCard(
-          battleNumber: 9,
-          isBoss: false,
-          state: OverworldNodeState.locked,
-          enemies: null,
-          rewards: const [],
-          onFight: null,
-        ),
-      ),
-    );
-    expect(find.byType(StarRow), findsNothing);
   });
 
   testWidgets('the overview lays out its regions and the rules', (t) async {

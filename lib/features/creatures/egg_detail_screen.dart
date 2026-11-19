@@ -1,4 +1,5 @@
 import '../common/widgets/parchment_kit.dart';
+import '../../core/theme/kit_buttons.dart';
 import 'package:flutter/material.dart' hide Text;
 
 import '../../core/theme/foe_theme.dart';
@@ -206,13 +207,7 @@ class _EggDetailScreenState extends State<EggDetailScreen> {
       // you there, and being able to go and look at why is the point.
       const SizedBox(height: 8),
       Center(
-        child: TextButton(
-          onPressed: () => _discard(job),
-          child: Text(
-            'Discard egg',
-            style: FoE.dim(size: 11).copyWith(color: CreamPalette.warn),
-          ),
-        ),
+        child: TileButton('Discard egg', onTap: () => _discard(job)),
       ),
       // A last line for the eggs that predate the frozen genes — the table
       // above already says it, but this is where the consequence lands.

@@ -1,3 +1,4 @@
+import '../../../core/theme/cream_kit.dart' show CreamPalette;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart' hide Text;
 
@@ -226,7 +227,7 @@ class _AreaDefFormState extends State<AreaDefForm> {
           ),
           if (_imageUrl != null)
             IconButton(
-              icon: const PixelIcon(Icons.close, color: Colors.redAccent, size: 18),
+              icon: const PixelIcon(Icons.close, color: CreamPalette.warn, size: 18),
               onPressed: () => setState(() => _imageUrl = null),
             ),
         ],
@@ -267,7 +268,7 @@ class _AreaDefFormState extends State<AreaDefForm> {
           actions: [
             if (!_isNew)
               IconButton(
-                icon: const PixelIcon(Icons.delete_outline, color: Colors.redAccent),
+                icon: const PixelIcon(Icons.delete_outline, color: CreamPalette.warn),
                 onPressed: _delete,
               ),
           ],
@@ -395,7 +396,7 @@ class _AreaDefFormState extends State<AreaDefForm> {
             IconButton(
               icon: const PixelIcon(
                 Icons.remove_circle_outline,
-                color: Colors.redAccent,
+                color: CreamPalette.warn,
               ),
               onPressed: () => setState(() => _spots.remove(s)),
             ),

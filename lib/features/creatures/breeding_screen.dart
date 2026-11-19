@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/theme/kit_buttons.dart';
 import '../guild/guild_help.dart';
 import 'dart:math' as math;
 
@@ -605,17 +606,20 @@ class _BreedingPaneState extends State<BreedingPane> {
       Semantics(
         label: 'Speed up (item)',
         button: true,
-        child: IconButton(
-          icon: PixelIcon(Icons.bolt, color: _accent, size: 18),
-          onPressed: _busy ? null : () => _useAccelerator(job),
+        child: GlyphButton(
+          Icons.bolt,
+          size: 28,
+          gold: true,
+          onTap: _busy ? null : () => _useAccelerator(job),
         ),
       ),
     Semantics(
       label: 'Cancel',
       button: true,
-      child: IconButton(
-        icon: const PixelIcon(Icons.close, color: CreamPalette.warn, size: 18),
-        onPressed: () => _breeding.cancel(job),
+      child: GlyphButton(
+        Icons.close,
+        size: 28,
+        onTap: () => _breeding.cancel(job),
       ),
     ),
   ];

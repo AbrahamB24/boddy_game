@@ -3799,7 +3799,7 @@ class _EntrancePainter extends CustomPainter {
           ..color = gold,
       );
     final road = _cell(cx + dx, cy + dy);
-    final roadColor = hasRoad ? Colors.greenAccent : Colors.white;
+    final roadColor = hasRoad ? CreamPalette.better : Colors.white;
     canvas
       ..drawPath(road, Paint()..color = roadColor.withValues(alpha: 0.22))
       ..drawPath(

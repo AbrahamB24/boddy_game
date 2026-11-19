@@ -4,7 +4,6 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../../../core/theme/cream_kit.dart';
 import '../../../core/theme/foe_theme.dart';
-import '../../common/widgets/parchment_page.dart';
 import '../../creatures/models/area.dart' show kResourceEmoji;
 import '../../creatures/models/creature_enums.dart'
     show kTrainingXpPerHour, workXpPerHourAt;

@@ -361,7 +361,7 @@ class TradingCard extends StatelessWidget {
     height: 16 * s,
     padding: EdgeInsets.fromLTRB(7 * s, 0, 6 * s, 0),
     decoration: const BoxDecoration(
-      color: Color(0xD62A1A0C),
+      color: Color(0xD60B252A),
       borderRadius: BorderRadius.horizontal(left: Radius.circular(3)),
     ),
     child: Row(

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../core/theme/kit_buttons.dart';
 
 import '../../core/theme/cream_kit.dart';
 import '../../core/theme/foe_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../onboarding/intro_flow.dart';
 import '../settlement/settlement_controller.dart';
-import '../social/widgets/social_kit.dart';
 import 'battle_screen.dart';
 import 'collection_screen.dart';
 import 'models/combatant.dart';
@@ -442,7 +442,7 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
     ),
   );
 
-  Widget _bigBtn(String label, VoidCallback onTap) => SocialGoldButton(
+  Widget _bigBtn(String label, VoidCallback onTap) => GoldButton(
     label,
     height: 40,
     fontSize: 14,

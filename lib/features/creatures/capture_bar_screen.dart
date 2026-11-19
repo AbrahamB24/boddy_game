@@ -1,4 +1,5 @@
 import '../../core/theme/voxel_kit.dart' show VoxelBar;
+import '../../core/theme/kit_buttons.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -7,7 +8,6 @@ import 'package:flutter/scheduler.dart' show Ticker;
 
 import '../../core/theme/cream_kit.dart';
 import '../../core/theme/foe_theme.dart';
-import '../social/widgets/social_kit.dart';
 import 'models/combatant.dart';
 import 'models/creature_enums.dart';
 import 'services/capture_math.dart';
@@ -340,11 +340,11 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
             begin: dir < 0 ? Alignment.centerLeft : Alignment.centerRight,
             end: dir < 0 ? Alignment.centerRight : Alignment.centerLeft,
             colors: down
-                ? const [Color(0xFFB0683A), Color(0xFF8C4A28)]
-                : const [Color(0xFF6E3A1F), Color(0xFF8C4A28)],
+                ? [CreamPalette.gold, CreamPalette.goldDeep]
+                : [CreamPalette.tileTop, CreamPalette.tileBottom],
           ),
           borderRadius: vr(12),
-          border: Border.all(color: const Color(0xFF2A1409), width: 2),
+          border: Border.all(color: CreamPalette.tanShadow, width: 2),
         ),
         child: Text(
           arrow,
@@ -398,7 +398,7 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
               style: FoE.dim(size: 12).copyWith(color: kBoxInkSoft),
             ),
             const SizedBox(height: 10),
-            SocialGoldButton('Ready!', height: 40, onTap: _startRound),
+            GoldButton('Ready!', height: 40, onTap: _startRound),
           ],
         );
       case _Phase.running:
@@ -423,7 +423,7 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
               ).copyWith(color: caught ? CreamPalette.better : CreamPalette.warn),
             ),
             const SizedBox(height: 10),
-            SocialGoldButton(
+            GoldButton(
               'Done',
               height: 40,
               onTap: () => Navigator.of(context).pop(caught),

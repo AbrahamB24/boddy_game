@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../../core/theme/kit_inputs.dart';
+import '../../core/theme/kit_buttons.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
@@ -202,7 +204,7 @@ class _GuildScreenState extends State<GuildScreen> {
         ? null
         : _pill('${_members.length}/$kGuildMaxMembers members'),
     child: _loading
-        ? const Center(child: CircularProgressIndicator(color: CreamPalette.gold))
+        ? Center(child: KitSpinner())
         : (_guild == null
               ? (SettlementController().introStep.isActive
                     ? Padding(
@@ -230,31 +232,12 @@ class _GuildScreenState extends State<GuildScreen> {
     ValueChanged<String>? onChanged,
     int? maxLength,
     int maxLines = 1,
-  }) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    decoration: BoxDecoration(
-      color: CreamPalette.tan.withValues(alpha: 0.18),
-      borderRadius: vr(12),
-    ),
-    child: TextField(
-      controller: c,
-      onChanged: onChanged,
-      maxLength: maxLength,
-      maxLines: maxLines,
-      style: FoE.label(size: 12.5).copyWith(color: kBoxInk),
-      cursorColor: CreamPalette.accent,
-      decoration: InputDecoration(
-        isDense: true,
-        filled: false,
-        counterText: '',
-        border: InputBorder.none,
-        enabledBorder: InputBorder.none,
-        focusedBorder: InputBorder.none,
-        contentPadding: const EdgeInsets.symmetric(vertical: 10),
-        hintText: hint,
-        hintStyle: FoE.label(size: 12.5).copyWith(color: kBoxInkFaint),
-      ),
-    ),
+  }) => KitField(
+    controller: c,
+    hint: hint,
+    onChanged: onChanged,
+    maxLength: maxLength,
+    maxLines: maxLines,
   );
 
   Widget _name(String name, [String? sub]) => Expanded(
@@ -310,7 +293,7 @@ class _GuildScreenState extends State<GuildScreen> {
 
   Widget _foundButton() => Align(
     alignment: Alignment.centerLeft,
-    child: SocialGoldButton(
+    child: GoldButton(
       'Found a guild',
       onTap: () => setState(() => _creating = true),
     ),
@@ -337,17 +320,17 @@ class _GuildScreenState extends State<GuildScreen> {
       const SizedBox(height: 8),
       Row(
         children: [
-          SocialTileButton(
+          TileButton(
             _newOpen ? 'Open to everyone' : 'Join by request',
             onTap: () => setState(() => _newOpen = !_newOpen),
           ),
           const Spacer(),
-          SocialTileButton(
+          TileButton(
             'Cancel',
             onTap: () => setState(() => _creating = false),
           ),
           const SizedBox(width: 8),
-          SocialGoldButton(
+          GoldButton(
             'Found it',
             onTap: _busy
                 ? null
@@ -372,13 +355,13 @@ class _GuildScreenState extends State<GuildScreen> {
     if (g.isFull) {
       action = _tag('Full');
     } else if (asked) {
-      action = SocialTileButton(
+      action = TileButton(
         'Cancel request',
         height: 28,
         onTap: _busy ? null : () => _do(() => _svc.cancelRequest(g.id)),
       );
     } else {
-      action = SocialGoldButton(
+      action = GoldButton(
         g.isOpen ? 'Join' : 'Request',
         height: 28,
         onTap: _busy
@@ -668,7 +651,7 @@ class _GuildScreenState extends State<GuildScreen> {
         const SizedBox(height: 10),
         Row(
           children: [
-            SocialGoldButton(
+            GoldButton(
               b.defeated
                   ? 'Boss defeated'
                   : (b.attemptsLeft > 0
@@ -831,7 +814,7 @@ class _GuildScreenState extends State<GuildScreen> {
           'Yours · ${mine.length}/$kStudMaxListed',
           trailing: mine.length >= kStudMaxListed
               ? null
-              : SocialGoldButton('List a monster', height: 26, onTap: _listMonster),
+              : GoldButton('List a monster', height: 26, onTap: _listMonster),
         ),
         if (mine.isEmpty) socialHint('Nothing listed.'),
         for (final s in mine)
@@ -844,7 +827,7 @@ class _GuildScreenState extends State<GuildScreen> {
                     '${_speciesName(s.speciesId)} · level ${s.level} · '
                     '${s.isResting ? _rest(s.readyAt) : 'ready'} · ${s.fee} gold',
                   ),
-                  SocialTileButton(
+                  TileButton(
                     'Take off',
                     height: 28,
                     onTap: () => GuildStuds.instance.unlist(s.creatureId),
@@ -871,7 +854,7 @@ class _GuildScreenState extends State<GuildScreen> {
                   if (s.isResting)
                     _tag(_rest(s.readyAt))
                   else
-                    SocialGoldButton(
+                    GoldButton(
                       'Borrow',
                       height: 28,
                       onTap: _busy || st.used >= st.limit
@@ -1024,7 +1007,7 @@ class _GuildScreenState extends State<GuildScreen> {
       const SizedBox(height: 8),
       Align(
         alignment: Alignment.centerLeft,
-        child: SocialTileButton('Leave guild', onTap: _busy ? null : _leave),
+        child: TileButton('Leave guild', onTap: _busy ? null : _leave),
       ),
     ],
   );
@@ -1044,7 +1027,7 @@ class _GuildScreenState extends State<GuildScreen> {
           const SizedBox(width: 10),
           _name(mine ? '${m.name} (you)' : m.name, m.role.label),
           if (me == GuildRole.leader && !mine) ...[
-            SocialTileButton(
+            TileButton(
               m.role == GuildRole.officer ? 'Demote' : 'Promote',
               height: 28,
               onTap: _busy
@@ -1061,7 +1044,7 @@ class _GuildScreenState extends State<GuildScreen> {
             const SizedBox(width: 6),
           ],
           if (canKick)
-            SocialTileButton(
+            TileButton(
               'Remove',
               height: 28,
               onTap: _busy ? null : () => _kick(m),
@@ -1174,7 +1157,7 @@ class _GuildScreenState extends State<GuildScreen> {
               child: _field(_chatInput, 'Write to your guild', maxLength: 1000),
             ),
             const SizedBox(width: 8),
-            SocialGoldButton('Send', onTap: _sendChat),
+            GoldButton('Send', onTap: _sendChat),
           ],
         ),
       ),
@@ -1245,7 +1228,7 @@ class _GuildScreenState extends State<GuildScreen> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: SocialGoldButton('Help everyone', onTap: _helpAll),
+              child: GoldButton('Help everyone', onTap: _helpAll),
             ),
           ),
         for (final r in open)
@@ -1260,7 +1243,7 @@ class _GuildScreenState extends State<GuildScreen> {
                     '${r.kind.noun} · ${_left(r.expiresAt)} · '
                     '${r.helps}/$kGuildHelpCap helped',
                   ),
-                  SocialGoldButton(
+                  GoldButton(
                     'Help',
                     height: 28,
                     onTap: () => _giveHelp(r),
@@ -1287,7 +1270,7 @@ class _GuildScreenState extends State<GuildScreen> {
                 SocialAvatar(r.name),
                 const SizedBox(width: 10),
                 _name(r.name, 'wants to join'),
-                SocialTileButton(
+                TileButton(
                   'Decline',
                   height: 28,
                   onTap: _busy
@@ -1297,7 +1280,7 @@ class _GuildScreenState extends State<GuildScreen> {
                         ),
                 ),
                 const SizedBox(width: 6),
-                SocialGoldButton(
+                GoldButton(
                   'Accept',
                   height: 28,
                   onTap: _busy
@@ -1334,7 +1317,7 @@ class _GuildScreenState extends State<GuildScreen> {
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerRight,
-          child: SocialGoldButton(
+          child: GoldButton(
             'Save crest',
             onTap: _busy || _editCrest == null
                 ? null
@@ -1351,14 +1334,14 @@ class _GuildScreenState extends State<GuildScreen> {
         const SizedBox(height: 10),
         Row(
           children: [
-            SocialTileButton(
+            TileButton(
               g.isOpen ? 'Open to everyone' : 'Join by request',
               onTap: _busy
                   ? null
                   : () => _do(() => _svc.update(isOpen: !g.isOpen)),
             ),
             const Spacer(),
-            SocialGoldButton(
+            GoldButton(
               'Save description',
               onTap: _busy
                   ? null

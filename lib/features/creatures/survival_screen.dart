@@ -1,4 +1,5 @@
 import 'dart:async' show unawaited;
+import '../../core/theme/kit_buttons.dart';
 
 import 'package:flutter/material.dart' hide Text;
 
@@ -6,7 +7,6 @@ import '../../core/theme/cream_kit.dart';
 import '../../core/theme/foe_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../common/widgets/recess_bar.dart';
-import '../social/widgets/social_kit.dart';
 import '../settlement/bag_screen.dart' show openBag;
 import '../settlement/settlement_controller.dart';
 import 'battle_prep_screen.dart';
@@ -241,14 +241,14 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
                       style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
                     ),
                   const SizedBox(height: 12),
-                  SocialTileButton(
+                  TileButton(
                     'Bag',
                     icon: Icons.backpack,
                     height: 38,
                     onTap: _openBag,
                   ),
                   const SizedBox(height: 10),
-                  SocialGoldButton(
+                  GoldButton(
                     'Continue → Floor $next',
                     height: 44,
                     fontSize: 14,
@@ -380,7 +380,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
               ),
             ],
             const SizedBox(height: 18),
-            SocialGoldButton(
+            GoldButton(
               'Back to Overworld',
               height: 40,
               padding: const EdgeInsets.symmetric(horizontal: 36),

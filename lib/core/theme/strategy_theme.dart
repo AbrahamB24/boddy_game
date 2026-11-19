@@ -3,10 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
 
 import '../ui/pressable.dart';
-import 'cream_kit.dart' show MenuScaffold, CreamPalette;
 import 'foe_theme.dart';
 import 'voxel_kit.dart';
-import 'voxel_icons.dart';
 import '../../features/settlement/widgets/voxel_hud.dart' show VoxelHud;
 import '../ui/game_text.dart';
 
@@ -62,11 +60,6 @@ class Strategy {
 /// casts when no caller-supplied "deep" shade is given.
 Color strategyDarken(Color c, [double amount = 0.42]) =>
     Color.lerp(c, Colors.black, amount)!;
-
-/// [c], lightened toward white by [amount] — the highlight edge on a raised
-/// fill.
-Color strategyLighten(Color c, [double amount = 0.35]) =>
-    Color.lerp(c, Colors.white, amount)!;
 
 /// White ink on a saturated fill, dark ink on a pale one — so text on a
 /// chunky shape stays readable no matter which action colour fills it,
@@ -185,127 +178,6 @@ class ChunkyButton extends StatelessWidget {
   }
 }
 
-/// A circular resource/count badge with a radial highlight and a ring
-/// border — the gem icons on the resource bar, a stock count on a target
-/// tile, a slot readout.
-class GemBadge extends StatelessWidget {
-  final Widget child;
-  final double size;
-  final Color color;
-  final Color? ringColor;
-
-  const GemBadge({
-    super.key,
-    required this.child,
-    this.size = 32,
-    this.color = Strategy.gold,
-    this.ringColor,
-  });
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      shape: BoxShape.rectangle,
-      gradient: RadialGradient(
-        center: const Alignment(-0.35, -0.4),
-        radius: 0.9,
-        colors: [
-          strategyLighten(color, 0.6),
-          color,
-          strategyDarken(color, 0.2),
-        ],
-        stops: const [0, 0.55, 1],
-      ),
-      border: Border.all(
-        color: ringColor ?? strategyDarken(color, 0.5),
-        width: size * 0.09,
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.25),
-          offset: Offset(0, size * 0.09),
-          blurRadius: 0,
-        ),
-      ],
-    ),
-    child: child,
-  );
-}
-
-/// The tiny gold corner accent marking a chunky card's corners — purely
-/// decorative, no interaction.
-class Rivet extends StatelessWidget {
-  final double size;
-
-  const Rivet({super.key, this.size = 6});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      shape: BoxShape.rectangle,
-      gradient: RadialGradient(
-        center: const Alignment(-0.4, -0.4),
-        colors: [
-          strategyLighten(Strategy.gold, 0.6),
-          strategyDarken(Strategy.gold, 0.35),
-        ],
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.35),
-          offset: const Offset(0, 1),
-          blurRadius: 0,
-        ),
-      ],
-    ),
-  );
-}
-
-/// A pointed-flag banner — the title ribbon every screen's header now wears.
-/// Two nested clips of the same hexagon shape, the outer slightly bigger and
-/// filled with [trim] (reading as a border), the inner filled with [fill] —
-/// the same "trim shape behind a smaller fill shape" trick the HTML mockups
-/// used via two CSS `clip-path`s, since Flutter has no border-on-a-clip-path
-/// shorthand.
-class RibbonBanner extends StatelessWidget {
-  final Widget child;
-  final Color fill;
-  final Color trim;
-
-  const RibbonBanner({
-    super.key,
-    required this.child,
-    this.fill = Strategy.outline,
-    this.trim = Strategy.gold,
-  });
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      Positioned.fill(
-        child: ClipPath(
-          clipper: const _RibbonClipper(pointInset: 0.02),
-          child: ColoredBox(color: trim),
-        ),
-      ),
-      Positioned.fill(
-        child: ClipPath(
-          clipper: const _RibbonClipper(pointInset: 0.03, verticalInset: 0.08),
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: fill),
-            child: Center(child: child),
-          ),
-        ),
-      ),
-    ],
-  );
-}
-
 class _RibbonClipper extends CustomClipper<Path> {
   /// Fraction of WIDTH the flat top/bottom edges are inset from each side
   /// before the shape points to the true edge at mid-height.
@@ -316,7 +188,7 @@ class _RibbonClipper extends CustomClipper<Path> {
   /// (leaves the trim visible as a ring).
   final double verticalInset;
 
-  const _RibbonClipper({required this.pointInset, this.verticalInset = 0});
+  const _RibbonClipper({required this.pointInset}) : verticalInset = 0;
 
   @override
   Path getClip(Size size) {
@@ -339,106 +211,6 @@ class _RibbonClipper extends CustomClipper<Path> {
   bool shouldReclip(covariant _RibbonClipper oldClipper) =>
       oldClipper.pointInset != pointInset ||
       oldClipper.verticalInset != verticalInset;
-}
-
-/// The screen's own chrome — a header band (back arrow, ribbon title, an
-/// optional trailing readout) over a flat navy page. Shared here so every
-/// migrated screen gets it once, replacing the per-feature scaffolds
-/// (`ParchmentPage`, the old `management_theme.dart`'s own `MgmtScaffold`)
-/// each screen used to build its own copy of.
-class StrategyScaffold extends StatelessWidget {
-  final String title;
-  final Widget? trailing;
-  final Widget child;
-  final bool showBack;
-  final VoidCallback? onBack;
-  final Widget? floatingActionButton;
-
-  const StrategyScaffold({
-    super.key,
-    required this.title,
-    this.trailing,
-    required this.child,
-    this.showBack = true,
-    this.onBack,
-    this.floatingActionButton,
-  });
-
-  // Every screen built on this now wears the building dialog's template (user
-  // 2026-09-18: "das gesamte UI an den Gebäudedetailscreen anpassen"): a navy
-  // ground, a cream title card, a gold close button — see [MenuScaffold] in
-  // cream_kit.dart, which owns the look so there is one copy of it.
-  @override
-  Widget build(BuildContext context) => MenuScaffold(
-    title: title,
-    trailing: trailing,
-    showClose: showBack,
-    onClose: onBack,
-    floatingActionButton: floatingActionButton,
-    child: child,
-  );
-}
-
-/// The strategy-HUD title bar (back arrow + ribbon title + trailing), public so
-/// screens that are not a plain scaffold page (a map with a floating bar) can
-/// wear it too.
-class StrategyHeader extends StatelessWidget {
-  final String title;
-  final Widget? trailing;
-  final bool showBack;
-  final VoidCallback? onBack;
-
-  const StrategyHeader({
-    super.key,
-    required this.title,
-    this.trailing,
-    required this.showBack,
-    this.onBack,
-  });
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 50,
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-    decoration: const BoxDecoration(color: Strategy.outline),
-    child: Row(
-      children: [
-        if (showBack)
-          ChunkyButton(
-            onTap: onBack ?? () => Navigator.of(context).maybePop(),
-            fill: FoE.panelLight,
-            deep: strategyDarken(FoE.panelLight),
-            radius: 12,
-            padding: const EdgeInsets.all(6),
-            shadowOffset: 3,
-            child: const PixelIcon(
-              Icons.arrow_back_ios_new,
-              size: 16,
-              color: Colors.white,
-            ),
-          )
-        else
-          const SizedBox(width: 32),
-        const SizedBox(width: 10),
-        Expanded(
-          child: RibbonBanner(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Color(0xFFFFE9B0),
-                fontWeight: FontWeight.w400,
-                fontSize: 13,
-                letterSpacing: 0.5,
-              ),
-            ),
-          ),
-        ),
-        if (trailing != null) ...[const SizedBox(width: 10), trailing!],
-      ],
-    ),
-  );
 }
 
 /// A small filled pill for a count or a countdown — the slot readout, a
@@ -470,89 +242,6 @@ class PillBadge extends StatelessWidget {
         fontWeight: FontWeight.w400,
         fontSize: 12,
       ),
-    ),
-  );
-}
-
-/// The flat progress bar every trip/spot uses: a white outlined trough, a
-/// solid colour fill that glides to its new width.
-class ChunkyBar extends StatelessWidget {
-  final double value;
-  final Color color;
-  final double height;
-
-  const ChunkyBar({
-    super.key,
-    required this.value,
-    this.color = Strategy.cyan,
-    this.height = 10,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final v = value.isNaN ? 0.0 : value.clamp(0.0, 1.0);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: v),
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeOut,
-      builder: (context, val, _) => VoxelBar(
-        value: val,
-        color: color,
-        height: height,
-        block: 8,
-      ),
-    );
-  }
-}
-
-/// A filter chip: an emoji, its label and a live count riding together in
-/// one flat pill — an active/inactive toggle with its own count so
-/// switching drawers tells you whether it's worth switching at all.
-class SelectChip extends StatelessWidget {
-  final String emoji;
-  final String label;
-  final int count;
-  final bool active;
-  final VoidCallback onTap;
-
-  const SelectChip({
-    super.key,
-    required this.emoji,
-    required this.label,
-    required this.count,
-    required this.active,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) => ChunkyButton(
-    onTap: onTap,
-    fill: active ? Strategy.gold : Strategy.tan,
-    deep: active ? CreamPalette.tanShadow : strategyDarken(Strategy.tan),
-    radius: 20,
-    shadowOffset: 3,
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(emoji, style: const TextStyle(fontSize: 14)),
-        const SizedBox(width: 5),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w400,
-            color: strategyTextOn(active ? Strategy.gold : Strategy.tan),
-          ),
-        ),
-        const SizedBox(width: 5),
-        PillBadge(
-          text: '$count',
-          color: active
-              ? Strategy.outline
-              : Strategy.outline.withValues(alpha: 0.7),
-        ),
-      ],
     ),
   );
 }

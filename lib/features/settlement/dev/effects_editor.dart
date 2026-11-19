@@ -1,3 +1,4 @@
+import '../../../core/theme/cream_kit.dart' show CreamPalette;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
@@ -422,7 +423,7 @@ class _EffectRow extends StatelessWidget {
                 IconButton(
                   icon: const PixelIcon(
                     Icons.delete_outline,
-                    color: Colors.redAccent,
+                    color: CreamPalette.warn,
                     size: 20,
                   ),
                   onPressed: onRemove,

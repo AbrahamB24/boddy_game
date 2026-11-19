@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../core/theme/kit_inputs.dart';
 
 import 'package:flutter/material.dart' hide Text;
 
@@ -219,8 +220,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
       if (_searchOpen && _ctrl.creatures.isNotEmpty) _searchRow(),
       Expanded(
         child: _ctrl.isLoading && _ctrl.creatures.isEmpty
-            ? const Center(
-                child: CircularProgressIndicator(color: CreamPalette.gold),
+            ? Center(
+                child: KitSpinner(),
               )
             : _ctrl.creatures.isEmpty
             ? _starterPicker()

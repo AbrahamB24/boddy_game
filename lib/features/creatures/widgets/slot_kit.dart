@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../../core/theme/kit_buttons.dart';
 
 import '../../../core/theme/cream_kit.dart';
 import '../../../core/theme/foe_theme.dart';
 import '../../../core/ui/pressable.dart';
 import '../../common/widgets/recess_bar.dart';
-import '../../social/widgets/social_kit.dart';
 import '../../../core/theme/voxel_kit.dart' show vr;
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/ui/game_text.dart';
@@ -352,7 +352,7 @@ class SlotTile extends StatelessWidget {
             ),
           ],
           const Spacer(),
-          SocialGoldButton(
+          GoldButton(
             actionLabel,
             height: 24,
             fontSize: 11,

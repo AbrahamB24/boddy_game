@@ -15,75 +15,8 @@ import '../../settlement/widgets/parchment_sheet.dart';
 import '../widgets/parchment_page.dart';
 import 'game_events.dart';
 import '../../../core/ui/pressable.dart';
-import '../../../core/theme/voxel_kit.dart' show vr;
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/ui/game_text.dart';
-
-/// The bell: how many things happened that you haven't looked at, and what.
-///
-/// Most of this game happens while you are elsewhere — expeditions resolve
-/// offline, research finishes on a timer, stationed monsters level up on their
-/// own. Without this, those outcomes were either a SnackBar on whatever screen
-/// you happened to have open, or nothing at all.
-class NotificationButton extends StatelessWidget {
-  const NotificationButton({super.key});
-
-  @override
-  Widget build(BuildContext context) => NotificationBadge(
-    builder: (context, unread, open) => Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: open,
-        borderRadius: vr(FoE.radiusSmall),
-        child: SizedBox(
-          width: FoE.tapTarget,
-          height: FoE.tapTarget,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              PixelIcon(
-                unread > 0
-                    ? Icons.notifications_active_rounded
-                    : Icons.notifications_none_rounded,
-                color: unread > 0 ? FoE.gold : FoE.textDim,
-                size: 22,
-              ),
-              if (unread > 0)
-                Positioned(
-                  top: 8,
-                  right: 6,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 1,
-                    ),
-                    constraints: const BoxConstraints(minWidth: 16),
-                    decoration: ShapeDecoration(
-                      color: FoE.danger,
-                      shape: FoE.facet(
-                        radius: 8,
-                        side: BorderSide(color: FoE.panelDark, width: 1.5),
-                      ),
-                    ),
-                    child: Text(
-                      // Caps the badge: "99+" keeps the header stable no matter
-                      // how long you were away.
-                      unread > 99 ? '99+' : '$unread',
-                      textAlign: TextAlign.center,
-                      style: FoE.dim(size: 8).copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
 
 /// THE BELL WITHOUT A SHAPE: how many events are unread, and the action that
 /// opens them — nothing about how it looks.

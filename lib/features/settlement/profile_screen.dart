@@ -1,5 +1,7 @@
-import '../../core/theme/ui_art.dart';
 import 'package:flutter/material.dart' hide Text;
+import '../../core/theme/kit_inputs.dart';
+import '../../core/ui/snack.dart';
+import '../../core/theme/kit_buttons.dart';
 
 import '../../core/supabase/supabase_client.dart';
 import '../../core/theme/cream_kit.dart';
@@ -128,10 +130,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFE2B53E), Color(0xFFC9622E)],
+          colors: [CreamPalette.paperTop, CreamPalette.paperBottom],
         ),
         borderRadius: vr(14),
-        border: Border.all(color: const Color(0xFF5C2412), width: 4),
+        border: Border.all(color: CreamPalette.tanShadow, width: 4),
         boxShadow: const [
           BoxShadow(color: Color(0xFF18383E), offset: Offset(0, 4)),
         ],
@@ -148,8 +150,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _playerCardBody(PvpStats? s) {
-    const plate = Color(0xFFF6EFE0);
-    const rust = Color(0xFF8E3B1C);
+    const plate = CreamPalette.tileTop;
+    const rust = CreamPalette.goldInk;
     Widget fig(String v, String l) => Expanded(
       child: Column(
         children: [
@@ -162,7 +164,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             l,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: FoE.dim(size: 9).copyWith(color: UiArt.inkSoft),
+            style: FoE.dim(size: 9).copyWith(color: kBoxInkSoft),
           ),
         ],
       ),
@@ -183,12 +185,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       : '…',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: FoE.title(size: 17).copyWith(color: UiArt.ink),
+                  style: FoE.title(size: 17).copyWith(color: kBoxInk),
                 ),
               ),
               Text(
                 s == null ? '' : 'PvP ${s.rating}',
-                style: FoE.dim(size: 10).copyWith(color: UiArt.inkSoft),
+                style: FoE.dim(size: 10).copyWith(color: kBoxInkSoft),
               ),
             ],
           ),
@@ -202,7 +204,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               decoration: BoxDecoration(
                 color: const Color(0xFF9CC9D4),
                 borderRadius: vr(8),
-                border: Border.all(color: const Color(0xFF5C2412), width: 3),
+                border: Border.all(color: CreamPalette.tanShadow, width: 3),
               ),
               alignment: Alignment.center,
               child: LayoutBuilder(
@@ -234,7 +236,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           maxLines: 1,
           textAlign: TextAlign.center,
           overflow: TextOverflow.ellipsis,
-          style: FoE.dim(size: 10).copyWith(color: plate, shadows: const [Shadow(color: Color(0xAA5C2412), blurRadius: 2)]),
+          style: FoE.dim(size: 10).copyWith(color: plate, shadows: const [Shadow(color: Color(0xAA0B252A), blurRadius: 2)]),
         ),
       ],
     );
@@ -251,12 +253,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            SocialTileButton(
+            TileButton(
               _username == null ? 'Set a username' : 'Edit username',
               height: 32,
               onTap: _editUsername,
             ),
-            SocialTileButton('Change portrait', height: 32, onTap: _editAvatar),
+            TileButton('Change portrait', height: 32, onTap: _editAvatar),
           ],
         ),
         const SizedBox(height: 14),
@@ -491,12 +493,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final taken =
           e.toString().toLowerCase().contains('duplicate') ||
           e.toString().contains('23505');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            taken ? 'That username is taken.' : 'Could not save: $e',
-          ),
-        ),
+      context.snack(
+                    taken ? 'That username is taken.' : 'Could not save: $e',
+        error: true,
       );
     }
   }
@@ -618,32 +617,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     bool center = false,
     ValueChanged<String>? onChanged,
     ValueChanged<String>? onSubmitted,
-  }) => Container(
+  }) => KitField(
+    controller: ctrl,
+    autofocus: true,
+    maxLength: maxLength,
+    center: center,
+    fontSize: 13,
     height: 38,
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    decoration: BoxDecoration(
-      color: CreamPalette.tan.withValues(alpha: 0.18),
-      borderRadius: vr(12),
-    ),
-    child: TextField(
-      controller: ctrl,
-      autofocus: true,
-      maxLength: maxLength,
-      textAlign: center ? TextAlign.center : TextAlign.start,
-      style: FoE.label(size: 13).copyWith(color: kBoxInk),
-      cursorColor: CreamPalette.accent,
-      onChanged: onChanged,
-      onSubmitted: onSubmitted,
-      decoration: const InputDecoration(
-        isDense: true,
-        counterText: '',
-        filled: false,
-        border: InputBorder.none,
-        enabledBorder: InputBorder.none,
-        focusedBorder: InputBorder.none,
-        contentPadding: EdgeInsets.symmetric(vertical: 11),
-      ),
-    ),
+    onChanged: onChanged,
+    onSubmitted: onSubmitted,
   );
 
   Widget _dialogButton(

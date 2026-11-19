@@ -1,3 +1,4 @@
+import '../../core/theme/kit_buttons.dart';
 import '../settlement/data/resource_icons.dart';
 import 'dart:async';
 
@@ -376,8 +377,6 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
               if (e.type == ExpeditionType.capture && ready)
                 _miniChip(
                   '▶️ Play',
-                  color: Strategy.cyan,
-                  deep: Strategy.cyanDeep,
                   onTap: () => _openEncounter(e),
                 )
               else if (!ready)
@@ -392,8 +391,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
               const SizedBox(height: 4),
               _miniChip(
                 '✕',
-                color: Strategy.coral,
-                deep: Strategy.coralDeep,
+                danger: true,
                 onTap: () => _confirmCancel(e),
               ),
             ],
@@ -853,27 +851,16 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
     ),
   );
 
-  Widget _miniChip(
-    String label, {
-    required Color color,
-    required Color deep,
-    VoidCallback? onTap,
-  }) => ChunkyButton(
-    onTap: onTap,
-    fill: color,
-    deep: deep,
-    radius: 10,
-    shadowOffset: 3,
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-    child: Text(
-      label,
-      style: TextStyle(
-        fontSize: 10,
-        fontWeight: FontWeight.w400,
-        color: strategyTextOn(color),
-      ),
-    ),
-  );
+  Widget _miniChip(String label, {bool danger = false, VoidCallback? onTap}) =>
+      danger
+      ? TileButton(label, height: 24, fontSize: 10, onTap: onTap)
+      : GoldButton(
+          label,
+          height: 24,
+          fontSize: 10,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          onTap: onTap,
+        );
 
   String _tripTitle(Expedition e) {
     if (e.type == ExpeditionType.gather) {
@@ -917,8 +904,6 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
     final canPay = _settlement.gold >= cost;
     return _miniChip(
       '🪙 $cost',
-      color: Strategy.gold,
-      deep: CreamPalette.tanShadow,
       onTap: canPay
           ? () async {
               final err = await _ctrl.skipWithGold(e);

@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/theme/kit_buttons.dart';
 
 import 'package:flutter/material.dart' hide Text;
 
@@ -7,7 +8,6 @@ import '../../core/theme/foe_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../../core/ui/snack.dart';
 import '../settlement/settlement_controller.dart';
-import '../social/widgets/social_kit.dart';
 import 'models/ability_def.dart';
 import 'models/creature_instance.dart';
 import 'services/creatures_controller.dart';
@@ -443,7 +443,7 @@ class _MovePickerScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(width: 12),
-          SocialGoldButton(
+          GoldButton(
             'Learn',
             height: 28,
             fontSize: 12,

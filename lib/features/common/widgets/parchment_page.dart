@@ -1,10 +1,10 @@
+import '../../../core/theme/kit_buttons.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 
 import '../../../core/theme/cream_kit.dart';
 import '../../../core/theme/foe_theme.dart';
-import '../../../core/theme/strategy_theme.dart';
 import '../../settlement/widgets/scroll_paper.dart'
     show
         kPageShadow,
@@ -14,27 +14,6 @@ import '../../settlement/widgets/scroll_paper.dart'
         kParchmentMid;
 import 'app_back_button.dart';
 import '../../../core/ui/game_text.dart';
-
-/// THE PAGE'S SHARED MEASURES (was the page every screen is printed on, until
-/// every screen moved to [MenuScaffold] — user 2026-09-22 removed the dead widget
-/// and its old navy [StrategyScaffold] chrome). What is left is what other files
-/// still read: the content inset and the page gradient.
-abstract final class ParchmentPage {
-  /// Side padding for content that lines up from one screen to the next.
-  static const double kParchmentPagePad = 18;
-
-  /// Ornament ink — a shade you notice only when you look for it. Anything
-  /// stronger and the border competes with the content.
-  static final Color ornament = kParchmentInk.withValues(alpha: 0.22);
-
-  /// The sheet-into-shade transition behind a dialog or sheet (user 2026-09-05:
-  /// "Dieser Farbübergang soll der background für jedes Menü sein").
-  static const Gradient pageGradient = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [kParchmentLight, kParchmentMid],
-  );
-}
 
 /// The bar at the top of a [ParchmentPage].
 ///
@@ -375,22 +354,14 @@ class ParchmentDialog extends StatelessWidget {
               if (showCloseButton && closeLabel != 'Close')
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
-                  child: ChunkyButton(
+                  child: GoldButton(
+                    closeLabel,
+                    height: 38,
+                    fontSize: 14,
                     onTap: () {
                       onClose?.call();
                       Navigator.pop(context);
                     },
-                    fill: Strategy.gold,
-                    deep: CreamPalette.tanShadow,
-                    expand: true,
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Text(
-                      closeLabel,
-                      textAlign: TextAlign.center,
-                      style: FoE.label(
-                        size: 14,
-                      ).copyWith(color: Strategy.outline),
-                    ),
                   ),
                 ),
             ],

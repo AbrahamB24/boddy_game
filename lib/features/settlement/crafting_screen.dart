@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/theme/kit_buttons.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
@@ -12,7 +13,6 @@ import '../../core/ui/snack.dart';
 import '../common/widgets/recess_bar.dart';
 import '../creatures/services/creatures_controller.dart';
 import '../onboarding/intro_flow.dart' show jumpstartTimeScale;
-import '../social/widgets/social_kit.dart';
 import 'data/building_definitions.dart';
 import 'data/item_definitions.dart';
 import 'data/resource_icons.dart';
@@ -502,7 +502,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                           style: FoE.dim(size: 11).copyWith(color: _inkSoft),
                         ),
                       ),
-                      SocialGoldButton(
+                      GoldButton(
                         room < 1
                             ? 'Line full'
                             : (qty > 1 ? 'Craft ×$qty' : 'Craft'),
@@ -741,7 +741,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                     style: FoE.dim(size: 11).copyWith(color: kBoxInkSoft),
                   ),
                   const SizedBox(height: 14),
-                  SocialGoldButton(
+                  GoldButton(
                     ids.length == 1
                         ? 'Buy ${resourceName(ids.first)} at the Market'
                         : 'Open the Market',
@@ -752,7 +752,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: SocialTileButton(
+                        child: TileButton(
                           'Cancel',
                           height: 36,
                           onTap: () => Navigator.pop(ctx),
@@ -760,7 +760,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: SocialTileButton(
+                        child: TileButton(
                           'Queue it',
                           height: 36,
                           onTap: () => Navigator.pop(ctx, _Short.queue),
@@ -839,7 +839,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                     ),
                   ),
                 ),
-                SocialTileButton(
+                TileButton(
                   'Open Work',
                   icon: Icons.groups,
                   height: 26,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../core/theme/kit_buttons.dart';
 
 import '../../core/theme/cream_kit.dart';
 import '../../core/theme/foe_theme.dart';
@@ -8,7 +9,6 @@ import '../common/widgets/filter_pills.dart';
 import '../onboarding/intro_flow.dart';
 import '../onboarding/intro_spotlight.dart';
 import '../settlement/settlement_controller.dart';
-import '../social/widgets/social_kit.dart';
 import 'models/combatant.dart';
 import 'models/creature_instance.dart';
 import 'models/saved_team.dart';
@@ -448,7 +448,7 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
           const Spacer(),
         KeyedSubtree(
           key: IntroSpotlightAnchors.of('battleprep-fight'),
-          child: SocialGoldButton(
+          child: GoldButton(
             canFight ? widget.confirmLabel : 'Pick at least one monster',
             height: 38,
             fontSize: 14,

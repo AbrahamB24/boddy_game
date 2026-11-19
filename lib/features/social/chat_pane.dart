@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../../core/theme/kit_inputs.dart';
+import '../../core/theme/kit_buttons.dart';
 
 import 'package:flutter/material.dart' hide Text;
 
@@ -161,13 +163,13 @@ class _ChatPaneState extends State<ChatPane> {
               ],
             ),
           ),
-          SocialTileButton(
+          TileButton(
             'Visit',
             icon: Icons.home_outlined,
             onTap: () => visitCity(context, _ctrl, widget.friend),
           ),
           const SizedBox(width: 8),
-          SocialTileButton(
+          TileButton(
             'Challenge',
             icon: Icons.sports_martial_arts,
             onTap: () => challengeFriend(context, _ctrl, widget.friend),
@@ -179,8 +181,8 @@ class _ChatPaneState extends State<ChatPane> {
 
   Widget _thread() {
     if (_loading) {
-      return const Center(
-        child: CircularProgressIndicator(color: CreamPalette.gold),
+      return Center(
+        child: KitSpinner(),
       );
     }
     final cards = _matchCards();
@@ -222,14 +224,14 @@ class _ChatPaneState extends State<ChatPane> {
         _matchCard(
           '${widget.friend.name} challenged you',
           actions: [
-            SocialGoldButton(
+            GoldButton(
               'Accept',
               height: 28,
               fontSize: 12,
               onTap: () => acceptChallenge(context, _ctrl, m),
             ),
             const SizedBox(width: 8),
-            SocialTileButton(
+            TileButton(
               'Decline',
               height: 28,
               fontSize: 12,
@@ -252,7 +254,7 @@ class _ChatPaneState extends State<ChatPane> {
       'vs ${widget.friend.name}',
       chip: StageChip(stage),
       actions: [
-        SocialGoldButton(
+        GoldButton(
           active
               ? 'Resume'
               : pending
@@ -264,7 +266,7 @@ class _ChatPaneState extends State<ChatPane> {
         ),
         if (!active) ...[
           const SizedBox(width: 8),
-          SocialTileButton(
+          TileButton(
             pending ? 'Withdraw' : 'Leave',
             height: 28,
             fontSize: 12,
@@ -389,34 +391,16 @@ class _ChatPaneState extends State<ChatPane> {
     child: Row(
       children: [
         Expanded(
-          child: Container(
+          child: KitField(
+            controller: _inputCtrl,
+            hint: 'Message…',
             height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: CreamPalette.tan.withValues(alpha: 0.18),
-              borderRadius: vr(12),
-            ),
-            child: TextField(
-              controller: _inputCtrl,
-              onSubmitted: (_) => _send(),
-              textInputAction: TextInputAction.send,
-              style: FoE.label(size: 12.5).copyWith(color: kBoxInk),
-              cursorColor: CreamPalette.accent,
-              decoration: InputDecoration(
-                isDense: true,
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                hintText: 'Message…',
-                hintStyle: FoE.label(size: 12.5).copyWith(color: kBoxInkFaint),
-              ),
-            ),
+            textInputAction: TextInputAction.send,
+            onSubmitted: (_) => _send(),
           ),
         ),
         const SizedBox(width: 8),
-        SocialGoldButton(
+        GoldButton(
           'Send',
           height: 36,
           fontSize: 13,

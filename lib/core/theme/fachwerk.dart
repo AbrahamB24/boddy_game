@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:ui' show PointMode;
 
 import 'package:flutter/material.dart';
-import 'voxel_kit.dart' show vr;
 
 // ── Fachwerk: the UI's materials, taken from the buildings ──────────────────
 //
@@ -211,23 +210,6 @@ void paintRoofTiles(Canvas canvas, Rect rect, {double tileWidth = 15}) {
   );
 }
 
-/// A row of roof tiles as a widget — for a header's foot or a title's crown.
-class RoofTileStrip extends StatelessWidget {
-  final double height;
-  final double tileWidth;
-  const RoofTileStrip({super.key, this.height = 12, this.tileWidth = 15});
-
-  @override
-  // No width of its own: it takes whatever its parent allows (a stretched
-  // Column, a fixed box). An explicit double.infinity once handed the
-  // painter an infinite rect inside an IntrinsicWidth — and its tile loop
-  // never ended.
-  Widget build(BuildContext context) => SizedBox(
-    height: height,
-    child: CustomPaint(painter: _RoofPainter(tileWidth), size: Size.infinite),
-  );
-}
-
 class _RoofPainter extends CustomPainter {
   final double tileWidth;
   const _RoofPainter(this.tileWidth);
@@ -253,34 +235,6 @@ void paintTimberBand(Canvas canvas, Rect rect) {
   canvas.drawRect(
     Rect.fromLTWH(rect.left, rect.bottom - 3, rect.width, 3),
     Paint()..color = Fachwerk.timberDark,
-  );
-}
-
-/// A timber plank as a widget — a sign, a name plate: [paintTimberBand]
-/// clipped to rounded corners, with a peg at each end.
-class TimberPlate extends StatelessWidget {
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  final double radius;
-  const TimberPlate({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-    this.radius = 8,
-  });
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: vr(radius),
-      boxShadow: const [
-        BoxShadow(color: Color(0x6B000000), offset: Offset(0, 3)),
-      ],
-    ),
-    child: CustomPaint(
-      painter: _PlatePainter(radius),
-      child: Padding(padding: padding, child: child),
-    ),
   );
 }
 
@@ -442,24 +396,6 @@ void _paintRuby(Canvas canvas, Offset c, double r) =>
 void _paintSapphire(Canvas canvas, Offset c, double r) =>
     _paintJewel(canvas, c, r, const Color(0xFFC9F3FF), const Color(0xFF2A8FD6), const Color(0xFF0A2F6A));
 
-/// The header's foot: a gold bar with a lit and a shaded edge, scrollwork under
-/// it and four jewels set in it. (Class name kept from the stone course and the
-/// rivet rim it replaced.)
-class StoneCourseStrip extends StatelessWidget {
-  final double height;
-  final double blockWidth;
-  const StoneCourseStrip({super.key, this.height = 13, this.blockWidth = 22});
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: height,
-    child: CustomPaint(
-      painter: const _GoldTrimPainter(),
-      size: Size.infinite,
-    ),
-  );
-}
-
 class _GoldTrimPainter extends CustomPainter {
   const _GoldTrimPainter();
 
@@ -487,25 +423,6 @@ class _GoldTrimPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _GoldTrimPainter old) => false;
-}
-
-/// The frame over the map: a scrollwork band along the screen's foot and a gold
-/// flourish in each of the map's four corners. Paints only; it never takes a
-/// touch, so wrap it in an [IgnorePointer].
-class FiligreeFrame extends StatelessWidget {
-  /// Where the map's top edge is (under the header).
-  final double top;
-
-  /// The band along the foot hangs this high.
-  final double bottomHeight;
-
-  const FiligreeFrame({super.key, required this.top, this.bottomHeight = 13});
-
-  @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: _FiligreeFramePainter(top, bottomHeight),
-    size: Size.infinite,
-  );
 }
 
 class _FiligreeFramePainter extends CustomPainter {

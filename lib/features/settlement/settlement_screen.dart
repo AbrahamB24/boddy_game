@@ -293,8 +293,6 @@ class _SettlementScreenState extends State<SettlementScreen>
       );
     }
     local.add(precacheImage(AssetImage(roadAsset(15)), context));
-    // The rendered interface pieces (ui_art.dart).
-    local.add(UiArt.precache(context));
     // The animated monster sheets every list and
     // battle draws from, the sound effects and music, and the one runtime
     // font (Outfit, used by the creature detail screen) — so the first
@@ -1079,7 +1077,7 @@ class _SettlementScreenState extends State<SettlementScreen>
   );
 
   Widget _error() => Center(
-    child: Text(_ctrl.error!, style: const TextStyle(color: Colors.redAccent)),
+    child: Text(_ctrl.error!, style: const TextStyle(color: CreamPalette.warn)),
   );
 
   /// TEST button for the map's day / night (dial `nightMode`): auto (real clock)
@@ -1653,7 +1651,7 @@ class _SettlementScreenState extends State<SettlementScreen>
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: const PixelIcon(
         Icons.cloud_off_rounded,
-        color: Colors.orangeAccent,
+        color: CreamPalette.warn,
         size: 20,
       ),
     ),
@@ -2268,17 +2266,8 @@ class _SettlementScreenState extends State<SettlementScreen>
             // Our own icons, drawn directly (not through a Text) so they keep
             // their size; they are the SMOOTH set now (user 2026-11-04) —
             // see tool/icons/gen_icons.js.
-            child: UiArt.pixelWood && UiArt.hudGlyphPx(emoji) != null
+            child: UiArt.hudGlyphPx(emoji) != null
                 ? VoxelHud.px(UiArt.hudGlyphPx(emoji)!, 24)
-                : UiArt.hudGlyph(emoji) != null
-                ? Image.asset(
-                    UiArt.hudGlyph(emoji)!,
-                    width: _kHeaderIconSize + 7,
-                    height: _kHeaderIconSize + 7,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.medium,
-                    gaplessPlayback: true,
-                  )
                 : kEmojiToIcon[emoji] != null
                 ? GameIcon(kEmojiToIcon[emoji]!, size: _kHeaderIconSize)
                 : w.Text(

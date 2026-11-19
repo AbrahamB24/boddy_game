@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../core/theme/kit_inputs.dart';
+import '../../core/theme/kit_buttons.dart';
 
 import '../../core/theme/cream_kit.dart';
 import '../../core/theme/foe_theme.dart';
@@ -98,7 +100,7 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
       _namePlate(),
       const Spacer(),
       if (widget.onChallenge != null) ...[
-        SocialTileButton(
+        TileButton(
           'Challenge',
           icon: Icons.sports_martial_arts,
           height: 36,
@@ -107,7 +109,7 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
         ),
         const SizedBox(width: 8),
       ],
-      SocialTileButton(
+      TileButton(
         'Message',
         icon: Icons.chat_bubble_outline,
         height: 36,
@@ -159,7 +161,7 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xD12A1A0C),
+        color: const Color(0xD10B252A),
         borderRadius: vr(12),
       ),
       child: Text(
@@ -184,8 +186,8 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
     }
     final buildings = _buildings;
     if (buildings == null) {
-      return const Center(
-        child: CircularProgressIndicator(color: CreamPalette.gold),
+      return Center(
+        child: KitSpinner(),
       );
     }
     return VisitSettlementMap(

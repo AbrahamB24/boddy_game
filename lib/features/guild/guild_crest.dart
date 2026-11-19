@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../core/theme/kit_buttons.dart';
 
 import 'package:flutter/material.dart' hide Text;
 
@@ -7,7 +8,6 @@ import '../../core/theme/foe_theme.dart';
 import '../../core/theme/voxel_kit.dart' show vr;
 import '../../core/ui/game_text.dart';
 import '../../core/ui/pressable.dart';
-import '../social/widgets/social_kit.dart';
 
 // The guild crest: a shape, a pattern in two colours and a symbol. It is stored
 // as a handful of small numbers (see [GuildCrest.toJson], migration 0071), so a
@@ -556,7 +556,7 @@ class CrestCreator extends StatelessWidget {
           const SizedBox(height: 6),
           CrestView(crest, size: 110),
           const SizedBox(height: 10),
-          SocialTileButton(
+          TileButton(
             'Surprise me',
             height: 28,
             onTap: () => onChanged(GuildCrest.random(math.Random())),

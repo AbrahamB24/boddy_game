@@ -232,7 +232,7 @@ class EggGlyph extends StatelessWidget {
       ? null
       : ColorFiltered(
           colorFilter: const ColorFilter.mode(
-            Color(0x8C1A1208),
+            Color(0x8C0B252A),
             BlendMode.srcIn,
           ),
           child: CreatureSprite(

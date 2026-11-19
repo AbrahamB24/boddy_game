@@ -377,29 +377,6 @@ class _VoxelBarPainter extends CustomPainter {
       o.dpr != dpr;
 }
 
-/// The page behind: flat square blocks in the element's hue with a stable,
-/// uneven brightness (so it reads as a wall of blocks, not a texture), darker
-/// toward the edges.
-/// The menus' ground (user 2026-11-12, "Voxelwand fein"): a fine wall of square
-/// blocks, each with its own fixed brightness (±8 %), lit from the top and
-/// falling off toward the edges. Finer and brighter than [VoxelBackdrop], whose
-/// element-coloured walls it leaves alone.
-class VoxelWall extends StatelessWidget {
-  final Color color;
-
-  /// Edge length of one block in logical px.
-  final double cell;
-  const VoxelWall({super.key, required this.color, this.cell = 12});
-
-  @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: CustomPaint(
-      painter: _WallPainter(color, cell),
-      size: Size.infinite,
-    ),
-  );
-}
-
 class _WallPainter extends CustomPainter {
   final Color color;
   final double cell;

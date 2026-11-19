@@ -1,3 +1,5 @@
+import '../../core/theme/kit_buttons.dart';
+import '../../core/theme/kit_inputs.dart';
 import 'package:flutter/material.dart' hide Text;
 
 import '../../core/theme/cream_kit.dart'
@@ -1091,18 +1093,18 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
                 child: SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: kAccent,
-                  ),
+                  child: KitSpinner(size: 18),
                 ),
               ),
             )
-          : ParchmentButton(
-              label: label,
-              expand: true,
-              primary: canSend,
-              onTap: canSend ? _send : null,
+          : SizedBox(
+              width: double.infinity,
+              child: GoldButton(
+                label,
+                height: 38,
+                fontSize: 14,
+                onTap: canSend ? _send : null,
+              ),
             ),
     );
   }

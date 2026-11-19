@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/theme/kit_buttons.dart';
 
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
@@ -1050,7 +1051,7 @@ class _MarketScreenState extends State<MarketScreen> {
           Row(
             children: [
               if (back > 0 && owned > 0) ...[
-                SocialTileButton(
+                TileButton(
                   'Sell 🪙 $back',
                   height: 34,
                   fontSize: 11,
@@ -1136,7 +1137,7 @@ class _MarketScreenState extends State<MarketScreen> {
           const SizedBox(width: 8),
           _facts(),
           const SizedBox(width: 10),
-          SocialTileButton(
+          TileButton(
             'Saved',
             icon: Icons.bookmark_border,
             height: 34,
@@ -1475,7 +1476,7 @@ class _MarketScreenState extends State<MarketScreen> {
                                       ).copyWith(color: _inkSoft),
                                     ),
                                     const SizedBox(width: 8),
-                                    SocialGlyphButton(
+                                    GlyphButton(
                                       Icons.close,
                                       size: 26,
                                       tooltip: 'Forget',
@@ -1492,7 +1493,7 @@ class _MarketScreenState extends State<MarketScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: SocialGoldButton(
+                        child: GoldButton(
                           'Save this caravan',
                           height: 36,
                           onTap: canSave
@@ -1690,7 +1691,7 @@ class _AmountDialogState extends State<_AmountDialog> {
                 Row(
                   children: [
                     Expanded(
-                      child: SocialTileButton(
+                      child: TileButton(
                         'Min',
                         height: 34,
                         onTap: () => _set(1),
@@ -1698,7 +1699,7 @@ class _AmountDialogState extends State<_AmountDialog> {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: SocialTileButton(
+                      child: TileButton(
                         'Half',
                         height: 34,
                         onTap: () =>
@@ -1707,7 +1708,7 @@ class _AmountDialogState extends State<_AmountDialog> {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: SocialTileButton(
+                      child: TileButton(
                         'Max',
                         height: 34,
                         onTap: () => _set(widget.max),
@@ -1719,7 +1720,7 @@ class _AmountDialogState extends State<_AmountDialog> {
                 Row(
                   children: [
                     Expanded(
-                      child: SocialTileButton(
+                      child: TileButton(
                         'Cancel',
                         height: 38,
                         onTap: () => Navigator.pop(context),
@@ -1727,7 +1728,7 @@ class _AmountDialogState extends State<_AmountDialog> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: SocialGoldButton(
+                      child: GoldButton(
                         'Set',
                         height: 38,
                         onTap: _submit,
@@ -1827,7 +1828,7 @@ class _NameDialogState extends State<_NameDialog> {
               Row(
                 children: [
                   Expanded(
-                    child: SocialTileButton(
+                    child: TileButton(
                       'Cancel',
                       height: 38,
                       onTap: () => Navigator.pop(context),
@@ -1835,7 +1836,7 @@ class _NameDialogState extends State<_NameDialog> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: SocialGoldButton('Save', height: 38, onTap: _submit),
+                    child: GoldButton('Save', height: 38, onTap: _submit),
                   ),
                 ],
               ),

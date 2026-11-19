@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/theme/kit_buttons.dart';
 import '../guild/guild_help.dart';
 
 import 'package:flutter/material.dart' hide Text;
@@ -10,7 +11,6 @@ import '../onboarding/intro_flow.dart';
 import '../onboarding/intro_spotlight.dart';
 import '../settlement/data/goods_definitions.dart';
 import '../settlement/settlement_controller.dart';
-import '../social/widgets/social_kit.dart';
 import 'models/creature_instance.dart';
 import 'services/creatures_controller.dart';
 import 'services/healing_cost.dart';
@@ -381,7 +381,7 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
           style: FoE.dim(size: 10.5).copyWith(color: kBoxInkSoft),
         ),
         const SizedBox(width: 8),
-        SocialGoldButton(
+        GoldButton(
           'Heal all ${waiting.length}',
           height: 28,
           fontSize: 12,

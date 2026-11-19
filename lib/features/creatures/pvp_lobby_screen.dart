@@ -1,4 +1,7 @@
 import 'dart:async';
+import '../../core/theme/kit_inputs.dart';
+import '../../core/ui/snack.dart';
+import '../../core/theme/kit_buttons.dart';
 
 import 'package:flutter/material.dart' hide Text;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -147,9 +150,7 @@ class _PvpLobbyScreenState extends State<PvpLobbyScreen> {
       'lobby_expired' => 'The lobby expired.',
       _ => '$name left the lobby.',
     };
-    ScaffoldMessenger.maybeOf(
-      context,
-    )?.showSnackBar(SnackBar(content: Text(text)));
+    context.snack(text);
     Navigator.of(context).pop();
   }
 
@@ -300,7 +301,7 @@ class _PvpLobbyScreenState extends State<PvpLobbyScreen> {
 
   Widget _teamFan(List<Map<String, dynamic>>? mySnap) {
     if (_busy) {
-      return const CircularProgressIndicator(color: CreamPalette.goldDeep);
+      return KitSpinner();
     }
     if (mySnap == null) {
       return VersusFan(
@@ -389,7 +390,7 @@ class _PvpLobbyScreenState extends State<PvpLobbyScreen> {
                   ),
                 ),
               )
-            : SocialGoldButton(
+            : GoldButton(
                 'Ready',
                 height: 38,
                 fontSize: 14,

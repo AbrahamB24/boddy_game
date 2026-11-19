@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../core/ui/snack.dart';
+import '../../core/theme/kit_buttons.dart';
 
 import '../../core/theme/cream_kit.dart';
 import '../../core/theme/foe_theme.dart';
@@ -7,7 +9,6 @@ import '../creatures/models/creature_instance.dart';
 import '../creatures/services/creatures_controller.dart';
 import '../creatures/widgets/creature_family.dart' show CreatureAvatar;
 import '../social/social_actions.dart' show confirmDialog;
-import '../social/widgets/social_kit.dart';
 import '../common/widgets/recess_bar.dart';
 import 'build_menu_request.dart';
 import 'data/building_definitions.dart' show BuildingCategory, BuildingDef;
@@ -268,7 +269,7 @@ class _WorkScreenState extends State<WorkScreen> {
             _cell(flex: 1, top: '$used', label: 'monsters'),
             const SizedBox(width: 10),
             Center(
-              child: SocialGoldButton(
+              child: GoldButton(
                 'Build a house',
                 height: 40,
                 fontSize: 13,
@@ -488,7 +489,7 @@ class _WorkScreenState extends State<WorkScreen> {
             // carries its own building's total.
             const SizedBox(width: 10),
             Center(
-              child: SocialGoldButton(
+              child: GoldButton(
                 plan.isEmpty
                     ? 'Fill empty seats'
                     : 'Fill ${plan.length} seat${plan.length == 1 ? '' : 's'}',
@@ -579,14 +580,10 @@ class _WorkScreenState extends State<WorkScreen> {
       }
     }
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
+    context.snack(
           lastError == null
               ? 'Filled $done seat${done == 1 ? '' : 's'}.'
               : 'Filled $done of ${plan.length} — $lastError',
-        ),
-      ),
     );
   }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../core/theme/kit_buttons.dart';
 
 import '../../core/theme/cream_kit.dart';
 import '../../core/theme/foe_theme.dart';
@@ -157,7 +158,7 @@ class _PortraitPickerScreenState extends State<PortraitPickerScreen> {
         Row(
           children: [
             Expanded(
-              child: SocialTileButton(
+              child: TileButton(
                 'Clear',
                 height: 34,
                 onTap: _loaded && _picked != null

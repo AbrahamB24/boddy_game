@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../core/theme/kit_inputs.dart';
+import '../../core/theme/kit_buttons.dart';
 
 import '../../core/theme/cream_kit.dart';
 import '../../core/theme/foe_theme.dart';
@@ -141,13 +143,13 @@ class _SocialScreenState extends State<SocialScreen> {
               ),
             ),
             const SizedBox(width: 8),
-            SocialGlyphButton(
+            GlyphButton(
               Icons.shield,
               tooltip: 'Guild',
               onTap: () => pushMenu(context, const GuildScreen()),
             ),
             const SizedBox(width: 8),
-            SocialGlyphButton(
+            GlyphButton(
               Icons.people_alt_outlined,
               gold: _pane == _Pane.friends,
               badge: _ctrl.incomingRequests.length,
@@ -215,8 +217,8 @@ class _SocialScreenState extends State<SocialScreen> {
 
   Widget _list() {
     if (_ctrl.loading && _ctrl.friendships.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: CreamPalette.gold),
+      return Center(
+        child: KitSpinner(),
       );
     }
     if (_ctrl.error != null && _ctrl.friendships.isEmpty) {

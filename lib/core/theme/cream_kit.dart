@@ -2,7 +2,6 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../ui/pressable.dart';
 import 'fachwerk.dart';
-import 'ui_art.dart';
 import 'strategy_theme.dart';
 import 'voxel_kit.dart';
 import 'voxel_icons.dart';
@@ -74,6 +73,9 @@ abstract final class CreamPalette {
   static const Color lockedTop = Color(0xFF395B5F);
   static const Color lockedBottom = Color(0xFF305056);
   static const Color lockedShadow = Color(0xFF1F383D);
+
+  /// The dark recessed well behind a bar or readout.
+  static const Color well = Color(0xFF18383E);
 
   /// "Gets better" — the upgrade deltas. The lawn's shaded green.
   static const Color better = Color(0xFF4AE08F);

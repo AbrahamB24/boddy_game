@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../core/theme/kit_inputs.dart';
+import '../../core/theme/kit_buttons.dart';
 
 import '../../core/theme/cream_kit.dart';
 import '../../core/theme/foe_theme.dart';
@@ -7,7 +9,6 @@ import 'social_actions.dart';
 import 'social_controller.dart';
 import 'widgets/social_kit.dart';
 import '../../core/theme/voxel_kit.dart' show vr;
-import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
 /// Where friends are made and unmade: search a username and add, answer the
@@ -85,7 +86,7 @@ class _FriendsPaneState extends State<FriendsPane> {
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Center(
-                  child: CircularProgressIndicator(color: CreamPalette.gold),
+                  child: KitSpinner(),
                 ),
               )
             else if (_results.isEmpty)
@@ -109,37 +110,12 @@ class _FriendsPaneState extends State<FriendsPane> {
     },
   );
 
-  Widget _searchBox() => Container(
+  Widget _searchBox() => KitField(
+    controller: _searchCtrl,
+    hint: 'Search by username',
+    onChanged: _search,
     height: 36,
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    decoration: BoxDecoration(
-      color: CreamPalette.tan.withValues(alpha: 0.18),
-      borderRadius: vr(12),
-    ),
-    child: Row(
-      children: [
-        PixelIcon(Icons.search, size: 16, color: kBoxInkFaint),
-        const SizedBox(width: 8),
-        Expanded(
-          child: TextField(
-            controller: _searchCtrl,
-            onChanged: _search,
-            style: FoE.label(size: 12.5).copyWith(color: kBoxInk),
-            cursorColor: CreamPalette.accent,
-            decoration: InputDecoration(
-              isDense: true,
-              filled: false,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(vertical: 10),
-              hintText: 'Search by username',
-              hintStyle: FoE.label(size: 12.5).copyWith(color: kBoxInkFaint),
-            ),
-          ),
-        ),
-      ],
-    ),
+    leading: Icons.search,
   );
 
   Widget _rowGap(Widget row) =>
@@ -182,7 +158,7 @@ class _FriendsPaneState extends State<FriendsPane> {
     final f = r.friendship;
     final Widget action;
     if (f == null) {
-      action = SocialTileButton(
+      action = TileButton(
         'Add',
         icon: Icons.person_add_alt,
         height: 28,
@@ -221,13 +197,13 @@ class _FriendsPaneState extends State<FriendsPane> {
             SocialAvatar(name, size: 30),
             const SizedBox(width: 10),
             _name(name, 'wants to be your friend'),
-            SocialGoldButton(
+            GoldButton(
               'Accept',
               height: 28,
               onTap: () => _ctrl.accept(f),
             ),
             const SizedBox(width: 8),
-            SocialGlyphButton(
+            GlyphButton(
               Icons.close,
               size: 28,
               tooltip: 'Decline',
@@ -252,7 +228,7 @@ class _FriendsPaneState extends State<FriendsPane> {
               _name(name, 'Request sent'),
               _tag('Pending'),
               const SizedBox(width: 8),
-              SocialGlyphButton(
+              GlyphButton(
                 Icons.close,
                 size: 28,
                 tooltip: 'Cancel request',
@@ -281,7 +257,7 @@ class _FriendsPaneState extends State<FriendsPane> {
                   ? null
                   : recordLine(stats.rating, stats.wins, stats.losses),
             ),
-            SocialGlyphButton(
+            GlyphButton(
               Icons.chat_bubble_outline,
               size: 28,
               badge: unread,
@@ -289,7 +265,7 @@ class _FriendsPaneState extends State<FriendsPane> {
               onTap: () => widget.onOpenChat(f),
             ),
             const SizedBox(width: 8),
-            SocialGlyphButton(
+            GlyphButton(
               Icons.home_outlined,
               size: 28,
               tooltip: 'Visit city',
@@ -298,14 +274,14 @@ class _FriendsPaneState extends State<FriendsPane> {
               },
             ),
             const SizedBox(width: 8),
-            SocialGlyphButton(
+            GlyphButton(
               Icons.sports_martial_arts,
               size: 28,
               tooltip: 'Challenge',
               onTap: () => challengeFriend(context, _ctrl, f),
             ),
             const SizedBox(width: 8),
-            SocialGlyphButton(
+            GlyphButton(
               Icons.close,
               size: 28,
               tooltip: 'Remove friend',

@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/theme/kit_inputs.dart';
 
 import 'package:flutter/material.dart' hide Text;
 
@@ -280,7 +281,7 @@ class _LairScreenState extends State<LairScreen> {
   Widget _market() {
     final slots = _slots;
     if (slots == null || _slotsLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(child: KitSpinner());
     }
     return Column(
       children: [

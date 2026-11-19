@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../../core/theme/kit_buttons.dart';
 
 import '../../../core/theme/cream_kit.dart';
 import '../../../core/theme/foe_theme.dart';
@@ -207,10 +208,10 @@ class _Banner extends StatelessWidget {
                 ],
                 const SizedBox(width: 10),
                 if (action != null) ...[
-                  SocialGoldButton(action, height: 30, onTap: item.onAction),
+                  GoldButton(action, height: 30, onTap: item.onAction),
                   const SizedBox(width: 8),
                 ],
-                SocialGlyphButton(Icons.close, size: 28, onTap: item.onDismiss),
+                GlyphButton(Icons.close, size: 28, onTap: item.onDismiss),
               ],
             ),
           ),

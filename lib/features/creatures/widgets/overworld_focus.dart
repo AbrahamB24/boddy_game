@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../../core/theme/kit_buttons.dart';
 
 import '../../../core/theme/cream_kit.dart';
 import '../../../core/theme/voxel_icons.dart';
@@ -6,7 +7,6 @@ import '../../../core/ui/pressable.dart';
 import '../../../core/ui/scroll_cue.dart';
 import '../../settlement/widgets/building_icon.dart';
 import '../../common/widgets/parchment_page.dart' show ParchmentDialog;
-import '../../social/widgets/social_kit.dart';
 import '../models/combatant.dart';
 import '../services/battle_rewards.dart';
 import '../services/battle_stars.dart' show kStarHpFraction;
@@ -102,7 +102,7 @@ class OverworldFocusView extends StatelessWidget {
                 Center(
                   child: SizedBox(
                     width: 320,
-                    child: SocialGoldButton(
+                    child: GoldButton(
                       label,
                       height: 54,
                       fontSize: 20,

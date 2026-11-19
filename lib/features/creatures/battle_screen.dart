@@ -1,5 +1,7 @@
-﻿import '../../core/ui/feel.dart';
+import '../../core/ui/feel.dart';
+import '../../core/ui/snack.dart';
 import '../common/widgets/parchment_kit.dart';
+import '../../core/theme/kit_buttons.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -14,7 +16,6 @@ import '../../core/supabase/supabase_client.dart';
 import '../../core/ui/app_navigator.dart';
 import '../../core/theme/cream_kit.dart';
 import '../../core/theme/foe_theme.dart';
-import '../../core/theme/ui_art.dart' show UiWood;
 import '../../core/theme/fachwerk.dart' show Fachwerk;
 import '../onboarding/intro_flow.dart';
 import '../onboarding/intro_spotlight.dart';
@@ -32,7 +33,6 @@ import '../social/models/pvp_match.dart';
 import '../social/services/friends_service.dart';
 import '../social/services/pvp_notifier.dart';
 import '../social/services/pvp_service.dart';
-import '../social/widgets/social_kit.dart';
 import 'pvp_lobby_screen.dart';
 import 'capture_bait_picker.dart';
 import 'capture_bar_screen.dart';
@@ -2314,7 +2314,7 @@ class _BattleScreenState extends State<BattleScreen>
       bar = const Center(
         child: Text(
           'Get ready…',
-          style: TextStyle(fontSize: 15, color: UiWood.onWood),
+          style: TextStyle(fontSize: 15, color: kBoxInk),
         ),
       );
     } else if (_choosingBait) {
@@ -2374,7 +2374,7 @@ class _BattleScreenState extends State<BattleScreen>
               width: 92,
               child: KeyedSubtree(
                 key: IntroSpotlightAnchors.of('battle-endturn-btn'),
-                child: SocialGoldButton(
+                child: GoldButton(
                   'End turn',
                   height: 40,
                   fontSize: 13,
@@ -3195,7 +3195,6 @@ class _BattleScreenState extends State<BattleScreen>
     final opponentId = match.otherUserId(myId);
     // Held before popping: this screen is gone once the route is.
     final nav = appNavigatorKey.currentState;
-    final messenger = ScaffoldMessenger.maybeOf(context);
     try {
       final notifier = PvpNotifier.instance;
       final open = notifier.openMatches.where(
@@ -3226,9 +3225,8 @@ class _BattleScreenState extends State<BattleScreen>
         ),
       );
     } catch (e) {
-      messenger?.showSnackBar(
-        SnackBar(content: Text('Could not start a rematch: $e')),
-      );
+      final ctx = appNavigatorKey.currentContext;
+      if (ctx != null && ctx.mounted) ctx.snack('Could not start a rematch: $e', error: true);
     }
   }
 
@@ -4799,7 +4797,7 @@ class _BattleScreenState extends State<BattleScreen>
         // The block shape of every other panel, on the dark glass the plates
         // wear (user 2026-11-16: all boxes in the same pixel look).
         decoration: const ShapeDecoration(
-          color: UiWood.well,
+          color: CreamPalette.well,
           shape: VoxelShape(),
           shadows: [BoxShadow(color: Color(0x73000000), offset: Offset(2, 2))],
         ),
@@ -5389,7 +5387,7 @@ class _BattleScreenState extends State<BattleScreen>
                             ),
                           ),
                         ),
-                      SocialGoldButton(
+                      GoldButton(
                         'Continue',
                         height: 44,
                         fontSize: 15,
@@ -5609,7 +5607,7 @@ class _BattleScreenState extends State<BattleScreen>
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
-                  child: SocialGoldButton(
+                  child: GoldButton(
                     'Continue',
                     height: 42,
                     fontSize: 15,
@@ -5638,7 +5636,7 @@ class _BattleScreenState extends State<BattleScreen>
                   const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
-                    child: SocialTileButton(
+                    child: TileButton(
                       'Rematch',
                       height: 38,
                       fontSize: 14,

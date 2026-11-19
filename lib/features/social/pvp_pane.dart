@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../../core/theme/kit_inputs.dart';
+import '../../core/theme/kit_buttons.dart';
 
 import 'package:flutter/material.dart' hide Text;
 
@@ -144,15 +146,12 @@ class _PvpPaneState extends State<PvpPane> {
               const SizedBox(
                 width: 18,
                 height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: CreamPalette.goldDeep,
-                ),
+                child: KitSpinner(size: 18),
               )
             else ...[
-              SocialGoldButton('Accept', height: 28, onTap: () => _accept(m)),
+              GoldButton('Accept', height: 28, onTap: () => _accept(m)),
               const SizedBox(width: 8),
-              SocialGlyphButton(
+              GlyphButton(
                 Icons.close,
                 size: 28,
                 tooltip: 'Decline',
@@ -183,7 +182,7 @@ class _PvpPaneState extends State<PvpPane> {
             _title('vs $name'),
             StageChip(stage),
             const SizedBox(width: 8),
-            SocialGoldButton(
+            GoldButton(
               active
                   ? 'Resume'
                   : pending
@@ -194,7 +193,7 @@ class _PvpPaneState extends State<PvpPane> {
             ),
             if (!active) ...[
               const SizedBox(width: 8),
-              SocialGlyphButton(
+              GlyphButton(
                 Icons.close,
                 size: 28,
                 tooltip: pending ? 'Withdraw challenge' : 'Leave lobby',
