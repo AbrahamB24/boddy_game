@@ -276,7 +276,7 @@ def shell(b, cfg):
 
 
 # ---------------------------------------------------------------------------------------------------------------- parts
-def paddle(b, grp, sg, root, tip, wd, thick=.05, m='skin', m2='skin2', n=12, up=.35, wmin=.34, wdir=(-.4, -.1, .92), bend=.03, nr=22, th_k=.5):
+def paddle(b, grp, sg, root, tip, wd, thick=.05, m='skin', m2='skin2', n=12, up=.35, wmin=.34, wdir=(-.6, -.1, .75), bend=.03, nr=22, th_k=.5):
     """Flipper as ONE lofted mesh: rounded-rectangle sections along root -> tip, width axis wdir (must be perpendicular to the flipper in the
     side view or it renders as a stick), widest at ~60 %, round tip, slight upward bend. Replaces the old scalloped plate stack."""
     root = V((root[0], sg * root[1], root[2]))
@@ -521,7 +521,7 @@ def seaturtle(b, st):
     head_turtle(b, (P['hx'], 0, P['hz']), (P['hrx'], P['hry'], P['hrz']), .58 if st == 0 else .78, nose=1.0 if st else 0.0)
     for sg in (-1, 1):
         paddle(b, 'fl', sg, (.25 + .02 * st, .20 + .03 * st, .19 + .02 * st), (P['fx'], P['fy'], P['fz']), P['fw'], thick=.040 + .004 * st)
-        paddle(b, 'rl', sg, (-.22 - .03 * st, .13 + .01 * st, .15 + .02 * st), (P['rx'], P['ry'], P['rz']), P['rw'], thick=.034 + .002 * st)
+        paddle(b, 'rl', sg, (-.22 - .03 * st, .13 + .01 * st, .15 + .02 * st), (P['rx'], P['ry'], P['rz']), P['rw'], thick=.034 + .002 * st, wdir=(-.4, -.1, .92))
     b.grp = 'tail'
     b.L((-.34 - .04 * st, 0, .17 + .03 * st), (-.48 - .06 * st, 0, P['tl']), .06, .012, 'skin2', seg=6)
 
@@ -624,7 +624,7 @@ def stage2(b):
             (.93, .44, 'marg'), (1.02, .40, 'marg'), (1.08, .355, 'rim'), (1.125, .30, 'rim'), (1.12, .245, 'rim'), (1.05, .205, 'under'), (.98, .20, 'under'), (.9, .20, 'under')]
     prof = [(r_, z_ + dz, t_) for r_, z_, t_ in prof]
     cfg = dict(a=P['a'], b=P['b'], cx=.03, zc=.10, n=2.5, flat=P['flat'], top=.80 + dz, gw=.07, marg=26, na=108, np=150, prof=prof, under_mat='rim_g', seeds=hexgrid(.46, (0.0, .42, .84)),
-               moss=(.58, 6.5, 11, .022, -.22, -.12), moss_top=.10, moss_scute=.55, moss_scute_k=.5, relief=.016, collar=(.935, .26), shades=('sc1', 'sc2', 'sc3'))
+               moss=(.60, 6.5, 11, .022, -.22, -.12), moss_top=.10, moss_scute=.80, moss_scute_k=.62, relief=.016, collar=(.935, .26), shades=('sc1', 'sc2', 'sc3'))
     cfg['arch'] = dict(yw=P['hry'] * 1.7, zb=.34 + dz, zt=P['hz'] + P['hrz'] + .11)
     shell(b, cfg)
     T = .27 + (.80 - .27) * P['flat'] + dz
@@ -642,6 +642,11 @@ def stage2(b):
     SE(b, c[0] - r[0] * .1, 0, c[2] + r[2] * .62, r[0] * .85, r[1] * .9, r[2] * .22, 'olive3', e=.8)
     SE(b, c[0] + r[0] * .92, 0, c[2] - r[2] * .30, r[0] * .30, r[1] * .62, r[2] * .40, 'olive', e=.7)                 # blunt muzzle
     SE(b, c[0] + r[0] * .50, 0, c[2] + r[2] * .36, r[0] * .46, r[1] * .99, r[2] * .17, 'olive2', e=.6)                # brow visor
+    b.E(c[0] + r[0] * 1.16, 0, c[2] - r[2] * .58, .018, r[1] * .52, .014, 'olive_d')                                   # mouth line
+    for sg in (-1, 1):
+        SE(b, c[0] + r[0] * .28, sg * r[1] * .93, c[2] - r[2] * .30, r[0] * .50, r[1] * .20, r[2] * .34, 'olive3', e=.7)   # cheek plate
+        b.E(c[0] + r[0] * .62, sg * r[1] * .50, c[2] + r[2] * .56, r[0] * .20, r[1] * .16, .014, 'olive_d')             # forehead crease
+        b.E(c[0] + r[0] * .50, sg * r[1] * .98, c[2] + r[2] * .20, r[0] * .30, .018, r[2] * .10, 'olive_d')             # brow shadow line
     for i in range(3):                                   # head scales: rows of flat plates over the crown and cheeks
         for j in range(-2, 3):
             x = c[0] + r[0] * (.62 - .5 * i)
@@ -671,7 +676,7 @@ STAGES = {0: stage0, 1: stage1, 2: stage2}
 BASE = dict(skin='#68955b', skin2='#5a8a4d', skin3='#7aa56a', tan='#a08a62',
             sc1='#6e5139', sc2='#634934', sc3='#7b5f42', groove='#3c2418', rim='#53382a', rim_g='#38211a', mg1='#624634', mg2='#573d2d', tan2='#8f7b55',
             moss1='#3a5e28', moss2='#4d7534', moss3='#639040',
-            olive='#5c7049', olive2='#506240', olive3='#7d9163', claw='#dccfa6', fern0='#1d4a1a', fern1='#1a5222', fern2='#26692b', fern3='#37823a', bark='#7a5238', bark2='#5d3e2a',
+            olive='#5c7049', olive_d='#3f5033', olive2='#506240', olive3='#7d9163', claw='#dccfa6', fern0='#1d4a1a', fern1='#1a5222', fern2='#26692b', fern3='#37823a', bark='#7a5238', bark2='#5d3e2a',
             dark='#0e1420', white='#ffffff', eyewhite='#6f86a8', eyerim='#4f7a43', brow='#5a8a4d')
 PAL2 = dict(eyewhite='#a8a278', eyerim='#4f7a43', sc1='#5a442f', sc2='#4c3a28', sc3='#684f38', groove='#251912', rim='#4a3626', rim_g='#251912', mg1='#54402e', mg2='#493827', tan='#a08a62', moss1='#35501f', moss2='#4a6926', moss3='#5f8230', brow='#5a8a4d', bark='#b0805a', bark2='#8f6444')
 
