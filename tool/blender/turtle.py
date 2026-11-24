@@ -621,7 +621,7 @@ def stage2(b):
     dz = P['dz']
     prof = [(0, .80, 'dome'), (.2, .795, 'dome'), (.4, .775, 'dome'), (.6, .735, 'dome'), (.75, .685, 'dome'), (.84, .625, 'dome'),
             (.88, .565, 'dome'), (.91, .50, 'marg'),
-            (.93, .44, 'marg'), (1.02, .40, 'marg'), (1.13, .355, 'rim'), (1.175, .30, 'rim'), (1.17, .245, 'rim'), (1.09, .205, 'under'), (.98, .20, 'under'), (.9, .20, 'under')]
+            (.93, .44, 'marg'), (1.02, .40, 'marg'), (1.08, .355, 'rim'), (1.125, .30, 'rim'), (1.12, .245, 'rim'), (1.05, .205, 'under'), (.98, .20, 'under'), (.9, .20, 'under')]
     prof = [(r_, z_ + dz, t_) for r_, z_, t_ in prof]
     cfg = dict(a=P['a'], b=P['b'], zc=.10, n=2.5, flat=P['flat'], top=.80 + dz, gw=.07, marg=26, na=108, np=150, prof=prof, under_mat='rim_g', seeds=hexgrid(.46, (0.0, .42, .84)),
                moss=(.58, 6.5, 11, .022, -.22, -.12), moss_top=.10, moss_scute=.55, moss_scute_k=.5, relief=.016, collar=(.935, .26), shades=('sc1', 'sc2', 'sc3'))
@@ -640,6 +640,8 @@ def stage2(b):
         for i in range(2):
             SE(b, c[0] + r[0] * (.10 - .26 * i), sg * r[1] * .84, c[2] - r[2] * (.42 - .12 * i), r[0] * .20, r[1] * .12, r[2] * .10, 'olive2', e=.7)
     SE(b, c[0] - r[0] * .1, 0, c[2] + r[2] * .62, r[0] * .85, r[1] * .9, r[2] * .22, 'olive3', e=.8)
+    SE(b, c[0] + r[0] * .92, 0, c[2] - r[2] * .30, r[0] * .30, r[1] * .62, r[2] * .40, 'olive', e=.7)                 # blunt muzzle
+    SE(b, c[0] + r[0] * .50, 0, c[2] + r[2] * .36, r[0] * .46, r[1] * .99, r[2] * .17, 'olive2', e=.6)                # brow visor
     for i in range(3):                                   # head scales: rows of flat plates over the crown and cheeks
         for j in range(-2, 3):
             x = c[0] + r[0] * (.62 - .5 * i)
@@ -650,7 +652,7 @@ def stage2(b):
     eye_new(b, c, r, r[1] / .145 * .8, th=46, zf=.0, p=3.2, proud=.016, brow=True)
     b.grp = 'head'
     for sg in (-1, 1):
-        b.E(c[0] + r[0] * 1.0, sg * r[1] * .22, c[2] - r[2] * .06, .014, .014, .014, 'dark')
+        b.E(c[0] + r[0] * 1.21, sg * r[1] * .20, c[2] - r[2] * .22, .014, .014, .014, 'dark')
     for sg in (-1, 1):
         leg_t(b, 'fl', (P['sx'], P['sy'], P['sz']), (P['fx'], P['fy'], .06), P['lr'], P['lr'] * .82, 9, sg, fs=(.17, .13, .055))
         leg_t(b, 'rl', (P['hsx'], P['hsy'], .32 + dz), (P['hfx'], P['hfy'], .05), P['hr'], P['hr'] * .86, 6, sg, fs=(.15, .12, .05))
