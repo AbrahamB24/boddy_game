@@ -71,7 +71,7 @@ Q_Z = {0: 1.4, 1: 1.6, 2: 1.4}
 Q_XY = {0: (4.7, 4.1), 1: (4.3, 4.6), 2: (3.9, 5.0)}   # sheet q: kitten seen more from the front
 
 BASE = dict(ear='#3d2c60', mane1='#552a88', mane2='#7438b0', mane3='#965ad0', fur='#291e42', fur2='#36295a', fur3='#1b1330', belly='#231a38', paw='#a77bd0', nose='#9a74c4',
-            vio='#b266ff', vio2='#d4a0ff', vio3='#7a3fd0', glow='#f6dcff', crystal='#b57cff',
+            vio='#b266ff', vio2='#d690ff', vio3='#7a3fd0', glow='#efb4ff', crystal='#b57cff',
             dark='#0e0e1c', white='#ffffff', eyewhite='#ffffff', brow='#241d30',
             beak='#6a2fc0', beak2='#6a2fc0', foot='#4a3d63', claw='#c880ff',
             cream='#3a3050', cream2='#4a3d63', cream3='#2b2338', brown='#2b2338', brown2='#3a3050',
@@ -354,7 +354,7 @@ def head_lion(b, c, a=.27, w=.29, h=.23):
     SE(b, cx + a * .80, 0, cz - h * .70, a * .42, w * .42, h * .27, "fur", e=.8)       # rounded chin / lower jaw
     b.E(cx + a * 1.36, 0, cz - h * .14, .024, .064, .034, "nose")                       # nose pad: wide on top ...
     b.E(cx + a * 1.34, 0, cz - h * .30, .020, .038, .034, "nose")                       # ... tapering down (sheet: rounded triangle)
-    ow.eyes(b, (cx + a * .90, w * .40, cz + h * .16), 1.55, patch=True, bz=.07, bk=.7)     # full phoenix recipe (user rule); above the muzzle so it is not buried
+    ow.eyes(b, (cx + a * .90, w * .40, cz + h * .16), 1.65, patch=True, bz=.07, bk=.7)     # full phoenix recipe (user rule); above the muzzle so it is not buried
     b.grp = 'head'
     for sg in (-1, 1):
         SE(b, cx - a * .22, sg * w * .62, cz + h * .95, .045, .09, .11, "fur", e=.85)            # small rounded ear at the top corner (sheet)
@@ -475,8 +475,8 @@ def mane(b):
 
 
 MANE_FROM = (.80, 0, 1.32)    # mane() was built round this point (v150 head) ...
-MANE_TO = (.92, 0, 1.27)      # ... moved/scaled onto the bigger lion head of v196
-MANE_S = (.95, 1.02, 1.0)   # (x, y, z): wide enough to frame the bigger head, not deeper
+MANE_TO = (.96, 0, 1.28)      # ... moved/scaled onto the bigger lion head of v196
+MANE_S = (.98, 1.06, 1.04)   # (x, y, z): wide enough to frame the bigger head, not deeper
 
 
 def mane_lion(b):
@@ -692,7 +692,7 @@ def leg_h(b, sg, top, hock, ank, y, r, s, bulge, lick=True, knee=None):
     paw(b, ank, sg * y, s, False)
 
 
-LIFT = .14
+LIFT = .20
 LYNX_BAND = False         # tried 2026-11-24 v179: the tongue band reads spiky on the small lynx; the traced sheet outline stays
 
 
@@ -710,7 +710,7 @@ def stage2(b):
     for sg in (-1, 1):
         leg(b, sg, (.58, 0, .86), .64, .18, .165, 2.0, fl=True, bulge=(.57, .84, .16, .13, .16), mid=(.50, .54), wr=(.57, .24))
         leg_h(b, sg, (-.52, .84), (-.82, .42), -.62, .19, .145, 2.0, (-.52, .80, .24, .15, .24), knee=(-.40, .58))
-    head_lion(b, (1.04, 0, 1.24), a=.44, w=.38, h=.30)
+    head_lion(b, (1.08, 0, 1.25), a=.48, w=.42, h=.33)
     b.grp = 'head'
     b.grp = 'body'                                        # shoulder crystals ride on the body
     mane_lion(b)                                          # user 2026-11-24: the mane is back (flame replacement dropped)
@@ -733,7 +733,7 @@ def stage2(b):
                   (-1.37, .41), (-1.36, .50), (-1.47, .53), (-1.58, .63), (-1.68, .80), (-1.75, 1.02), (-1.82, 1.26), (-1.90, 1.48)]   # sheet side crop, traced (serrated outer edge, hooked tip)
     b.grp = 'tailf'
     TS = 1.05                                                 # tail flame broader again (2026-11-24 v196: sheet crescent; scaled about its root)
-    poly_flame(b, [(-1.37 + (x + 1.37) * TS, .37 + (z - .37) * .92 * TS - LIFT) for x, z in LION_FLAME], FY, .06, (-1.37 + (-1.90 + 1.37) * TS, .37 + (.80 - .37) * TS - LIFT), -1.37, yaw=.42, layers=((1.0, 1.0, 'vio3'), (.82, 1.5, 'vio'), (.60, 2.0, 'vio2'), (.36, 2.4, 'glow')))
+    poly_flame(b, [(-1.37 + (x + 1.37) * TS * 1.15, .37 + (z - .37) * .92 * TS - LIFT) for x, z in LION_FLAME], FY, .06, (-1.37 + (-1.90 + 1.37) * TS * 1.15, .37 + (.80 - .37) * TS - LIFT), -1.37, yaw=.42, layers=((1.0, 1.0, 'vio3'), (.90, 1.4, 'vio'), (.74, 1.9, 'vio2'), (.48, 2.4, 'glow')))   # sheet: mostly light pink-violet, thin dark rim
     wisps(b, [(-1.45, .52, .10), (-1.74, .90, .09)], y=FY + .10)
     for o in b.objs:                                      # lift everything but the legs: longer legs, the body stands higher
         if not str(o.get('grp', '')).startswith('leg'):
