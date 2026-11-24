@@ -4,7 +4,9 @@
     --views none  voxelises + saves <out>/vox_sN.blend ;  --cached  renders from it (fast)
 
 Sheet: stage 1 kitten with a tiny horn, stage 2 lynx (tall pointed ears, flames on tail/back/paws), stage 3 lion (violet mane,
-crystals on the shoulders, big tail flame). Axes: x forward, y sideways, z up. Eyes = owl.eyes() phoenix recipe (violet iris).
+crystals on the shoulders, big tail flame). Axes: x forward, y sideways, z up. Eyes = phoenix recipe (violet disc + dark pupil,
+one highlight voxel) WITHOUT owl.eyes' brow ridge (it read as a hat brim). Lion tail flame + lynx back/tail flames = poly_flame() outlines
+traced 1:1 from the sheet side crops (docs/refs/nightblade_sheet.jpg).
 Reuses the helpers of griffin.py (SE, tri_feather, prism, voxel pipeline).
 """
 import math
@@ -24,13 +26,53 @@ import thunderwake_voxel as tw  # noqa: E402
 
 V = Vector
 SE = g.SE
+
+_UNION = tw._union_shells
+
+
+def _safe_union(bm):
+    """The exact boolean union sometimes silently DROPS whole parts (kitten tail + sparks v171, lion flame/crystals earlier).
+    Check the bounding box after the union; if it shrank, retry with a tiny vertex jitter, else keep the un-unioned shells."""
+    def box(m):
+        cs = [v.co for v in m.verts]
+        return [min(c[i] for c in cs) for i in range(3)] + [max(c[i] for c in cs) for i in range(3)]
+    b0 = box(bm)
+    keep = bm.copy()
+    for tr in range(4):
+        if tr:
+            bm.clear()
+            src = keep.copy()
+            for v in src.verts:
+                h = math.sin(v.index * 12.9898 + tr * 78.233) * 43758.5453
+                v.co += V(((h % 1) - .5, ((h * 7) % 1) - .5, ((h * 13) % 1) - .5)) * 2e-4 * tr
+            tmp = bpy.data.meshes.new('tmpu')
+            src.to_mesh(tmp)
+            bm.from_mesh(tmp)
+            bpy.data.meshes.remove(tmp)
+            src.free()
+        _UNION(bm)
+        if bm.verts and max(abs(a - c) for a, c in zip(box(bm), b0)) < .01:
+            keep.free()
+            return
+        print('UNION LOST PARTS, retry', tr + 1)
+    print('UNION FAILED 4x: keeping the plain shells')
+    bm.clear()
+    tmp = bpy.data.meshes.new('tmpu')
+    keep.to_mesh(tmp)
+    bm.from_mesh(tmp)
+    bpy.data.meshes.remove(tmp)
+    keep.free()
+
+
+tw._union_shells = _safe_union
 VIEWS = dict(front=Vector((6.0, 0.01, 1.0)), side=Vector((0.01, -6.0, 1.0)), back=Vector((-6.0, 0.01, 1.0)), q=Vector((3.9, 5.0, 1.6)))
 SCALE = {0: 1.6, 1: 1.3, 2: 1.0}
 Q_Z = {0: 1.4, 1: 1.6, 2: 1.4}
+Q_XY = {0: (4.7, 4.1), 1: (4.3, 4.6), 2: (3.9, 5.0)}   # sheet q: kitten seen more from the front
 
-BASE = dict(ear='#3d2c60', mane1='#4d2a78', mane2='#673a9a', mane3='#8656ba', fur='#2b2338', fur2='#3a3050', fur3='#1d1728', belly='#241d30', paw='#a77bd0', nose='#9a74c4',
+BASE = dict(ear='#3d2c60', mane1='#552a88', mane2='#7438b0', mane3='#965ad0', fur='#291e42', fur2='#36295a', fur3='#1b1330', belly='#231a38', paw='#a77bd0', nose='#9a74c4',
             vio='#b266ff', vio2='#d4a0ff', vio3='#7a3fd0', glow='#f6dcff', crystal='#b57cff',
-            dark='#a95cff', white='#ffffff', eyewhite='#7a3fd0', brow='#241d30',
+            dark='#0e0e1c', white='#ffffff', eyewhite='#ffffff', brow='#241d30',
             beak='#6a2fc0', beak2='#6a2fc0', foot='#4a3d63', claw='#c880ff',
             cream='#3a3050', cream2='#4a3d63', cream3='#2b2338', brown='#2b2338', brown2='#3a3050',
             wing='#3a3050', wing2='#4a3d63', wing3='#2b2338', tip='#9a4dff', gold='#c880ff')
@@ -70,7 +112,7 @@ def ribbon(b, pts, wl, wr, y, t, mat, yaw=0.0):
     b.objs.append(ob)
 
 
-def flame(b, spine, w, y=0.0, ry=.05, tip=.5, yaw=0.0):
+def flame(b, spine, w, y=0.0, ry=.05, tip=.5, yaw=0.0, base=False, nl=4, mats=('vio3', 'vio', 'vio2', 'glow')):
     """Violet flame sheet (sheet: crescent tongue, wide at the base, hooked point, serrated edge): a smoothed spine from the
     control points, an asymmetric width profile (fuller outer edge) and four nested ribbons (dark -> violet -> light -> glow)."""
     pts = []
@@ -84,17 +126,53 @@ def flame(b, spine, w, y=0.0, ry=.05, tip=.5, yaw=0.0):
                           for i in range(1, len(pts) - 1)] + [pts[-1]]
     n = len(pts)
     b.grp = 'tail'
-    for lay, (k, th, mat) in enumerate(((1.0, ry, 'vio3'), (.72, ry * 1.4, 'vio'), (.44, ry * 1.8, 'vio2'), (.18, ry * 2.1, 'glow'))):
+    for lay, (k, th, mat) in enumerate(((1.0, ry, mats[0]), (.72, ry * 1.4, mats[1]), (.44, ry * 1.8, mats[2]), (.18, ry * 2.1, mats[3]))[:nl]):
         wl, wr = [], []
         for i in range(n):
             t = i / (n - 1.0)
             prof = (math.sin(math.pi * min(1.0, t ** .75 * .96 + .02))) ** .75 * (1 - tip * .5 * t) + .10 * (1 - t)
+            if base:                                               # tail-tip flame: broadest right at the base, tapering to a hooked point
+                prof = min(1.0, (t + .04) / .16) ** .5 * (1 - t) ** .9
             serr = 1 + .24 * math.sin(t * 23 + lay * 1.7)
             if lay >= 2 and t < .12:
                 prof *= t / .12
             wl.append(max(.004, w * k * prof * 1.25 * serr))            # fuller outer edge
             wr.append(max(.004, w * k * prof * .65 * serr))
         ribbon(b, [tuple(p) for p in pts], wl, wr, y, th, mat, yaw)
+
+
+def poly_flame(b, outline, y, th, cen, piv, yaw=0.0, bend=0.0, layers=((1.0, 1.0, 'vio3'), (.78, 1.5, 'vio'), (.52, 2.0, 'vio2'), (.26, 2.4, 'glow'))):
+    """Flame traced 1:1 from the sheet as a closed 2-D outline [(x, z)] (x-z plane at y), extruded +-th in y. Nested copies scaled
+    towards `cen` give the dark rim -> violet -> light -> glow core; the whole flame is yawed about the vertical through `piv`."""
+    for k, tk, mat in layers:
+        bm = bmesh.new()
+        pts = [(cen[0] + (x - cen[0]) * k, cen[1] + (z - cen[1]) * k) for x, z in outline]
+
+        def Y(px, py, pz):
+            dx = px - piv
+            yaw_ = yaw - bend * dx                       # bend: the yaw grows with the distance from the pivot (curled sheet)
+            return V((piv + dx * math.cos(yaw_) - (py - y) * math.sin(yaw_), y + dx * math.sin(yaw_) + (py - y) * math.cos(yaw_), pz))
+        a = [bm.verts.new(Y(x, y - th * tk, z)) for x, z in pts]
+        c = [bm.verts.new(Y(x, y + th * tk, z)) for x, z in pts]
+        bm.faces.new(a[::-1])
+        bm.faces.new(c)
+        n = len(pts)
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((a[i], a[j], c[j], c[i]))
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        ob = K._mesh('pflame', bm)
+        ob = K._put(ob, b.M[mat], 0, True)
+        gp = str(getattr(b, 'grp', ''))
+        ob['grp'] = gp if (gp.startswith('leg') or gp in ('flame', 'tailf', 'mane')) else 'tail'     # leg licks stay on the legs (not lifted with the body)
+        b.objs.append(ob)
+
+
+def flick(b, x, y, z0, h, w, lean=-.06, wob=1.0, yaw=0.0):
+    """Small natural flame tongue licking up a leg (paw / hock): one tongue_outline sheet, dark rim -> violet -> light core."""
+    ol = tongue_outline(x, z0, h, w, lean, wob=wob, n=7)
+    poly_flame(b, ol, y, .022, (x + lean * .3, z0 + h * .40), x, yaw=yaw, layers=((1.0, 1.0, 'vio3'), (.74, 1.3, 'vio'), (.46, 1.6, 'vio2')))
 
 
 def wisps(b, pts, y=0.0):
@@ -117,53 +195,61 @@ def paw(b, x, y, s, fl=False):
     b.E(x + .035 * s, y, .035 * s, .075 * s, .06 * s, .035 * s, 'fur2')
     for k in (-1, 0, 1):
         b.E(x + .09 * s, y + k * .035 * s, .014 * s, .017 * s, .014 * s, .012 * s, 'paw')
-    if fl:                                              # violet flame lick at the heel (sheet stage 2/3)
-        b.E(x - .02 * s, y, .10 * s, .03 * s, .025 * s, .075 * s, 'vio')
-        b.E(x - .035 * s, y, .06 * s, .025 * s, .02 * s, .05 * s, 'vio2')
+    if fl:                                              # violet flame tongues licking up the lower leg (sheet stage 2/3)
+        t = min(s, 1.5)                                  # (the lion's legs are long: keep the licks lynx-sized)
+        sg = 1 if y >= 0 else -1
+        flick(b, x - .01 * s, y + sg * .03 * t, .04 * s, .15 * t, .032 * t, lean=-.04 * t)          # outer side, up the back of the lower leg
+        flick(b, x + .04 * s, y - sg * .02 * t, .03 * s, .085 * t, .028 * t, lean=-.04 * t, wob=-1.0)   # smaller one beside it
 
 
-def leg(b, sg, top, ank, y, r, s, front=True, fl=False, bulge=None):
+def leg(b, sg, top, ank, y, r, s, front=True, fl=False, bulge=None, mid=None, wr=None):
     b.grp = ('legf_' if front else 'legh_') + ('p' if sg > 0 else 'n')
     if bulge:                                           # muscle: elbow / thigh
         b.E(bulge[0], sg * y, bulge[1], bulge[2], bulge[3] * .9, bulge[4], 'fur')
-    b.L((top[0], sg * y, top[2]), (ank, sg * y, .06 * s), r, r * .85, 'fur', seg=8)
+    if mid and wr:                                      # cat front leg: shoulder -> elbow (back) -> wrist -> short pastern angled forward to the paw
+        b.L((top[0], sg * y, top[2]), (mid[0], sg * y, mid[1]), r * 1.08, r * .95, 'fur', seg=8)
+        b.L((mid[0], sg * y, mid[1]), (wr[0], sg * y, wr[1]), r * .95, r * .80, 'fur', seg=8)
+        b.L((wr[0], sg * y, wr[1]), (ank, sg * y, .06 * s), r * .80, r * .76, 'fur', seg=8)
+        b.E(wr[0], sg * y, wr[1], r * .84, r * .84, r * .84, 'fur')
+        b.E(mid[0], sg * y, mid[1], r * 1.0, r * .95, r * 1.0, 'fur')
+    elif mid:                                             # bent leg: elbow/knee at mid = (x, z)
+        b.L((top[0], sg * y, top[2]), (mid[0], sg * y, mid[1]), r, r * .92, 'fur', seg=8)
+        b.L((mid[0], sg * y, mid[1]), (ank, sg * y, .06 * s), r * .92, r * .80, 'fur', seg=8)
+    else:
+        b.L((top[0], sg * y, top[2]), (ank, sg * y, .06 * s), r, r * .85, 'fur', seg=8)
     paw(b, ank, sg * y, s, fl)
 
 
-def ear(b, c, r, sg, h, w, tuft=False, lat=.62, rnd=False):
+def ear(b, c, r, sg, h, w, tuft=False, lat=.62, rnd=False, inner='vio3'):
     """Cat ear: pointed prism (violet inner) or, rnd=True, a round bear-like ear (stage 1)."""
     base = V((c[0] - r[0] * .10, sg * r[1] * lat, c[2] + r[2] * .70))
     if rnd:
-        SE(b, base.x - .02, base.y + sg * .03, base.z - .03, w * .36, w * .34, w * .38, 'fur', e=1.0)
-        b.E(base.x + .015, base.y + sg * .02, base.z - .02, w * .26, w * .22, w * .28, 'vio3')
+        SE(b, base.x - .02, base.y + sg * .03, base.z + .02, w * .17, w * .25, w * .30, 'fur', e=.85)
+        b.E(base.x + .025, base.y + sg * .02, base.z + .02, w * .10, w * .16, w * .20, 'fur3')   # sheet: ears all dark
         return
-    g.prism(b, base + V((-w * .5, -sg * w * .3, 0)), base + V((w * .5, sg * w * .3, 0)),
-            base + V((-w * .1, sg * w * .15, h)), w * .20, 'fur')
-    g.prism(b, base + V((-w * .25, -sg * w * .12, .01)), base + V((w * .25, sg * w * .12, .01)),
-            base + V((-w * .08, sg * w * .10, h * .70)), w * .24, 'vio3')
+    base = base + V((.03, 0, -.045))                                 # sink the ear into the skull, a little forward (cat: ears mid-top)
+    SE(b, base.x - .01, base.y - sg * w * .05, base.z + .035, w * .30, w * .40, w * .26, 'fur', e=.85)   # rounded root: joins the ear to the head (between kitten round and lynx pointed ear)
+    g.prism(b, base + V((-w * .22, -sg * w * .45, 0)), base + V((w * .22, sg * w * .45, 0)),
+            base + V((-w * .1, sg * w * .40, h)), w * .07, 'fur')              # wide triangle from the front AND a triangle from the side (sheet)
+    g.prism(b, base + V((-w * .079, -sg * w * .228, h * .127)), base + V((w * .194, sg * w * .330, h * .127)),
+            base + V((-w * .005, sg * w * .299, h * .746)), w * .04, inner)   # inner ear: the outer triangle shrunk .62 and set in front of it
     if tuft:
         g.prism(b, base + V((-w * .1, sg * w * .15, h * .9)), base + V((w * .1, sg * w * .15, h * .9)),
                 base + V((-w * .15, sg * w * .20, h * 1.45)), w * .08, 'fur')
 
 
-def head(b, c, r, k, ears=None, rnd=False, ek=None, he=1.0, mz=1.0, eyf=.44):
+def head(b, c, r, k, ears=None, rnd=False, ek=None, he=1.0, mz=1.0, eyf=.44, exf=.74, pk=1.0, inner='vio3'):
     b.grp = 'head'
     SE(b, *c, *r, 'fur', e=he, ez=he, ex=he)
     SE(b, c[0] + r[0] * (.72 + .10 * (mz - 1)), 0, c[2] - r[2] * (.30 + .06 * (mz - 1)), r[0] * .40 * mz, r[1] * .52 * (.8 + .2 * mz), r[2] * .38 * mz, 'fur2', e=.7 if mz > 1 else .8)   # muzzle
     b.E(c[0] + r[0] * (1.08 + .17 * (mz - 1)), 0, c[2] - r[2] * (.12 + .10 * (mz - 1)), .030 * k, .045 * k, .030 * k, 'nose')
-    ex, ey, ez = c[0] + r[0] * (.70 if he >= .95 else .93), r[1] * eyf, c[2] + r[2] * .06
-    ow.eyes(b, (ex, ey, ez), ek or k, patch=False)
-    b.grp = 'head'
+    ex, ey, ez = c[0] + r[0] * exf, r[1] * eyf, c[2] + r[2] * .06
     kk = ek or k
-    for sg in (-1, 1):                                  # pale violet ring round the iris
-        b.grp = 'eye_' + ('p' if sg > 0 else 'n')
-        b.E(ex - .012 * kk, sg * ey, ez, .040 * kk, .080 * kk, .090 * kk, 'vio3')
+    ow.eyes(b, (ex, ey, ez), kk, patch=True, bz=.08, pk=pk)          # full phoenix recipe (user rule: every monster; patch + brow stay)
     b.grp = 'head'
-    for sg in (-1, 1):                                  # dark pupil inside the violet iris (sheet: dark crescent in a bright disc)
-        b.E(ex + .028 * (ek or k), sg * (ey - .006 * (ek or k)), ez - .004, .030 * (ek or k), .030 * (ek or k), .052 * (ek or k), 'fur3')
     if ears:
         for sg in (-1, 1):
-            ear(b, c, r, sg, *ears[:2], tuft=ears[2], rnd=rnd, lat=ears[3] if len(ears) > 3 else .62)
+            ear(b, c, r, sg, *ears[:2], tuft=ears[2], rnd=rnd, lat=ears[3] if len(ears) > 3 else .62, inner=inner)
 
 
 def tail(b, pts, yend=0.0):
@@ -174,7 +260,7 @@ def tail(b, pts, yend=0.0):
 
 def sparks(b, pts):
     """Floating violet cubes round the monster (the sheet has them on every stage): (x, y, z, size, light?)."""
-    b.grp = 'tail'
+    b.grp = 'spark'                                       # own rig part (floats, does not swing with the tail)
     for x, y, z, r, lt in pts:
         b.E(x, y, z, r * .6, r * .6, r * .6, 'vio2' if lt else 'vio3')
 
@@ -182,34 +268,75 @@ def sparks(b, pts):
 # ── stage 1: kitten (sheet "Stage 1") ───────────────────────────────────────────────────────────
 def stage0(b):
     b.grp = 'body'
-    SE(b, -.10, 0, .32, .31, .23, .20, 'fur', e=.8)
-    b.E(.08, 0, .33, .17, .22, .18, 'fur2')
-    b.E(.17, 0, .30, .05, .10, .08, 'vio3')                                  # violet chest glow
+    SE(b, -.10, 0, .40, .36, .23, .19, 'fur', e=.85)                         # plump body (sheet: chubby kitten, body nearly as wide as the head)
+    b.E(.08, 0, .42, .18, .21, .19, 'fur2')
+    b.E(.225, 0, .36, .05, .10, .09, 'ear')
+    b.E(.258, 0, .355, .025, .035, .032, 'vio3')                                # violet chest glow (small core in a dim halo)
+    b.E(-.355, 0, .45, .04, .07, .08, 'ear')                                 # dim violet glow round the tail root (sheet back view)
+    b.E(-.375, 0, .45, .02, .035, .045, 'vio3')
     for sg in (-1, 1):
-        leg(b, sg, (.09, 0, .26), .10, .13, .075, 1.05, bulge=(.08, .22, .10, .10, .12))
-        leg(b, sg, (-.22, 0, .26), -.24, .14, .08, 1.05, front=False, bulge=(-.22, .24, .12, .12, .13))
-    head(b, (.16, 0, .64), (.21, .23, .23), .85, ears=(.16, .20, False, .70), rnd=True, ek=1.15)
-    sparks(b, [(-.52, .30, .92, .03, 1), (-.60, -.28, .60, .025, 0), (.36, .36, .78, .028, 1), (.30, -.34, .90, .022, 0), (-.30, .34, .72, .02, 1), (-.44, -.20, .36, .02, 0)])
-    tail(b, [(-.34, .30, .06), (-.48, .34, .055), (-.56, .50, .05), (-.52, .68, .045), (-.42, .80, .04)])
+        leg(b, sg, (.10, 0, .36), .14, .125, .094, 1.05, bulge=(.10, .32, .10, .10, .11), mid=(.06, .24), wr=(.11, .11))
+        leg_h(b, sg, (-.24, .34), (-.36, .17), -.25, .13, .105, 1.05, (-.26, .32, .12, .11, .13), lick=False)
+    b.grp = 'body'
+    b.E(.20, 0, .56, .12, .14, .14, 'fur')                                 # neck: the head sits forward on it, not on top of the body
+    head(b, (.30, 0, .68), (.26, .265, .22), 1.0, ears=(.28, .40, False, .56), rnd=False, ek=.92, he=.9, mz=1.06, exf=.82, eyf=.50, pk=.55, inner='ear')   # sheet: kitten ears all dark
+    sparks(b, [(-.56, .30, 1.02, .03, 1), (-.64, -.28, .70, .025, 0), (.40, .36, .92, .028, 1), (.34, -.34, 1.02, .022, 0), (-.30, .34, .82, .02, 1), (-.48, -.20, .40, .02, 0)])
+    tail(b, [(-.34, .46, .075), (-.46, .56, .072), (-.52, .70, .068), (-.50, .86, .064), (-.44, .96, .06), (-.36, .98, .058), (-.31, .92, .055)])   # thick S-tail, tip curls forward
+    for o in b.objs:                                      # kitten stands a little higher (sheet: legs about a third of the height)
+        if not str(o.get('grp', '')).startswith('leg'):
+            o.location.z += .05
 
 
 # ── stage 2: lynx ────────────────────────────────────────────────────────────────────────────────
 def stage1(b):
     b.grp = 'body'
-    SE(b, -.08, 0, .56, .42, .21, .26, 'fur', e=.8)
-    b.E(.28, 0, .58, .22, .18, .27, 'fur2')
-    b.E(.34, 0, .56, .07, .10, .11, 'vio3')                                  # chest glow
+    SE(b, -.36, 0, .55, .44, .20, .24, 'fur', e=.95)                         # rump: a little lower (body longer than v195: sheet lynx is long) ...
+    SE(b, .04, 0, .59, .48, .19, .26, 'fur', e=.95)                          # ... lean tucked waist, back rising to high shoulders (sheet side)
+    b.E(.32, 0, .60, .24, .18, .29, 'fur2')
     for sg in (-1, 1):
-        leg(b, sg, (.30, 0, .52), .32, .13, .09, 1.35, fl=True, bulge=(.28, .46, .13, .10, .16))
-        leg(b, sg, (-.36, 0, .52), -.40, .14, .095, 1.35, front=False, fl=True, bulge=(-.34, .52, .16, .11, .20))
-    head(b, (.52, 0, .98), (.27, .26, .24), 1.0, ears=(.44, .30, False, .62), ek=1.7)
-    b.E(.36, 0, .84, .16, .18, .20, 'fur')       # thick neck
-    sparks(b, [(.70, .34, .98, .03, 1), (.62, -.40, .62, .024, 0), (-.20, .38, 1.06, .026, 1), (-.60, -.30, .80, .022, 0), (-1.12, .34, .92, .03, 1), (.10, -.34, .96, .02, 1), (-.80, .30, .40, .024, 0)])
+        b.E(.38, sg * .10, .74, .17, .08, .15, 'fur')                       # shoulder blades
+    b.E(.32, 0, .44, .21, .13, .19, 'fur')                         # deep chest between the front legs
+    b.E(.50, 0, .58, .045, .06, .07, 'vio3')                                 # chest glow
+    for sg in (-1, 1):
+        leg(b, sg, (.34, 0, .58), .37, .17, .105, 1.35, fl=True, bulge=(.32, .46, .12, .085, .15), mid=(.29, .36), wr=(.34, .15))
+        leg_h(b, sg, (-.54, .60), (-.70, .32), -.58, .18, .115, 1.35, (-.54, .52, .17, .11, .19))
+    head(b, (.62, 0, 1.00), (.29, .275, .26), 1.0, ears=(.50, .32, True, .66), rnd=False, ek=.95, he=.9, mz=1.15, exf=.84, eyf=.40)
+    b.E(.44, 0, .78, .16, .15, .21, 'fur')       # neck
+    b.E(.54, 0, .90, .14, .13, .17, 'fur')       # neck rising to the head (sheet: head carried high)
+    sparks(b, [(-.42, .05, 1.10, .04, 1), (-.06, -.04, 1.16, .035, 0), (.12, .03, 1.06, .03, 1), (.74, .34, .98, .03, 1), (.66, -.40, .62, .024, 0), (-.20, .38, 1.02, .026, 1), (-.60, -.30, .84, .022, 0), (-1.22, .34, .92, .03, 1), (.10, -.34, .96, .02, 1), (-.90, .30, .30, .024, 0)])
     b.grp = 'body'
-    for x, h in ((.26, .20), (.04, .28), (-.16, .24), (-.34, .18)):
-        flame(b, [(x + .06, .74), (x - .03, .74 + h * .4), (x + .06, .74 + h * .75), (x - .02, .74 + h)], .085, ry=.04, tip=.6)
-    tail(b, [(-.54, .66, .05), (-.76, .60, .045), (-.92, .46, .04), (-.98, .52, .035), (-.98, .62, .03)])
-    flame(b, [(-.98, .54), (-1.06, .70), (-1.04, .84), (-.96, .94)], .11, ry=.045)
+    b.grp = 'flame'                                       # rig part: back flames (ride on the torso, lick in the idle)
+    # back flames (sheet side): a low licking band along the rising back with three soft tongues leaning back
+    BACK = [(-.56, .62), (-.58, .74), (-.52, .80), (-.48, .86), (-.50, .96), (-.44, 1.00), (-.40, .94), (-.34, .88), (-.27, .90), (-.20, .92), (-.14, .96),
+            (-.12, 1.04), (-.16, 1.11), (-.08, 1.07), (-.02, 1.00), (.04, .96), (.10, .97), (.16, .92), (.22, .86), (.22, .80), (.10, .74),
+            (-.10, .70), (-.30, .66), (-.48, .60)]
+    VL = ((1.0, 1.0, 'vio3'), (.80, 1.25, 'vio'), (.52, 1.5, 'vio2'))
+    LTOP = [(-.70, .66), (-.40, .76), (-.10, .80), (.15, .83), (.35, .87), (.50, .93)]          # lynx back line (pre-lift)
+
+    def ltop(x):
+        for (x0, z0), (x1, z1) in zip(LTOP, LTOP[1:]):
+            if x <= x1:
+                return z0 + (z1 - z0) * max(0.0, (x - x0) / (x1 - x0))
+        return LTOP[-1][1]
+    if LYNX_BAND:                                         # same natural tongue band as the lion (2026-11-24), lynx-sized
+        poly_flame(b, band_outline(-.58, .30, ltop, .85, seed=3), 0.0, .035, (-.10, ltop(-.10) + .08), 0.0, layers=VL + ((.26, 1.8, "glow"),))
+        for yy, sd in ((.07, 11), (-.07, 17)):
+            poly_flame(b, band_outline(-.40, .20, ltop, .50, seed=sd, base=.02, depth=.09), yy, .025, (-.10, ltop(-.10) + .05), 0.0, layers=VL[:2])
+    else:
+        for yy, kz, ddx in ((-.06, .66, .04), (0.0, 1.0, 0.0), (.06, .70, -.04)):      # three thin staggered sheets: a fringe, not a slab
+            poly_flame(b, [(x + ddx - .05, .66 + (z - .66) * kz * 1.2) for x, z in BACK], yy, .03, (-.23, .98), 0.0, layers=VL if yy == 0 else VL[:2])   # flames taller (sheet)
+    tail(b, [(-.72, .62, .065), (-.86, .44, .06), (-1.00, .30, .055), (-1.14, .24, .05), (-1.26, .26, .045), (-1.32, .34, .04), (-1.30, .42, .035)])   # droops low, tip curls up (sheet)
+    b.grp = 'tailf'
+    # tail flame: a curled tongue wrapping the curled tail tip, hooked point leaning back + a small second tongue (sheet side crop)
+    TAILF = [(-1.18, .20), (-1.30, .26), (-1.36, .38), (-1.35, .50), (-1.31, .60), (-1.34, .70), (-1.40, .78), (-1.45, .84), (-1.36, .82), (-1.28, .76),
+             (-1.23, .68), (-1.20, .60), (-1.15, .56), (-1.09, .60), (-1.11, .50), (-1.10, .40), (-1.12, .28)]
+    TF = [(x - .08, .20 + (z - .20) * 1.15) for x, z in TAILF]
+    ca, sa = math.cos(.55), math.sin(.55)                 # tip leans back: the sheet's wisp curls backwards off the tail tip
+    TF = [(-1.26 + (x + 1.26) * ca - (z - .30) * sa, .30 + (x + 1.26) * sa + (z - .30) * ca) for x, z in TF]
+    poly_flame(b, TF, 0.0, .04, (-1.45, .48), -1.24, yaw=.40, layers=VL + ((.26, 1.8, "glow"),))   # yawed: width from behind too
+    for o in b.objs:                                      # lynx stands higher on its legs (sheet)
+        if not str(o.get('grp', '')).startswith('leg'):
+            o.location.z += .19
 
 
 # ── stage 3: lion ────────────────────────────────────────────────────────────────────────────────
@@ -219,123 +346,395 @@ def head_lion(b, c, a=.27, w=.29, h=.23):
     violet eyes (outer corner high) under a dark brow, dark cheek fur."""
     b.grp = 'head'
     cx, cz = c[0], c[2]
-    SE(b, cx, 0, cz, a, w, h, 'fur', e=.78, ez=1.0)                                    # skull: broad, flat-domed
+    SE(b, cx, 0, cz, a, w, h, "fur", e=.78, ez=.85)                                    # skull: broad, flat-domed
     for sg in (-1, 1):                                                                  # jowls: widest part of the face, below the eyes
         SE(b, cx + a * .10, sg * w * .66, cz - h * .38, a * .62, w * .40, h * .58, 'fur', e=.8)
-    SE(b, cx + a * .90, 0, cz - h * .30, a * .34, w * .64, h * .46, 'fur2', e=.7)      # blunt wide muzzle
-    SE(b, cx + a * .72, 0, cz - h * .72, a * .40, w * .46, h * .28, 'fur', e=.8)       # rounded chin / lower jaw
-    b.E(cx + a * 1.22, 0, cz - h * .12, .028, .068, .034, 'nose')                       # nose pad: wide on top ...
-    b.E(cx + a * 1.20, 0, cz - h * .28, .026, .040, .034, 'nose')                       # ... tapering down (sheet: rounded triangle)
+    SE(b, cx + a * 1.00, 0, cz - h * .30, a * .38, w * .50, h * .42, "fur2", e=.7)      # muzzle: a panther muzzle, longer than a cub's
+    SE(b, cx + a * .70, 0, cz + h * .02, a * .45, w * .32, h * .36, "fur", e=.8)        # nose bridge: forehead runs straight into the nose (panther profile)
+    SE(b, cx + a * .80, 0, cz - h * .70, a * .42, w * .42, h * .27, "fur", e=.8)       # rounded chin / lower jaw
+    b.E(cx + a * 1.36, 0, cz - h * .14, .024, .064, .034, "nose")                       # nose pad: wide on top ...
+    b.E(cx + a * 1.34, 0, cz - h * .30, .020, .038, .034, "nose")                       # ... tapering down (sheet: rounded triangle)
+    ow.eyes(b, (cx + a * .90, w * .40, cz + h * .16), 1.55, patch=True, bz=.07, bk=.7)     # full phoenix recipe (user rule); above the muzzle so it is not buried
+    b.grp = 'head'
     for sg in (-1, 1):
-        b.grp = 'eye_' + ('p' if sg > 0 else 'n')
-        ex, ey, ez = cx + a * .80, sg * w * .46, cz + h * .10
-        b.E(ex, ey, ez, .040, .115, .066, 'vio', (sg * .50, 0, 0))                     # slanted angular eye, outer corner up
-        b.E(ex + .024, ey - sg * .026, ez - .012, .024, .060, .036, 'vio2', (sg * .50, 0, 0))
-        b.E(ex + .034, ey - sg * .040, ez - .016, .016, .028, .020, 'glow', (sg * .50, 0, 0))   # bright inner patch
-        b.grp = 'head'
-        b.E(ex - .012, ey + sg * .006, ez + .082, .030, .112, .022, 'fur3', (sg * .50, 0, 0))   # dark brow bar over the eye
-        SE(b, cx - a * .26, sg * w * .86, cz + h * .58, .088, .080, .090, 'fur', e=1.0)           # small round ear, top corner, outward
-        b.E(cx - a * .14, sg * w * .84, cz + h * .58, .034, .058, .064, 'ear')
+        SE(b, cx - a * .22, sg * w * .62, cz + h * .95, .045, .09, .11, "fur", e=.85)            # small rounded ear at the top corner (sheet)
+        b.E(cx - a * .17, sg * w * .62, cz + h * .95, .02, .055, .07, "ear")
 
 
 NO_MANE = False
+MANE_ON = True              # 2026-11-19 switched off by the user, 2026-11-24 back ON (rebuilt, v110-v150) for the sheet match
+MANE_PIVOT = (.52, 0, 1.28)
+MZ = [1.32]
+MANE_K = (.72, .95, .78)      # mane scale (x, y, z) about the pivot behind the head
+
+
+def _h(k):
+    return (math.sin(k * 12.9898) * 43758.5453) % 1
 
 
 def mane(b):
-    """Mane as a CAPE that hugs the neck (sheet): rings of flat plates lying TANGENT to a swept tube that runs from just behind
-    the head, over the withers, to mid-back; every plate points along the flow (back) and overlaps the next ring like shingles,
-    so the outline is smooth with a ragged trailing edge. Wider than the head at the front (halo), thinner towards the back,
-    dark/mid/light patches, a crest of spikes over the crown, and a down-pointing shingled V on the chest."""
-    if NO_MANE:
+    """Mane v110 (sheet): ONE connected rounded mid-violet mass. (1) a collar ring round the head (halo in the front view,
+    slanted band in the side view: top behind the ears, bottom behind the jaw), (2) a smooth core along a spine from the
+    collar back over the withers, (3) blocky dark/mid/light clumps over core + collar, (4) ragged tongues trailing back/up at
+    the rear, (5) a crest of three spikes (centre tallest), (6) a shingled V bib down the chest."""
+    if NO_MANE or not MANE_ON:
         return
     b.grp = 'head'
-    spine = [V(p) for p in ((.50, 0, 1.31), (.28, 0, 1.24), (-.02, 0, 1.12), (-.30, 0, 1.02))]
-    Ry = (.37, .39, .33, .22)
-    Rz = (.31, .33, .28, .16)
+    hz = MZ[0]
+    spine = [V(p) for p in ((.74, 0, hz + .0), (.54, 0, hz + .04), (.32, 0, hz + .02), (.12, 0, hz - .05), (-.06, 0, hz - .12))]
+    Ry = (.32, .34, .32, .28, .21)
+    Rz = (.28, .28, .26, .23, .17)
+
+    def at(t):
+        u = min(3.999, t * 4)
+        i = int(u)
+        f = u - i
+        return spine[i].lerp(spine[i + 1], f), Ry[i] + (Ry[i + 1] - Ry[i]) * f, Rz[i] + (Rz[i + 1] - Rz[i]) * f
+    for j in range(9):                                                    # (2) smooth core
+        c, ry, rz = at(j / 8.0)
+        SE(b, c.x, 0, c.z, .14, ry * .92, rz * .92, 'mane2', e=.85)
+    TONES = ('mane2', 'mane3', 'mane2', 'mane1', 'mane3', 'mane2', 'mane1', 'mane3')
+    # (1)+(3) collar ring of clumps round the head: angle th from the top, slanted (top back, bottom forward)
+    n = 26
+    for i in range(n):
+        th = 2 * math.pi * i / n
+        if math.cos(th) < -.30 or math.cos(th) > .85:                                   # lower third: the shoulder drapes + chest V take over
+            continue
+        R = .88 + .22 * _h(i)
+        x = .80 - .10 * math.cos(th)
+        y, z = (.35 - .05 * max(0.0, math.cos(th))) * R * math.sin(th), hz + (.33 + .02 * max(0.0, math.cos(th))) * R * math.cos(th)
+        tone = TONES[(i * 3) % 8] if math.cos(th) < .5 else ('mane3', 'mane2', 'mane3')[i % 3]
+        SE(b, x, y, z, .12, .10, .085, tone, e=.55, rot=(-th, 0, 0))
+        if _h(i + 7) > .25 and abs(math.sin(th)) > .45:                                      # flame-like tufts licking out, up and back (jagged halo edge)
+            out = V((-.4, math.sin(th) * .9, math.cos(th) * .7 + .6)).normalized()
+            g.tri_feather(b, V((x - .02, y * .9, hz + (z - hz) * .9)), out, V((1, 0, 0)), .08 + .07 * _h(i + 40), .07, .03,
+                          ('mane3', 'mane2', 'mane1')[i % 3])
+    for sg in (-1, 1):                                            # shoulder drapes: the collar flows down beside the neck
+        for k in range(6):
+            f = k / 5.0
+            for col in (0, 1):
+                SE(b, .82 - .18 * f - .17 * col, sg * (.30 - .03 * f - .02 * col), hz - .12 - .40 * f + .06 * col, .14, .10, .12, TONES[(k * 3 + col * 5 + (sg > 0)) % 8], e=.6)
+            if k % 2 == 0 and False:
+                g.tri_feather(b, V((.74 - .14 * f, sg * (.36 - .03 * f), hz - .18 - .30 * f)), V((-.5, sg * .5, -.7)).normalized(), V((1, 0, 0)),
+                              .14 + .06 * _h(k + 3), .06, .03, ('mane3', 'mane1', 'mane2')[k % 3])
+    for i in range(7):                                            # mantle: the rear lower edge lies flat on the withers (back view: no gap under the dome)
+        y = -.30 + .60 * i / 6.0
+        SE(b, .02 - .06 * _h(i + 90), y, hz - .17 - .04 * (y / .30) ** 2, .18, .09, .10, TONES[(i * 3 + 1) % 8], e=.6)
+    # (3) clumps over the core: long flat strands along the flow, light on top, darker low sides
+    for j in range(1, 9):
+        t = j / 8.0
+        c, ry, rz = at(t)
+        m = int(9 - 3 * t)
+        for i in range(m):
+            th = math.radians(-100 + 200 * (i + .5 * (j % 2)) / (m - .5))
+            sy, cz = math.sin(th), math.cos(th)
+            h1 = _h(i * 7 + j * 3)
+            P = c + V((0, ry * sy * (1.0 + .12 * h1), rz * cz * (.92 + .10 * h1)))
+            tone = TONES[(i * 5 + j * 3) % 8]
+            if cz > .75:
+                tone = ('mane3', 'mane2', 'mane3', 'mane1')[(i + j) % 4]
+            SE(b, P.x, P.y, P.z, .20 + .06 * h1, .09, .06, tone, e=.5, rot=(-th, 0, 0))
+    # (4) ragged tongues trailing back and up from the rear half (sheet side view: 5-6 tips, the top ones longest)
+    for k in range(10):
+        t = .55 + .45 * _h(k + 50)
+        c, ry, rz = at(t)
+        a = (-1.35 + 2.7 * (k + .5) / 10.0) + .15 * (_h(k + 60) - .5)              # spread left-right round the spine (0 = top)
+        y = ry * .92 * math.sin(a)
+        z = c.z + rz * .92 * math.cos(a)
+        d = V((-.85, .45 * math.sin(a), .14 + .10 * math.cos(a))).normalized()
+        if abs(a) < .45:                                                           # top ones: flat and far back (else they crown the head in the front view)
+            c, ry, rz = at(.85 + .15 * _h(k + 70))
+            y, z = ry * .9 * math.sin(a), c.z + rz * .80 * math.cos(a)
+            d = V((-1.0, .3 * math.sin(a), -.02)).normalized()
+        tan = V((0, math.cos(a), -math.sin(a)))                                    # plate lies flat on the mane surface (shingle)
+        g.tri_feather(b, V((c.x + .06, y, z)), d, tan, (.42 + .18 * _h(k + 20)) * (1.15 - .30 * abs(math.sin(a))), .12, .035, ('mane3', 'mane2', 'mane1', 'mane3')[k % 4])
+    for k, (a, t) in enumerate(((-.70, .55), (-.50, .80), (.48, .62), (.68, .88))):   # upper tongues rising back-up (sheet side: layered tips along the top)
+        c, ry, rz = at(t)
+        P = V((c.x, ry * .9 * math.sin(a), c.z + rz * .9 * math.cos(a)))
+        d = V((-.80, .25 * math.sin(a), .45)).normalized()
+        g.tri_feather(b, P, d, V((0, math.cos(a), -math.sin(a))), .30 + .10 * _h(k + 33), .10, .035, ('mane3', 'mane2', 'mane3', 'mane1')[k])
+    # (5) crest: three spikes over the crown, centre tallest
+    for y, ln, hw in ((0.0, .32, .15), (-.13, .22, .12), (.13, .22, .12)):
+        g.tri_feather(b, V((.72, y, hz + .26)), V((-.30, y * 2.8, 1.0)).normalized(), V((1, 0, 0)), ln, hw * 1.2, .045, 'mane3')
+        g.tri_feather(b, V((.72, y, hz + .26)), V((-.30, y * 2.8, 1.0)).normalized(), V((0, 1, 0)), ln * .95, hw * 1.3, .06, ("mane3" if y == 0 else "mane2"))
+
+    # (6) chest V bib: solid rows of clumps + down-pointing plates on the chest surface, narrowing to a tip low on the chest
+    def chest_x(z):
+        return max(.50 + .30 * math.sqrt(max(0.0, 1 - ((z - .84) / .36) ** 2)), .74 + .26 * math.sqrt(max(0.0, 1 - ((z - 1.10) / .32) ** 2)))
+    for r_ in range(6):                                        # (v199: 6 rows, the sheet's V ends mid-chest)
+        zz = 1.10 - r_ * .065
+        W = .30 * max(0.0, (zz - .58) / .52)
+        nr = max(1, int(2 * W / .10) + 1)
+        for i in range(nr):
+            y = 0.0 if nr == 1 else -W + 2 * W * i / (nr - 1.0)
+            xs = chest_x(zz) - .30 * (y / .36) ** 2
+            tone = ('mane3', 'mane2', 'mane3', 'mane1', 'mane2')[(i * 2 + r_) % 5]
+            SE(b, xs, y, zz, .07, .075, .07, tone, e=.6)
+            if (i + r_) % 2 == 0:
+                g.tri_feather(b, V((xs + .03, y, zz + .02)), V((.15, y * .3, -1)).normalized(), V((0, 1, 0)), .14 + .05 * _h(i + r_ * 9), .08, .03, tone)
+
+
+MANE_FROM = (.80, 0, 1.32)    # mane() was built round this point (v150 head) ...
+MANE_TO = (.92, 0, 1.27)      # ... moved/scaled onto the bigger lion head of v196
+MANE_S = (.95, 1.02, 1.0)   # (x, y, z): wide enough to frame the bigger head, not deeper
+
+
+def mane_lion(b):
+    """Stage 3 mane (user 2026-11-24: mane back, the flame replacement is gone): mane() of v150 fitted onto the current head."""
+    from mathutils import Matrix
+    n0 = len(b.objs)
+    mane(b)
+    bpy.context.view_layer.update()
+    M = Matrix.Translation(V(MANE_TO)) @ Matrix.Diagonal((*MANE_S, 1.0)) @ Matrix.Translation(-V(MANE_FROM))
+    for o in b.objs[n0:]:
+        o.matrix_world = M @ o.matrix_world
+        o['grp'] = 'mane'                                 # own rig part (rides on the torso; the head turns inside it)
+
+
+LYNX_BACK = [(-.56, .62), (-.58, .74), (-.52, .80), (-.48, .86), (-.50, .96), (-.44, 1.00), (-.40, .94), (-.34, .88), (-.27, .90), (-.20, .92), (-.14, .96),
+             (-.12, 1.04), (-.16, 1.11), (-.08, 1.07), (-.02, 1.00), (.04, .96), (.10, .97), (.16, .92), (.22, .86), (.22, .80), (.10, .74),
+             (-.10, .70), (-.30, .66), (-.48, .60)]      # same outline as the lynx back flame (stage 2)
+
+
+def tongue_outline(x0, z0, h, w, lean, wob=1.0, n=9):
+    """One natural flame tongue as a closed (x, z) outline: wide root, S-curved centre line bending back, hooked fine tip."""
+    L, R = [], []
+    for i in range(n + 1):
+        t = i / float(n)
+        cx = x0 + lean * t * t + wob * w * .55 * math.sin(t * 2.6) * (1 - t * .3) + lean * .5 * max(0.0, t - .78) * 4 * (t - .78)
+        hw = w * (math.sin(math.pi * (.12 + .88 * t)) ** .9) * (1 - t) ** .30 + .004
+        L.append((cx - hw * (1.1 if wob > 0 else .9), z0 + h * t))
+        R.append((cx + hw * (.9 if wob > 0 else 1.1), z0 + h * t))
+    return L + R[::-1][1:]
+
+
+def lion_back_flame(b):
+    """Stage 3 (user 2026-11-24): flames instead of a mane, 'a bit more natural': many separate tongues (different heights, S-curves,
+    fine hooked tips, a few small licks) along back and neck, same colours as the lynx back flame, in two staggered rows."""
+    VL = ((1.0, 1.0, 'vio3'), (.80, 1.25, 'vio'), (.52, 1.5, 'vio2'), (.26, 1.8, 'glow'))
+    TOP = [(-.80, 1.00), (-.56, 1.13), (-.30, 1.10), (0.0, 1.09), (.20, 1.14), (.40, 1.23), (.60, 1.29), (.76, 1.33)]   # back line (pre-LIFT)
+
+    def topz(x):
+        for (x0, z0), (x1, z1) in zip(TOP, TOP[1:]):
+            if x <= x1:
+                return z0 + (z1 - z0) * max(0.0, (x - x0) / (x1 - x0))
+        return TOP[-1][1]
+    ol = band_outline(-.70, .48, topz, 1.0, seed=0)                                  # main band: one sheet along the spine
+    band_layers(b, ol, topz, 0.0, .04, VL[:3], .08)
+    from mathutils import Matrix
+    for yy, sh, sd in ((.12, .04, 5), (-.12, -.03, 9)):                             # side licks over shoulders/flanks, rolled outward
+        n0 = len(b.objs)                                                            # (they follow the round back in the front/back view)
+        ol = band_outline(-.55 + sh, .45 + sh, topz, .62, seed=sd, base=.02, depth=.12)
+        band_layers(b, ol, topz, yy, .03, VL[:2], .12)
+        piv = V((0, yy, topz(0.0) - .06))
+        M = Matrix.Translation(piv) @ Matrix.Rotation(-.30 if yy > 0 else .30, 4, "X") @ Matrix.Translation(-piv)
+        for o in b.objs[n0:]:
+            o.matrix_world = M @ o.matrix_world
+
+
+def band_layers(b, ol, topz, y, th, layers, depth):
+    """Nested colour layers of a flame band, each shrunk towards the BACK LINE (not towards one centre point: on a long low
+    band that gave a flat light stripe), so every tongue keeps its root and gets its own light core near the tip."""
+    for k, tk, mat in layers:
+        pts = [(x, topz(x) - depth + (z - topz(x) + depth) * (.35 + .65 * k) + (1 - k) * depth * 1.1) for x, z in ol]
+        poly_flame(b, pts, y, th, (0.0, 0.0), 0.0, layers=((1.0, tk, mat),))
+
+
+def band_outline(xr, xf, topz, kh=1.0, seed=0, base=.05, depth=.08):
+    """Lynx-style flame band hugging the back line: a low continuous base with wide-rooted tongues (big and small alternating,
+    tallest over the withers) whose tips hook backwards. Returns a closed (x, z) outline."""
+    n = 6
+    span = (xf - xr) / n
+    top = []
+    for i in range(n):
+        xa = xr + span * i
+        xc = xa + span / 2
+        r = _h(i * 7 + seed + 1)
+        peak = max(.35, 1.0 - abs(xc - .05) * .75) * (.6 if xc > .35 else 1.0)                       # withers tallest, rump and neck lower
+        h = ((.13 + .12 * r) * peak * (1.0 if i % 2 else .58) + .04) * kh
+        lean = -(.24 + .12 * r) * (h / .25)
+        for k in range(11):
+            u = -1 + 2 * k / 10.0
+            if i > 0 and k == 0:
+                continue
+            f = math.cos(math.pi / 2 * u) ** 1.4 * (1 - .25 * abs(u))
+            zb = base * kh + h * f
+            x = xc + u * span / 2 + lean * f ** 2
+            top.append((x, topz(x - lean * f ** 2) + zb))
+    bot = []
+    for k in range(13):
+        x = xf - (xf - xr) * k / 12.0
+        bot.append((x, topz(x) - depth))
+    return top + bot
+
+
+def mane_flames(b):
+    """Stage 3 (user 2026-11-24): instead of a mane, tongues of flame in the mane's violet round the neck, withers, head sides and chest."""
+    b.grp = 'head'
+    MM = ('mane1', 'mane2', 'mane3', 'vio3')
+
+    def tongue(x, y, z, h, w, lean=-.20, yaw=0.0, down=False, s=1.0):
+        sg = -1 if down else 1
+        sp = [(x, z), (x + lean * .05 - .03 * s, z + sg * h * .30), (x + lean * .45 + .05 * s, z + sg * h * .62), (x + lean * 1.1, z + sg * h * .86), (x + lean * 1.5, z + sg * h)]
+        flame(b, sp, w, y=y, ry=.05, tip=.8, yaw=yaw, nl=4, mats=MM)
+    for i, x in enumerate((.80, .64, .48, .32)):                    # rows over neck and withers, leaning back, staggered
+        zs = (1.40, 1.36, 1.34, 1.26)[i]
+        for j, y in enumerate((-.22, -.07, .08, .22)):
+            r = _h(i * 7 + j * 3)
+            yy = y + (.04 if i % 2 else -.03)
+            tongue(x + .03 * (j % 2), yy, zs - 1.4 * yy * yy, .38 + .26 * r, .11 + .03 * _h(i + j * 2), lean=-.20 - .14 * r, yaw=(r - .5) * .5, s=1 if j % 2 else -1)
+    for sg in (-1, 1):                                              # halo at the head sides (visible from the front)
+        for k, (x, y, z, h) in enumerate(((1.00, .34, 1.28, .46), (.88, .42, 1.18, .42), (.78, .48, 1.06, .36))):
+            tongue(x, sg * y, z, h, .11, lean=-.05, yaw=1.45, s=sg)
+    for j, y in enumerate((-.22, -.11, 0.0, .11, .22)):             # chest drape: tongues hanging down the front
+        tongue(.82, y, 1.14 - abs(y) * .5, .40 - abs(y) * .5, .10, lean=.10, yaw=1.45, down=True)
+    for y, h in ((0.0, .46), (-.12, .34), (.12, .34)):             # three crest tongues over the crown, centre tallest
+        tongue(.92, y, 1.58, h, .09, lean=-.12, s=1 if y >= 0 else -1)
+
+
+def mane_v51(b):
+    """Mane (sheet): ONE closed, rounded mass over neck and withers - a smooth core with a domed rear end - covered by overlapping
+    clumps (flow-elongated blobs) in blocky dark/mid/light patches (the sheet's back view is exactly such a patchwork dome),
+    a ragged trailing edge of pointed plates at the rear/lower boundary, a crest of three spikes over the crown and a shingled V
+    on the chest. Wider than the head at the front (halo)."""
+    if NO_MANE or not MANE_ON:
+        return
+    n0 = len(b.objs)
+    b.grp = 'head'
+    spine = [V(p) for p in ((.50, 0, 1.31), (.30, 0, 1.25), (.08, 0, 1.14), (-.12, 0, 1.06))]
+    Ry = (.36, .38, .32, .22)
+    Rz = (.30, .32, .26, .17)
 
     def at(t):
         u = min(2.999, t * 3)
         i = int(u)
         f = u - i
         return spine[i].lerp(spine[i + 1], f), (spine[i + 1] - spine[i]).normalized(), Ry[i] + (Ry[i + 1] - Ry[i]) * f, Rz[i] + (Rz[i + 1] - Rz[i]) * f
-    for t in (0.0, .25, .5, .75):                                         # solid core: no see-through gaps
+    for t in (0.0, .2, .4, .6, .8, 1.0):                                  # smooth core, full size
         c, _, ry, rz = at(t)
-        SE(b, c.x, 0, c.z, .13, ry * .78, rz * .78, 'mane1', e=.8)
-    J = 11
-    tones = ('mane1', 'mane2', 'mane2', 'mane3', 'mane2', 'mane1', 'mane2')
-    for j in range(J):
-        t = j / (J - 1.0)
+        SE(b, c.x, 0, c.z, .15, ry * .96, rz * .96, 'mane2', e=.85)
+    c, T, ry, rz = at(1.0)
+    SE(b, c.x - .05, 0, c.z - .01, .14, ry * .92, rz * .92, 'mane1', e=.9)  # domed rear cap
+    tones = ('mane2', 'mane2', 'mane3', 'mane2', 'mane1', 'mane3', 'mane2', 'mane3')
+    J = 7
+    for j in range(J + 1):
+        t = j / float(J)
         c, T, ry, rz = at(t)
-        n = int(15 - 5 * t)
+        n = int(10 - 3 * t)
         for i in range(n):
-            th = math.radians(-40 + 260 * (i + .5 * (j % 2)) / (n - 1.0))      # from low on one side, over the top, to low on the other
+            th = math.radians(-35 + 250 * (i + .5 * (j % 2)) / (n - 1.0))
             cy, sz = math.cos(th), math.sin(th)
-            P = c + V((0, ry * cy, rz * sz))
-            nrm = V((0, rz * cy, ry * sz)).normalized()                         # outward surface normal in the y-z plane
-            drop = .22 * (1 - abs(sz)) + .10                                   # side plates droop along the body
-            d = (T + V((0, 0, -drop)) + nrm * (.05 + .10 * (1 - t) * max(0.0, sz))).normalized()
-            across = V((0, -sz, cy)).normalized()
-            circ = 2 * math.pi * (ry + rz) / 2 * (260 / 360.0)
-            half = circ / n * .62
-            h = math.sin(i * 2.7 + j * 1.9) * .5 + .5
-            ln = (.30 + .10 * (1 - t) + .12 * t) * (.70 + .55 * h)             # ragged: lengths vary plate to plate
-            hsh = ((i // 2) * 5 + (j // 2) * 3) % 7
+            h1 = math.sin(i * 2.3 + j * 3.1) * .5 + .5
+            h2 = math.sin(i * 5.7 + j * 1.3) * .5 + .5
+            P = c + V((0, ry * cy * (1.0 + .22 * h1 * (1 - t * .5) - .06 * h2), rz * sz * (1.0 + .22 * h1 * (1 - t * .5) - .06 * h2)))
+            circ = 2 * math.pi * (ry + rz) / 2 * (250 / 360.0)
+            wy = circ / n * .62                                      # clump half width around
+            L = (.20 + .05 * h1) * (1 + .6 * t) * (1.2 if j < 2 else 1.0)                      # half length along the flow
+            hsh = ((i // 3) * 5 + (j // 2) * 3) % 8
             tone = tones[hsh]
-            if sz > .55 and t < .6:
-                tone = 'mane3' if hsh % 2 else 'mane2'
+            if sz > .5:
+                tone = ('mane3', 'mane2', 'mane3')[hsh % 3]          # light on top
             elif sz < .1:
-                tone = 'mane1' if hsh % 2 else 'mane2'
-            g.tri_feather(b, P - T * .02, d, across, ln, half, .028, tone)
-    for k, (y, ln) in enumerate(((0.0, .30), (-.12, .22), (.12, .22))):      # crest: three spikes, centre tallest
-        d = V((-.45, y * .8, 1.0)).normalized()
-        g.tri_feather(b, V((.46, y, 1.50)), d, V((1, 0, 0)), ln, .075, .04, 'mane3' if k == 0 else 'mane2')
-    for r_, (zz, wmax, ln) in enumerate(((1.02, .20, .20), (.95, .17, .20), (.88, .13, .20), (.81, .08, .18))):   # shingled chest V, tips down
-        nr = 4 - r_
+                tone = ('mane2', 'mane1', 'mane2')[hsh % 3]          # a bit darker at the low sides
+            # blob elongated along the flow (x), flattened along the surface normal; tilted so it lies on the surface
+            nrm = V((0, rz * cy, ry * sz)).normalized()
+            eul = (math.atan2(nrm.y, nrm.z) * 0 + (0 if abs(sz) < .01 else 0), 0, 0)
+            SE(b, P.x, P.y, P.z, L, wy, .065 + .02 * h1, tone, e=.55, rot=(th - math.pi / 2, 0, 0))             # boxy patch, like the sheet's blocky clumps
+    for sg in (-1, 1):                                                    # ragged trailing edge: pointed plates at the rear/lower boundary
+        pass
+    rng = [(math.sin(k * 12.9898) * 43758.5453) % 1 for k in range(60)]
+    for k in range(8):                                                   # windswept crest: ragged tongues pointing back and up along the top
+        t = k / 7.0
+        c, T, ry, rz = at(t * .85)
+        y = ((k * 0.37) % 1 - .5) * ry * (.9 if k < 8 else .5)
+        P = c + V((0, y, rz * math.sqrt(max(0.0, 1 - (y / ry) ** 2)) * .98))
+        d = V((-.85, y * .3, .45 + .25 * (1 - t))).normalized()
+        g.tri_feather(b, P, d, V((0, 1, 0)), .20 + .16 * ((k * .618) % 1) + .10 * (1 - t), .06, .03, ('mane3', 'mane2', 'mane3')[k % 3])
+    for k, (y, ln) in enumerate(((0.0, .30), (-.12, .22), (.12, .22))):      # three crest spikes over the crown, centre tallest
+        d = V((-.40, y * .8, 1.0)).normalized()
+        g.tri_feather(b, V((.46, y, 1.50)), d, V((1, 0, 0)), ln, .075, .04, 'mane3')
+    n_v = len(b.objs)
+    rows = 5                                                                # chest drape: big shingled V, ragged, tips down
+    for r_ in range(rows):
+        zz = 1.12 - r_ * .075
+        W = .36 * max(0.0, (zz - .66) / .46)
+        nr = max(1, int(2 * W / .15) + 1)
+        xs = .38 + .34 * math.sqrt(max(.05, 1 - ((zz - .88) / .40) ** 2)) + .02
         for i in range(nr):
-            y = (i - (nr - 1) / 2) * (wmax * 2 / max(1, nr - 1)) * (1 if nr > 1 else 0)
-            tone = ('mane2', 'mane1', 'mane3')[(i + r_) % 3]
-            g.tri_feather(b, V((.66 - .03 * r_, y, zz)), V((.18, y * .4, -1)).normalized(), V((0, 1, 0)), ln, .085, .032, tone)
+            y = 0.0 if nr == 1 else -W + 2 * W * i / (nr - 1.0)
+            h = (math.sin(i * 4.1 + r_ * 2.3) * .5 + .5)
+            tone = ('mane3', 'mane2', 'mane3', 'mane3', 'mane2')[(i + r_) % 5]
+            g.tri_feather(b, V((xs, y, zz)), V((.22, y * .35, -1)).normalized(), V((0, 1, 0)), .22 + .10 * h, .10, .035, tone)
+    # user: "sie ist noch zu gross" -> shrink the whole mane about its attachment behind the head
+    from mathutils import Matrix
+    bpy.context.view_layer.update()
+    piv = V(MANE_PIVOT)
+    S = Matrix.Translation(piv) @ Matrix.Diagonal((MANE_K[0], MANE_K[1], MANE_K[2], 1.0)) @ Matrix.Translation(-piv)
+    for o in b.objs[n0:n_v]:                                  # (the chest V keeps its full size)
+        o.matrix_world = S @ o.matrix_world
 
 
-def leg_h(b, sg, top, hock, ank, y, r, s, bulge):
+def leg_h(b, sg, top, hock, ank, y, r, s, bulge, lick=True, knee=None):
     """Cat hind leg: big thigh, shin angled back to the hock, then the paw forward (sheet side view)."""
     b.grp = 'legh_' + ('p' if sg > 0 else 'n')
     b.E(bulge[0], sg * y, bulge[1], bulge[2], bulge[3], bulge[4], 'fur')
-    b.L((top[0], sg * y, top[1]), (hock[0], sg * y, hock[1]), r, r * .80, 'fur', seg=8)
+    if knee:                                            # hip -> knee (forward) -> hock (back): the cat Z-leg
+        b.L((top[0], sg * y, top[1]), (knee[0], sg * y, knee[1]), r * 1.15, r * .95, "fur", seg=8)
+        b.L((knee[0], sg * y, knee[1]), (hock[0], sg * y, hock[1]), r * .95, r * .80, "fur", seg=8)
+        b.E(knee[0], sg * y, knee[1], r * 1.0, r * .95, r * 1.0, "fur")
+    else:
+        b.L((top[0], sg * y, top[1]), (hock[0], sg * y, hock[1]), r, r * .80, "fur", seg=8)
     b.L((hock[0], sg * y, hock[1]), (ank, sg * y, .06 * s), r * .80, r * .72, 'fur', seg=8)
-    b.E(hock[0] - .03, sg * y, hock[1] + .02, .05, .045, .08, 'vio')           # violet flame lick at the hock
+    if lick:                                                                       # one clean flame tongue rising behind the heel to the hock
+        t = min(s, 1.5)
+        flick(b, ank - .03, sg * (y + r * .25), .04 * s, (hock[1] - .02) * .80, .040 * t, lean=-.09 * t, yaw=-sg * .3)   # up the back of the shin
+        flick(b, ank + .02, sg * (y + r * .25), .03 * s, .12 * t, .035 * t, lean=-.05 * t, wob=-1.0, yaw=-sg * .3)
     paw(b, ank, sg * y, s, False)
 
 
-LIFT = .12
+LIFT = .14
+LYNX_BAND = False         # tried 2026-11-24 v179: the tongue band reads spiky on the small lynx; the traced sheet outline stays
 
 
 def stage2(b):
     """Panther-lion side profile (sheet): withers high, back sloping down to a lower rump, tucked-up waist, head carried high
     on a thick neck, front legs straight, hind legs angled (thigh forward, hock back, paw forward), tail drooping to a low flame."""
     b.grp = 'body'
-    SE(b, -.12, 0, .80, .46, .29, .31, 'fur', e=.8)               # waist
-    SE(b, -.56, 0, .74, .30, .29, .30, 'fur', e=.8)               # rump (lower than the withers)
-    b.E(.38, 0, .88, .34, .32, .40, 'fur2')                       # deep chest / withers
-    b.E(.60, 0, 1.12, .28, .25, .30, 'fur2')                      # thick neck rising to the head
+    SE(b, -.02, 0, .84, .76, .30, .34, 'fur', e=.85)              # long lean barrel with a tucked waist (panther)
+    b.E(.40, 0, .90, .38, .34, .42, 'fur')                         # deep chest
+    for sg in (-1, 1):                                              # shoulder blades: muscular bumps either side of the withers
+        b.E(.50, sg * .19, 1.02, .23, .11, .21, 'fur')
+    b.E(-.50, 0, .86, .32, .30, .34, 'fur')                        # rounded rump
+    b.E(.52, 0, .84, .30, .25, .35, 'fur2')
+    b.E(.76, 0, 1.08, .28, .23, .29, 'fur2')                       # neck: thick, carried low and forward
     for sg in (-1, 1):
-        leg(b, sg, (.44, 0, .80), .46, .17, .12, 2.0, fl=True, bulge=(.40, .62, .17, .15, .22))
-        leg_h(b, sg, (-.50, .70), (-.80, .34), -.64, .20, .12, 2.0, (-.50, .66, .27, .18, .31))
-    head_lion(b, (.80, 0, 1.28))
+        leg(b, sg, (.58, 0, .86), .64, .18, .165, 2.0, fl=True, bulge=(.57, .84, .16, .13, .16), mid=(.50, .54), wr=(.57, .24))
+        leg_h(b, sg, (-.52, .84), (-.82, .42), -.62, .19, .145, 2.0, (-.52, .80, .24, .15, .24), knee=(-.40, .58))
+    head_lion(b, (1.04, 0, 1.24), a=.44, w=.38, h=.30)
     b.grp = 'head'
-    mane(b)
-    for sg in (-1, 1):                                    # flat shoulder crystals
-        for k, (dy, dz, ln) in enumerate(((.18, .30, .28), (.30, .12, .20))):
-            p = V((.36 - .08 * k, sg * (.36 + k * .02), 1.08 - .06 * k))
-            d = V((-.15, sg * dy * 2, dz * 3)).normalized()
-            g.tri_feather(b, p, d, V((1, 0, 0)), ln, .06, .03, 'crystal')
+    b.grp = 'body'                                        # shoulder crystals ride on the body
+    mane_lion(b)                                          # user 2026-11-24: the mane is back (flame replacement dropped)
+    for sg in (-1, 1):                                    # shoulder crystals (sheet: big pale shards, up and outward, beside the head)
+        for k, (d, ln, hw, off) in enumerate((((-.45, sg * .34, 1.0), .44, .09, (0, 0, 0)), ((-.25, sg * .46, .8), .22, .065, (.10, .02, -.14)))):
+            p = V((.40 + off[0], sg * (.44 + off[1]), 1.02 + off[2]))       # big shard + a small one below it (sheet)
+            d = V(d).normalized()
+            eul = d.to_track_quat('Z', 'Y').to_euler()
+            c = p + d * ln * .45
+            SE(b, c.x, c.y, c.z, hw, hw * .8, ln * .55, 'crystal', e=1.7, rot=eul)    # faceted, pointed both ends
+            c2 = c + V((.02, sg * .03, .01))
+            SE(b, c2.x, c2.y, c2.z, hw * .55, hw * .5, ln * .40, 'vio2', e=1.7, rot=eul)
     b.grp = 'body'
     if not NO_MANE:
         sparks(b, [(-1.60, .50, 1.50, .035, 1), (-1.76, .10, 1.10, .03, 1), (-1.20, .70, 1.62, .03, 0), (.20, .56, 1.66, .03, 1), (.90, -.50, 1.62, .03, 0), (-.30, -.62, 1.50, .028, 1), (.50, .60, .70, .024, 0)])
-    tail(b, [(-.80, .92, .07), (-0.89, .72, .06), (-1.05, .46, .05), (-1.19, .30, .045)], yend=.30)
-    flame(b, [(-1.19, .30), (-1.31, .52), (-1.36, .82), (-1.31, 1.10), (-1.20, 1.32)], .34, y=.30, ry=.06, yaw=.38)
-    flame(b, [(-1.22, .46), (-1.14, .72), (-1.08, .90)], .12, y=.30, ry=.06, yaw=.38)
-    wisps(b, [(-1.48, .98, .16), (-1.12, 1.18, .14), (-1.51, .74, .12)], y=.30)
+    tail(b, [(-.80, .86, .09), (-.94, .70, .082), (-1.10, .46, .072), (-1.26, .30, .064), (-1.40, .24, .058), (-1.52, .27, .05), (-1.60, .35, .045)], yend=-.10)   # tip curls up inside the flame (sheet)
+    FY = -.14
+    # ONE crescent flame growing out of the tail tip (sheet): broad at the base, sweeping back and up to a hooked point
+    LION_FLAME = [(-1.98, 1.70), (-2.08, 1.56), (-2.06, 1.48), (-2.14, 1.36), (-2.15, 1.12), (-2.12, 1.02), (-2.19, .90), (-2.18, .70), (-2.16, .58), (-2.05, .45), (-1.84, .39), (-1.58, .37),
+                  (-1.37, .41), (-1.36, .50), (-1.47, .53), (-1.58, .63), (-1.68, .80), (-1.75, 1.02), (-1.82, 1.26), (-1.90, 1.48)]   # sheet side crop, traced (serrated outer edge, hooked tip)
+    b.grp = 'tailf'
+    TS = 1.05                                                 # tail flame broader again (2026-11-24 v196: sheet crescent; scaled about its root)
+    poly_flame(b, [(-1.37 + (x + 1.37) * TS, .37 + (z - .37) * .92 * TS - LIFT) for x, z in LION_FLAME], FY, .06, (-1.37 + (-1.90 + 1.37) * TS, .37 + (.80 - .37) * TS - LIFT), -1.37, yaw=.42, layers=((1.0, 1.0, 'vio3'), (.82, 1.5, 'vio'), (.60, 2.0, 'vio2'), (.36, 2.4, 'glow')))
+    wisps(b, [(-1.45, .52, .10), (-1.74, .90, .09)], y=FY + .10)
     for o in b.objs:                                      # lift everything but the legs: longer legs, the body stands higher
         if not str(o.get('grp', '')).startswith('leg'):
             o.location.z += LIFT
@@ -386,7 +785,7 @@ def render_all(st, out, views, samples, size, cached=False):
         cam.type = 'ORTHO'
         co = bpy.data.objects.new('cam_' + v, cam)
         sc.collection.objects.link(co)
-        off = VIEWS[v] if v != 'q' else Vector((VIEWS[v].x, VIEWS[v].y, Q_Z[st]))
+        off = VIEWS[v] if v != 'q' else Vector((Q_XY[st][0], -Q_XY[st][1], Q_Z[st]))   # sheet 3/4 = front-RIGHT (-y): no mirroring, the asymmetric tail flame stays right
         co.location = c + off
         co.rotation_euler = (c - co.location).to_track_quat('-Z', 'Y').to_euler()
         cam.ortho_scale = g.tight(co, corners)

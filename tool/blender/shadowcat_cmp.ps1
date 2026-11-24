@@ -22,7 +22,7 @@ for($s=0;$s -lt 3;$s++){
   Fit $g $sheet (New-Object System.Drawing.Rectangle $q[0],$q[1],($q[2]-$q[0]),($q[3]-$q[1])) ($i*330) 0 330 320 $false
   $f="$d\shadowcat_s${s}_$($views[$i]).png"
   if(Test-Path $f){$im=[System.Drawing.Image]::FromFile($f)
-   Fit $g $im (New-Object System.Drawing.Rectangle 0,0,$im.Width,$im.Height) ($i*330) 320 330 320 (($views[$i] -eq 'q'));$im.Dispose()}
+   Fit $g $im (New-Object System.Drawing.Rectangle 0,0,$im.Width,$im.Height) ($i*330) 320 330 320 $false;$im.Dispose()}  # q is rendered from the front-right like the sheet (v197+)
  }
  $bmp.Save("$d\cmp_s$s.png",[System.Drawing.Imaging.ImageFormat]::Png);$g.Dispose();$bmp.Dispose()
 }
