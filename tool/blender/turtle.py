@@ -158,8 +158,15 @@ def shell(b, cfg):
         if tag == 'dome':
             _, dd = voro(u, v, seeds, cfg.get('ku', 1.0), cfg.get('kv', 1.0))
             f += bg * (1 - smooth(0, gw * 3.5, dd))
+            if cfg.get('wave'):
+                w_ = cfg['wave']
+                f += .22 * smooth(.80, .90, rho) * (.6 + .4 * math.sin(7 * al + 1.1))
         elif tag == 'marg':
             f += bm_
+            if cfg.get('wave'):                                           # wavy moss collar: two sines along the marginal band (thicker / thinner, irregular)
+                w_ = cfg['wave']
+                rc_ = w_[0] + w_[1] * math.sin(5 * al + .7) + w_[2] * math.sin(11 * al + 2.1) + w_[3] * math.sin(17 * al + 4.0)
+                f += 1.3 * smooth(-.012, .012, rc_ - rho) - .35
             if cfg.get('collar') and rho < cfg['collar'][0]:
                 f += cfg['collar'][1]
         if cfg.get('moss_scute') and tag == 'dome':
@@ -607,6 +614,32 @@ def leg_t(b, grp, top, foot, r0, r1, nsc, sg, claws=3, claw_dir=(1, 0, 0), fs=(.
         b.E(foot.x + fs[0] * 1.05, cy, foot.z + .014, .034, .026, .022, 'claw')
 
 
+def leg_blocks(b, grp, top, foot, r0, r1, nsc, sg, claws=3, claw_dir=(1, 0, 0), fs=(.12, .095, .045), n=4):
+    """Stage-3 leg as real block steps (sheet front: diagonal stair legs): n stacked boxes from the shoulder out and down, each with a lighter top
+    edge, rows of big scale plates on the outer face, a flat foot box and cream claws."""
+    top = V((top[0], sg * top[1], top[2]))
+    foot = V((foot[0], sg * foot[1], foot[2]))
+    b.grp = grp + ('_p' if sg > 0 else '_n')
+    d = foot - top
+    for i in range(n):
+        t = (i + .5) / n
+        c = top + d * t
+        r = r0 + (r1 - r0) * t
+        dz = abs(d.z) / n
+        dy = abs(d.y) / n
+        rz = max(r * .62, dz * .70)
+        ry = dy * .62 + r * .55
+        rx = r * (1.05 - .18 * t)
+        SE(b, c.x, c.y, c.z, rx, ry, rz, 'olive2' if i % 2 == 0 else 'olive', e=.32)
+        SE(b, c.x, c.y, c.z + rz * .80, rx * .94, ry * .94, rz * .22, 'olive3', e=.4)                         # light top edge
+        for j in range(3):                                                                                       # scale plates on the front face
+            yy = c.y + sg * (ry * (.30 - .30 * j))
+            b.E(c.x + rx * .98, yy, c.z + rz * .1, .018, ry * .26, rz * .62, 'olive3' if (i + j) % 2 else 'olive', (0, 0, 0))
+    fx = foot.x + fs[0] * .30
+    SE(b, fx, foot.y, foot.z + fs[2] * .5, fs[0] * 1.05, fs[1] * 1.05, fs[2] * .9, 'olive2', e=.35)
+    for k in range(claws):
+        cy = foot.y + sg * (k - (claws - 1) / 2) * fs[1] * .72
+        b.E(foot.x + fs[0] * 1.30, cy, foot.z + fs[2] * .6, .030, .024, .022, 'claw')
 PARAMS[2] = dict(a=.53, b=.48, flat=1.0, dz=0.0, hx=.67, hz=.40, hrx=.19, hry=.145, hrz=.15, sx=.40, sy=.30, sz=.38, fx=.14, fy=.62, lr=.16,
                  hsx=-.38, hsy=.28, hfx=-.42, hfy=.36, hr=.14, fern=1.0)
 try:
@@ -624,7 +657,7 @@ def stage2(b):
             (.93, .44, 'marg'), (1.02, .40, 'marg'), (1.08, .355, 'rim'), (1.125, .30, 'rim'), (1.12, .245, 'rim'), (1.05, .205, 'under'), (.98, .20, 'under'), (.9, .20, 'under')]
     prof = [(r_, z_ + dz, t_) for r_, z_, t_ in prof]
     cfg = dict(a=P['a'], b=P['b'], cx=.03, zc=.10, n=2.5, flat=P['flat'], top=.80 + dz, gw=.07, marg=26, na=108, np=150, prof=prof, under_mat='rim_g', seeds=hexgrid(.46, (0.0, .42, .84)),
-               moss=(.60, 6.5, 11, .022, -.22, -.12), moss_top=.10, moss_scute=.80, moss_scute_k=.62, relief=.016, collar=(.935, .26), shades=('sc1', 'sc2', 'sc3'))
+               moss=(.60, 6.5, 11, .022, -.22, -.12), moss_top=.10, moss_scute=.80, moss_scute_k=.62, relief=.016, wave=(.965, .04, .02, .012), shades=('sc1', 'sc2', 'sc3'))
     cfg['arch'] = dict(yw=P['hry'] * 1.7, zb=.34 + dz, zt=P['hz'] + P['hrz'] + .11)
     shell(b, cfg)
     T = .27 + (.80 - .27) * P['flat'] + dz
@@ -659,8 +692,8 @@ def stage2(b):
     for sg in (-1, 1):
         b.E(c[0] + r[0] * 1.21, sg * r[1] * .20, c[2] - r[2] * .22, .014, .014, .014, 'dark')
     for sg in (-1, 1):
-        leg_t(b, 'fl', (P['sx'], P['sy'], P['sz']), (P['fx'], P['fy'], .06), P['lr'], P['lr'] * .82, 9, sg, fs=(.17, .13, .055))
-        leg_t(b, 'rl', (P['hsx'], P['hsy'], .32 + dz), (P['hfx'], P['hfy'], .05), P['hr'], P['hr'] * .86, 6, sg, fs=(.15, .12, .05))
+        leg_blocks(b, 'fl', (P['sx'], P['sy'], P['sz']), (P['fx'], P['fy'], .06), P['lr'], P['lr'] * .82, 9, sg, fs=(.17, .13, .055))
+        leg_blocks(b, 'rl', (P['hsx'], P['hsy'], .32 + dz), (P['hfx'], P['hfy'], .05), P['hr'], P['hr'] * .86, 6, sg, fs=(.15, .12, .05))
     b.grp = 'tail'
     b.L((-.50, 0, .20), (-.62, 0, .09), .05, .012, 'olive2', seg=6)
     frond_set = (((-.02, .06, .0), 75, 40, .42, .22, 8, .10), ((-.02, -.06, .0), -75, 40, .42, .22, 8, .10),
