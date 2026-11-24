@@ -494,13 +494,13 @@ def seaturtle(b, st):
     cfg = dict(a=P['a'], b=P['b'], cx=-.02 if st else 0.0, zc=.05, n=2.5, zflat=(.30 if st else .27) + dz, flat=P['flat'], top=top + dz, gw=.07, marg=24,
                na=92 if st else 84, np=70 if st else 64, prof=prof, under_mat='rim_g', seeds=hexgrid(.46, (0.0, .42, .84)), centre_light='sc3')
     if st:
-        cfg['moss'] = (.55, 8.0, 5, .016, -.22, -.25)
+        cfg['moss'] = (.58, 6.5, 5, .016, -.22, -.25)
         cfg['moss_top'] = .18
         cfg['moss_scute'] = .62
-        cfg['moss_scute_k'] = .55
-        cfg['relief'] = .014
+        cfg['moss_scute_k'] = .50
+        cfg['relief'] = .020
     else:
-        cfg['relief'] = .012
+        cfg['relief'] = .018
     cfg['arch'] = dict(yw=P['hry'] * 1.7, zb=(.27 if st == 0 else .33) + dz, zt=P['hz'] + P['hrz'] + .11)
     shell(b, cfg)
     if st:
@@ -591,20 +591,20 @@ def leg_t(b, grp, top, foot, r0, r1, nsc, sg, claws=3, claw_dir=(1, 0, 0), fs=(.
     ln = d.length
     d.normalize()
     out = V((0, sg, 0))
-    rows = max(2, nsc // 3)
+    rows = max(3, nsc // 2)
     for i in range(rows):
         t = .12 + .80 * i / max(1, rows - 1)
         r = r0 + (r1 - r0) * t
         c = top + d * ln * t
-        for j in range(4):
-            a = math.radians(-70 + 46 * j + (23 if i % 2 else 0))
+        for j in range(5):
+            a = math.radians(-72 + 36 * j + (18 if i % 2 else 0))
             dirv = (out * math.cos(a) + V((1, 0, 0)) * math.sin(a)).normalized()
             q = c + dirv * (r * .92)
             eul = ph.mr.basis_euler(d, dirv)
-            b.E(q.x, q.y, q.z, ln / rows * .62, r * .55, .030, 'olive3' if (i + j) % 2 else 'olive', eul)
+            b.E(q.x, q.y, q.z, ln / rows * .70, r * .50, .040, 'olive3' if (i + j) % 2 else 'olive', eul)
     for k in range(claws):
         cy = foot.y + sg * (k - (claws - 1) / 2) * fs[1] * .75
-        b.E(foot.x + fs[0] * 1.05, cy, foot.z + .012, .022, .020, .016, 'claw')
+        b.E(foot.x + fs[0] * 1.05, cy, foot.z + .014, .034, .026, .022, 'claw')
 
 
 PARAMS[2] = dict(a=.53, b=.48, flat=1.0, dz=0.0, hx=.67, hz=.40, hrx=.19, hry=.145, hrz=.15, sx=.40, sy=.30, sz=.38, fx=.14, fy=.62, lr=.16,
@@ -623,13 +623,13 @@ def stage2(b):
             (.88, .565, 'dome'), (.91, .50, 'marg'),
             (.93, .44, 'marg'), (1.02, .40, 'marg'), (1.08, .355, 'rim'), (1.125, .30, 'rim'), (1.12, .245, 'rim'), (1.05, .205, 'under'), (.98, .20, 'under'), (.9, .20, 'under')]
     prof = [(r_, z_ + dz, t_) for r_, z_, t_ in prof]
-    cfg = dict(a=P['a'], b=P['b'], zc=.10, n=2.5, flat=P['flat'], top=.80 + dz, gw=.07, marg=26, na=108, np=150, prof=prof, under_mat='rim_g', seeds=hexgrid(.46, (0.0, .42, .84)),
+    cfg = dict(a=P['a'], b=P['b'], cx=.03, zc=.10, n=2.5, flat=P['flat'], top=.80 + dz, gw=.07, marg=26, na=108, np=150, prof=prof, under_mat='rim_g', seeds=hexgrid(.46, (0.0, .42, .84)),
                moss=(.58, 6.5, 11, .022, -.22, -.12), moss_top=.10, moss_scute=.55, moss_scute_k=.5, relief=.016, collar=(.935, .26), shades=('sc1', 'sc2', 'sc3'))
     cfg['arch'] = dict(yw=P['hry'] * 1.7, zb=.34 + dz, zt=P['hz'] + P['hrz'] + .11)
     shell(b, cfg)
     T = .27 + (.80 - .27) * P['flat'] + dz
     b.grp = 'body'
-    SE(b, 0, 0, .195 + dz, P['a'] * .98, P['b'] * .92, .06, 'tan', e=.8)
+    SE(b, .03, 0, .17 + dz, P['a'] * .98, P['b'] * .92, .09, 'tan', e=.8)
     SE(b, P['hx'] - .17, 0, P['hz'] - .06, .20, .16, .15, 'olive', e=.9)
     b.grp = 'head'
     c, r = (P['hx'], 0, P['hz']), (P['hrx'], P['hry'], P['hrz'])
@@ -671,7 +671,7 @@ STAGES = {0: stage0, 1: stage1, 2: stage2}
 BASE = dict(skin='#68955b', skin2='#5a8a4d', skin3='#7aa56a', tan='#a08a62',
             sc1='#6e5139', sc2='#634934', sc3='#7b5f42', groove='#3c2418', rim='#53382a', rim_g='#38211a', mg1='#624634', mg2='#573d2d', tan2='#8f7b55',
             moss1='#3a5e28', moss2='#4d7534', moss3='#639040',
-            olive='#5c7049', olive2='#506240', olive3='#6a7f55', claw='#dccfa6', fern0='#1d4a1a', fern1='#1a5222', fern2='#26692b', fern3='#37823a', bark='#7a5238', bark2='#5d3e2a',
+            olive='#5c7049', olive2='#506240', olive3='#7d9163', claw='#dccfa6', fern0='#1d4a1a', fern1='#1a5222', fern2='#26692b', fern3='#37823a', bark='#7a5238', bark2='#5d3e2a',
             dark='#0e1420', white='#ffffff', eyewhite='#6f86a8', eyerim='#4f7a43', brow='#5a8a4d')
 PAL2 = dict(eyewhite='#a8a278', eyerim='#4f7a43', sc1='#5a442f', sc2='#4c3a28', sc3='#684f38', groove='#251912', rim='#4a3626', rim_g='#251912', mg1='#54402e', mg2='#493827', tan='#a08a62', moss1='#35501f', moss2='#4a6926', moss3='#5f8230', brow='#5a8a4d', bark='#b0805a', bark2='#8f6444')
 
