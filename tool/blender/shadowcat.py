@@ -3,9 +3,9 @@
     blender --background --python tool/blender/shadowcat.py -- --out docs/renders/monsters/shadowcat_vN [--stages 0,1,2] [--views front,q,side,back] --samples 12 --size 360
     --views none  voxelises + saves <out>/vox_sN.blend ;  --cached  renders from it (fast)
 
-Sheet: stage 1 kitten with a tiny horn, stage 2 lynx (tall pointed ears, flames on tail/back/paws), stage 3 lion (violet mane,
-crystals on the shoulders, big tail flame). Axes: x forward, y sideways, z up. Eyes = phoenix recipe (violet disc + dark pupil,
-one highlight voxel) WITHOUT owl.eyes' brow ridge (it read as a hat brim). Lion tail flame + lynx back/tail flames = poly_flame() outlines
+Sheet: stage 1 kitten (the 'horn' in the sheet is its tail seen from behind), stage 2 lynx (tall pointed ears, flames on tail/back/paws), stage 3 lion (violet mane,
+crystals on the shoulders, big tail flame). Axes: x forward, y sideways, z up. Eyes = the full phoenix recipe owl.eyes() (dark eye,
+ONE highlight voxel, pure white outer patch (pk = patch size, kitten .55), brow). Lion tail flame + lynx back/tail flames = poly_flame() outlines
 traced 1:1 from the sheet side crops (docs/refs/nightblade_sheet.jpg).
 Reuses the helpers of griffin.py (SE, tri_feather, prism, voxel pipeline).
 """
@@ -258,11 +258,12 @@ def tail(b, pts, yend=0.0):
     b.chain([(x, yend * (i / (n - 1.0)) ** 1.5, z, r) for i, (x, z, r) in enumerate(pts)], 'fur')
 
 
-def sparks(b, pts):
+def sparks(b, pts, smin=.03):
     """Floating violet cubes round the monster (the sheet has them on every stage): (x, y, z, size, light?)."""
     b.grp = 'spark'                                       # own rig part (floats, does not swing with the tail)
     for x, y, z, r, lt in pts:
-        b.E(x, y, z, r * .6, r * .6, r * .6, 'vio2' if lt else 'vio3')
+        s = max(r * .6, smin)                              # (>= 2 voxels: the rig voxelises the sparks on their own)
+        b.E(x, y, z, s, s, s, 'vio2' if lt else 'vio3')
 
 
 # ── stage 1: kitten (sheet "Stage 1") ───────────────────────────────────────────────────────────
@@ -279,9 +280,9 @@ def stage0(b):
         leg_h(b, sg, (-.24, .34), (-.36, .17), -.25, .13, .105, 1.05, (-.26, .32, .12, .11, .13), lick=False)
     b.grp = 'body'
     b.E(.20, 0, .56, .12, .14, .14, 'fur')                                 # neck: the head sits forward on it, not on top of the body
-    head(b, (.30, 0, .68), (.26, .265, .22), 1.0, ears=(.28, .40, False, .56), rnd=False, ek=.92, he=.9, mz=1.06, exf=.82, eyf=.50, pk=.55, inner='ear')   # sheet: kitten ears all dark
-    sparks(b, [(-.56, .30, 1.02, .03, 1), (-.64, -.28, .70, .025, 0), (.40, .36, .92, .028, 1), (.34, -.34, 1.02, .022, 0), (-.30, .34, .82, .02, 1), (-.48, -.20, .40, .02, 0)])
-    tail(b, [(-.34, .46, .075), (-.46, .56, .072), (-.52, .70, .068), (-.50, .86, .064), (-.44, .96, .06), (-.36, .98, .058), (-.31, .92, .055)])   # thick S-tail, tip curls forward
+    head(b, (.30, 0, .68), (.26, .265, .22), 1.0, ears=(.24, .42, False, .58), rnd=False, ek=.92, he=.9, mz=1.06, exf=.82, eyf=.50, pk=.55, inner='ear')   # sheet: kitten ears all dark
+    sparks(b, smin=.019, pts=[(-.56, .30, 1.02, .03, 1), (-.64, -.28, .70, .025, 0), (.40, .36, .92, .028, 1), (.34, -.34, 1.02, .022, 0), (-.30, .34, .82, .02, 1), (-.48, -.20, .40, .02, 0)])
+    tail(b, [(-.34, .46, .070), (-.46, .56, .066), (-.52, .70, .062), (-.50, .86, .058), (-.44, .96, .055), (-.36, .98, .053), (-.31, .92, .051)])   # thick S-tail, tip curls forward
     for o in b.objs:                                      # kitten stands a little higher (sheet: legs about a third of the height)
         if not str(o.get('grp', '')).startswith('leg'):
             o.location.z += .05
@@ -298,12 +299,12 @@ def stage1(b):
     b.E(.32, 0, .44, .21, .13, .19, 'fur')                         # deep chest between the front legs
     b.E(.50, 0, .58, .045, .06, .07, 'vio3')                                 # chest glow
     for sg in (-1, 1):
-        leg(b, sg, (.34, 0, .58), .37, .17, .105, 1.35, fl=True, bulge=(.32, .46, .12, .085, .15), mid=(.29, .36), wr=(.34, .15))
-        leg_h(b, sg, (-.54, .60), (-.70, .32), -.58, .18, .115, 1.35, (-.54, .52, .17, .11, .19))
-    head(b, (.62, 0, 1.00), (.29, .275, .26), 1.0, ears=(.50, .32, True, .66), rnd=False, ek=.95, he=.9, mz=1.15, exf=.84, eyf=.40)
+        leg(b, sg, (.34, 0, .64), .37, .195, .105, 1.35, fl=True, bulge=(.32, .52, .12, .085, .15), mid=(.29, .36), wr=(.34, .15))
+        leg_h(b, sg, (-.54, .66), (-.70, .34), -.58, .195, .115, 1.35, (-.54, .58, .17, .11, .19))
+    head(b, (.64, 0, 1.05), (.30, .30, .27), 1.0, ears=(.50, .33, True, .64), rnd=False, ek=.95, he=.9, mz=1.15, exf=.84, eyf=.40)
     b.E(.44, 0, .78, .16, .15, .21, 'fur')       # neck
-    b.E(.54, 0, .90, .14, .13, .17, 'fur')       # neck rising to the head (sheet: head carried high)
-    sparks(b, [(-.42, .05, 1.10, .04, 1), (-.06, -.04, 1.16, .035, 0), (.12, .03, 1.06, .03, 1), (.74, .34, .98, .03, 1), (.66, -.40, .62, .024, 0), (-.20, .38, 1.02, .026, 1), (-.60, -.30, .84, .022, 0), (-1.22, .34, .92, .03, 1), (.10, -.34, .96, .02, 1), (-.90, .30, .30, .024, 0)])
+    b.E(.55, 0, .93, .15, .15, .19, 'fur')       # neck rising to the head (sheet: head carried high)
+    sparks(b, smin=.023, pts=[(-.42, .05, 1.10, .04, 1), (-.06, -.04, 1.16, .035, 0), (.12, .03, 1.06, .03, 1), (.74, .34, .98, .03, 1), (.66, -.40, .62, .024, 0), (-.20, .38, 1.02, .026, 1), (-.60, -.30, .84, .022, 0), (-1.22, .34, .92, .03, 1), (.10, -.34, .96, .02, 1), (-.90, .30, .30, .024, 0)])
     b.grp = 'body'
     b.grp = 'flame'                                       # rig part: back flames (ride on the torso, lick in the idle)
     # back flames (sheet side): a low licking band along the rising back with three soft tongues leaning back
@@ -324,7 +325,7 @@ def stage1(b):
             poly_flame(b, band_outline(-.40, .20, ltop, .50, seed=sd, base=.02, depth=.09), yy, .025, (-.10, ltop(-.10) + .05), 0.0, layers=VL[:2])
     else:
         for yy, kz, ddx in ((-.06, .66, .04), (0.0, 1.0, 0.0), (.06, .70, -.04)):      # three thin staggered sheets: a fringe, not a slab
-            poly_flame(b, [(x + ddx - .05, .66 + (z - .66) * kz * 1.2) for x, z in BACK], yy, .03, (-.23, .98), 0.0, layers=VL if yy == 0 else VL[:2])   # flames taller (sheet)
+            poly_flame(b, [(-.23 + (x + ddx + .18) * 1.35, .66 + (z - .66) * kz * 1.2) for x, z in BACK], yy, .03, (-.23, .98), 0.0, layers=VL if yy == 0 else VL[:2])   # flames taller (sheet)
     tail(b, [(-.72, .62, .065), (-.86, .44, .06), (-1.00, .30, .055), (-1.14, .24, .05), (-1.26, .26, .045), (-1.32, .34, .04), (-1.30, .42, .035)])   # droops low, tip curls up (sheet)
     b.grp = 'tailf'
     # tail flame: a curled tongue wrapping the curled tail tip, hooked point leaning back + a small second tongue (sheet side crop)
@@ -336,7 +337,7 @@ def stage1(b):
     poly_flame(b, TF, 0.0, .04, (-1.45, .48), -1.24, yaw=.40, layers=VL + ((.26, 1.8, "glow"),))   # yawed: width from behind too
     for o in b.objs:                                      # lynx stands higher on its legs (sheet)
         if not str(o.get('grp', '')).startswith('leg'):
-            o.location.z += .19
+            o.location.z += .26
 
 
 # ── stage 3: lion ────────────────────────────────────────────────────────────────────────────────
@@ -477,12 +478,62 @@ def mane(b):
 MANE_FROM = (.80, 0, 1.32)    # mane() was built round this point (v150 head) ...
 MANE_TO = (.96, 0, 1.28)      # ... moved/scaled onto the bigger lion head of v196
 MANE_S = (.98, 1.06, 1.04)   # (x, y, z): wide enough to frame the bigger head, not deeper
+MANE_STYLE = 'strands'     # v203: shingled strands (the v150 clump mane read as a crystal lump)
+
+
+def mane_strands(b):
+    """Stage 3 mane v203 (sheet side crop): NOT blobs - long flat strands stacked in rows like shingles, all streaming back
+    (and a little up/out) from a dark core behind the head; mid-violet, lighter on top, darker low; a fringe of short
+    tongues frames the head from the front, a crest of three spikes behind the ears, a V of down-pointing tongues on the
+    chest. Built in lion coordinates (head centre (1.08, 1.25), pre-LIFT)."""
+    b.grp = 'mane'
+    SE(b, .62, 0, 1.24, .38, .44, .42, 'mane1', e=.9)                   # core: neck + withers under the strands
+    SE(b, .86, 0, 1.00, .22, .30, .26, 'mane1', e=.9)                   # chest fill below the head
+    SE(b, .10, 0, 1.22, .28, .48, .44, 'mane2', e=.9)                   # rear cap: the back view shows a closed patchwork dome
+    for i in range(46):                                                  # blocky tone patches over its rear half (sheet back view)
+        a = 2 * math.pi * _h(i + 300)
+        q = math.sqrt(_h(i + 400)) * .92
+        P = V((.10 - .28 * math.sqrt(1 - q * q), .48 * q * math.sin(a), 1.22 + .44 * q * math.cos(a)))
+        if P.z < 1.0:
+            continue
+        SE(b, P.x, P.y, P.z, .08, .13, .11, ('mane2', 'mane3', 'mane1', 'mane3', 'mane2')[i % 5], e=.55)
+    rows = ((.96, .40, .36, .60), (.80, .45, .42, .62), (.62, .44, .42, .66), (.44, .38, .36, .64), (.28, .30, .28, .55))
+    for ri, (x, ry, rz, ln) in enumerate(rows):                       # (x of the ring, ring radii, strand length)
+        n = 13 - ri
+        zc = 1.24 - .02 * ri
+        for i in range(n):
+            th = math.radians(-118 + 236 * (i + .5 * (ri % 2)) / (n - .5))
+            s, c = math.sin(th), math.cos(th)
+            h1 = _h(ri * 31 + i * 7)
+            P = V((x + .03 * h1, ry * s, zc + rz * c))
+            if ri == 0 and abs(s) < .55 and c > 0:                       # front ring: no strand over the forehead
+                continue
+            d = V((-1.0, .10 * s, .10 * c + .10)).normalized()       # streams back, lies close (v203 flared = hedgehog)
+            if ri == 0:
+                d = V((-.80, .40 * s, .40 * c + .05)).normalized()      # front fringe: tips frame the face
+            across = V((0, c, -s))
+            tone = ('mane3', 'mane2', 'mane3')[i % 3] if c > .45 else (('mane2', 'mane1', 'mane2')[i % 3] if c > -.2 else ('mane1', 'mane2')[i % 2])
+            g.tri_feather(b, P, d, across, ln * (.8 + .4 * h1) * (.75 if ri == 0 else 1.0), .14 + .03 * h1, .032, tone)   # broad plates (sheet), not needles
+    for y, ln in ((0.0, .30), (-.13, .22), (.13, .22)):                # crest behind the ears, centre tallest
+        g.tri_feather(b, V((.84, y, 1.56)), V((-.45, y * 2.0, 1.0)).normalized(), V((1, 0, 0)), ln, .08, .04, 'mane3')
+        g.tri_feather(b, V((.84, y, 1.56)), V((-.45, y * 2.0, 1.0)).normalized(), V((0, 1, 0)), ln * .9, .07, .04, 'mane2')
+    for r_ in range(5):                                                  # chest V: tongues hanging down the chest
+        zz = 1.06 - r_ * .07
+        W = .26 * (1 - r_ / 5.0)
+        nr = max(1, int(2 * W / .09) + 1)
+        for i in range(nr):
+            y = 0.0 if nr == 1 else -W + 2 * W * i / (nr - 1.0)
+            g.tri_feather(b, V((1.02 - .10 * r_ - .5 * y * y, y, zz)), V((.15, y * .4, -1)).normalized(), V((0, 1, 0)),
+                          .20 + .06 * _h(i + r_ * 5), .065, .03, ('mane2', 'mane3', 'mane1')[(i + r_) % 3])
 
 
 def mane_lion(b):
     """Stage 3 mane (user 2026-11-24: mane back, the flame replacement is gone): mane() of v150 fitted onto the current head."""
     from mathutils import Matrix
     n0 = len(b.objs)
+    if MANE_STYLE == 'strands':
+        mane_strands(b)
+        return
     mane(b)
     bpy.context.view_layer.update()
     M = Matrix.Translation(V(MANE_TO)) @ Matrix.Diagonal((*MANE_S, 1.0)) @ Matrix.Translation(-V(MANE_FROM))
@@ -734,6 +785,9 @@ def stage2(b):
     b.grp = 'tailf'
     TS = 1.05                                                 # tail flame broader again (2026-11-24 v196: sheet crescent; scaled about its root)
     poly_flame(b, [(-1.37 + (x + 1.37) * TS * 1.15, .37 + (z - .37) * .92 * TS - LIFT) for x, z in LION_FLAME], FY, .06, (-1.37 + (-1.90 + 1.37) * TS * 1.15, .37 + (.80 - .37) * TS - LIFT), -1.37, yaw=.42, layers=((1.0, 1.0, 'vio3'), (.90, 1.4, 'vio'), (.74, 1.9, 'vio2'), (.48, 2.4, 'glow')))   # sheet: mostly light pink-violet, thin dark rim
+    # second sheet of the same flame turned towards the back camera (sheet back view: a BROAD crescent on the right half);
+    # from the side it is foreshortened behind the main sheet
+    poly_flame(b, [(-1.37 + (x + 1.37) * TS * .90, .37 + (z - .37) * .62 * TS - LIFT) for x, z in LION_FLAME], FY - .12, .05, (-1.37 + (-1.90 + 1.37) * TS * .95, .37 + (.70 - .37) * TS - LIFT), -1.72, yaw=1.20, layers=((1.0, 1.0, 'vio3'), (.88, 1.4, 'vio'), (.70, 1.9, 'vio2'), (.44, 2.4, 'glow')))
     wisps(b, [(-1.45, .52, .10), (-1.74, .90, .09)], y=FY + .10)
     for o in b.objs:                                      # lift everything but the legs: longer legs, the body stands higher
         if not str(o.get('grp', '')).startswith('leg'):
