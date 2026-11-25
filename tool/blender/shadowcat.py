@@ -569,7 +569,7 @@ def mane_soft(b):
             P = V((x + .03 * h1, ry * s, zc + rz * c))
             d = V((-1.0, .18 * s, .12 * c - .10 - .25 * max(0.0, -c))).normalized()   # back, the low ones fall down the sides
             if ri == 0:
-                d = V((-.75, .55 * s, .45 * c)).normalized()            # face fringe
+                d = V((-.90, .35 * s, .40 * c + .10)).normalized()       # face fringe (v216: less flare = no lollipop ring)
             if ri == 0:
                 tone = ('mane1', 'mane2')[i % 2]
             elif c > .45:
@@ -578,7 +578,7 @@ def mane_soft(b):
                 tone = ('mane2', 'mane1', 'mane2')[(i + ri) % 3]
             lock(b, P, d, V((0, c, -s)), ln * (.8 + .4 * h1), .085 + .025 * h1, .042, tone)
     for y, ln in ((0.0, .34), (-.14, .26), (.14, .26)):                # crest behind the ears, centre tallest
-        lock(b, V((.84, y, 1.58)), V((-.50, y * 1.8, 1.0)), V((0, 1, 0)), ln, .075, .05, 'mane3', e=.8)
+        lock(b, V((.84, y, 1.56)), V((-.45, y * 1.8, 1.0)), V((0, 1, 0)), ln * 1.35, .07, .045, 'mane3', e=.7)   # taller peaked crest (sheet front)
     for r_ in range(5):                                                  # chest V of locks hanging down
         zz = 1.00 - r_ * .07
         W = .28 * (1 - r_ / 5.0)
