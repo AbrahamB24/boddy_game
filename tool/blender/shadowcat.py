@@ -284,7 +284,7 @@ def stage0(b):
         leg_h(b, sg, (-.24, .34), (-.36, .17), -.25, .12, .094, 1.05, (-.26, .32, .11, .10, .12), lick=False)
     b.grp = 'body'
     b.E(.20, 0, .56, .11, .12, .14, 'fur')                                 # neck: the head sits forward on it, not on top of the body
-    head(b, (.31, 0, .68), (.24, .25, .20), 1.0, ears=(.24, .40, False, .58), rnd=True, ek=.90, he=.82, mz=1.15, exf=.82, eyf=.50, pk=.55, inner='ear')   # sheet: kitten ears all dark
+    head(b, (.31, 0, .68), (.24, .25, .20), 1.0, ears=(.24, .40, False, .58), rnd=True, ek=1.02, he=.82, mz=1.15, exf=.82, eyf=.50, pk=.55, inner='ear')   # sheet: kitten ears all dark
     sparks(b, smin=.019, pts=[(-.56, .30, 1.02, .03, 1), (-.64, -.28, .70, .025, 0), (.40, .36, .92, .028, 1), (.34, -.34, 1.02, .022, 0), (-.30, .34, .82, .02, 1), (-.48, -.20, .40, .02, 0)])
     tail(b, [(-.34, .46, .070), (-.46, .56, .066), (-.52, .70, .062), (-.50, .86, .058), (-.44, .96, .055), (-.36, .98, .053), (-.31, .92, .051)])   # thick S-tail, tip curls forward
     for o in b.objs:                                      # kitten stands a little higher (sheet: legs about a third of the height)
@@ -306,7 +306,7 @@ def stage1(b):
     for sg in (-1, 1):
         leg(b, sg, (.34, 0, .64), .37, .195, .105, 1.35, fl=True, bulge=(.32, .52, .12, .085, .15), mid=(.29, .36), wr=(.34, .15))
         leg_h(b, sg, (-.54, .66), (-.70, .34), -.58, .195, .115, 1.35, (-.54, .58, .17, .11, .19))
-    head(b, (.64, 0, 1.05), (.30, .30, .27), 1.0, ears=(.46, .52, False, .64), rnd=True, ek=.95, he=.9, mz=1.15, exf=.84, eyf=.40)
+    head(b, (.64, 0, 1.05), (.30, .33, .27), 1.0, ears=(.46, .52, False, .72), rnd=True, ek=.95, he=.9, mz=1.15, exf=.84, eyf=.40)
     b.E(.44, 0, .78, .16, .15, .21, 'fur')       # neck
     b.E(.55, 0, .93, .15, .15, .19, 'fur')       # neck rising to the head (sheet: head carried high)
     sparks(b, smin=.023, pts=[(-.42, .05, 1.10, .04, 1), (-.06, -.04, 1.16, .035, 0), (.12, .03, 1.06, .03, 1), (.74, .34, .98, .03, 1), (.66, -.40, .62, .024, 0), (-.20, .38, 1.02, .026, 1), (-.60, -.30, .84, .022, 0), (-1.22, .34, .92, .03, 1), (.10, -.34, .96, .02, 1), (-.90, .30, .30, .024, 0)])
@@ -852,7 +852,7 @@ def stage2(b):
     poly_flame(b, [(-1.37 + (x + 1.37) * TS * 1.15, .37 + (z - .37) * .92 * TS - LIFT) for x, z in LION_FLAME], FY, .06, (-1.37 + (-1.90 + 1.37) * TS * 1.15, .37 + (.80 - .37) * TS - LIFT), -1.37, yaw=.42, layers=((1.0, 1.0, 'vio3'), (.90, 1.4, 'vio'), (.74, 1.9, 'vio2'), (.48, 2.4, 'glow')))   # sheet: mostly light pink-violet, thin dark rim
     # second sheet of the same flame turned towards the back camera (sheet back view: a BROAD crescent on the right half);
     # from the side it is foreshortened behind the main sheet
-    poly_flame(b, [(-1.37 + (x + 1.37) * TS * .90, .37 + (z - .37) * .62 * TS - LIFT) for x, z in LION_FLAME], FY - .12, .05, (-1.37 + (-1.90 + 1.37) * TS * .95, .37 + (.70 - .37) * TS - LIFT), -1.72, yaw=1.20, layers=((1.0, 1.0, 'vio3'), (.88, 1.4, 'vio'), (.70, 1.9, 'vio2'), (.44, 2.4, 'glow')))
+    poly_flame(b, [(-1.37 + (x + 1.37) * TS * 1.10, .37 + (z - .37) * .80 * TS - LIFT) for x, z in LION_FLAME], FY - .12, .05, (-1.37 + (-1.90 + 1.37) * TS * .95, .37 + (.70 - .37) * TS - LIFT), -1.72, yaw=1.20, layers=((1.0, 1.0, 'vio3'), (.88, 1.4, 'vio'), (.70, 1.9, 'vio2'), (.44, 2.4, 'glow')))
     for o in b.objs:                                      # lift EVERYTHING (2026-11-25, see stage1): legs + leg flames rise with the body
         if True:
             o.location.z += LIFT
