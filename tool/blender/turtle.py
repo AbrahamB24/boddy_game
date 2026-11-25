@@ -571,7 +571,7 @@ def seaturtle(b, st):
     cfg = dict(a=P['a'], b=P['b'], cx=.0, zc=.05, n=2.5, zflat=(.30 if st else .27) + dz, flat=P['flat'], top=top + dz, gw=.07, marg=24,
                na=92 if st else 84, np=70 if st else 64, prof=prof, under_mat='rim_g', seeds=hexgrid(.46, (0.0, .42, .84)), centre_light='sc3')
     if st:
-        cfg['moss'] = (.60, 6.5, 5, .016, -.22, -.25)
+        cfg['moss'] = (.55, 6.5, 5, .016, -.22, -.25)
         cfg['moss_top'] = .18
         cfg['moss_scute'] = .75
         cfg['moss_scute_k'] = 1.2
