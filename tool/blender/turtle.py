@@ -279,7 +279,66 @@ def shell(b, cfg):
     bpy.context.scene.collection.objects.link(ob)
     ob['grp'] = 'body'
     b.objs.append(ob)
+    if cfg.get('band'):
+        rim_band(b, cfg, plan)
     return ob
+
+
+def rim_band(b, cfg, plan):
+    """Continuous rolled rim (marginal band) around the whole shell, slightly overhanging, split into marginal plates (alternating shades, dark seams,
+    lighter top edge); interrupted only in front where the head comes through the arch. cfg['band'] = (rho, z, w_rho, h)."""
+    rho_c, z_c, wr, hr = cfg['band']
+    wr = wr / cfg['a']
+    NA, NS = 160, 12
+    NP = cfg.get('band_plates', 30)
+    a, bw, cx = cfg['a'], cfg['b'], cfg.get('cx', 0.0)
+    yw = cfg['arch']['yw'] * 1.05 if cfg.get('arch') else 0.0
+    bm = bmesh.new()
+    mn = []
+
+    def mid(n):
+        if n not in mn:
+            mn.append(n)
+        return mn.index(n)
+    rings = []
+    for j in range(NA):
+        al = 2 * math.pi * j / NA
+        ring = []
+        for k in range(NS):
+            th = 2 * math.pi * k / NS
+            P = plan(rho_c + wr * math.cos(th), al)
+            P.z = z_c + hr * math.sin(th) * (1.0 if math.sin(th) > 0 else .85)
+            ring.append(bm.verts.new(P))
+        rings.append(ring)
+    for j in range(NA):
+        j2 = (j + 1) % NA
+        al = 2 * math.pi * (j + .5) / NA
+        C = (rings[j][0].co + rings[j2][0].co) / 2
+        if yw and C.x > cx + .05 * a and abs(C.y) < yw:
+            continue
+        sec = al / (2 * math.pi) * NP
+        fr = sec - math.floor(sec)
+        for k in range(NS):
+            k2 = (k + 1) % NS
+            th = 2 * math.pi * (k + .5) / NS
+            try:
+                f = bm.faces.new((rings[j][k], rings[j2][k], rings[j2][k2], rings[j][k2]))
+            except ValueError:
+                continue
+            if fr < .09 or fr > .91:
+                nm = 'rimS'
+            elif math.sin(th) > .55:
+                nm = 'rimT'
+            else:
+                nm = 'rimA' if int(sec) % 2 == 0 else 'rimB'
+            f.material_index = mid(nm)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ob = K._mesh('rimband', bm)
+    for nm in mn:
+        ob.data.materials.append(b.M[nm])
+    bpy.context.scene.collection.objects.link(ob)
+    ob['grp'] = 'body'
+    b.objs.append(ob)
 
 
 # ---------------------------------------------------------------------------------------------------------------- parts
@@ -357,7 +416,7 @@ def eye_new(b, c, r, k, th=46, zf=-.04, p=2.56, proud=.010, wid=.040, hgt=.050, 
         ctr2 = P - n * (.030 * k - proud) + n * .002
         b.E(ctr2.x, ctr2.y, ctr2.z, .030 * k, wid * k, hgt * k, 'dark', eul)
         hl = ctr2 + n * (.030 * k - .001) + up * (hgt * k * .42) + side * (-sg * wid * k * .35 if side.y * sg > 0 else wid * k * .35)
-        hl = ctr2 + n * (.030 * k * .85) + up * (hgt * k * .42) + V((.35 * wid * k, 0, 0))
+        hl = ctr2 + n * (.030 * k * .80) + V((.22 * wid * k, 0, 0)) + up * (hgt * k * .40)
         b.E(hl.x, hl.y, hl.z, .0125, .0125, .0125, 'white')
         b.grp = 'head'
         if brow:
@@ -486,6 +545,17 @@ except Exception:
     pass
 
 
+def tail_wedge(b, root, tip, w0, h0, m, n=7):
+    """Tail as a wedge (user 2026-11-25, sheet back/side): wide and tall where it leaves the shell/body, tapering to a point towards the back and down."""
+    root, tip = V(root), V(tip)
+    seg = (tip - root).length / n
+    for i in range(n):
+        t = i / (n - 1)
+        c = root + (tip - root) * t
+        k = 1 - .86 * t
+        SE(b, c.x, 0, c.z, seg * .85, max(.012, w0 * k), max(.012, h0 * k), m, e=.55)
+
+
 def seaturtle(b, st):
     """Stufe 1 / 2: sea turtle. st 0: low plated dome; st 1: same shape, snout, longer flippers, moss + sprouts. PARAMS drive the proportions
     (turtle_opt.py fits them to the sheet silhouettes)."""
@@ -509,6 +579,8 @@ def seaturtle(b, st):
     else:
         cfg['relief'] = .018
     cfg['arch'] = dict(yw=P['hry'] * 1.7, zb=(.27 if st == 0 else .33) + dz, zt=P['hz'] + P['hrz'] + .11)
+    cfg['band'] = (1.045, (.262 if st == 0 else .30) + dz, .036 + .006 * st, .034 + .004 * st)
+    cfg['under_mat'] = 'tan2'
     shell(b, cfg)
     if st:
         def zs(x, y):
@@ -530,7 +602,7 @@ def seaturtle(b, st):
         paddle(b, 'fl', sg, (.25 + .02 * st, .20 + .03 * st, .19 + .02 * st), (P['fx'], P['fy'], P['fz']), P['fw'], thick=.040 + .004 * st)
         paddle(b, 'rl', sg, (-.22 - .03 * st, .13 + .01 * st, .15 + .02 * st), (P['rx'], P['ry'], P['rz']), P['rw'] * 1.18, thick=.040 + .002 * st, wdir=(-.3, 0, .95))
     b.grp = 'tail'
-    b.L((-.34 - .04 * st, 0, .17 + .03 * st), (-.48 - .06 * st, 0, P['tl']), .06, .012, 'skin2', seg=6)
+    tail_wedge(b, (-P['a'] * .96 + cfg['cx'], 0, .17 + .02 * st + dz), (-P['a'] * 1.02 + cfg['cx'] - .10 - .03 * st, 0, P['tl'] + .01), .060 + .012 * st, .085 + .012 * st, 'skin2')
 
 
 def stage0(b):
@@ -623,22 +695,24 @@ def leg_blocks(b, grp, top, foot, r0, r1, nsc, sg, claws=3, claw_dir=(1, 0, 0), 
     foot = V((foot[0], sg * foot[1], foot[2]))
     b.grp = grp + ('_p' if sg > 0 else '_n')
     d = foot - top
+    b.L(tuple(top), tuple(foot), r0 * .85, r1 * .85, 'olive2', seg=10)                                        # solid core: no gaps between the steps
     for i in range(n):
         t = (i + .5) / n
         c = top + d * t
         r = r0 + (r1 - r0) * t
         dz = abs(d.z) / n
         dy = abs(d.y) / n
-        rz = max(r * .62, dz * .70)
-        ry = dy * .62 + r * .55
+        rz = max(r * .66, dz * .85)
+        ry = dy * .85 + r * .62
         rx = r * (1.05 - .18 * t)
         SE(b, c.x, c.y, c.z, rx, ry, rz, 'olive2' if i % 2 == 0 else 'olive', e=.32)
-        SE(b, c.x, c.y, c.z + rz * .80, rx * .94, ry * .94, rz * .22, 'olive3', e=.4)                         # light top edge
-        for j in range(3):                                                                                       # scale plates on the front face
+        pass
+        for j in range(0):                                                                                       # scale plates on the front face
             yy = c.y + sg * (ry * (.30 - .30 * j))
-            b.E(c.x + rx * .98, yy, c.z + rz * .1, .018, ry * .26, rz * .62, 'olive3' if (i + j) % 2 else 'olive', (0, 0, 0))
-    fx = foot.x + fs[0] * .30
-    SE(b, fx, foot.y, foot.z + fs[2] * .5, fs[0] * 1.05, fs[1] * 1.05, fs[2] * .9, 'olive2', e=.35)
+            SE(b, c.x + rx * .94, yy, c.z + rz * .1, .03, ry * .27, rz * .62, 'olive3' if (i + j) % 2 else 'olive', e=.4)
+    fx = foot.x + fs[0] * .06
+    SE(b, fx, foot.y, foot.z + fs[2] * .5, fs[0] * .85, fs[1] * 1.05, fs[2] * .9, 'olive2', e=.35)
+    SE(b, fx - .02, foot.y - sg * .02, foot.z + .11, fs[0] * .78, fs[1] * .95, .11, 'olive', e=.35)                    # pillar: no tunnel under the last step
     for k in range(claws):
         cy = foot.y + sg * (k - (claws - 1) / 2) * fs[1] * .72
         b.E(foot.x + fs[0] * 1.30, cy, foot.z + fs[2] * .6, .030, .024, .022, 'claw')
@@ -658,9 +732,10 @@ def stage2(b):
             (.88, .565, 'dome'), (.91, .50, 'marg'),
             (.93, .44, 'marg'), (1.02, .40, 'marg'), (1.08, .355, 'rim'), (1.125, .30, 'rim'), (1.12, .245, 'rim'), (1.05, .205, 'under'), (.98, .20, 'under'), (.9, .20, 'under')]
     prof = [(r_, z_ + dz, t_) for r_, z_, t_ in prof]
-    cfg = dict(a=P['a'], b=P['b'], cx=.03, zc=.10, n=2.5, flat=P['flat'], top=.80 + dz, gw=.07, marg=26, na=108, np=150, prof=prof, under_mat='rim_g', seeds=hexgrid(.46, (0.0, .42, .84)),
-               moss=(.60, 6.5, 11, .022, -.22, -.12), moss_top=.10, moss_scute=.80, moss_scute_k=.62, relief=.016, wave=(.965, .04, .02, .012), shades=('sc1', 'sc2', 'sc3'))
+    cfg = dict(a=P['a'], b=P['b'], cx=.03, zc=.10, n=2.5, flat=P['flat'], top=.80 + dz, gw=.085, marg=26, na=108, np=150, prof=prof, under_mat='rimB', seeds=hexgrid(.46, (0.0, .42, .84)),
+               moss=(.60, 6.5, 11, .022, -.22, -.12), moss_top=.10, moss_scute=.80, moss_scute_k=.62, relief=.024, wave=(.965, .04, .02, .012), shades=('sc1', 'sc2', 'sc3'))
     cfg['arch'] = dict(yw=P['hry'] * 1.7, zb=.34 + dz, zt=P['hz'] + P['hrz'] + .11)
+    cfg['band'] = (1.10, .295 + dz, .050, .048)
     shell(b, cfg)
     T = .27 + (.80 - .27) * P['flat'] + dz
     b.grp = 'body'
@@ -697,7 +772,7 @@ def stage2(b):
         leg_blocks(b, 'fl', (P['sx'], P['sy'], P['sz']), (P['fx'], P['fy'], .06), P['lr'], P['lr'] * .82, 9, sg, fs=(.17, .13, .055))
         leg_blocks(b, 'rl', (P['hsx'], P['hsy'], .32 + dz), (P['hfx'], P['hfy'], .05), P['hr'], P['hr'] * .86, 6, sg, fs=(.15, .12, .05))
     b.grp = 'tail'
-    b.L((-.50, 0, .20), (-.62, 0, .09), .05, .012, 'olive2', seg=6)
+    tail_wedge(b, (-P['a'] * 1.0 + .03, 0, .27 + dz), (-P['a'] * 1.0 - .17, 0, .10), .13, .11, 'olive2')
     frond_set = []
     for sgn in (1, -1):                                   # two fans (left/right), 4 fronds each, spreading outwards and up
         for yw, pt, L_, x_ in ((78, 70, .50, .02), (92, 58, .54, -.03), (108, 48, .52, -.07), (130, 40, .46, -.11)):
@@ -710,10 +785,10 @@ def stage2(b):
 STAGES = {0: stage0, 1: stage1, 2: stage2}
 BASE = dict(skin='#68955b', skin2='#5a8a4d', skin3='#7aa56a', tan='#a08a62',
             sc1='#6e5139', sc2='#634934', sc3='#7b5f42', groove='#3c2418', rim='#53382a', rim_g='#38211a', mg1='#624634', mg2='#573d2d', tan2='#8f7b55',
-            moss1='#3a5e28', moss2='#4d7534', moss3='#639040',
+            moss1='#3a5e28', moss2='#4d7534', moss3='#639040', rimA='#563b2a', rimB='#4a3223', rimT='#7a5a3e', rimS='#3b291d',
             olive='#5c7049', olive_d='#3f5033', olive2='#506240', olive3='#7d9163', claw='#dccfa6', fern0='#1d4a1a', fern1='#1a5222', fern2='#26692b', fern3='#37823a', bark='#7a5238', bark2='#5d3e2a',
             dark='#0e1420', white='#ffffff', eyewhite='#6f86a8', eyerim='#4f7a43', brow='#5a8a4d')
-PAL2 = dict(eyewhite='#a8a278', eyerim='#4f7a43', sc1='#5a442f', sc2='#4c3a28', sc3='#684f38', groove='#251912', rim='#4a3626', rim_g='#251912', mg1='#54402e', mg2='#493827', tan='#a08a62', moss1='#35501f', moss2='#4a6926', moss3='#5f8230', brow='#5a8a4d', bark='#b0805a', bark2='#8f6444')
+PAL2 = dict(rimS='#2c1e14', rimA='#4c3626', rimB='#3f2c1f', rimT='#664b33', eyewhite='#a8a278', eyerim='#4f7a43', sc1='#5a442f', sc2='#4c3a28', sc3='#684f38', groove='#251912', rim='#4a3626', rim_g='#251912', mg1='#54402e', mg2='#493827', tan='#a08a62', moss1='#35501f', moss2='#4a6926', moss3='#5f8230', brow='#5a8a4d', bark='#b0805a', bark2='#8f6444')
 
 
 # ---------------------------------------------------------------------------------------------------------------- render
@@ -755,8 +830,14 @@ def render_all(st, out, views, samples, size, cached=False):
         print('TIME build %.1f' % (time.time() - t0))
         ob = tw.voxelise(b.objs)
         print('TIME voxelise %.1f' % (time.time() - t0))
-        K.lighting(sky=0.9, sun=4.5)
+        K.lighting(sky=1.5, sun=3.8)
         K.rim_light(V((-0.6, 0.5, 0.7)))
+        for rot in ((math.radians(8), math.radians(-90), 0), (math.radians(8), math.radians(90), 0)):     # horizontal fills: light the faces under the shell rim (back/front of the legs)
+            bpy.ops.object.light_add(type='SUN')
+            fl = bpy.context.object
+            fl.data.energy = 1.1
+            fl.data.angle = math.radians(14)
+            fl.rotation_euler = rot
         if views == ['none']:
             bpy.ops.wm.save_as_mainfile(filepath=blend)
             return
