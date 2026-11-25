@@ -469,10 +469,10 @@ def vine(b, root, L, curl):
     for i in range(n):
         t = i / n
         q = p + V((1.1 * curl * t * t, .5 * curl * t, 1.0 - .6 * t * t)).normalized() * (L / n) * 1.0
-        b.L(tuple(p), tuple(q), .021, .017, 'fern1', seg=5)
+        b.L(tuple(p), tuple(q), .026, .020, 'fern1', seg=5)
         p = q
     for sgn in (-1, 1):
-        b.E(p.x + .02 * curl, p.y + sgn * .022, p.z - .004, .034, .016, .008, 'fern3', (0, 0, sgn * .6))
+        b.E(p.x + .02 * curl, p.y + sgn * .028, p.z - .004, .042, .022, .012, 'fern3', (0, 0, sgn * .6))
 
 
 PARAMS = {
@@ -501,10 +501,10 @@ def seaturtle(b, st):
     cfg = dict(a=P['a'], b=P['b'], cx=-.02 if st else 0.0, zc=.05, n=2.5, zflat=(.30 if st else .27) + dz, flat=P['flat'], top=top + dz, gw=.07, marg=24,
                na=92 if st else 84, np=70 if st else 64, prof=prof, under_mat='rim_g', seeds=hexgrid(.46, (0.0, .42, .84)), centre_light='sc3')
     if st:
-        cfg['moss'] = (.58, 6.5, 5, .016, -.22, -.25)
+        cfg['moss'] = (.60, 6.5, 5, .016, -.22, -.25)
         cfg['moss_top'] = .18
-        cfg['moss_scute'] = .62
-        cfg['moss_scute_k'] = .50
+        cfg['moss_scute'] = .75
+        cfg['moss_scute_k'] = 1.2
         cfg['relief'] = .020
     else:
         cfg['relief'] = .018
@@ -528,7 +528,7 @@ def seaturtle(b, st):
     head_turtle(b, (P['hx'], 0, P['hz']), (P['hrx'], P['hry'], P['hrz']), .58 if st == 0 else .78, nose=1.0 if st else 0.0)
     for sg in (-1, 1):
         paddle(b, 'fl', sg, (.25 + .02 * st, .20 + .03 * st, .19 + .02 * st), (P['fx'], P['fy'], P['fz']), P['fw'], thick=.040 + .004 * st)
-        paddle(b, 'rl', sg, (-.22 - .03 * st, .13 + .01 * st, .15 + .02 * st), (P['rx'], P['ry'], P['rz']), P['rw'], thick=.034 + .002 * st, wdir=(-.4, -.1, .92))
+        paddle(b, 'rl', sg, (-.22 - .03 * st, .13 + .01 * st, .15 + .02 * st), (P['rx'], P['ry'], P['rz']), P['rw'] * 1.35, thick=.040 + .002 * st, wdir=(-.18, 0, .98))
     b.grp = 'tail'
     b.L((-.34 - .04 * st, 0, .17 + .03 * st), (-.48 - .06 * st, 0, P['tl']), .06, .012, 'skin2', seg=6)
 
