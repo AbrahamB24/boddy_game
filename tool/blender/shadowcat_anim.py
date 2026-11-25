@@ -68,10 +68,15 @@ def _sat(hexcol, s, v):
 
 def build(st):
     pal = {k: (_dark(v, DARK) if k.startswith(('fur', 'belly', 'ear', 'brow', 'foot', 'cream', 'brown', 'wing')) else
-               _sat(v, 1.45, .82) if k.startswith(('vio', 'glow', 'crystal', 'mane', 'paw', 'nose', 'claw', 'tip')) else v) for k, v in sc.BASE.items()}
+               _sat(v, 1.10, .80) if k.startswith('mane') else
+               _sat(v, 1.45, .82) if k.startswith(('vio', 'glow', 'crystal', 'paw', 'nose', 'claw', 'tip')) else v) for k, v in sc.BASE.items()}
     b = pa.G(pal, 1.0)
     tw.DEPTH = 8
     sc.STAGES[st](b)
+    bpy.context.view_layer.update()                       # stand on z = 0: the stages lift the whole model (legs too) - drop it back
+    dz = min((o.matrix_world @ v.co).z for o in b.objs if o.type == 'MESH' for v in o.data.vertices)
+    for o in b.objs:
+        o.location.z -= dz
     k = sc.SCALE.get(st, 1.0)
     from mathutils import Matrix
     bpy.context.view_layer.update()
@@ -81,7 +86,7 @@ def build(st):
     groups = {}
     for o in b.objs:
         groups.setdefault(o['grp'], []).append(o)
-    j = {n: tuple(c * k for c in v) for n, v in J[st].items()}
+    j = {n: (v[0] * k, v[1] * k, (v[2] - dz) * k) for n, v in J[st].items()}
     ex, ey, ez = j['eye']
     parts = {'torso': ('root', j['tor']), 'body': ('torso', j['tor']), 'head': ('torso', j['neck']), 'tail': ('torso', j['tail']),
              'spark': ('root', None)}
@@ -101,6 +106,7 @@ def build(st):
     rig = mrg.Rig(parts, groups)
     rig.face.scale = (1 / k, 1 / k, 1 / k)                 # back to game size (the voxels stay fine)
     rig.k = k
+    rig.dz = dz
     rig.vox = [v for v in rig.vox if len(v.data.vertices)]   # a part too small for the voxel grid is empty
     print('PARTS', [(v.name, len(v.data.vertices)) for v in rig.vox])
     rig.reset()
@@ -362,7 +368,7 @@ def main():
         if a.clear:
             k = rig.k
             c, rr = CLEAR[st]
-            bad = mrg.clearance(rig, table, body='body', ellipsoid=(tuple(x * k for x in c), tuple(x * k for x in rr)),
+            bad = mrg.clearance(rig, table, body='body', ellipsoid=((c[0] * k, c[1] * k, (c[2] - rig.dz) * k), tuple(x * k for x in rr)),
                                 watch=('legf_p', 'legf_n', 'legh_p', 'legh_n', 'head', 'tail'), limit=.25)
             print('CLEARANCE', len(bad), bad[:20])
         return
