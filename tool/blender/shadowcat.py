@@ -272,18 +272,19 @@ def sparks(b, pts, smin=.03):
 # ── stage 1: kitten (sheet "Stage 1") ───────────────────────────────────────────────────────────
 def stage0(b):
     b.grp = 'body'
-    SE(b, -.10, 0, .40, .36, .23, .19, 'fur', e=.85)                         # plump body (sheet: chubby kitten, body nearly as wide as the head)
-    b.E(.08, 0, .42, .18, .21, .19, 'fur2')
+    SE(b, -.10, 0, .41, .38, .19, .17, 'fur', e=.9)                          # v214: slimmer, more cat-like (was plump/plush)
+    b.E(-.26, 0, .42, .15, .17, .16, 'fur')                                 # rump: hips a little fuller than the waist
+    b.E(.09, 0, .43, .17, .18, .18, 'fur2')
     b.E(.225, 0, .36, .05, .10, .09, 'ear')
     b.E(.258, 0, .355, .025, .035, .032, 'vio3')                                # violet chest glow (small core in a dim halo)
     b.E(-.355, 0, .45, .04, .07, .08, 'ear')                                 # dim violet glow round the tail root (sheet back view)
     b.E(-.375, 0, .45, .02, .035, .045, 'vio3')
     for sg in (-1, 1):
-        leg(b, sg, (.10, 0, .36), .14, .125, .094, 1.05, bulge=(.10, .32, .10, .10, .11), mid=(.06, .24), wr=(.11, .11))
-        leg_h(b, sg, (-.24, .34), (-.36, .17), -.25, .13, .105, 1.05, (-.26, .32, .12, .11, .13), lick=False)
+        leg(b, sg, (.10, 0, .36), .14, .115, .084, 1.05, bulge=(.10, .32, .09, .085, .10), mid=(.06, .24), wr=(.11, .11))
+        leg_h(b, sg, (-.24, .34), (-.36, .17), -.25, .12, .094, 1.05, (-.26, .32, .11, .10, .12), lick=False)
     b.grp = 'body'
-    b.E(.20, 0, .56, .12, .14, .14, 'fur')                                 # neck: the head sits forward on it, not on top of the body
-    head(b, (.30, 0, .68), (.26, .265, .22), 1.0, ears=(.24, .40, False, .58), rnd=True, ek=.92, he=.9, mz=1.06, exf=.82, eyf=.50, pk=.55, inner='ear')   # sheet: kitten ears all dark
+    b.E(.20, 0, .56, .11, .12, .14, 'fur')                                 # neck: the head sits forward on it, not on top of the body
+    head(b, (.31, 0, .68), (.24, .25, .20), 1.0, ears=(.24, .40, False, .58), rnd=True, ek=.90, he=.82, mz=1.15, exf=.82, eyf=.50, pk=.55, inner='ear')   # sheet: kitten ears all dark
     sparks(b, smin=.019, pts=[(-.56, .30, 1.02, .03, 1), (-.64, -.28, .70, .025, 0), (.40, .36, .92, .028, 1), (.34, -.34, 1.02, .022, 0), (-.30, .34, .82, .02, 1), (-.48, -.20, .40, .02, 0)])
     tail(b, [(-.34, .46, .070), (-.46, .56, .066), (-.52, .70, .062), (-.50, .86, .058), (-.44, .96, .055), (-.36, .98, .053), (-.31, .92, .051)])   # thick S-tail, tip curls forward
     for o in b.objs:                                      # kitten stands a little higher (sheet: legs about a third of the height)
@@ -483,7 +484,7 @@ def mane(b):
 MANE_FROM = (.80, 0, 1.32)    # mane() was built round this point (v150 head) ...
 MANE_TO = (.96, 0, 1.28)      # ... moved/scaled onto the bigger lion head of v196
 MANE_S = (.98, 1.06, 1.04)   # (x, y, z): wide enough to frame the bigger head, not deeper
-MANE_STYLE = 'strands'     # v203: shingled strands (the v150 clump mane read as a crystal lump)
+MANE_STYLE = 'soft'        # v214: soft broad locks (v203 strands read as a crystal ball, the cap as a dome)
 
 
 def mane_strands(b):
@@ -537,10 +538,64 @@ def mane_strands(b):
                           .20 + .06 * _h(i + r_ * 5), .065, .03, ('mane2', 'mane3', 'mane1')[(i + r_) % 3])
 
 
+def lock(b, P, d, across, ln, w, t, m, e=.75):
+    """Soft mane lock: a rounded, flattened lozenge from P along d (length ln), width 2w along `across`, thickness 2t."""
+    from mathutils import Matrix
+    d = V(d).normalized()
+    n = d.cross(V(across)).normalized()
+    a = n.cross(d).normalized()
+    R = Matrix((d, a, n)).transposed().to_euler()
+    c = V(P) + d * ln * .5
+    SE(b, c.x, c.y, c.z, ln * .5, w, t, m, e=e, rot=R)
+
+
+def mane_soft(b):
+    """Stage 3 mane v214 (user 2026-11-25: 'weich und breit', no crystal ball, no round dome): a broad dark core over neck
+    and withers covered by SOFT rounded locks (flattened lozenges, not triangles) that stream back and fall down the sides,
+    a ragged soft rear edge over the shoulders, a dark fringe framing the face, three soft crest locks, a chest V of locks."""
+    b.grp = 'mane'
+    SE(b, .60, 0, 1.26, .38, .40, .40, 'mane1', e=.95)                  # core (v215: smaller, v214 was a puff ball)
+    SE(b, .86, 0, 1.00, .24, .34, .28, 'mane1', e=.95)                  # chest fill
+    rows = ((.96, .40, .40, .40), (.80, .44, .44, .58), (.62, .44, .43, .66), (.44, .40, .37, .66), (.28, .33, .30, .60), (.14, .26, .22, .50))
+    for ri, (x, ry, rz, ln) in enumerate(rows):
+        n = 14 - ri
+        zc = 1.27 - .04 * ri
+        for i in range(n):
+            th = math.radians(-125 + 250 * (i + .5 * (ri % 2)) / (n - .5))
+            s, c = math.sin(th), math.cos(th)
+            h1 = _h(ri * 31 + i * 7)
+            if ri == 0 and ((abs(s) < .55 and c > 0) or c < -.25):         # face stays free; no fringe under the jaw (puff ball)
+                continue
+            P = V((x + .03 * h1, ry * s, zc + rz * c))
+            d = V((-1.0, .18 * s, .12 * c - .10 - .25 * max(0.0, -c))).normalized()   # back, the low ones fall down the sides
+            if ri == 0:
+                d = V((-.75, .55 * s, .45 * c)).normalized()            # face fringe
+            if ri == 0:
+                tone = ('mane1', 'mane2')[i % 2]
+            elif c > .45:
+                tone = ('mane3', 'mane2', 'mane3', 'mane2')[(i + ri) % 4]
+            else:
+                tone = ('mane2', 'mane1', 'mane2')[(i + ri) % 3]
+            lock(b, P, d, V((0, c, -s)), ln * (.8 + .4 * h1), .085 + .025 * h1, .042, tone)
+    for y, ln in ((0.0, .34), (-.14, .26), (.14, .26)):                # crest behind the ears, centre tallest
+        lock(b, V((.84, y, 1.58)), V((-.50, y * 1.8, 1.0)), V((0, 1, 0)), ln, .075, .05, 'mane3', e=.8)
+    for r_ in range(5):                                                  # chest V of locks hanging down
+        zz = 1.00 - r_ * .07
+        W = .28 * (1 - r_ / 5.0)
+        nr = max(1, int(2 * W / .10) + 1)
+        for i in range(nr):
+            y = 0.0 if nr == 1 else -W + 2 * W * i / (nr - 1.0)
+            lock(b, V((1.08 - .10 * r_ - .5 * y * y, y, zz)), V((.18, y * .4, -1)), V((0, 1, 0)), .22 + .06 * _h(i + r_ * 5), .065, .04,
+                 ('mane2', 'mane3', 'mane1')[(i + r_) % 3])
+
+
 def mane_lion(b):
     """Stage 3 mane (user 2026-11-24: mane back, the flame replacement is gone): mane() of v150 fitted onto the current head."""
     from mathutils import Matrix
     n0 = len(b.objs)
+    if MANE_STYLE == 'soft':
+        mane_soft(b)
+        return
     if MANE_STYLE == 'strands':
         mane_strands(b)
         return
