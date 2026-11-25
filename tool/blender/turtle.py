@@ -706,16 +706,16 @@ def leg_blocks(b, grp, top, foot, r0, r1, nsc, sg, claws=3, claw_dir=(1, 0, 0), 
         ry = dy * .85 + r * .62
         rx = r * (1.05 - .18 * t)
         SE(b, c.x, c.y, c.z, rx, ry, rz, 'olive2' if i % 2 == 0 else 'olive', e=.32)
-        pass
-        for j in range(0):                                                                                       # scale plates on the front face
+        SE(b, c.x, c.y, c.z + rz * .60, rx * .82, ry * .80, rz * .50, 'olive3', e=.45)                          # lighter upper plate row
+        for j in range(3):                                                                                       # scale plates on the front face
             yy = c.y + sg * (ry * (.30 - .30 * j))
-            SE(b, c.x + rx * .94, yy, c.z + rz * .1, .03, ry * .27, rz * .62, 'olive3' if (i + j) % 2 else 'olive', e=.4)
+            SE(b, c.x + rx * .96, yy, c.z + rz * .05, .035, ry * .30, rz * .66, 'olive3' if (i + j) % 2 else 'olive', e=.45)
     fx = foot.x + fs[0] * .06
     SE(b, fx, foot.y, foot.z + fs[2] * .5, fs[0] * .85, fs[1] * 1.05, fs[2] * .9, 'olive2', e=.35)
     SE(b, fx - .02, foot.y - sg * .02, foot.z + .11, fs[0] * .78, fs[1] * .95, .11, 'olive', e=.35)                    # pillar: no tunnel under the last step
     for k in range(claws):
         cy = foot.y + sg * (k - (claws - 1) / 2) * fs[1] * .72
-        b.E(foot.x + fs[0] * 1.30, cy, foot.z + fs[2] * .6, .030, .024, .022, 'claw')
+        b.E(foot.x + fs[0] * 1.30, cy, foot.z + fs[2] * .6, .038, .028, .026, 'claw')
 PARAMS[2] = dict(a=.53, b=.48, flat=1.0, dz=0.0, hx=.67, hz=.40, hrx=.19, hry=.145, hrz=.15, sx=.40, sy=.30, sz=.38, fx=.14, fy=.62, lr=.16,
                  hsx=-.38, hsy=.28, hfx=-.42, hfy=.36, hr=.14, fern=1.0)
 try:
@@ -751,12 +751,12 @@ def stage2(b):
             SE(b, c[0] + r[0] * (.10 - .26 * i), sg * r[1] * .84, c[2] - r[2] * (.42 - .12 * i), r[0] * .20, r[1] * .12, r[2] * .10, 'olive2', e=.7)
     SE(b, c[0] - r[0] * .1, 0, c[2] + r[2] * .62, r[0] * .85, r[1] * .9, r[2] * .22, 'olive3', e=.8)
     SE(b, c[0] + r[0] * .92, 0, c[2] - r[2] * .30, r[0] * .30, r[1] * .62, r[2] * .40, 'olive', e=.7)                 # blunt muzzle
-    SE(b, c[0] + r[0] * .50, 0, c[2] + r[2] * .36, r[0] * .46, r[1] * .99, r[2] * .17, 'olive2', e=.6)                # brow visor
+    SE(b, c[0] + r[0] * .50, 0, c[2] + r[2] * .36, r[0] * .46, r[1] * .99, r[2] * .17, 'olive', e=.6)                # brow visor
     b.E(c[0] + r[0] * 1.16, 0, c[2] - r[2] * .58, .018, r[1] * .52, .014, 'olive_d')                                   # mouth line
     for sg in (-1, 1):
         SE(b, c[0] + r[0] * .28, sg * r[1] * .93, c[2] - r[2] * .30, r[0] * .50, r[1] * .20, r[2] * .34, 'olive3', e=.7)   # cheek plate
-        b.E(c[0] + r[0] * .62, sg * r[1] * .50, c[2] + r[2] * .56, r[0] * .20, r[1] * .16, .014, 'olive_d')             # forehead crease
-        b.E(c[0] + r[0] * .50, sg * r[1] * .98, c[2] + r[2] * .20, r[0] * .30, .018, r[2] * .10, 'olive_d')             # brow shadow line
+        b.E(c[0] + r[0] * .62, sg * r[1] * .50, c[2] + r[2] * .56, r[0] * .20, r[1] * .16, .014, 'olive2')             # forehead crease
+        b.E(c[0] + r[0] * .50, sg * r[1] * .98, c[2] + r[2] * .20, r[0] * .30, .012, r[2] * .07, 'olive2')             # brow shadow line
     for i in range(3):                                   # head scales: rows of flat plates over the crown and cheeks
         for j in range(-2, 3):
             x = c[0] + r[0] * (.62 - .5 * i)
