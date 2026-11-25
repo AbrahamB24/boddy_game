@@ -472,7 +472,8 @@ def head_turtle(b, c, r, ek, nose=0.0, bands=True):
             SE(b, c[0] - r[0] * .05, 0, z, r[0] * (.84 - .10 * k), r[1] * (.80 - .08 * k), r[2] * .14, m, e=.78)
     if nose:
         SE(b, c[0] + r[0] * .94, 0, c[2] - r[2] * .22, r[0] * .30 * nose, r[1] * .56, r[2] * .34, 'skin', e=.8)
-    eye_new(b, c, r, r[1] / .125 * .85, th=46, zf=-.02, proud=.022)
+    ek_ = r[1] / .25 * 1.0
+    ow.eyes(b, (c[0] + r[0] * .78, r[1] * .44, c[2] - r[2] * .02), ek_, wy=.24 * ek_, pk=.85)                    # phoenix eye recipe 1:1, placed like face() in phoenix3.py
     b.grp = 'head'
     fx = c[0] + r[0] * (.96 + (.34 * nose if nose else 0))
     for sg in (-1, 1):
@@ -702,7 +703,7 @@ def leg_blocks(b, grp, top, foot, r0, r1, nsc, sg, claws=3, claw_dir=(1, 0, 0), 
         r = r0 + (r1 - r0) * t
         dz = abs(d.z) / n
         dy = abs(d.y) / n
-        rz = max(r * .66, dz * .85)
+        rz = max(r * .50, dz * .80)
         ry = dy * .85 + r * .62
         rx = r * (1.05 - .18 * t)
         SE(b, c.x, c.y, c.z, rx, ry, rz, 'olive2' if i % 2 == 0 else 'olive', e=.32)
@@ -764,13 +765,14 @@ def stage2(b):
             b.E(x, y, c[2] + r[2] * (.80 - .08 * i - .02 * abs(j)) + .004, r[0] * .20, r[1] * .13, .012, 'olive3' if (i + j) % 2 else 'olive')
     for sg in (-1, 1):
         SE(b, c[0] + r[0] * .45, sg * r[1] * .72, c[2] + r[2] * .30, r[0] * .45, r[1] * .30, r[2] * .18, 'olive2', e=.8)    # brow ridge
-    eye_new(b, c, r, r[1] / .145 * .8, th=46, zf=.0, p=3.2, proud=.016, brow=True)
+    ek_ = r[1] / .25 * .82
+    ow.eyes(b, (c[0] + r[0] * .88, r[1] * .62, c[2] - r[2] * .02), ek_, wy=.24 * ek_, pk=.85)                    # phoenix eye recipe 1:1 (a bit smaller on the big head)
     b.grp = 'head'
     for sg in (-1, 1):
         b.E(c[0] + r[0] * 1.21, sg * r[1] * .20, c[2] - r[2] * .22, .014, .014, .014, 'dark')
     for sg in (-1, 1):
         leg_blocks(b, 'fl', (P['sx'], P['sy'], P['sz']), (P['fx'], P['fy'], .06), P['lr'], P['lr'] * .82, 9, sg, fs=(.17, .13, .055))
-        leg_blocks(b, 'rl', (P['hsx'], P['hsy'], .32 + dz), (P['hfx'], P['hfy'], .05), P['hr'], P['hr'] * .86, 6, sg, fs=(.15, .12, .05))
+        leg_blocks(b, 'rl', (P['hsx'], P['hsy'], P['sz'] - .01), (P['hfx'], P['hfy'], .05), P['hr'], P['hr'] * .86, 6, sg, fs=(.15, .12, .05))
     b.grp = 'tail'
     tail_wedge(b, (-P['a'] * 1.0 + .03, 0, .27 + dz), (-P['a'] * 1.0 - .17, 0, .10), .13, .11, 'olive2')
     frond_set = []
@@ -787,8 +789,8 @@ BASE = dict(skin='#68955b', skin2='#5a8a4d', skin3='#7aa56a', tan='#a08a62',
             sc1='#6e5139', sc2='#634934', sc3='#7b5f42', groove='#3c2418', rim='#53382a', rim_g='#38211a', mg1='#624634', mg2='#573d2d', tan2='#8f7b55',
             moss1='#3a5e28', moss2='#4d7534', moss3='#639040', rimA='#563b2a', rimB='#4a3223', rimT='#7a5a3e', rimS='#3b291d',
             olive='#5c7049', olive_d='#3f5033', olive2='#506240', olive3='#7d9163', claw='#dccfa6', fern0='#1d4a1a', fern1='#1a5222', fern2='#26692b', fern3='#37823a', bark='#7a5238', bark2='#5d3e2a',
-            dark='#0e1420', white='#ffffff', eyewhite='#6f86a8', eyerim='#4f7a43', brow='#5a8a4d')
-PAL2 = dict(rimS='#2c1e14', rimA='#4c3626', rimB='#3f2c1f', rimT='#664b33', eyewhite='#a8a278', eyerim='#4f7a43', sc1='#5a442f', sc2='#4c3a28', sc3='#684f38', groove='#251912', rim='#4a3626', rim_g='#251912', mg1='#54402e', mg2='#493827', tan='#a08a62', moss1='#35501f', moss2='#4a6926', moss3='#5f8230', brow='#5a8a4d', bark='#b0805a', bark2='#8f6444')
+            dark='#0e1420', white='#ffffff', eyewhite='#f4ece0', eyerim='#4f7a43', brow='#4a7a3f')
+PAL2 = dict(rimS='#2c1e14', rimA='#4c3626', rimB='#3f2c1f', rimT='#664b33', eyewhite='#f4ece0', eyerim='#4f7a43', sc1='#5a442f', sc2='#4c3a28', sc3='#684f38', groove='#251912', rim='#4a3626', rim_g='#251912', mg1='#54402e', mg2='#493827', tan='#a08a62', moss1='#35501f', moss2='#4a6926', moss3='#5f8230', brow='#46623a', bark='#b0805a', bark2='#8f6444')
 
 
 # ---------------------------------------------------------------------------------------------------------------- render

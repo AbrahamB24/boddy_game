@@ -55,14 +55,14 @@ def joints(st):
     P = tt.PARAMS[st]
     if st < 2:
         k = st
-        eye_x = P['hx'] + P['hrx'] * .753
-        eye_y = P['hry'] * .773
+        eye_x = P['hx'] + P['hrx'] * .78
+        eye_y = P['hry'] * .44
         return dict(tor=(0, 0, .30 + .1 * k), neck=(P['hx'] - P['hrx'] * 1.1, 0, P['hz'] - .02),
                     fl=(.25 + .02 * k, .20 + .03 * k, .19 + .02 * k + P['dz']), rl=(-.22 - .03 * k, .13 + .01 * k, .15 + .02 * k + P['dz']),
                     tail=(-.34 - .04 * k, 0, .17 + .03 * k), eye=(eye_x, eye_y, P['hz'] - .02 * P['hrz']))
     return dict(tor=(0, 0, .50), neck=(P['hx'] - P['hrx'] * 1.3, 0, P['hz'] - .02),
                 fl=(P['sx'], P['sy'], P['sz']), rl=(P['hsx'], P['hsy'], .32 + P['dz']), tail=(-.50, 0, .20),
-                eye=(P['hx'] + P['hrx'] * .797, P['hry'] * .814, P['hz']))
+                eye=(P['hx'] + P['hrx'] * .88, P['hry'] * .62, P['hz'] - .02 * P['hrz']))
 
 
 def build(st):
