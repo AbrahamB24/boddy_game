@@ -498,7 +498,7 @@ def seaturtle(b, st):
              (.97, .37, 'marg'), (1.02, .335, 'rim'), (1.075, .31, 'rim'), (1.085, .265, 'rim'), (1.0, .225, 'under'), (.9, .223, 'under')])
     dz = P['dz']
     prof = [(r_, z_ + dz, t_) for r_, z_, t_ in prof]
-    cfg = dict(a=P['a'], b=P['b'], cx=-.02 if st else 0.0, zc=.05, n=2.5, zflat=(.30 if st else .27) + dz, flat=P['flat'], top=top + dz, gw=.07, marg=24,
+    cfg = dict(a=P['a'], b=P['b'], cx=.0, zc=.05, n=2.5, zflat=(.30 if st else .27) + dz, flat=P['flat'], top=top + dz, gw=.07, marg=24,
                na=92 if st else 84, np=70 if st else 64, prof=prof, under_mat='rim_g', seeds=hexgrid(.46, (0.0, .42, .84)), centre_light='sc3')
     if st:
         cfg['moss'] = (.60, 6.5, 5, .016, -.22, -.25)
@@ -528,7 +528,7 @@ def seaturtle(b, st):
     head_turtle(b, (P['hx'], 0, P['hz']), (P['hrx'], P['hry'], P['hrz']), .58 if st == 0 else .78, nose=1.0 if st else 0.0)
     for sg in (-1, 1):
         paddle(b, 'fl', sg, (.25 + .02 * st, .20 + .03 * st, .19 + .02 * st), (P['fx'], P['fy'], P['fz']), P['fw'], thick=.040 + .004 * st)
-        paddle(b, 'rl', sg, (-.22 - .03 * st, .13 + .01 * st, .15 + .02 * st), (P['rx'], P['ry'], P['rz']), P['rw'] * 1.35, thick=.040 + .002 * st, wdir=(-.18, 0, .98))
+        paddle(b, 'rl', sg, (-.22 - .03 * st, .13 + .01 * st, .15 + .02 * st), (P['rx'], P['ry'], P['rz']), P['rw'] * 1.18, thick=.040 + .002 * st, wdir=(-.3, 0, .95))
     b.grp = 'tail'
     b.L((-.34 - .04 * st, 0, .17 + .03 * st), (-.48 - .06 * st, 0, P['tl']), .06, .012, 'skin2', seg=6)
 
