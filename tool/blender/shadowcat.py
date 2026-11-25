@@ -497,10 +497,10 @@ def mane_strands(b):
         if P.z < 1.0:
             continue
         SE(b, P.x, P.y, P.z, .08, .13, .11, ('mane2', 'mane3', 'mane1', 'mane3', 'mane2')[i % 5], e=.55)
-    rows = ((.96, .40, .36, .60), (.80, .45, .42, .62), (.62, .44, .42, .66), (.44, .38, .36, .64), (.28, .30, .28, .55))
+    rows = ((.96, .40, .40, .60), (.80, .45, .46, .62), (.62, .44, .45, .66), (.44, .38, .38, .64), (.28, .30, .29, .55))
     for ri, (x, ry, rz, ln) in enumerate(rows):                       # (x of the ring, ring radii, strand length)
         n = 13 - ri
-        zc = 1.24 - .02 * ri
+        zc = 1.29 - .03 * ri                                           # (v209: higher, the sheet mane towers over the head)
         for i in range(n):
             th = math.radians(-118 + 236 * (i + .5 * (ri % 2)) / (n - .5))
             s, c = math.sin(th), math.cos(th)
@@ -512,18 +512,23 @@ def mane_strands(b):
             if ri == 0:
                 d = V((-.80, .40 * s, .40 * c + .05)).normalized()      # front fringe: tips frame the face
             across = V((0, c, -s))
-            tone = ('mane3', 'mane2', 'mane3')[i % 3] if c > .45 else (('mane2', 'mane1', 'mane2')[i % 3] if c > -.2 else ('mane1', 'mane2')[i % 2])
+            if ri == 0:                                                   # front fringe darker (light angular plates round the face read as crystals)
+                tone = ('mane1', 'mane2')[i % 2]
+            elif c > .45:
+                tone = ('mane3', 'mane2', 'mane3')[i % 3]
+            else:
+                tone = ('mane2', 'mane1', 'mane2')[i % 3] if c > -.2 else ('mane1', 'mane2')[i % 2]
             g.tri_feather(b, P, d, across, ln * (.8 + .4 * h1) * (.75 if ri == 0 else 1.0), .14 + .03 * h1, .032, tone)   # broad plates (sheet), not needles
     for y, ln in ((0.0, .30), (-.13, .22), (.13, .22)):                # crest behind the ears, centre tallest
-        g.tri_feather(b, V((.84, y, 1.56)), V((-.45, y * 2.0, 1.0)).normalized(), V((1, 0, 0)), ln, .08, .04, 'mane3')
-        g.tri_feather(b, V((.84, y, 1.56)), V((-.45, y * 2.0, 1.0)).normalized(), V((0, 1, 0)), ln * .9, .07, .04, 'mane2')
+        g.tri_feather(b, V((.82, y, 1.64)), V((-.45, y * 2.0, 1.0)).normalized(), V((1, 0, 0)), ln, .08, .04, 'mane3')
+        g.tri_feather(b, V((.82, y, 1.64)), V((-.45, y * 2.0, 1.0)).normalized(), V((0, 1, 0)), ln * .9, .07, .04, 'mane2')
     for r_ in range(5):                                                  # chest V: tongues hanging down the chest
-        zz = 1.06 - r_ * .07
+        zz = 1.00 - r_ * .07
         W = .26 * (1 - r_ / 5.0)
         nr = max(1, int(2 * W / .09) + 1)
         for i in range(nr):
             y = 0.0 if nr == 1 else -W + 2 * W * i / (nr - 1.0)
-            g.tri_feather(b, V((1.02 - .10 * r_ - .5 * y * y, y, zz)), V((.15, y * .4, -1)).normalized(), V((0, 1, 0)),
+            g.tri_feather(b, V((1.08 - .10 * r_ - .5 * y * y, y, zz)), V((.15, y * .4, -1)).normalized(), V((0, 1, 0)),
                           .20 + .06 * _h(i + r_ * 5), .065, .03, ('mane2', 'mane3', 'mane1')[(i + r_) % 3])
 
 
