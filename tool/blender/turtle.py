@@ -579,10 +579,12 @@ def bark(b, c, d, width, ln, thick=.034):
     side = V((0, 1, 0))
     nrm = d.cross(side).normalized()
     eul = ph.mr.basis_euler(d, nrm)
-    for i in range(-3, 4):
-        L = ln * (1.0 - .09 * abs(i) + (.10 if i % 2 else 0))
-        p = c + side * i * width / 7 + d * (L / 2 - ln / 2)
-        b.E(p.x, p.y, p.z, L / 2, width / 14 * 1.15, thick * (1 - .08 * abs(i)), 'bark' if i % 2 == 0 else 'bark2', eul)
+    for i in range(-2, 3):                                # 5 broad columns = one wide tilted slab with a ragged top edge
+        L = ln * (1.0 - .07 * abs(i) + (.08 if i % 2 else -.03))
+        p = c + side * i * width / 5 + d * (L / 2 - ln / 2)
+        b.E(p.x, p.y, p.z, L / 2, width / 10 * 1.45, thick * (1 - .06 * abs(i)), 'bark' if (i + 2) % 3 else 'bark2', eul)
+    p0 = c + d * (-ln * .1)
+    b.E(p0.x, p0.y, p0.z - .01, ln * .28, width * .5, thick * .8, 'bark2', eul)
 
 
 def leg_t(b, grp, top, foot, r0, r1, nsc, sg, claws=3, claw_dir=(1, 0, 0), fs=(.12, .095, .045)):
@@ -696,13 +698,13 @@ def stage2(b):
         leg_blocks(b, 'rl', (P['hsx'], P['hsy'], .32 + dz), (P['hfx'], P['hfy'], .05), P['hr'], P['hr'] * .86, 6, sg, fs=(.15, .12, .05))
     b.grp = 'tail'
     b.L((-.50, 0, .20), (-.62, 0, .09), .05, .012, 'olive2', seg=6)
-    frond_set = (((-.02, .06, .0), 75, 40, .42, .22, 8, .10), ((-.02, -.06, .0), -75, 40, .42, .22, 8, .10),
-                 ((-.06, .08, .0), 118, 38, .40, .24, 8, .10), ((-.06, -.08, .0), -118, 38, .40, .24, 8, .10),
-                 ((-.10, .10, .0), 165, 60, .36, .22, 8, .09), ((-.10, -.10, .0), -165, 58, .36, .22, 8, .09),
-                 ((-.12, .0, .0), 0, 78, .38, .16, 8, .09))
+    frond_set = []
+    for sgn in (1, -1):                                   # two fans (left/right), 4 fronds each, spreading outwards and up
+        for yw, pt, L_, x_ in ((78, 70, .50, .02), (92, 58, .54, -.03), (108, 48, .52, -.07), (130, 40, .46, -.11)):
+            frond_set.append(((x_, sgn * .10, .0), sgn * yw, pt, L_, .24, 8, .10))
     for i, (rt, yw, pt, L, dr, nl, lw) in enumerate(frond_set):
         frond(b, (rt[0], rt[1], T - .04 + rt[2]), yw, pt, L * 1.9 * P['fern'], dr, nl, lw * 1.6 * P['fern'], i)
-    bark(b, (.22, 0, T + .03), (-.55, 0, .62), .34, .30, thick=.04)
+    bark(b, (.20, 0, T + .02), (-.40, 0, .92), .42, .40, thick=.05)
 
 
 STAGES = {0: stage0, 1: stage1, 2: stage2}
