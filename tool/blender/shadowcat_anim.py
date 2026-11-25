@@ -42,11 +42,11 @@ CFG = {
 # joints in model units BEFORE SCALE (after each stage's lift): torso centre, neck base, front/hind leg tops (+y side),
 # tail root, tail-flame root, back flames, mane, eye centre (+y side)
 J = {
-    0: dict(tor=(-.05, 0, .45), neck=(.20, 0, .61), lf=(.10, .125, .36), lh=(-.24, .13, .34), tail=(-.34, 0, .51),
+    0: dict(tor=(-.05, 0, .45), neck=(.20, 0, .61), lf=(.10, .125, .41), lh=(-.24, .13, .39), tail=(-.34, 0, .51),
             eye=(.513, .1325, .743)),
-    1: dict(tor=(0, 0, .85), neck=(.47, 0, 1.04), lf=(.34, .195, .64), lh=(-.54, .195, .66), tail=(-.72, 0, .88),
+    1: dict(tor=(0, 0, .85), neck=(.47, 0, 1.04), lf=(.34, .195, .90), lh=(-.54, .195, .92), tail=(-.72, 0, .88),
             tailf=(-1.26, 0, .56), flame=(-.20, 0, .92), eye=(.892, .12, 1.326)),
-    2: dict(tor=(0, 0, 1.04), neck=(.80, 0, 1.30), lf=(.58, .18, .86), lh=(-.52, .19, .84), tail=(-.80, 0, 1.06),
+    2: dict(tor=(0, 0, 1.04), neck=(.80, 0, 1.30), lf=(.58, .18, 1.06), lh=(-.52, .19, 1.04), tail=(-.80, 0, 1.06),
             tailf=(-1.60, -.10, .55), mane=(.70, 0, 1.30), eye=(1.512, .168, 1.503)),
 }
 

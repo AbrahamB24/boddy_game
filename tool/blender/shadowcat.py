@@ -198,8 +198,8 @@ def paw(b, x, y, s, fl=False):
     if fl:                                              # violet flame tongues licking up the lower leg (sheet stage 2/3)
         t = min(s, 1.5)                                  # (the lion's legs are long: keep the licks lynx-sized)
         sg = 1 if y >= 0 else -1
-        flick(b, x - .01 * s, y + sg * .03 * t, .04 * s, .15 * t, .032 * t, lean=-.04 * t)          # outer side, up the back of the lower leg
-        flick(b, x + .04 * s, y - sg * .02 * t, .03 * s, .085 * t, .028 * t, lean=-.04 * t, wob=-1.0)   # smaller one beside it
+        flick(b, x - .01 * s, y + sg * .03 * t, .10 * s, .13 * t, .032 * t, lean=-.04 * t)          # outer side, up the back of the lower leg
+        flick(b, x + .02 * s, y - sg * .02 * t, .10 * s, .075 * t, .028 * t, lean=-.04 * t, wob=-1.0)   # smaller one beside it
 
 
 def leg(b, sg, top, ank, y, r, s, front=True, fl=False, bulge=None, mid=None, wr=None):
@@ -221,11 +221,12 @@ def leg(b, sg, top, ank, y, r, s, front=True, fl=False, bulge=None, mid=None, wr
 
 
 def ear(b, c, r, sg, h, w, tuft=False, lat=.62, rnd=False, inner='vio3'):
-    """Cat ear: pointed prism (violet inner) or, rnd=True, a round bear-like ear (stage 1)."""
+    """Cat ear: ROUND (user 2026-11-25: all stages round, rnd=True) - a rounded lobe, taller with h, darker/violet inner; or the old pointed prism."""
     base = V((c[0] - r[0] * .10, sg * r[1] * lat, c[2] + r[2] * .70))
     if rnd:
-        SE(b, base.x - .02, base.y + sg * .03, base.z + .02, w * .17, w * .25, w * .30, 'fur', e=.85)
-        b.E(base.x + .025, base.y + sg * .02, base.z + .02, w * .10, w * .16, w * .20, 'fur3')   # sheet: ears all dark
+        rz = max(w * .30, h * .45)
+        SE(b, base.x - .02, base.y + sg * .03, base.z + .02 + (rz - w * .30) * .6, w * .17, w * .25, rz, 'fur', e=.85)
+        b.E(base.x + .025, base.y + sg * .02, base.z + .02 + (rz - w * .30) * .6, w * .10, w * .16, rz * .66, 'fur3' if inner == 'ear' else inner)   # inner: kitten dark, lynx violet
         return
     base = base + V((.03, 0, -.045))                                 # sink the ear into the skull, a little forward (cat: ears mid-top)
     SE(b, base.x - .01, base.y - sg * w * .05, base.z + .035, w * .30, w * .40, w * .26, 'fur', e=.85)   # rounded root: joins the ear to the head (between kitten round and lynx pointed ear)
@@ -259,6 +260,8 @@ def tail(b, pts, yend=0.0):
 
 
 def sparks(b, pts, smin=.03):
+    if not SPARKS:                                        # user 2026-11-25: nothing may float free in the air
+        return
     """Floating violet cubes round the monster (the sheet has them on every stage): (x, y, z, size, light?)."""
     b.grp = 'spark'                                       # own rig part (floats, does not swing with the tail)
     for x, y, z, r, lt in pts:
@@ -280,11 +283,12 @@ def stage0(b):
         leg_h(b, sg, (-.24, .34), (-.36, .17), -.25, .13, .105, 1.05, (-.26, .32, .12, .11, .13), lick=False)
     b.grp = 'body'
     b.E(.20, 0, .56, .12, .14, .14, 'fur')                                 # neck: the head sits forward on it, not on top of the body
-    head(b, (.30, 0, .68), (.26, .265, .22), 1.0, ears=(.24, .42, False, .58), rnd=False, ek=.92, he=.9, mz=1.06, exf=.82, eyf=.50, pk=.55, inner='ear')   # sheet: kitten ears all dark
+    head(b, (.30, 0, .68), (.26, .265, .22), 1.0, ears=(.24, .40, False, .58), rnd=True, ek=.92, he=.9, mz=1.06, exf=.82, eyf=.50, pk=.55, inner='ear')   # sheet: kitten ears all dark
     sparks(b, smin=.019, pts=[(-.56, .30, 1.02, .03, 1), (-.64, -.28, .70, .025, 0), (.40, .36, .92, .028, 1), (.34, -.34, 1.02, .022, 0), (-.30, .34, .82, .02, 1), (-.48, -.20, .40, .02, 0)])
     tail(b, [(-.34, .46, .070), (-.46, .56, .066), (-.52, .70, .062), (-.50, .86, .058), (-.44, .96, .055), (-.36, .98, .053), (-.31, .92, .051)])   # thick S-tail, tip curls forward
     for o in b.objs:                                      # kitten stands a little higher (sheet: legs about a third of the height)
-        if not str(o.get('grp', '')).startswith('leg'):
+        if True:                                          # 2026-11-25: lift EVERYTHING (legs + leg flames too): the legs' b.E/b.L parts were
+                                                          # untagged and always rose with the body, only the paw flames stayed down = flames under the paws
             o.location.z += .05
 
 
@@ -301,7 +305,7 @@ def stage1(b):
     for sg in (-1, 1):
         leg(b, sg, (.34, 0, .64), .37, .195, .105, 1.35, fl=True, bulge=(.32, .52, .12, .085, .15), mid=(.29, .36), wr=(.34, .15))
         leg_h(b, sg, (-.54, .66), (-.70, .34), -.58, .195, .115, 1.35, (-.54, .58, .17, .11, .19))
-    head(b, (.64, 0, 1.05), (.30, .30, .27), 1.0, ears=(.50, .33, True, .64), rnd=False, ek=.95, he=.9, mz=1.15, exf=.84, eyf=.40)
+    head(b, (.64, 0, 1.05), (.30, .30, .27), 1.0, ears=(.46, .52, False, .64), rnd=True, ek=.95, he=.9, mz=1.15, exf=.84, eyf=.40)
     b.E(.44, 0, .78, .16, .15, .21, 'fur')       # neck
     b.E(.55, 0, .93, .15, .15, .19, 'fur')       # neck rising to the head (sheet: head carried high)
     sparks(b, smin=.023, pts=[(-.42, .05, 1.10, .04, 1), (-.06, -.04, 1.16, .035, 0), (.12, .03, 1.06, .03, 1), (.74, .34, .98, .03, 1), (.66, -.40, .62, .024, 0), (-.20, .38, 1.02, .026, 1), (-.60, -.30, .84, .022, 0), (-1.22, .34, .92, .03, 1), (.10, -.34, .96, .02, 1), (-.90, .30, .30, .024, 0)])
@@ -335,8 +339,8 @@ def stage1(b):
     ca, sa = math.cos(.55), math.sin(.55)                 # tip leans back: the sheet's wisp curls backwards off the tail tip
     TF = [(-1.26 + (x + 1.26) * ca - (z - .30) * sa, .30 + (x + 1.26) * sa + (z - .30) * ca) for x, z in TF]
     poly_flame(b, TF, 0.0, .04, (-1.45, .48), -1.24, yaw=.40, layers=VL + ((.26, 1.8, "glow"),))   # yawed: width from behind too
-    for o in b.objs:                                      # lynx stands higher on its legs (sheet)
-        if not str(o.get('grp', '')).startswith('leg'):
+    for o in b.objs:                                      # lynx stands higher on its legs (sheet); 2026-11-25: EVERYTHING is lifted (legs + leg flames:
+        if True:                                          # the legs' b.E/b.L parts were untagged and always rose, only the paw flames stayed = flames under the paws)
             o.location.z += .26
 
 
@@ -362,6 +366,7 @@ def head_lion(b, c, a=.27, w=.29, h=.23):
         b.E(cx - a * .17, sg * w * .62, cz + h * .95, .02, .055, .07, "ear")
 
 
+SPARKS = False
 NO_MANE = False
 MANE_ON = True              # 2026-11-19 switched off by the user, 2026-11-24 back ON (rebuilt, v110-v150) for the sheet match
 MANE_PIVOT = (.52, 0, 1.28)
@@ -743,8 +748,8 @@ def leg_h(b, sg, top, hock, ank, y, r, s, bulge, lick=True, knee=None):
     b.L((hock[0], sg * y, hock[1]), (ank, sg * y, .06 * s), r * .80, r * .72, 'fur', seg=8)
     if lick:                                                                       # one clean flame tongue rising behind the heel to the hock
         t = min(s, 1.5)
-        flick(b, ank - .03, sg * (y + r * .25), .04 * s, (hock[1] - .02) * .80, .040 * t, lean=-.09 * t, yaw=-sg * .3)   # up the back of the shin
-        flick(b, ank + .02, sg * (y + r * .25), .03 * s, .12 * t, .035 * t, lean=-.05 * t, wob=-1.0, yaw=-sg * .3)
+        flick(b, ank - .03, sg * (y + r * .25), .10 * s, (hock[1] - .10 * s) * .85, .040 * t, lean=-.09 * t, yaw=-sg * .3)   # up the back of the shin
+        flick(b, ank + .01, sg * (y + r * .25), .10 * s, .10 * t, .035 * t, lean=-.05 * t, wob=-1.0, yaw=-sg * .3)
     paw(b, ank, sg * y, s, False)
 
 
@@ -772,7 +777,7 @@ def stage2(b):
     mane_lion(b)                                          # user 2026-11-24: the mane is back (flame replacement dropped)
     for sg in (-1, 1):                                    # shoulder crystals (sheet: big pale shards, up and outward, beside the head)
         for k, (d, ln, hw, off) in enumerate((((-.45, sg * .34, 1.0), .44, .09, (0, 0, 0)), ((-.25, sg * .46, .8), .22, .065, (.10, .02, -.14)))):
-            p = V((.40 + off[0], sg * (.44 + off[1]), 1.02 + off[2]))       # big shard + a small one below it (sheet)
+            p = V((.40 + off[0], sg * (.28 + off[1]), 1.02 + off[2]))       # root inside the chest (nothing floats)       # big shard + a small one below it (sheet)
             d = V(d).normalized()
             eul = d.to_track_quat('Z', 'Y').to_euler()
             c = p + d * ln * .45
@@ -793,9 +798,8 @@ def stage2(b):
     # second sheet of the same flame turned towards the back camera (sheet back view: a BROAD crescent on the right half);
     # from the side it is foreshortened behind the main sheet
     poly_flame(b, [(-1.37 + (x + 1.37) * TS * .90, .37 + (z - .37) * .62 * TS - LIFT) for x, z in LION_FLAME], FY - .12, .05, (-1.37 + (-1.90 + 1.37) * TS * .95, .37 + (.70 - .37) * TS - LIFT), -1.72, yaw=1.20, layers=((1.0, 1.0, 'vio3'), (.88, 1.4, 'vio'), (.70, 1.9, 'vio2'), (.44, 2.4, 'glow')))
-    wisps(b, [(-1.45, .52, .10), (-1.74, .90, .09)], y=FY + .10)
-    for o in b.objs:                                      # lift everything but the legs: longer legs, the body stands higher
-        if not str(o.get('grp', '')).startswith('leg'):
+    for o in b.objs:                                      # lift EVERYTHING (2026-11-25, see stage1): legs + leg flames rise with the body
+        if True:
             o.location.z += LIFT
 
 
@@ -823,6 +827,14 @@ def render_all(st, out, views, samples, size, cached=False):
                 o.matrix_world = Matrix.Scale(k, 4) @ o.matrix_world
             bpy.context.view_layer.update()
         ob = tw.voxelise(b.objs)
+        me = ob.data                                      # gate (user 2026-11-25): no flame below the paws / the floor
+        mw = ob.matrix_world
+        zall = min((mw @ v.co).z for v in me.vertices)
+        fl = [i for i, m in enumerate(me.materials) if m and m.name.startswith(('vio', 'glow'))]
+        zfl = min(((mw @ me.vertices[p.vertices[0]].co).z for p in me.polygons if p.material_index in fl), default=9.0)
+        print('ZMIN all %.4f  flames %.4f  (flames - floor %.4f)' % (zall, zfl, zfl - zall))
+        for i in fl:
+            print('  ZMIN mat', me.materials[i].name, round(min(((mw @ me.vertices[p.vertices[0]].co).z for p in me.polygons if p.material_index == i), default=9.0) - zall, 4))
         print('TIME voxelise %.1f' % (time.time() - t0))
         K.lighting(sky=0.9, sun=4.5)
         K.rim_light(Vector((-0.6, 0.5, 0.7)))
