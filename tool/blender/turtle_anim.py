@@ -304,6 +304,7 @@ def main():
     ap.add_argument('--scale', type=float, default=1.0)
     ap.add_argument('--seams', action='store_true')
     ap.add_argument('--ground', action='store_true')
+    ap.add_argument('--clearance', action='store_true')
     ap.add_argument('--still')
     ap.add_argument('--pose')
     ap.add_argument('--view', default='front')
@@ -314,6 +315,18 @@ def main():
     only = [x for x in a.only.split(',') if x] or None
     if a.seams:
         check_seams(table, make_walk(st))
+        return
+    if a.clearance:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        K._mats.clear()
+        rig = build(st)
+        P = tt.PARAMS[st]
+        zu = (.19 if st == 0 else .223 if st == 1 else .20) + P['dz']
+        top = (.47 if st == 0 else .647 if st == 1 else .27 + .53 * P['flat']) + P['dz']
+        cx_ = 0.0 if st < 2 else .03
+        bad = mrg.clearance(rig, table, body='body', ellipsoid=((cx_, 0, (zu + top) / 2), (P['a'] * 1.0, P['b'] * 1.0, (top - zu) / 2 * .95)),
+                            watch=('fl_p', 'fl_n', 'rl_p', 'rl_n'), limit=.30)
+        print('CLEARANCE VIOLATIONS', len(bad), bad[:10])
         return
     if a.ground:
         bpy.ops.wm.read_factory_settings(use_empty=True)
