@@ -12,6 +12,34 @@ import '../models/resource_model.dart';
 import '../models/settlement.dart';
 
 class SettlementService {
+  /// The brand-new account's first `resources` row.
+  ///
+  /// The jumpstart fish MUST go into the `goods` jsonb, not only the legacy
+  /// `fish` column: [ResourceModel.fromMap] reads `goods` as soon as the column
+  /// exists (always, since migration 0006) and then ignores the legacy one — so
+  /// the 20 gifted fish used to arrive as 0, the starter's Hospital bill
+  /// (20 goods) was unaffordable, and the tutorial's heal step could not be
+  /// completed at all (found in the live QA pass 2026-11-25). The legacy column
+  /// is still written for an older client that reads it.
+  @visibleForTesting
+  static Map<String, dynamic> starterResourceRow(String settlementId) => {
+    'settlement_id': settlementId,
+    // Covers the guided tutorial's full build bill (healing hut + woodland
+    // camp + quarry + hut + fishing hut ≈ 620 wood / 170 stone) with slack —
+    // the script must never stall on "can't afford".
+    'wood': 750.0,
+    'stone': 300.0,
+    // Jumpstart float, not income: fish is the region-dungeon entry cost and
+    // buildings make it deliberately slowly (workshop mult 0.12), so a new
+    // player would otherwise stall at the first gate. Meat is not gifted — it
+    // only arrives with region 2.
+    'fish': kJumpstartGiftFish,
+    'goods': {'fish': kJumpstartGiftFish},
+    // Covers the Healing Hut step's own "finish now" gold-rush button (1 gold)
+    // with slack — see kJumpstartGiftGold.
+    'gold': kJumpstartGiftGold,
+  };
+
   // ── Bootstrap: create all rows for a new user ─────────────
   Future<SettlementModel> getOrCreate(String userId) async {
     final existing = await supabase
@@ -30,25 +58,7 @@ class SettlementService {
     final model = SettlementModel.fromMap(settlement);
 
     await Future.wait([
-      supabase.from('resources').insert({
-        'settlement_id': model.id,
-        // Covers the guided tutorial's full build bill (healing hut +
-        // woodland camp + quarry + hut + fishing hut ≈ 620 wood / 170
-        // stone) with slack — the script must never stall on "can't afford".
-        'wood': 750.0,
-        'stone': 300.0,
-        // Jumpstart float, not income: fish is the region-dungeon entry cost
-        // and buildings make it deliberately slowly (workshop mult 0.12), so
-        // a new player would otherwise stall at the first gate. Meat is not
-        // gifted — it only arrives with region 2.
-        //
-        // fish is the one good with a LEGACY column (migration 0006 kept it
-        // rather than drop it).
-        'fish': kJumpstartGiftFish,
-        // Covers the Healing Hut step's own "finish now" gold-rush button (1
-        // gold) with slack — see kJumpstartGiftGold.
-        'gold': kJumpstartGiftGold,
-      }),
+      supabase.from('resources').insert(starterResourceRow(model.id)),
       // steps_today/steps_day_key default to 0/'' — a fresh settlement
       // simply hasn't walked yet today, which reads as the floor rate until
       // it does (see EnergyModel/energyMultiplierForSteps).

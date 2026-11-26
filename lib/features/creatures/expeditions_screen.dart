@@ -111,6 +111,10 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
   /// Composer, hunt only: which [kCaptureHuntOptions] variant is selected.
   int _composerHuntOptionIndex = 0;
 
+  /// Tutorial: the player has tapped the lit hunt tile, so the spotlight moves
+  /// on to the group's Add slot and then Send (see kHuntTutorialGroupReady).
+  bool _huntTileTapped = false;
+
   /// True for the whole of firstCapture — it covers BOTH halves of this step:
   /// picking the shortest hunt (500 steps), then speeding up the hunt that
   /// comes out of it with gold (user 2026-10-01: "bitte die 10min Hunt
@@ -202,17 +206,35 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
         // after. Nothing else on this screen is reachable until the hunt
         // tile is picked (user 2026-10-01: "damit ich nur diese anwählen
         // kann").
-        if (_huntTutorial && tutorialHunt == null) ...[
+        if (_huntTutorial && tutorialHunt == null && !_huntTileTapped) ...[
           const IntroSpotlightOverlay(
             anchorName: 'hunt-10min-option',
-            hint: 'Tap to send a hunt.',
+            hint: 'Tap to choose a hunt.',
           ),
           _tripsNarrationCard(),
         ],
+        // Then the rest of the composer, in order: who goes, and send.
+        if (_huntTutorial && tutorialHunt == null && _huntTileTapped)
+          ValueListenableBuilder<bool>(
+            valueListenable: kHuntTutorialGroupReady,
+            builder: (_, ready, _) => IntroSpotlightOverlay(
+              key: ValueKey(ready),
+              anchorName: ready ? 'hunt-send' : 'hunt-add-slot',
+              hint: ready ? 'Send them out!' : 'Tap + to choose who goes.',
+            ),
+          ),
         // Phase 2: the hunt is out — the one thing left to teach is that gold
         // speeds it up too, same as it did for the Healing Hut (user
         // 2026-10-01: "im Anschluss soll diese wieder mit Gold beschleunigt
         // werden").
+        // The hunt came back: the one thing to press is Play (it used to leave
+        // the screen undimmed and unguided here — pro pass 2026-11-25).
+        if (tutorialHunt != null &&
+            tutorialHunt.isReadyToCollect(DateTime.now()))
+          const IntroSpotlightOverlay(
+            anchorName: 'hunt-play',
+            hint: 'It is back! Tap Play to catch it.',
+          ),
         if (tutorialHunt != null &&
             !tutorialHunt.isReadyToCollect(DateTime.now()))
           const IntroSpotlightOverlay(
@@ -375,9 +397,11 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (e.type == ExpeditionType.capture && ready)
-                _miniChip(
-                  '▶️ Play',
-                  onTap: () => _openEncounter(e),
+                KeyedSubtree(
+                  key: _tutorialHunt?.id == e.id
+                      ? IntroSpotlightAnchors.of('hunt-play')
+                      : null,
+                  child: _miniChip('▶️ Play', onTap: () => _openEncounter(e)),
                 )
               else if (!ready)
                 // The tutorial's own second lit control, once this IS that
@@ -389,11 +413,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
                       )
                     : _skipChip(e),
               const SizedBox(height: 4),
-              _miniChip(
-                '✕',
-                danger: true,
-                onTap: () => _confirmCancel(e),
-              ),
+              _miniChip('✕', danger: true, onTap: () => _confirmCancel(e)),
             ],
           ),
           const SizedBox(width: 8),
@@ -728,6 +748,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
           : () => setState(() {
               _composerKind = ExpeditionTargetKind.hunt;
               _composerHuntOptionIndex = i;
+              if (spotlight) _huntTileTapped = true;
             }),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -779,30 +800,35 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
   /// everything the spotlight scrim already blocks) pass straight through;
   /// pinned to the top-LEFT, narrower than the old centred 360px card, so it
   /// never sits over the Hunt panel docked at the screen's own right edge.
+  // Centred over the empty middle column since the pro pass 2026-11-25: pinned
+  // top-left it sat right on top of the very tile the spotlight lit (live QA).
   Widget _tripsNarrationCard() => Positioned(
-    top: 8,
-    left: 8,
+    top: 96,
+    left: 0,
+    right: 0,
     child: IgnorePointer(
-      child: SizedBox(
-        width: 340,
-        child: uiCard(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Trips',
-                style: Ui.title(size: 15).copyWith(color: UiPalette.text),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Send monsters out to gather resources or hunt a wild one. '
-                'A spot you empty out regenerates over time, so it is worth '
-                'a return trip later.',
-                style: Ui.label(size: 12).copyWith(color: UiPalette.text),
-              ),
-            ],
+      child: Center(
+        child: SizedBox(
+          width: 300,
+          child: uiCard(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Trips',
+                  style: Ui.title(size: 15).copyWith(color: UiPalette.text),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Send monsters out to gather resources or hunt a wild one. '
+                  'A spot you empty out regenerates over time, so it is worth '
+                  'a return trip later.',
+                  style: Ui.label(size: 12).copyWith(color: UiPalette.text),
+                ),
+              ],
+            ),
           ),
         ),
       ),

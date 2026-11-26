@@ -86,6 +86,12 @@ class IntroSpotlightOverlay extends StatefulWidget {
   /// it either.
   final bool dim;
 
+  /// Puts the hint INSIDE the top of the hole instead of above/below it — for
+  /// a target so big (a building on the map, zoomed in) that there is no free
+  /// band beside it, where the bubble used to slide up under the narration
+  /// card and half disappear (live QA 2026-11-25).
+  final bool hintInside;
+
   const IntroSpotlightOverlay({
     super.key,
     required this.anchorName,
@@ -95,6 +101,7 @@ class IntroSpotlightOverlay extends StatefulWidget {
     this.onScrimTap,
     this.showRing = true,
     this.dim = true,
+    this.hintInside = false,
   });
 
   @override
@@ -287,8 +294,12 @@ class _IntroSpotlightOverlayState extends State<IntroSpotlightOverlay> {
     return Positioned(
       left: left,
       width: maxWidth,
-      top: below ? hole.bottom + 10 : null,
-      bottom: below ? null : size.height - hole.top + 10,
+      top: widget.hintInside
+          ? hole.top + 12
+          : below
+          ? hole.bottom + 10
+          : null,
+      bottom: widget.hintInside || below ? null : size.height - hole.top + 10,
       child: IgnorePointer(
         // The same paper the guide card is made of, so the hint reads as
         // the card still talking rather than as a second voice
@@ -298,10 +309,29 @@ class _IntroSpotlightOverlayState extends State<IntroSpotlightOverlay> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: raisedTile(lit: true, radius: 12),
-          child: Text(
-            widget.hint!,
-            textAlign: TextAlign.center,
-            style: Ui.label(size: 12).copyWith(color: UiPalette.text),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                widget.hint!,
+                textAlign: TextAlign.center,
+                style: Ui.label(size: 12).copyWith(color: UiPalette.text),
+              ),
+              // A callout dismissed by tapping the dimmed area used to say
+              // nothing about that, so a new player had no way to know how to
+              // move on (live QA 2026-11-25) — the cue only appears where a
+              // scrim tap really does advance.
+              if (widget.onScrimTap != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Tap anywhere to continue',
+                  textAlign: TextAlign.center,
+                  style: Ui.label(
+                    size: 10,
+                  ).copyWith(color: UiPalette.textSoft),
+                ),
+              ],
+            ],
           ),
         ),
       ),

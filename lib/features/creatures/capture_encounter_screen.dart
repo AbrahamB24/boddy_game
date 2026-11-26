@@ -132,7 +132,11 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
       MaterialPageRoute(
         builder: (_) => BattleScreen(
           team: team,
-          enemies: _wilds,
+          // A COPY: the engine removes every caught wild from the list it is
+          // given, which emptied [_wilds] and made the finished hunt show
+          // "The trail went cold… species removed" instead of its summary
+          // (live QA 2026-11-25) — and skewed the "lost" count.
+          enemies: List.of(_wilds),
           title: _wilds.length > 1 ? 'Wild hunt' : 'Wild encounter',
           isCapture: true,
           guaranteedCatch: _introRun,
@@ -318,9 +322,9 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
               child: const Text(
                 'NEW',
                 style: TextStyle(
-                  fontSize: 9,
+                  fontSize: 11,
                   fontWeight: FontWeight.w400,
-                  color: UiPalette.text,
+                  color: UiPalette.ink,
                   letterSpacing: 0.3,
                 ),
               ),
@@ -338,12 +342,16 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Fight a wild down into its catchable band — without killing '
-              'it! — to light up Catch for it. Throwing a cage opens its '
-              'own screen: hold your catch bar over the wild to build your '
-              'chance, then throw. A miss just spends AP and the cage, and '
-              'the fight goes on, same as attacking. Catch what you want, '
-              'fight the rest down for XP.',
+              // The tutorial gets one line (pro pass 2026-11-25): the full rules
+              // below were a five-line wall in the middle of a guided step.
+              _introRun
+                  ? 'Weaken it, then throw a cage — this one cannot get away.'
+                  : 'Fight a wild down into its catchable band — without killing '
+                        'it! — to light up Catch for it. Throwing a cage opens its '
+                        'own screen: hold your catch bar over the wild to build '
+                        'your chance, then throw. A miss just spends AP and the '
+                        'cage, and the fight goes on, same as attacking. Catch '
+                        'what you want, fight the rest down for XP.',
               textAlign: TextAlign.center,
               style: Ui.dim(size: 11.5).copyWith(color: UiPalette.textSoft),
             ),

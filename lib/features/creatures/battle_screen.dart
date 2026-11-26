@@ -46,8 +46,7 @@ import 'services/pvp_sync_service.dart';
 import 'widgets/battle_scene.dart';
 import 'widgets/creature_backdrop.dart';
 import 'widgets/creature_card.dart';
-import 'widgets/creature_family.dart'
-    show CreatureFace, SockelAvatar;
+import 'widgets/creature_family.dart' show CreatureFace, SockelAvatar;
 import 'widgets/creature_head_tile.dart' show CreatureHeadTile;
 import 'widgets/monster_sheet.dart';
 import 'widgets/creature_sprite.dart' show CreatureSprite, decodeWidthFor;
@@ -58,7 +57,8 @@ import '../common/widgets/kit_page.dart';
 import '../common/widgets/monster_tile_grid.dart';
 import '../settlement/widgets/building_icon.dart';
 import '../../core/ui/pressable.dart';
-import '../../core/theme/voxel_kit.dart' show vr, VoxelBackdrop, VoxelBar, VoxelShape;
+import '../../core/theme/voxel_kit.dart'
+    show vr, VoxelBackdrop, VoxelBar, VoxelShape;
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
@@ -2037,6 +2037,15 @@ class _BattleScreenState extends State<BattleScreen>
               // would box in far more than just the key.
               circular: _scriptBeat == _ScriptBeat.typeChartPrompt,
             ),
+          // The tutorial's catch fight (pro pass 2026-11-25): it had no guidance
+          // at all — the Catch button just sat greyed out until the wild was
+          // weak enough, and nothing said so. One lit control per moment.
+          if (_captureTutorialStep case final step?)
+            IntroSpotlightOverlay(
+              key: ValueKey(step.$1),
+              anchorName: step.$1,
+              hint: step.$2,
+            ),
           // A window with NOTHING to press — the enemy's own scripted turn
           // (user 2026-09-30: "während den Attacken soll der ganze Screen
           // frei sein (nicht abgedunkelt) aber ich kann nichts anwählen,
@@ -2258,9 +2267,7 @@ class _BattleScreenState extends State<BattleScreen>
           // A slot whose occupant just fainted stays for the length of its
           // K.O. presentation (user 2026-08-29).
           if ((field[i] != null && field[i]!.alive) ||
-              _koPlaying.values.any(
-                (e) => e.slot == i && e.isEnemy == isEnemy,
-              ))
+              _koPlaying.values.any((e) => e.slot == i && e.isEnemy == isEnemy))
             i,
       ];
       for (final i in live) {
@@ -2361,11 +2368,14 @@ class _BattleScreenState extends State<BattleScreen>
               SizedBox(
                 width: 78,
                 height: 40,
-                child: _deckTile(
-                  'Catch',
-                  Icons.catching_pokemon,
-                  enabled: _myTurn && _canCatch,
-                  onTap: _startCatch,
+                child: KeyedSubtree(
+                  key: IntroSpotlightAnchors.of('battle-catch-btn'),
+                  child: _deckTile(
+                    'Catch',
+                    Icons.catching_pokemon,
+                    enabled: _myTurn && _canCatch,
+                    onTap: _startCatch,
+                  ),
                 ),
               ),
               const SizedBox(width: 6),
@@ -2564,7 +2574,11 @@ class _BattleScreenState extends State<BattleScreen>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                PixelIcon(icon, size: 14, color: on ? UiPalette.text : UiPalette.textSoft),
+                PixelIcon(
+                  icon,
+                  size: 14,
+                  color: on ? UiPalette.ink : UiPalette.textSoft,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   label,
@@ -2572,7 +2586,7 @@ class _BattleScreenState extends State<BattleScreen>
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
-                    color: on ? UiPalette.text : UiPalette.textSoft,
+                    color: on ? UiPalette.ink : UiPalette.textSoft,
                   ),
                 ),
               ],
@@ -2670,23 +2684,26 @@ class _BattleScreenState extends State<BattleScreen>
             child: ListView(
               padding: const EdgeInsets.only(bottom: 4),
               children: [
-                _deckRow(
-                  leading: Text(
-                    practiceBait.emoji,
-                    style: const TextStyle(fontSize: 20),
-                  ),
-                  title: practiceBait.name,
-                  detail: Text(
-                    'Start ${(practiceBait.magnitude * 100).round()}%',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w400,
-                      color: UiPalette.textSoft,
+                KeyedSubtree(
+                  key: IntroSpotlightAnchors.of('battle-bait-practice'),
+                  child: _deckRow(
+                    leading: Text(
+                      practiceBait.emoji,
+                      style: const TextStyle(fontSize: 20),
                     ),
+                    title: practiceBait.name,
+                    detail: Text(
+                      'Start ${(practiceBait.magnitude * 100).round()}%',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w400,
+                        color: UiPalette.textSoft,
+                      ),
+                    ),
+                    action: 'Throw',
+                    enabled: true,
+                    onTap: () => _chooseBait(practiceBait),
                   ),
-                  action: 'Throw',
-                  enabled: true,
-                  onTap: () => _chooseBait(practiceBait),
                 ),
                 _baitCancelRow(),
               ],
@@ -3079,7 +3096,11 @@ class _BattleScreenState extends State<BattleScreen>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            PixelIcon(icon, size: 15, color: enabled ? UiPalette.text : UiPalette.textFaint),
+            PixelIcon(
+              icon,
+              size: 15,
+              color: enabled ? UiPalette.text : UiPalette.textFaint,
+            ),
             const SizedBox(width: 6),
             Text(
               label,
@@ -3226,7 +3247,8 @@ class _BattleScreenState extends State<BattleScreen>
       );
     } catch (e) {
       final ctx = appNavigatorKey.currentContext;
-      if (ctx != null && ctx.mounted) ctx.snack('Could not start a rematch: $e', error: true);
+      if (ctx != null && ctx.mounted)
+        ctx.snack('Could not start a rematch: $e', error: true);
     }
   }
 
@@ -3278,7 +3300,14 @@ class _BattleScreenState extends State<BattleScreen>
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
-              child: _abilityInfoBody(a, soft, isDamage, effText, effColor, notes),
+              child: _abilityInfoBody(
+                a,
+                soft,
+                isDamage,
+                effText,
+                effColor,
+                notes,
+              ),
             ),
           ],
         ),
@@ -3295,102 +3324,106 @@ class _BattleScreenState extends State<BattleScreen>
     List<String> notes,
   ) {
     return Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          a.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: UiPalette.text,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: UiPalette.gold,
-                          borderRadius: vr(8),
-                        ),
-                        child: Text(
-                          '${_effectiveApCost(a)} AP',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: UiPalette.text,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    [
-                      '${a.element.emoji} ${a.element.label}',
-                      if (isDamage) 'Power ${a.power}',
-                      a.target.label,
-                    ].join(' · '),
-                    style: soft,
-                  ),
-                  if (effText != null)
-                    Text(
-                      effText,
-                      style: soft.copyWith(
-                        color: effColor,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  for (final n in notes)
-                    Text(n, style: soft.copyWith(color: UiPalette.text)),
-                  if (a.description.isNotEmpty)
-                    Text(
-                      shortAbilityDescription(a.description),
-                      style: soft.copyWith(
-                        color: UiPalette.text,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          // Said out loud: how to get here (tapping a move uses it).
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Row(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                PixelIcon(Icons.info_outline, size: 11, color: UiPalette.textFaint),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    'Tap the (i) on a move, or hold it, to read about it.',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w600,
-                      color: UiPalette.textFaint,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        a.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: UiPalette.text,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: UiPalette.gold,
+                        borderRadius: vr(8),
+                      ),
+                      child: Text(
+                        '${_effectiveApCost(a)} AP',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: UiPalette.ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  [
+                    '${a.element.emoji} ${a.element.label}',
+                    if (isDamage) 'Power ${a.power}',
+                    a.target.label,
+                  ].join(' · '),
+                  style: soft,
+                ),
+                if (effText != null)
+                  Text(
+                    effText,
+                    style: soft.copyWith(
+                      color: effColor,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                ),
+                for (final n in notes)
+                  Text(n, style: soft.copyWith(color: UiPalette.text)),
+                if (a.description.isNotEmpty)
+                  Text(
+                    shortAbilityDescription(a.description),
+                    style: soft.copyWith(
+                      color: UiPalette.text,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
               ],
             ),
           ),
-        ],
+        ),
+        // Said out loud: how to get here (tapping a move uses it).
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Row(
+            children: [
+              PixelIcon(
+                Icons.info_outline,
+                size: 11,
+                color: UiPalette.textFaint,
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  'Tap the (i) on a move, or hold it, to read about it.',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: UiPalette.textFaint,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -3456,6 +3489,42 @@ class _BattleScreenState extends State<BattleScreen>
   }
 
   // ── Inline catch mini-game (user 2026-07-18) ──────────────
+  /// firstCapture's guided hunt fight: which control to light right now, with
+  /// its hint, or null when nothing should be lit (not the player's turn, the
+  /// bait/throw screens are open, or this is not the tutorial's hunt).
+  (String, String)? get _captureTutorialStep {
+    if (widget.isCapture &&
+        _choosingBait &&
+        widget.guaranteedCatch &&
+        SettlementController().introStep == IntroStep.firstCapture) {
+      return ('battle-bait-practice', 'Throw the practice bait.');
+    }
+    if (!widget.isCapture ||
+        SettlementController().introStep != IntroStep.firstCapture ||
+        !_myTurn ||
+        _catchOpen ||
+        _choosingBait ||
+        _engine.outcome != null) {
+      return null;
+    }
+    if (_canCatch) {
+      return ('battle-catch-btn', 'Throw a cage to catch it!');
+    }
+    final actor = _engine.activePlayer;
+    final wild = _target;
+    final inBand =
+        wild != null &&
+        wild.maxHp > 0 &&
+        wild.hp / wild.maxHp <= catchHpThreshold(wild.rarity);
+    final canAct =
+        actor != null &&
+        actor.abilities.any((a) => actor.ap >= _effectiveApCost(a));
+    if (!inBand && canAct) {
+      return ('battle-actions', 'Weaken the wild first — attack it.');
+    }
+    return ('battle-endturn-btn', 'Out of AP — end your turn.');
+  }
+
   /// Whether the Catch button is live: a capture battle, the player's turn,
   /// enough AP for the attempt, the SELECTED wild (user 2026-09-11: catch
   /// can now target any of up to 3 fielded wilds, not just "the" one — see
@@ -3756,7 +3825,11 @@ class _BattleScreenState extends State<BattleScreen>
   /// (user 2026-09-30: "Dann muss der User das Menü wieder schliessen und
   /// das Tutorial geht weiter").
   Future<void> _openTypeChartFromTutorial() async {
-    await showTypeChart(context, initial: _target?.element, tutorialBanner: true);
+    await showTypeChart(
+      context,
+      initial: _target?.element,
+      tutorialBanner: true,
+    );
     if (!mounted || _scriptBeat != _ScriptBeat.typeChartPrompt) return;
     setState(() => _scriptBeat = _ScriptBeat.bankEndTurn);
   }
@@ -3823,8 +3896,10 @@ class _BattleScreenState extends State<BattleScreen>
       // The acting card is 60 wide, the others 46, on a wooden bar with 8 px
       // of padding either side.
       const gap = 6.0;
-      final fit = (1 + ((box.maxWidth - 54 + gap) / (42 + gap)).floor())
-          .clamp(1, 6);
+      final fit = (1 + ((box.maxWidth - 54 + gap) / (42 + gap)).floor()).clamp(
+        1,
+        6,
+      );
       // Frozen while a presentation is still playing (user 2026-08-29: "es
       // ist noch immer so, dass manche gegnerische Monster vorgreifen") —
       // forecast() reads the engine's CURRENT queue, which can already have
@@ -3835,8 +3910,9 @@ class _BattleScreenState extends State<BattleScreen>
       // strip before its predecessor's animation was actually done, which is
       // the same premature reveal the acting-glow fix addressed for the
       // sprites themselves, just on this bar instead.
-      List<Combatant> computeOrder() =>
-          _isFirstBattleTutorial ? _tutorialForecast(fit) : _engine.forecast(fit);
+      List<Combatant> computeOrder() => _isFirstBattleTutorial
+          ? _tutorialForecast(fit)
+          : _engine.forecast(fit);
       final order = _presenting
           ? (_lastSettledOrder ??= computeOrder())
           : (_lastSettledOrder = computeOrder());
@@ -4187,7 +4263,9 @@ class _BattleScreenState extends State<BattleScreen>
                 fontSize: 14,
                 height: 1.1,
                 color: Colors.white,
-                shadows: [Shadow(color: Color(0xCC000000), offset: Offset(1, 1))],
+                shadows: [
+                  Shadow(color: Color(0xCC000000), offset: Offset(1, 1)),
+                ],
               ),
             ),
           ),
@@ -4220,7 +4298,6 @@ class _BattleScreenState extends State<BattleScreen>
     ],
   );
 
-
   /// The monsters still waiting, as a column of small tiles (user 2026-09-21:
   /// "links oben und unterhalb des Logs die restlichen Monster anzeigen, welche
   /// dem Spieler/NPC noch zur Verfügung stehen"): the enemy's at the top left of
@@ -4246,7 +4323,9 @@ class _BattleScreenState extends State<BattleScreen>
             style: Ui.label(size: 11).copyWith(
               color: Colors.white,
               fontWeight: FontWeight.w400,
-              shadows: const [Shadow(color: Color(0xCC000000), offset: Offset(0, 1))],
+              shadows: const [
+                Shadow(color: Color(0xCC000000), offset: Offset(0, 1)),
+              ],
             ),
           ),
       ],
@@ -4519,7 +4598,9 @@ class _BattleScreenState extends State<BattleScreen>
         // acting, red for targeted; the two never coincide on one monster
         // (targeting only applies to enemies, acting only to whoever the
         // engine has up).
-        final baseGlow = targeted ? UiPalette.warn : (acting ? UiPalette.gold : null);
+        final baseGlow = targeted
+            ? UiPalette.warn
+            : (acting ? UiPalette.gold : null);
         final glowColor = baseGlow == null
             ? null
             : Color.lerp(
@@ -4632,11 +4713,7 @@ class _BattleScreenState extends State<BattleScreen>
   }) {
     // SIDE VIEW (user 2026-11-04): [back] here means "my side" — it stands at
     // the left and faces right, the enemy at the right faces left.
-    final sheets = MonsterSheets.battleIso(
-      c.speciesId,
-      c.stage,
-      mine: back,
-    );
+    final sheets = MonsterSheets.battleIso(c.speciesId, c.stage, mine: back);
     if (sheets == null) {
       return _spriteWithShadow(
         url,
@@ -4825,7 +4902,9 @@ class _BattleScreenState extends State<BattleScreen>
                       for (var i = lines.length - 1; i >= 0; i--)
                         _logRow(
                           lines[i],
-                          color: i == lines.length - 1 ? UiPalette.text : UiPalette.textSoft,
+                          color: i == lines.length - 1
+                              ? UiPalette.text
+                              : UiPalette.textSoft,
                         ),
                     ],
                   ),
@@ -4834,7 +4913,11 @@ class _BattleScreenState extends State<BattleScreen>
               Positioned(
                 right: 2,
                 bottom: 1,
-                child: PixelIcon(Icons.unfold_more, size: 11, color: UiPalette.textFaint),
+                child: PixelIcon(
+                  Icons.unfold_more,
+                  size: 11,
+                  color: UiPalette.textFaint,
+                ),
               ),
           ],
         ),
@@ -4948,7 +5031,9 @@ class _BattleScreenState extends State<BattleScreen>
                                 child: Text(
                                   line.text,
                                   style: Ui.label(size: 12).copyWith(
-                                    color: newest ? UiPalette.text : UiPalette.textSoft,
+                                    color: newest
+                                        ? UiPalette.text
+                                        : UiPalette.textSoft,
                                     fontWeight: newest
                                         ? FontWeight.w400
                                         : FontWeight.w400,
@@ -5121,7 +5206,9 @@ class _BattleScreenState extends State<BattleScreen>
                 child: Text(
                   '$ap',
                   style: Ui.value(size: 13).copyWith(
-                    color: enabled ? const Color(0xFF1A1300) : UiPalette.textFaint,
+                    color: enabled
+                        ? const Color(0xFF1A1300)
+                        : UiPalette.textFaint,
                     fontWeight: FontWeight.w400,
                   ),
                 ),
@@ -5267,7 +5354,11 @@ class _BattleScreenState extends State<BattleScreen>
   /// The top band's AUTO switch: a light Holz tile on the wood; the check marks
   /// it on. [enabled] is false for the tutorial's scripted fight and for PvP.
   Widget _autoButton({required bool enabled, required VoidCallback onTap}) {
-    final ink = enabled ? UiPalette.text : UiPalette.textFaint;
+    final ink = !enabled
+        ? UiPalette.textFaint
+        : _autoBattle
+        ? UiPalette.ink
+        : UiPalette.text;
     return Pressable(
       onTap: enabled ? onTap : null,
       child: Container(
@@ -5760,7 +5851,11 @@ class _BattleScreenState extends State<BattleScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const PixelIcon(Icons.military_tech, size: 15, color: UiPalette.accent),
+            const PixelIcon(
+              Icons.military_tech,
+              size: 15,
+              color: UiPalette.accent,
+            ),
             const SizedBox(width: 6),
             Text(
               'Defeated $foes ${foes == 1 ? 'foe' : 'foes'}',
@@ -6027,11 +6122,17 @@ class _BattleScreenState extends State<BattleScreen>
                       const SizedBox(width: 6),
                       Text(
                         'Lv ${up.fromLevel}',
-                        style: TextStyle(fontSize: 11, color: UiPalette.textSoft),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: UiPalette.textSoft,
+                        ),
                       ),
                       Text(
                         '  →  ',
-                        style: TextStyle(color: UiPalette.textSoft, fontSize: 11),
+                        style: TextStyle(
+                          color: UiPalette.textSoft,
+                          fontSize: 11,
+                        ),
                       ),
                       Text(
                         '${up.toLevel}',
@@ -6087,7 +6188,6 @@ class _BattleScreenState extends State<BattleScreen>
     CreatureStat.catchRate => 'CATCH',
     _ => stat.label,
   };
-
 }
 
 /// One floating combat number's data (see _BattleScreenState._floats). Pure
@@ -6441,7 +6541,9 @@ class _ChargingRingPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = width
-          ..color = UiPalette.gold.withValues(alpha: (1 - p * 0.2).clamp(0.0, 1.0)),
+          ..color = UiPalette.gold.withValues(
+            alpha: (1 - p * 0.2).clamp(0.0, 1.0),
+          ),
       );
       return;
     }

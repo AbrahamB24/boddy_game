@@ -277,15 +277,23 @@ Future<void> showBuildingDetailDialog(
                             // one thing to read here.
                             deep: UiPalette.tanShadow,
                             child: Text(
-                              healStep
+                              // buildStep first: it used to fall into the
+                              // worker text below, which told a player whose
+                              // Hospital was still a building site to "tap the
+                              // + under Crew" — a control that is dimmed and
+                              // dead at that point (live QA 2026-11-25).
+                              buildStep
+                                  ? 'Building takes time. Spend 1 gold to '
+                                        'finish your Hospital right now.'
+                                  : healStep
                                   // user 2026-09-30: "ein kurzer Text, dass
                                   // das Healing Hut nun funktioniert und ich
                                   // nun mein Monster heilen soll".
                                   ? 'The Hospital is up and running — '
-                                        'tap Healing and treat your monster.'
+                                        'tap Healing to treat your monster.'
                                   : 'A building only works once it has a '
-                                        'worker posted to it — this Healing '
-                                        'Hut heals nobody until someone is '
+                                        'worker posted to it — this Hospital '
+                                        'heals nobody until someone is '
                                         'stationed there. Tap the + under '
                                         'Crew and post a monster to its '
                                         'medicine role.',
@@ -491,7 +499,7 @@ Future<void> showBuildingDetailDialog(
                 if (healStep)
                   const IntroSpotlightOverlay(
                     anchorName: 'healing-hut-heal-action',
-                    hint: 'Tap Healing to treat your monster.',
+                    hint: 'Tap Healing.',
                   ),
               ],
             ),

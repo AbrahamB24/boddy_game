@@ -6,6 +6,7 @@ import '../../core/theme/ui_kit.dart' show UiPalette;
 import '../../core/theme/ui_theme.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/snack.dart';
+import '../onboarding/starter_welcome_dialog.dart';
 import 'creature_detail_screen.dart';
 import 'models/creature_enums.dart';
 import 'models/creature_instance.dart';
@@ -88,6 +89,8 @@ class _StarterPreviewScreenState extends State<StarterPreviewScreen> {
     // 2026-09-30, reversing the 2026-08-24 decision this used to follow):
     // the tutorial's next step lives on Home, and landing on a detail
     // screen first just adds a detour before the guide card can show.
+    await showStarterWelcome(context, created);
+    if (!mounted) return;
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 

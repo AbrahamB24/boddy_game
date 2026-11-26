@@ -185,6 +185,13 @@ class _OverworldScreenState extends State<OverworldScreen> {
                     'This is your path of battles — tap the first one to '
                     'begin.',
               ),
+            // The last guided battle used to open on an undimmed, unguided
+            // map (pro pass 2026-11-25) — same one-lit-control rule as battle 1.
+            if (_settlement.introStep == IntroStep.secondNode)
+              const IntroSpotlightOverlay(
+                anchorName: 'overworld-fight',
+                hint: 'Tap Fight to start battle 2.',
+              ),
           ],
         ),
       ),
@@ -292,6 +299,8 @@ class _OverworldScreenState extends State<OverworldScreen> {
     // Node") — see the IntroSpotlightOverlay in [build].
     final anchor = node.battleNumber == 1
         ? IntroSpotlightAnchors.of('overworld-node-1')
+        : node.battleNumber == 2
+        ? IntroSpotlightAnchors.of('overworld-node-2')
         : null;
     return anchor == null ? chip : KeyedSubtree(key: anchor, child: chip);
   }

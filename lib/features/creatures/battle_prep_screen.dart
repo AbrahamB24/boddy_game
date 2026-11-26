@@ -16,6 +16,7 @@ import 'models/saved_team.dart';
 import 'services/battle_rewards.dart';
 import 'services/creature_power.dart';
 import 'services/creatures_controller.dart';
+import '../common/widgets/monster_tile_grid.dart' show kMonsterTileAspect;
 import 'widgets/creature_card.dart';
 import 'widgets/enemy_card.dart';
 import 'widgets/trading_card.dart';
@@ -293,7 +294,10 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
         ),
         if (sub != null) ...[
           const SizedBox(width: 8),
-          Text(sub, style: Ui.dim(size: 11.5).copyWith(color: UiPalette.textSoft)),
+          Text(
+            sub,
+            style: Ui.dim(size: 11.5).copyWith(color: UiPalette.textSoft),
+          ),
         ],
       ],
     ),
@@ -648,7 +652,9 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
     children: [
       MenuScaffold(
         title: 'Who fights?',
-        trailing: KitReadout('${widget.chosen()} of ${widget.partySize} chosen'),
+        trailing: KitReadout(
+          '${widget.chosen()} of ${widget.partySize} chosen',
+        ),
         // No card of its own any more (user 2026-09-30, "hier und
         // andernorts sind noch die alten Kästchen vorhanden") —
         // MenuScaffold is already the one card on screen.
@@ -688,9 +694,7 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
       currentLabel: widget.seat == null
           ? 'NEXT SEAT'
           : 'SEAT ${widget.seat! + 1}',
-      current: now == null
-          ? null
-          : CreatureCard(creature: now, showHp: true),
+      current: now == null ? null : CreatureCard(creature: now, showHp: true),
       preview: c == null ? null : CreatureCard(creature: c, showHp: true),
       currentCreature: now,
       previewCreature: c,
@@ -739,38 +743,45 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
     // The tutorial's one ready monster still picks on a single tap (user
     // 2026-09-30: the scripted first fight spotlights it and expects that tap
     // to close the picker) — everywhere else, a tap only previews.
-    final card = Stack(
-      children: [
-        Opacity(
-          opacity: picked ? 0.45 : 1,
-          child: pickerPreviewFrame(
-            active: previewed,
-            child: CreatureCard(
-              creature: c,
-              showHp: true,
-              onTap: () {
-                if (widget.isTutorial) {
-                  final close = widget.onPick(c);
-                  setState(() {});
-                  if (close) Navigator.pop(context);
-                  return;
-                }
-                setState(() => _preview = c);
-              },
+    // AspectRatio: the strip's Wrap hands a tile no height of its own, and a
+    // card inside the Stack below then asked for an infinite one — the picker
+    // blanked and threw while the tutorial spotlight was on (live QA
+    // 2026-11-25: a dead, dimmed screen right after tapping "Add").
+    final card = AspectRatio(
+      aspectRatio: kMonsterTileAspect,
+      child: Stack(
+        children: [
+          Opacity(
+            opacity: picked ? 0.45 : 1,
+            child: pickerPreviewFrame(
+              active: previewed,
+              child: CreatureCard(
+                creature: c,
+                showHp: true,
+                onTap: () {
+                  if (widget.isTutorial) {
+                    final close = widget.onPick(c);
+                    setState(() {});
+                    if (close) Navigator.pop(context);
+                    return;
+                  }
+                  setState(() => _preview = c);
+                },
+              ),
             ),
           ),
-        ),
-        if (picked)
-          const Positioned(
-            top: 2,
-            left: 2,
-            child: PixelIcon(
-              Icons.check_circle,
-              size: 18,
-              color: UiPalette.better,
+          if (picked)
+            const Positioned(
+              top: 2,
+              left: 2,
+              child: PixelIcon(
+                Icons.check_circle,
+                size: 18,
+                color: UiPalette.better,
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
     // The tutorial's one ready monster (see [IntroSpotlightOverlay] above) —
     // untagged once picked, since picking it closes the picker anyway.

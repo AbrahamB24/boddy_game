@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../onboarding/intro_spotlight.dart' show IntroSpotlightAnchors;
 import '../../../core/theme/kit_buttons.dart';
 
 import '../../../core/theme/ui_kit.dart';
@@ -101,6 +102,7 @@ class OverworldFocusView extends StatelessWidget {
                 ),
                 Center(
                   child: SizedBox(
+                    key: IntroSpotlightAnchors.of('overworld-fight'),
                     width: 320,
                     child: GoldButton(
                       label,

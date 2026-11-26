@@ -179,8 +179,8 @@ class IntroCardPanel extends StatelessWidget {
         title: 'Skip the intro?',
         body:
             'You will lose the head start that comes with it: faster '
-            'expeditions, research and building, and weakened enemies. This '
-            'cannot be undone.',
+            'expeditions and building, and weakened enemies. This cannot be '
+            'undone.',
         confirmLabel: 'Skip',
         cancelLabel: 'Keep it',
       );

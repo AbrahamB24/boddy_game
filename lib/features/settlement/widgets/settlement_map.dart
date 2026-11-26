@@ -653,7 +653,19 @@ class SettlementMapState extends State<SettlementMap>
             _aimRotation = kTutorialHealingHutRotation;
           }
         });
-        _focusCell(locked.$1, locked.$2, def.gridW, def.gridH);
+        // Zoomed IN on the tutorial's fixed spot (pro pass 2026-11-25): at the
+        // fully-zoomed-out home pose the Hospital was a postage stamp half
+        // under the header, and the road a single unreadable cell — the
+        // player could not see what they were being asked to place.
+        _focusCell(
+          locked.$1,
+          locked.$2,
+          def.gridW,
+          def.gridH,
+          targetScale: kFocusZoom,
+          topInset: widget.topInset,
+          bottomInset: 90,
+        );
       } else if (b != null && !fromStorage) {
         focusBuilding(b);
       } else {

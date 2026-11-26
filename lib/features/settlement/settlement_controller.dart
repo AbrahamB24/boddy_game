@@ -11,6 +11,7 @@ import '../creatures/models/creature_instance.dart' show CreatureInstance;
 import '../creatures/services/breeding_controller.dart';
 import '../creatures/services/creature_defs_controller.dart';
 import '../creatures/services/creatures_controller.dart';
+import '../creatures/services/healing_cost.dart';
 import '../creatures/services/combat_tuning.dart';
 import '../creatures/services/expedition_controller.dart';
 import '../creatures/services/battle_stars.dart';
@@ -151,6 +152,11 @@ class SettlementController extends ChangeNotifier {
   /// this tick's construction progress entirely (user 2026-09-06: "Es soll
   /// gar kein Timer laufen" — only [skipBuildWithGold] may finish it, and
   /// that already ignores construction progress altogether). Every other
+  /// True from the moment the tutorial is FINISHED (not skipped) until the
+  /// settlement screen has shown its closing card — see
+  /// SettlementScreen._maybeShowGraduation.
+  bool introGraduationPending = false;
+
   /// site's rate is untouched by this — see [_applyTick]'s own
   /// `frozenBuildingIds`. A set rather than a bool because [GameEngine.tick]
   /// works over the whole buildings list at once, one rate for everyone;
@@ -3427,7 +3433,12 @@ class SettlementController extends ChangeNotifier {
         // other screen — the intro cards were corrected to it on 2026-09-06
         // (see intro_flow.dart's buildRoad card) and this one, the very last
         // thing the tutorial says, was left behind calling it something the
+    if (next == IntroStep.healStarter) await ensureTutorialHealGoods();
         // player has never seen (fixed 2026-09-21).
+    if (introStep == IntroStep.done && from == IntroStep.secondNode) {
+      introGraduationPending = true;
+      notifyListeners();
+    }
         'Tutorial complete! Road connectivity is enforced for real now '
         '— keep every new building linked back to the Castle via '
         'Build ▸ Roads.',
@@ -3442,6 +3453,30 @@ class SettlementController extends ChangeNotifier {
   /// backfilled to `done` by migration 0005, so without this there is no way
   /// to see the flow again on an account that already has progress.
   Future<void> restartIntro() => _setIntroStep(IntroStep.welcome);
+
+  /// The heal step's promise is "this cannot fail" — but healing really costs
+  /// goods, and accounts created while the jumpstart fish was mis-stored (see
+  /// SettlementService.starterResourceRow) sit at 0 of them, which made the
+  /// "Heal" button dead and the tutorial unfinishable. Tops the stock up to
+  /// exactly the starter's bill, only ever when it is short.
+  Future<void> ensureTutorialHealGoods() async {
+    final res = resources;
+    if (res == null) return;
+    final cost = healCost(
+      CreaturesController().hurtCreatures,
+      res.asMap,
+      costMult: 1 - healReduction('cost'),
+    );
+    final missing = <String, double>{
+      for (final e in cost.entries)
+        if ((res.asMap[e.key] ?? 0) < e.value)
+          e.key: e.value - (res.asMap[e.key] ?? 0),
+    };
+    if (missing.isEmpty) return;
+    resources = res.grant(missing);
+    notifyListeners();
+    await _persist();
+  }
 
   Future<void> _setIntroStep(IntroStep step) async {
     if (introStep == step) return;

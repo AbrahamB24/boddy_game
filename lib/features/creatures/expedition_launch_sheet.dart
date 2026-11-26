@@ -5,6 +5,8 @@ import 'package:flutter/material.dart' hide Text;
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_theme.dart';
 import '../../core/ui/feel.dart';
+import '../onboarding/intro_flow.dart';
+import '../onboarding/intro_spotlight.dart';
 import '../settlement/settlement_controller.dart';
 import '../settlement/widgets/kit_sheet.dart';
 import 'models/area.dart';
@@ -39,6 +41,11 @@ import '../../core/ui/game_text.dart';
 /// grid and its sheet are both gone now that the composer feeds this panel
 /// a target directly, so there is nothing left to disambiguate by covering
 /// the page — this is always inline.
+/// True while the tutorial's hunt has somebody in its group — tells the hub
+/// screen (which owns the spotlight) to move on from the "Add" slot to the
+/// Send button. See [ExpeditionLaunchPanel].
+final ValueNotifier<bool> kHuntTutorialGroupReady = ValueNotifier(false);
+
 class ExpeditionLaunchPanel extends StatefulWidget {
   final ExpeditionTarget target;
 
@@ -108,9 +115,17 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
 
   @override
   void dispose() {
+    kHuntTutorialGroupReady.value = false;
     _pickerSearch.dispose();
     super.dispose();
   }
+
+  /// firstCapture's hunt: the tutorial lights the Add slot, the roster card,
+  /// its Add button and finally Send, one after the other (pro pass
+  /// 2026-11-25 — only the first tile was ever lit, so the rest of the composer
+  /// sat dead behind the scrim: a soft lock).
+  bool get _huntTutorial =>
+      _settlement.introStep == IntroStep.firstCapture && _isHunt;
 
   AreaDef get _area => widget.target.area;
   bool get _isHunt => widget.target.isHunt;
@@ -242,7 +257,19 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
   /// height it's actually given; [_whereRow] and [_sendBar] stay fixed top
   /// and bottom around it.
   @override
-  Widget build(BuildContext context) => widget.stepOne != null
+  Widget build(BuildContext context) {
+    if (_huntTutorial) {
+      final ready = _members.isNotEmpty;
+      if (kHuntTutorialGroupReady.value != ready) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => kHuntTutorialGroupReady.value = ready,
+        );
+      }
+    }
+    return _layoutBody();
+  }
+
+  Widget _layoutBody() => widget.stepOne != null
       ? _threeSteps()
       : Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -435,9 +462,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
         const SizedBox(height: 2),
         Text(
           label.toUpperCase(),
-          style: Ui.dim(
-            size: 9,
-          ).copyWith(color: kInkFaint, letterSpacing: 0.6),
+          style: Ui.dim(size: 9).copyWith(color: kInkFaint, letterSpacing: 0.6),
         ),
       ],
     ),
@@ -570,10 +595,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
           padding: const EdgeInsets.symmetric(vertical: 3),
           child: Row(
             children: [
-              Text(
-                r.label,
-                style: Ui.label(size: 11).copyWith(color: r.color),
-              ),
+              Text(r.label, style: Ui.label(size: 11).copyWith(color: r.color)),
               const SizedBox(width: 6),
               Text(
                 '${qteHitsRequired(r)} hit${qteHitsRequired(r) > 1 ? 's' : ''}',
@@ -659,9 +681,14 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
       // When nobody is free (everyone out on a trip, K.O., breeding ...) the
       // tap can only explain itself in a short-lived toast, which read as "es
       // passiert nichts" — so the seat says it up front.
-      EmptyMonsterSlot(
-        label: _available.isEmpty ? 'No one free' : (isNext ? 'Add' : null),
-        onTap: _openPicker,
+      KeyedSubtree(
+        key: _huntTutorial && isNext
+            ? IntroSpotlightAnchors.of('hunt-add-slot')
+            : null,
+        child: EmptyMonsterSlot(
+          label: _available.isEmpty ? 'No one free' : (isNext ? 'Add' : null),
+          onTap: _openPicker,
+        ),
       );
 
   /// A filled place: THE monster tile, unchanged from every other screen.
@@ -782,6 +809,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
     // 4") — the detail panel's own button is what actually adds, removes or
     // swaps it.
     CreatureInstance? preview;
+    final previewed = ValueNotifier<CreatureInstance?>(null);
 
     double primary(CreatureInstance c) => _isHunt
         ? c.statValue(CreatureStat.catchRate).toDouble()
@@ -810,99 +838,120 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
     // overlay auftaucht").
     await pushMenu<void>(
       context,
-      MenuScaffold(
-        // Named for what it picks, not the question that opens it (user
-        // 2026-08-31: "dieser Screen heisst Group") — the same word the
-        // section above it already carries.
-        title: 'Group',
-        child: StatefulBuilder(
-          // Its own builder so a pick repaints the picker; the places behind it
-          // catch up when it closes.
-          builder: (sheetCtx, setSheetState) {
-            final candidates = filtered();
-            return Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    kMonsterTilePageMargin,
-                    4,
-                    kMonsterTilePageMargin,
-                    8,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        flex: 3,
-                        child: SearchPill(
-                          controller: _pickerSearch,
-                          palette: PillPalette.cream,
-                          onChanged: (v) => setSheetState(() => query = v),
-                        ),
+      Stack(
+        children: [
+          MenuScaffold(
+            // Named for what it picks, not the question that opens it (user
+            // 2026-08-31: "dieser Screen heisst Group") — the same word the
+            // section above it already carries.
+            title: 'Group',
+            child: StatefulBuilder(
+              // Its own builder so a pick repaints the picker; the places behind it
+              // catch up when it closes.
+              builder: (sheetCtx, setSheetState) {
+                final candidates = filtered();
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        kMonsterTilePageMargin,
+                        4,
+                        kMonsterTilePageMargin,
+                        8,
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 2,
-                        child: MenuPill<String>(
-                          palette: PillPalette.cream,
-                          icon: Icons.swap_vert,
-                          label: switch (sortKey) {
-                            'level' => 'Level',
-                            'name' => 'Name',
-                            _ => _isHunt ? 'Catch' : 'Mining',
-                          },
-                          engaged: sortKey != null || !descending,
-                          value: sortKey ?? '',
-                          entries: [
-                            MapEntry('', _isHunt ? 'Catch' : 'Mining'),
-                            const MapEntry('level', 'Level'),
-                            const MapEntry('name', 'Name'),
-                          ],
-                          trailing: PixelIcon(
-                            descending
-                                ? Icons.arrow_downward
-                                : Icons.arrow_upward,
-                            size: 14,
-                            color: UiPalette.goldInk,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: SearchPill(
+                              controller: _pickerSearch,
+                              palette: PillPalette.cream,
+                              onChanged: (v) => setSheetState(() => query = v),
+                            ),
                           ),
-                          selectedTrailing: descending ? '↓' : '↑',
-                          onSelected: (v) => setSheetState(() {
-                            final picked = v.isEmpty ? null : v;
-                            if (picked == sortKey) {
-                              descending = !descending;
-                            } else {
-                              sortKey = picked;
-                              descending = true;
-                            }
+                          const SizedBox(width: 8),
+                          Expanded(
+                            flex: 2,
+                            child: MenuPill<String>(
+                              palette: PillPalette.cream,
+                              icon: Icons.swap_vert,
+                              label: switch (sortKey) {
+                                'level' => 'Level',
+                                'name' => 'Name',
+                                _ => _isHunt ? 'Catch' : 'Mining',
+                              },
+                              engaged: sortKey != null || !descending,
+                              value: sortKey ?? '',
+                              entries: [
+                                MapEntry('', _isHunt ? 'Catch' : 'Mining'),
+                                const MapEntry('level', 'Level'),
+                                const MapEntry('name', 'Name'),
+                              ],
+                              trailing: PixelIcon(
+                                descending
+                                    ? Icons.arrow_downward
+                                    : Icons.arrow_upward,
+                                size: 14,
+                                color: UiPalette.goldInk,
+                              ),
+                              selectedTrailing: descending ? '↓' : '↑',
+                              onSelected: (v) => setSheetState(() {
+                                final picked = v.isEmpty ? null : v;
+                                if (picked == sortKey) {
+                                  descending = !descending;
+                                } else {
+                                  sortKey = picked;
+                                  descending = true;
+                                }
+                              }),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          kMonsterTilePageMargin,
+                          0,
+                          kMonsterTilePageMargin,
+                          10,
+                        ),
+                        child: _pickerStage(
+                          candidates,
+                          swapping,
+                          preview,
+                          sheetCtx,
+                          setSheetState,
+                          (p) => setSheetState(() {
+                            preview = p;
+                            previewed.value = p;
                           }),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      kMonsterTilePageMargin,
-                      0,
-                      kMonsterTilePageMargin,
-                      10,
                     ),
-                    child: _pickerStage(
-                      candidates,
-                      swapping,
-                      preview,
-                      sheetCtx,
-                      setSheetState,
-                      (p) => setSheetState(() => preview = p),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
+                  ],
+                );
+              },
+            ),
+          ),
+          // Tutorial: the roster card, then its Add button — nothing else here
+          // is reachable (sibling of the scaffold so the header dims too).
+          if (_huntTutorial)
+            ValueListenableBuilder<CreatureInstance?>(
+              valueListenable: previewed,
+              builder: (_, p, _) => IntroSpotlightOverlay(
+                key: ValueKey(p == null),
+                anchorName: p == null ? 'hunt-picker-card' : 'hunt-picker-add',
+                hint: p == null
+                    ? 'Tap your monster.'
+                    : 'Add it to the hunt group.',
+              ),
+            ),
+        ],
       ),
     );
+    previewed.dispose();
     _swapTargetId = null;
     if (mounted) setState(() {});
   }
@@ -977,15 +1026,18 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
         ),
       ),
       currentLabel: swapping ? 'SWAPPING OUT' : 'FREE SEAT',
-      current: now == null
-          ? null
-          : CreatureCard(creature: now, showHp: false),
+      current: now == null ? null : CreatureCard(creature: now, showHp: false),
       preview: c == null ? null : CreatureCard(creature: c, showHp: false),
       currentCreature: now,
       previewCreature: c,
       plateTitle: c?.displayName,
       rows: rows,
-      action: action,
+      action: action == null || !_huntTutorial
+          ? action
+          : KeyedSubtree(
+              key: IntroSpotlightAnchors.of('hunt-picker-add'),
+              child: action,
+            ),
       tileElements: [
         if (swapping) null,
         for (final m in candidates) m.species?.element,
@@ -999,7 +1051,13 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
               Navigator.pop(sheetCtx);
             },
           ),
-        for (final m in candidates) _pickerTile(m, preview, onPreview),
+        for (var i = 0; i < candidates.length; i++)
+          i == 0 && _huntTutorial
+              ? KeyedSubtree(
+                  key: IntroSpotlightAnchors.of('hunt-picker-card'),
+                  child: _pickerTile(candidates[i], preview, onPreview),
+                )
+              : _pickerTile(candidates[i], preview, onPreview),
       ],
     );
   }
@@ -1098,11 +1156,16 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
             )
           : SizedBox(
               width: double.infinity,
-              child: GoldButton(
-                label,
-                height: 38,
-                fontSize: 14,
-                onTap: canSend ? _send : null,
+              child: KeyedSubtree(
+                key: _huntTutorial
+                    ? IntroSpotlightAnchors.of('hunt-send')
+                    : null,
+                child: GoldButton(
+                  label,
+                  height: 38,
+                  fontSize: 14,
+                  onTap: canSend ? _send : null,
+                ),
               ),
             ),
     );

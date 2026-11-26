@@ -47,6 +47,14 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
   @override
   void initState() {
     super.initState();
+    // Tutorial safety net: the step's "Heal" must be payable even on an
+    // account that never received its jumpstart fish (see
+    // SettlementController.ensureTutorialHealGoods).
+    if (_isHealTutorial) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => unawaited(_ctrl.ensureTutorialHealGoods()),
+      );
+    }
     // Live countdowns; it also finishes a treatment that ran out while you were
     // standing here, pulls the next one in, and trims a line standing beyond
     // its capacity — so the page ticks whenever EITHER list has anybody in it.
@@ -94,7 +102,9 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
 
   /// How long [c] will be out — the base wound time cut by the hut's healers.
   Duration _durationOf(CreatureInstance c) =>
-      healDuration(c) * (1 - _ctrl.healReduction('speed'));
+      healDuration(c) *
+      (1 - _ctrl.healReduction('speed')) *
+      jumpstartTimeScale(_ctrl.introStep.isActive);
 
   /// Free treatment slots, or null when the hut has no cap authored.
   int? get _freeSlots {
@@ -138,11 +148,23 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
   /// [_waiting] can contain.
   bool get _isHealTutorial => _ctrl.introStep == IntroStep.healStarter;
 
+  /// Saw the heal step on this screen — once it is over (the starter is
+  /// mended) the screen leaves by itself instead of stranding the player on an
+  /// undimmed, unguided bed list (pro pass 2026-11-25).
+  bool _sawHealTutorial = false;
+
   // ── The page ──────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([_creatures, _ctrl]),
     builder: (context, _) {
+      if (_isHealTutorial) _sawHealTutorial = true;
+      if (_sawHealTutorial && !_isHealTutorial) {
+        _sawHealTutorial = false;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) Navigator.of(context).maybePop();
+        });
+      }
       final treating = _inTreatment;
       final queued = _queued;
       final waiting = _waiting;
@@ -204,7 +226,7 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
           if (tutorialWaiting)
             const IntroSpotlightOverlay(
               anchorName: 'healinghut-heal',
-              hint: 'Healing always costs resources.',
+              hint: 'Tap Heal — treatment always costs resources.',
             ),
           if (!tutorialWaiting && tutorialTreating)
             const IntroSpotlightOverlay(

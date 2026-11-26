@@ -241,6 +241,11 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
 
   // ── Actions ───────────────────────────────────────────────
   Future<void> _set(CreatureInstance c, bool post) async {
+    // Read BEFORE the await: posting the worker is what advances the intro
+    // past assignHealer, so afterwards [_isTutorial] is already false and the
+    // screen never popped back — the player sat on a dead picker with no hint
+    // (live QA 2026-11-25).
+    final tutorialPost = post && _isTutorial;
     final err = post
         ? await widget.ctrl.assignCreatureToWorkshop(
             c.id,
@@ -262,7 +267,7 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
     // "soll ich direkt wieder auf den Healing Hut Detailscreen kommen") —
     // this screen was pushed FROM that dialog's "+" tile, so popping lands
     // right back on it, already showing the posted worker.
-    if (post && _isTutorial) Navigator.pop(context);
+    if (tutorialPost) Navigator.pop(context);
   }
 
   /// A pick made while a seat is being swapped: the outgoing monster is freed

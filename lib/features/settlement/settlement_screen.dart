@@ -64,7 +64,9 @@ import '../creatures/models/creature_enums.dart' show kHealingHutBuildingId;
 import '../creatures/overworld_screen.dart';
 import '../onboarding/intro_card_panel.dart';
 import '../onboarding/intro_flow.dart';
+import '../creatures/healing_hut_screen.dart';
 import '../onboarding/intro_spotlight.dart';
+import '../onboarding/intro_graduation_dialog.dart';
 import '../../core/ui/pressable.dart';
 import '../social/social_screen.dart';
 import '../social/services/message_notifier.dart';
@@ -503,7 +505,26 @@ class _SettlementScreenState extends State<SettlementScreen>
     }
   }
 
-  void _rebuild() => setState(() {});
+  void _rebuild() {
+    setState(() {});
+    _maybeShowGraduation();
+  }
+
+  bool _graduating = false;
+
+  /// The closing card of the guided start (pro pass 2026-11-25), shown once
+  /// the player is back on this screen — never over the battle or the map that
+  /// finished the last step.
+  void _maybeShowGraduation() {
+    if (!_ctrl.introGraduationPending || _graduating || !mounted) return;
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    _graduating = true;
+    _ctrl.introGraduationPending = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (mounted) await showIntroGraduation(context);
+      _graduating = false;
+    });
+  }
 
   // ── Navigation ────────────────────────────────────────────
   // The menus below are laid OVER the map (see [pushMenu]) rather than
@@ -525,7 +546,7 @@ class _SettlementScreenState extends State<SettlementScreen>
   void _showOverworld() => Navigator.push(
     context,
     MaterialPageRoute(builder: (_) => const OverworldScreen()),
-  );
+  ).then((_) => _maybeShowGraduation());
 
   Future<void> _showDevMode() async {
     await dev_mode.loadLibrary();
@@ -1295,6 +1316,7 @@ class _SettlementScreenState extends State<SettlementScreen>
       // to stay readable while its real target (a quick-pad tile, or the
       // build strip's own spotlight) is. Centred, EXCEPT when the real
       // target is a building ON THE MAP itself (assignHealer's Healing Hut)
+          hintInside: _soloQuickPadAnchor == 'map-healing-hut',
       // — a screen-centred card there used to sit right on top of it (user
       // 2026-09-30 screenshot: "die Kamera so gesetzt wird, dass das
       // Healing Hut ... anwählbar [ist], oder der Text so geschoben wird").
@@ -1543,6 +1565,13 @@ class _SettlementScreenState extends State<SettlementScreen>
   // ── Top bar ───────────────────────────────────────────────
   /// THE FIGURES, AND NOTHING ELSE (user 2026-07-29: "Alles auf der Zeile von
   /// 'era I' kann gelöscht werden").
+    // healStarter's "Heal it now" goes straight to the beds (pro pass
+    // 2026-11-25): the building dialog in between only had one lit button —
+    // "Healing" — so it was a pure extra tap the player had to be told about.
+    IntroDestination.healingHut when _ctrl.introStep == IntroStep.healStarter =>
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const HealingHutScreen())),
   ///
   /// The band had a running head over the strip — the era's numeral and name,
   /// with the bag, tasks and bell on its right. The three icons moved to the

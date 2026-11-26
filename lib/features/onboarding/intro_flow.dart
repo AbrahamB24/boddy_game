@@ -113,13 +113,16 @@ IntroCard? introCardFor(IntroStep step) => switch (step) {
     title: 'Welcome to Boddy Builder',
     body:
         'Grow a settlement, raise monsters, and send them out to fight, '
-        'gather and explore.',
+        'gather and explore. A short guided start takes you through it — '
+        'first up, your very own monster.',
     ctaLabel: 'Let\'s go',
     destination: IntroDestination.collection,
   ),
   IntroStep.pickStarter => const IntroCard(
     title: 'Choose your first monster',
-    body: 'You get to pick your starter monster — choose the one you like.',
+    body:
+        'Every settlement starts with one monster. Pick the one you like — '
+        'it will work and fight for you.',
     // No CTA of its own any more (user 2026-09-30: "Direkt den Button
     // anzeigen und den Text mit 'tap monsters to choose'") — the quick
     // menu's own Monsters tile is the lit target from the moment this step
@@ -147,7 +150,10 @@ IntroCard? introCardFor(IntroStep step) => switch (step) {
     // Renamed from "Patch it up" (user 2026-09-30) — names the exact
     // building the step is actually about, the same way every other step's
     // title does.
-    title: 'Heal your Monster',
+    // A distinct title from healStarter's (both used to read "Heal your
+    // monster", so two different steps looked like the same one repeating —
+    // pro pass 2026-11-25).
+    title: 'Build a Hospital',
     // Trimmed to the one fact this step needs (user 2026-09-30: "hier nur
     // kurz erklären, dass du verletzte Monster im Healing Hut behandeln
     // kannst und du dieses nun bauen sollst") — the Gold-speeds-construction
@@ -155,8 +161,8 @@ IntroCard? introCardFor(IntroStep step) => switch (step) {
     // (building_detail_dialog's gold-rush action) still works, just
     // undocumented here now, by the same request.
     body:
-        'Injured monsters can be treated at the Hospital. Build one '
-        'now.',
+        'Your monster is hurt, and HP never heals by itself. Injured '
+        'monsters are treated at the Hospital — build one now.',
     // No CTA of its own (user 2026-09-06, same reasoning as firstNode) —
     // the bottom build carousel itself is the lit target now (2026-09-18:
     // it replaced the quick menu's old Build tile), and it appears the
@@ -204,10 +210,12 @@ IntroCard? introCardFor(IntroStep step) => switch (step) {
     // beschleunigen") — treatment now takes its real time even here, same as
     // the Healing Hut's own construction did, with the same gold pill to
     // skip the wait.
+    // Trimmed from a three-line wall (pro pass 2026-11-25): the screen the CTA
+    // opens explains the cost on the tile itself, and a K.O. surcharge is
+    // not something to teach before anybody has been K.O.'d.
     body:
-        'The Hospital is ready. Healing always consumes resources, scaled to '
-        'the missing HP — a K.O. costs double. It takes real time to '
-        'finish — gold can speed it up, same as the Hospital itself did.',
+        'The Hospital is ready. Healing costs resources and takes time — '
+        'gold can speed it up, just like it did for the building.',
     ctaLabel: 'Heal it now',
     destination: IntroDestination.healingHut,
   ),
@@ -231,8 +239,7 @@ IntroCard? introCardFor(IntroStep step) => switch (step) {
     title: 'Push on',
     body:
         'Two monsters now — one can rest while the other fights. Head back '
-        'to the map and take the next battle on the path. Still an easy one: '
-        'this is the last stretch of hand-holding.',
+        'to the map and take the next battle. It is the last guided one.',
     ctaLabel: 'Open the map',
     destination: IntroDestination.map,
   ),

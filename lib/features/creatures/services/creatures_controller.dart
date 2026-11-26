@@ -1158,7 +1158,13 @@ class CreaturesController extends ChangeNotifier {
         // EMPTY TANK" from 2026-07-27) — low energy stretches treatment
         // instead of refusing to start it.
         // Real time: energy does not stretch a treatment (user 2026-09-28).
-        c.healingUntil = now.add(healDuration(c) * speedMult);
+        // Under the tutorial's jumpstart a treatment lasts about a minute:
+        // at the real ~50 minutes the "finish it with gold" beat was unreachable
+        // (the skip priced ~500 gold against a ~40 gold purse), so the player
+        // simply had to wait it out (live QA 2026-11-25).
+        c.healingUntil = now.add(
+          healDuration(c) * speedMult * jumpstartTimeScale(intro),
+        );
         // A REAL deadline (unlike crafting/construction, which accrue seconds and
         // whose finish time moves with staffing), so it can be promised (user
         // 2026-07-30).
@@ -1183,7 +1189,10 @@ class CreaturesController extends ChangeNotifier {
       }
     }
     notifyListeners();
-    await settlement.advanceIntro(IntroStep.healStarter);
+    // NOT advancing the intro here any more (pro pass 2026-11-25): the step
+    // used to end the moment treatment STARTED, so the "finish it with gold"
+    // beat that HealingHutScreen carries was dead code and the player landed in
+    // the next step mid-wait with nothing lit. It now ends in [_finishHeal].
     return null;
   }
 
@@ -1191,6 +1200,8 @@ class CreaturesController extends ChangeNotifier {
     unawaited(GameNotifications.cancel(NotifyKind.healing, c.id));
     c.currentHp = -1;
     c.healingUntil = null;
+    // The tutorial's heal step ends when the starter is actually mended.
+    unawaited(SettlementController().advanceIntro(IntroStep.healStarter));
     // Daily goal: a finished treatment counts.
     SettlementController().reportDailyProgress(DailyTaskKind.healMonsters);
   }
