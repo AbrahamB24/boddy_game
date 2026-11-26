@@ -65,8 +65,9 @@ import '../creatures/overworld_screen.dart';
 import '../onboarding/intro_card_panel.dart';
 import '../onboarding/intro_flow.dart';
 import '../creatures/healing_hut_screen.dart';
-import '../onboarding/intro_spotlight.dart';
 import '../onboarding/intro_graduation_dialog.dart';
+import '../onboarding/username_prompt_dialog.dart';
+import '../onboarding/intro_spotlight.dart';
 import '../../core/ui/pressable.dart';
 import '../social/social_screen.dart';
 import '../social/services/message_notifier.dart';
@@ -526,6 +527,8 @@ class _SettlementScreenState extends State<SettlementScreen>
     });
   }
 
+      // Then the one thing the guided start never asked for: a username.
+      if (mounted) await showUsernamePromptIfNeeded(context);
   // ── Navigation ────────────────────────────────────────────
   // The menus below are laid OVER the map (see [pushMenu]) rather than
   // replacing it.
@@ -1351,6 +1354,17 @@ class _SettlementScreenState extends State<SettlementScreen>
   /// Stack — pulled out so both the "I'm the spotlight hole" placement and
   /// the "I float above the scrim" placement (see [build]) render the exact
   /// same widget.
+            // On a short (phone) screen a centred card sits right on the hint
+            // bubble and the lit tile under it — pin it under the header
+            // instead (pro pass 2026-11-26).
+            : MediaQuery.sizeOf(context).height < 380
+            ? Align(
+                alignment: Alignment.topCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 60),
+                  child: _introCard(),
+                ),
+              )
   Widget _introCard() => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 10),
     // Width-capped (2026-09-18, landscape): a full-width card on a 900px

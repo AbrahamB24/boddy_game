@@ -405,21 +405,35 @@ class _CollectionScreenState extends State<CollectionScreen> {
           ),
         ),
         Expanded(
-          child: Center(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < species.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: _triptychCard(species[i], i - centerIndex),
-                    ),
-                ],
-              ),
-            ),
+          // Card width follows the space (pro pass 2026-11-26): the fixed 230 px
+          // cut the third starter off a 640 px phone and scrolled sideways.
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final byW =
+                  (box.maxWidth - 48 - species.length * 16) / species.length;
+              final byH = box.maxHeight * kMonsterTileAspect * 0.9;
+              final cardW = byW < byH ? byW : byH;
+              return Center(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < species.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: _triptychCard(
+                            species[i],
+                            i - centerIndex,
+                            cardW.clamp(110.0, 230.0),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ],
@@ -438,7 +452,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
   /// Kacheln noch grösser, dafür braucht es keinen Rahmen" — bigger, the
   /// fan's own scale/lift/opacity already carries the centre card forward
   /// without a border drawn on top of the tile's own element-coloured foot).
-  Widget _triptychCard(SpeciesDef species, double offset) {
+  Widget _triptychCard(SpeciesDef species, double offset, double cardW) {
     final center = offset == 0;
     final dist = offset.abs().clamp(0.0, 2.0);
     final draft = _starterDraft(species);
@@ -451,7 +465,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
           child: Opacity(
             opacity: center ? 1 : 0.88,
             child: SizedBox(
-              width: 230,
+              width: cardW,
               child: AspectRatio(
                 aspectRatio: kMonsterTileAspect,
                 child: CreatureCard(

@@ -6,7 +6,11 @@ import 'package:boddygame/features/onboarding/intro_spotlight.dart';
 // A callout that advances by tapping the dimmed area has to SAY so (live QA
 // 2026-11-25) — and a plain "press the lit control" step must not.
 void main() {
-  Future<void> open(WidgetTester t, {VoidCallback? onScrimTap}) async {
+  Future<void> open(
+    WidgetTester t, {
+    VoidCallback? onScrimTap,
+    bool beside = false,
+  }) async {
     t.view.physicalSize = const Size(932, 430);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -26,6 +30,7 @@ void main() {
                 anchorName: 'cue-test',
                 hint: 'Look here',
                 onScrimTap: onScrimTap,
+                hintBeside: beside,
               ),
             ],
           ),
@@ -45,5 +50,15 @@ void main() {
     await open(t);
     expect(find.textContaining('Look here'), findsOneWidget);
     expect(find.textContaining('Tap anywhere to continue'), findsNothing);
+  });
+
+  testWidgets('a beside-hint sits left of the hole and stays on a phone', (
+    t,
+  ) async {
+    await open(t, beside: true);
+    final hint = t.getRect(find.text('Look here'));
+    final hole = t.getRect(find.byKey(IntroSpotlightAnchors.of('cue-test')));
+    expect(hint.right, lessThanOrEqualTo(hole.left));
+    expect(hint.left, greaterThanOrEqualTo(0));
   });
 }

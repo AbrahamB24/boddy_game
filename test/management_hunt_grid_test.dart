@@ -16,7 +16,7 @@ import 'package:boddygame/features/settlement/settlement_controller.dart';
 // and the SAME [ExpeditionLaunchPanel] every tile used to open as a sheet
 // renders right below it, inline — see expedition_launch_sheet.dart's own
 // doc comment. "Out now" only shows up once something IS out.
-void main() {
+void main() {
   AreaDef area(String id, int stage, {int order = 1}) => AreaDef(
     id: id,
     name: 'Region $id',
@@ -85,8 +85,8 @@ void main() {
       kAreaDefs['a1'] = area('a1', 1);
       await pump(t);
       expect(find.text('1  TARGET'), findsOneWidget);
-      expect(find.text('⛏️ Gather'), findsOneWidget);
-      expect(find.text('🪤 Hunt'), findsOneWidget);
+      expect(find.text('Gather'), findsOneWidget);
+      expect(find.text('Hunt'), findsOneWidget);
       expect(find.textContaining('Wood'), findsOneWidget);
       expect(find.textContaining('Stone'), findsOneWidget);
       expect(find.textContaining('Fish'), findsOneWidget);
@@ -103,7 +103,7 @@ void main() {
     (t) async {
       kAreaDefs['a1'] = area('a1', 1);
       await pump(t);
-      await t.tap(find.text('🪤 Hunt'));
+      await t.tap(find.text('Hunt'));
       await t.pumpAndSettle();
 
       // The 5 real step tiers.

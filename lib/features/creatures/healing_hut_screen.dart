@@ -178,6 +178,21 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
       // exact same "Finish now" mechanic the construction site taught, so
       // this just points at it rather than inventing a second one.
       final tutorialTreating = _isHealTutorial && treating.isNotEmpty;
+      // On a short screen the wounded tile sits below the fold — bring the lit
+      // control into view (pro pass 2026-11-26).
+      if (tutorialWaiting || tutorialTreating) {
+        final anchor = tutorialWaiting ? 'healinghut-heal' : 'healinghut-skip';
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final c = IntroSpotlightAnchors.of(anchor).currentContext;
+          if (c != null && c.mounted) {
+            Scrollable.ensureVisible(
+              c,
+              duration: const Duration(milliseconds: 250),
+              alignment: 0.5,
+            );
+          }
+        });
+      }
       return Stack(
         children: [
           MenuScaffold(

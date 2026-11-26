@@ -468,6 +468,13 @@ class SettlementService {
     } catch (e) {
       if (!isMissingSchema(e)) rethrow;
     }
+    // The campaign stars too (migration 0058) — a reset account kept showing
+    // 3 stars on battles it had not fought yet (pro pass 2026-11-26).
+    try {
+      await write({'battle_stars': <String, int>{}});
+    } catch (e) {
+      if (!isMissingSchema(e)) rethrow;
+    }
   }
 
   Future<void> _resetSettlementRow(String settlementId) async {

@@ -1132,29 +1132,29 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              // Species text is still mostly unwritten (user 2026-09-29: "bei
-              // About könnte ein kleiner Infotext … diese werden dann noch
-              // gefüllt werden, daher nur Platzhaltertext") — an empty About
-              // said nothing at all, which read as a bug rather than content
-              // still to come.
-              desc.isNotEmpty ? desc : 'No info yet — coming soon.',
-              style: TextStyle(
-                color: _inkDim,
-                fontSize: 12,
-                height: 1.3,
-                fontStyle: desc.isEmpty ? FontStyle.italic : FontStyle.normal,
+            // An unwritten species text shows nothing instead of a "coming
+            // soon" line — the first thing a new player reads about their very
+            // first monster (pro pass 2026-11-26).
+            if (desc.isNotEmpty)
+              Text(
+                // Species text is still mostly unwritten (user 2026-09-29: "bei
+                // About könnte ein kleiner Infotext … diese werden dann noch
+                // gefüllt werden, daher nur Platzhaltertext") — an empty About
+                // said nothing at all, which read as a bug rather than content
+                // still to come.
+                desc,
+                style: TextStyle(
+                  color: _inkDim,
+                  fontSize: 12,
+                  height: 1.3,
+                  fontStyle: desc.isEmpty ? FontStyle.italic : FontStyle.normal,
+                ),
               ),
-            ),
             if (origin != null) ...[
               SizedBox(height: desc.isEmpty ? 0 : 6),
               Text(
                 origin,
-                style: const TextStyle(
-                  color: _ink,
-                  fontSize: 12,
-                  height: 1.3,
-                ),
+                style: const TextStyle(color: _ink, fontSize: 12, height: 1.3),
               ),
             ],
             const SizedBox(height: 6),

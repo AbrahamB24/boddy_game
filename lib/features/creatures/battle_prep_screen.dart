@@ -170,6 +170,16 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
                   ? 'Add your monster to the team.'
                   : 'Hit Fight when ready.',
             ),
+          // The last guided battle (pro pass 2026-11-26): the screen had no
+          // guidance at all; the team is pre-picked, so Fight is the one thing.
+          if (anchor == null &&
+              SettlementController().introStep == IntroStep.secondNode &&
+              _selected.isNotEmpty)
+            const IntroSpotlightOverlay(
+              anchorName: 'battleprep-fight',
+              hint: 'Your team is ready — Fight!',
+              hintBeside: true,
+            ),
           if (_showPrepIntro) _prepIntroOverlay(),
         ],
       ),

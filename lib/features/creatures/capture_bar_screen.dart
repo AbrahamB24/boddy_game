@@ -393,7 +393,13 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Get the catch bar in position, then start the clock.',
+              MediaQuery.sizeOf(context).width < 700
+                  ? 'Hold ◀ ▶ to slide the bar under it, then Ready.'
+                  : widget.guaranteedCatch
+                  ? 'Hold ◀ or ▶ to slide the bar under the monster. This is a '
+                        'practice throw — it cannot get away.'
+                  : 'Hold ◀ or ▶ to slide the bar under the wild, then press '
+                        'Ready.',
               textAlign: TextAlign.center,
               style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
             ),
@@ -403,7 +409,7 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
         );
       case _Phase.running:
         return Text(
-          'Keep the catch bar over the wild.',
+          'Hold ◀ ▶ to keep the bar over the wild.',
           style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
         );
       case _Phase.rolling:

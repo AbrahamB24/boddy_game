@@ -191,6 +191,7 @@ class _OverworldScreenState extends State<OverworldScreen> {
               const IntroSpotlightOverlay(
                 anchorName: 'overworld-fight',
                 hint: 'Tap Fight to start battle 2.',
+                hintBeside: true,
               ),
           ],
         ),

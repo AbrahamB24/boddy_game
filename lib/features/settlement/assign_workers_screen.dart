@@ -310,9 +310,9 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
                 const SizedBox(width: 6),
                 Text(
                   '${posted.length} / $_slots',
-                  style: Ui.value(
-                    size: 13,
-                  ).copyWith(color: free <= 0 ? UiPalette.accent : UiPalette.text),
+                  style: Ui.value(size: 13).copyWith(
+                    color: free <= 0 ? UiPalette.accent : UiPalette.text,
+                  ),
                 ),
               ],
             ),
@@ -329,7 +329,12 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SizedBox(
-                  width: _kSeatsColumnW,
+                  // Narrower on a phone-width screen: 320 px of seats left the roster
+                  // stage 300 px, and its card strip collapsed to a sliver (pro pass
+                  // 2026-11-26).
+                  width: MediaQuery.sizeOf(context).width < 760
+                      ? 150
+                      : _kSeatsColumnW,
                   child: zoneBox(
                     padding: EdgeInsets.zero,
                     child: _seatsCard(posted),
@@ -450,10 +455,7 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
                   decoration: swapping
                       ? BoxDecoration(
                           borderRadius: vr(14),
-                          border: Border.all(
-                            color: UiPalette.gold,
-                            width: 2.5,
-                          ),
+                          border: Border.all(color: UiPalette.gold, width: 2.5),
                         )
                       : null,
                   child: CreatureAvatar.of(c, size: 46),
@@ -481,9 +483,7 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
                     figure,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Ui.value(
-                      size: 11,
-                    ).copyWith(color: UiPalette.better),
+                    style: Ui.value(size: 11).copyWith(color: UiPalette.better),
                   ),
               ],
             ),
@@ -568,12 +568,18 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
                   Expanded(
                     child: Text(
                       'Swapping ${swapping.displayName} — pick the replacement',
-                      style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
+                      style: Ui.dim(
+                        size: 11,
+                      ).copyWith(color: UiPalette.textSoft),
                     ),
                   ),
                   Pressable(
                     onTap: () => setState(() => _swapTargetId = null),
-                    child: PixelIcon(Icons.close, size: 16, color: UiPalette.textSoft),
+                    child: PixelIcon(
+                      Icons.close,
+                      size: 16,
+                      color: UiPalette.textSoft,
+                    ),
                   ),
                 ],
               ),

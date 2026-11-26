@@ -402,8 +402,22 @@ class SlotFamilyLayout extends StatelessWidget {
   // gemischt" rule, app-wide), so Places gets a [zoneBox] of its own; no
   // card of either's own any more — every screen that builds this already
   // stands on MenuScaffold's own single card.
+  /// The height the places zone plus one row of tiles need. On a phone-height
+  /// screen (320 px) less than this is available, and the wounded tile the
+  /// tutorial points at was cut off below the fold — the page scrolls instead
+  /// (pro pass 2026-11-26).
+  static const double _kFullFamilyHeight = 350;
+
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => box.maxHeight < _kFullFamilyHeight
+        ? SingleChildScrollView(
+            child: SizedBox(height: _kFullFamilyHeight, child: _body()),
+          )
+        : _body(),
+  );
+
+  Widget _body() => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

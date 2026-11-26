@@ -221,6 +221,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
               key: ValueKey(ready),
               anchorName: ready ? 'hunt-send' : 'hunt-add-slot',
               hint: ready ? 'Send them out!' : 'Tap + to choose who goes.',
+              hintInside: !ready,
             ),
           ),
         // Phase 2: the hunt is out — the one thing left to teach is that gold
@@ -802,38 +803,45 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
   /// never sits over the Hunt panel docked at the screen's own right edge.
   // Centred over the empty middle column since the pro pass 2026-11-25: pinned
   // top-left it sat right on top of the very tile the spotlight lit (live QA).
-  Widget _tripsNarrationCard() => Positioned(
-    top: 96,
-    left: 0,
-    right: 0,
-    child: IgnorePointer(
-      child: Center(
-        child: SizedBox(
-          width: 300,
-          child: uiCard(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Trips',
-                  style: Ui.title(size: 15).copyWith(color: UiPalette.text),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Send monsters out to gather resources or hunt a wild one. '
-                  'A spot you empty out regenerates over time, so it is worth '
-                  'a return trip later.',
-                  style: Ui.label(size: 12).copyWith(color: UiPalette.text),
-                ),
-              ],
+  Widget _tripsNarrationCard() {
+    final short = MediaQuery.sizeOf(context).height < 380;
+    // Phone height: the long card covered the lit tile and its hint, so it
+    // shrinks to one line and moves over the (still empty) Start column.
+    return Positioned(
+      top: short ? 56 : 96,
+      left: short ? null : 0,
+      right: short ? 14 : 0,
+      child: IgnorePointer(
+        child: Center(
+          child: SizedBox(
+            width: short ? 190 : 300,
+            child: uiCard(
+              padding: EdgeInsets.all(short ? 10 : 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Trips',
+                    style: Ui.title(size: 15).copyWith(color: UiPalette.text),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    short
+                        ? 'Send monsters out to gather or hunt a wild one.'
+                        : 'Send monsters out to gather resources or hunt a wild one. '
+                              'A spot you empty out regenerates over time, so it is '
+                              'worth a return trip later.',
+                    style: Ui.label(size: 12).copyWith(color: UiPalette.text),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   /// The one thing worth saying when the settlement cannot send anything at
   /// all. A row of tiles that all refuse to open is not an explanation.
@@ -902,7 +910,13 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
       context,
       MaterialPageRoute(builder: (_) => CaptureEncounterScreen(expedition: e)),
     );
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    // The tutorial's hunt is done: leave this page instead of stranding the
+    // player on an unguided composer (pro pass 2026-11-26).
+    if (_settlement.introStep == IntroStep.secondNode) {
+      Navigator.of(context).maybePop();
+    }
   }
 
   Future<void> _confirmCancel(Expedition e) async {

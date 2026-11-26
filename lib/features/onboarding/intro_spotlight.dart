@@ -4,7 +4,7 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_theme.dart';
-import '../../core/ui/pressable.dart';
+import '../../core/ui/pressable.dart';
 import '../../core/theme/voxel_kit.dart' show vr;
 import '../../core/ui/game_text.dart';
 
@@ -92,6 +92,12 @@ class IntroSpotlightOverlay extends StatefulWidget {
   /// card and half disappear (live QA 2026-11-25).
   final bool hintInside;
 
+  /// Puts the hint BESIDE the hole (left of it, or right when there is no room
+  /// there) instead of above/below — for a hole whose neighbours above and
+  /// below carry text the bubble would cover (the overworld Fight button over
+  /// the enemy name, the bait row over Cancel; pro pass 2026-11-26).
+  final bool hintBeside;
+
   const IntroSpotlightOverlay({
     super.key,
     required this.anchorName,
@@ -102,6 +108,7 @@ class IntroSpotlightOverlay extends StatefulWidget {
     this.showRing = true,
     this.dim = true,
     this.hintInside = false,
+    this.hintBeside = false,
   });
 
   @override
@@ -287,19 +294,39 @@ class _IntroSpotlightOverlayState extends State<IntroSpotlightOverlay> {
     final below = hole.bottom < size.height * 0.6;
     const margin = 16.0;
     final maxWidth = math.min(260.0, size.width - margin * 2);
-    final left = (hole.center.dx - maxWidth / 2).clamp(
+    var left = (hole.center.dx - maxWidth / 2).clamp(
       margin,
       size.width - maxWidth - margin,
     );
+    var bubbleW = maxWidth;
+    if (widget.hintBeside) {
+      final roomLeft = hole.left - margin - 10;
+      final roomRight = size.width - hole.right - margin - 10;
+      if (roomLeft >= 120 || roomLeft >= roomRight) {
+        bubbleW = math.min(maxWidth, roomLeft);
+        left = hole.left - 10 - bubbleW;
+      } else {
+        bubbleW = math.min(maxWidth, roomRight);
+        left = hole.right + 10;
+      }
+    }
     return Positioned(
       left: left,
-      width: maxWidth,
-      top: widget.hintInside
-          ? hole.top + 12
+      width: bubbleW,
+      top: widget.hintBeside
+          ? (hole.center.dy - 22).clamp(8.0, size.height - 60)
+          : widget.hintInside
+          // On a short screen the narration card pinned above hides the top of
+          // the hole, so the bubble sits in its lower part instead.
+          ? (size.height < 380
+                ? (hole.bottom - 70).clamp(hole.top + 12, size.height - 70)
+                : hole.top + 12)
           : below
           ? hole.bottom + 10
           : null,
-      bottom: widget.hintInside || below ? null : size.height - hole.top + 10,
+      bottom: widget.hintBeside || widget.hintInside || below
+          ? null
+          : size.height - hole.top + 10,
       child: IgnorePointer(
         // The same paper the guide card is made of, so the hint reads as
         // the card still talking rather than as a second voice
@@ -326,9 +353,7 @@ class _IntroSpotlightOverlayState extends State<IntroSpotlightOverlay> {
                 Text(
                   'Tap anywhere to continue',
                   textAlign: TextAlign.center,
-                  style: Ui.label(
-                    size: 10,
-                  ).copyWith(color: UiPalette.textSoft),
+                  style: Ui.label(size: 10).copyWith(color: UiPalette.textSoft),
                 ),
               ],
             ],

@@ -2045,6 +2045,7 @@ class _BattleScreenState extends State<BattleScreen>
               key: ValueKey(step.$1),
               anchorName: step.$1,
               hint: step.$2,
+              hintBeside: step.$1 == 'battle-bait-practice',
             ),
           // A window with NOTHING to press — the enemy's own scripted turn
           // (user 2026-09-30: "während den Attacken soll der ganze Screen
@@ -2346,8 +2347,13 @@ class _BattleScreenState extends State<BattleScreen>
       }
       bar = Row(
         children: [
-          SizedBox(width: 144, child: _deckTabs(tab, forced)),
-          const SizedBox(width: 12),
+          // Narrower chrome on a phone width so the ability names still fit
+          // ("At" / "Sp" at 640 px, pro pass 2026-11-26).
+          SizedBox(
+            width: MediaQuery.sizeOf(context).width < 700 ? 104 : 144,
+            child: _deckTabs(tab, forced),
+          ),
+          SizedBox(width: MediaQuery.sizeOf(context).width < 700 ? 6 : 12),
           if (actor != null) ...[
             KeyedSubtree(
               key: IntroSpotlightAnchors.of('battle-ap'),
@@ -2366,7 +2372,7 @@ class _BattleScreenState extends State<BattleScreen>
             const SizedBox(width: 8),
             if (widget.isCapture) ...[
               SizedBox(
-                width: 78,
+                width: MediaQuery.sizeOf(context).width < 700 ? 62 : 78,
                 height: 40,
                 child: KeyedSubtree(
                   key: IntroSpotlightAnchors.of('battle-catch-btn'),
@@ -2381,7 +2387,7 @@ class _BattleScreenState extends State<BattleScreen>
               const SizedBox(width: 6),
             ],
             SizedBox(
-              width: 92,
+              width: MediaQuery.sizeOf(context).width < 700 ? 76 : 92,
               child: KeyedSubtree(
                 key: IntroSpotlightAnchors.of('battle-endturn-btn'),
                 child: GoldButton(
@@ -5108,15 +5114,19 @@ class _BattleScreenState extends State<BattleScreen>
     Widget label = Align(
       alignment: Alignment.center,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 9),
-        child: Text(
-          name,
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: Ui.label(
-            size: 12,
-          ).copyWith(color: fg, fontWeight: FontWeight.w400, height: 1.1),
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        // Scales the name down instead of cutting it ("Atta…" on a 640 px
+        // phone, pro pass 2026-11-26).
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            name,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            style: Ui.label(
+              size: 12,
+            ).copyWith(color: fg, fontWeight: FontWeight.w400, height: 1.1),
+          ),
         ),
       ),
     );
