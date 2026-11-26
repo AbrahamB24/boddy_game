@@ -61,7 +61,7 @@ void main() {
         for (final h in ['se', 'ne', 'nw', 'sw'])
           MonsterSheets.map('tidelord', stage, h)!,
       // The isometric arena's sheets, built from the map's idle and walk.
-      for (final species in ['tidelord', 'glimmergnaw', 'blazeling', 'droplet', 'solarion', 'voltglider'])
+      for (final species in ['tidelord', 'glimmergnaw', 'blazeling', 'droplet', 'solarion', 'cragmole'])
         for (var stage = 0; stage < 3; stage++)
           for (final mine in [true, false])
             MonsterSheets.battleIso(species, stage, mine: mine)!,
@@ -100,12 +100,12 @@ void main() {
         for (final h in ['se', 'ne', 'nw', 'sw'])
           MonsterSheets.map('mossgator', stage, h)!,
       ],
-      // Griffin line (species id voltglider).
+      // Griffin line (species id cragmole).
       for (var stage = 0; stage < 3; stage++) ...[
-        MonsterSheets.battle('voltglider', stage, back: false)!,
-        MonsterSheets.battle('voltglider', stage, back: true)!,
+        MonsterSheets.battle('cragmole', stage, back: false)!,
+        MonsterSheets.battle('cragmole', stage, back: true)!,
         for (final h in ['se', 'ne', 'nw', 'sw'])
-          MonsterSheets.map('voltglider', stage, h)!,
+          MonsterSheets.map('cragmole', stage, h)!,
       ],
       // Shadow cat line (species id nightblade): 40-frame idles.
       for (var stage = 0; stage < 3; stage++) ...[
