@@ -572,9 +572,9 @@ def seaturtle(b, st):
     cfg = dict(a=P['a'], b=P['b'], cx=.0, zc=.05, n=2.5, zflat=(.30 if st else .27) + dz, flat=P['flat'], top=top + dz, gw=.07, marg=24,
                na=92 if st else 84, np=70 if st else 64, prof=prof, under_mat='rim_g', seeds=hexgrid(.46, (0.0, .42, .84)), centre_light='sc3')
     if st:
-        cfg['moss'] = (.55, 6.5, 5, .016, -.22, -.25)
+        cfg['moss'] = (.50, 6.5, 5, .016, -.22, -.25)
         cfg['moss_top'] = .18
-        cfg['moss_scute'] = .75
+        cfg['moss_scute'] = .90
         cfg['moss_scute_k'] = 1.2
         cfg['relief'] = .020
     else:
@@ -660,14 +660,15 @@ def bark(b, c, d, width, ln, thick=.034):
     b.E(p0.x, p0.y, p0.z - .01, ln * .28, width * .5, thick * .8, 'bark2', eul)
 
 
-def leg_t(b, grp, top, foot, r0, r1, nsc, sg, claws=3, claw_dir=(1, 0, 0), fs=(.12, .095, .045)):
+def leg_t(b, grp, top, foot, r0, r1, nsc, sg, claws=3, claw_dir=(1, 0, 0), fs=(.12, .095, .045), sh=True):
     """Scaly tortoise leg: tapering limb from top to foot, flat foot, rows of lighter scale plates on the outer face, cream claws."""
     top = V((top[0], sg * top[1], top[2]))
     foot = V((foot[0], sg * foot[1], foot[2]))
     b.grp = grp + ('_p' if sg > 0 else '_n')
     b.L(tuple(top), tuple(foot), r0, r1, 'olive2', seg=10)
-    SE(b, top.x, top.y, top.z, r0 * 1.1, r0 * 1.05, r0 * 1.05, 'olive', e=.9)
-    SE(b, top.x, top.y, top.z + r0 * .55, r0 * 1.0, r0 * 1.0, r0 * .42, 'olive2', e=.9)        # shadow band under the shell rim (skin fold)
+    if sh:
+        SE(b, top.x, top.y, top.z, r0 * 1.1, r0 * 1.05, r0 * 1.05, 'olive', e=.9)
+        SE(b, top.x, top.y, top.z + r0 * .55, r0 * 1.0, r0 * 1.0, r0 * .42, 'olive2', e=.9)        # shadow band under the shell rim (skin fold)
     SE(b, foot.x + fs[0] * .35, foot.y, foot.z - .01 + fs[2] * .2, fs[0], fs[1], fs[2], 'olive2', e=.7)
     d = (foot - top)
     ln = d.length
@@ -733,8 +734,8 @@ def stage2(b):
             (.88, .565, 'dome'), (.91, .50, 'marg'),
             (.93, .44, 'marg'), (1.02, .40, 'marg'), (1.08, .355, 'rim'), (1.125, .30, 'rim'), (1.12, .245, 'rim'), (1.05, .205, 'under'), (.98, .20, 'under'), (.9, .20, 'under')]
     prof = [(r_, z_ + dz, t_) for r_, z_, t_ in prof]
-    cfg = dict(a=P['a'], b=P['b'], cx=.03, zc=.10, n=2.5, flat=P['flat'], top=.80 + dz, gw=.085, marg=26, na=108, np=150, prof=prof, under_mat='rimB', seeds=hexgrid(.46, (0.0, .42, .84)),
-               moss=(.60, 6.5, 11, .022, -.22, -.12), moss_top=.10, moss_scute=.80, moss_scute_k=.62, relief=.024, wave=(.965, .04, .02, .012), shades=('sc1', 'sc2', 'sc3'))
+    cfg = dict(a=P['a'], b=P['b'], cx=.03, zc=.10, n=2.5, flat=P['flat'], top=.80 + dz, gw=.105, marg=26, na=108, np=150, prof=prof, under_mat='rimB', seeds=hexgrid(.46, (0.0, .42, .84)),
+               moss=(.66, 6.5, 11, .022, -.30, -.12), moss_top=.16, moss_scute=.45, moss_scute_k=.50, relief=.030, wave=(.97, .05, .025, .015), shades=('sc1', 'sc2', 'sc3'))
     cfg['arch'] = dict(yw=P['hry'] * 1.7, zb=.34 + dz, zt=P['hz'] + P['hrz'] + .11)
     cfg['band'] = (1.10, .295 + dz, .050, .048)
     shell(b, cfg)
@@ -770,8 +771,8 @@ def stage2(b):
     b.grp = 'head'
     for sg in (-1, 1):
         b.E(c[0] + r[0] * 1.21, sg * r[1] * .20, c[2] - r[2] * .22, .014, .014, .014, 'dark')
-    for sg in (-1, 1):
-        leg_blocks(b, 'fl', (P['sx'], P['sy'], P['sz']), (P['fx'], P['fy'], .06), P['lr'], P['lr'] * .82, 9, sg, fs=(.17, .13, .055))
+        leg_t(b, 'fl', (P['sx'], P['sy'], P['sz'] - .02), (P['fx'], P['fy'], .06), P['lr'] * .78, P['lr'] * .62, 12, sg, fs=(.19, .15, .06), sh=False)
+        leg_t(b, 'rl', (P['hsx'], P['hsy'], P['sz'] - .03), (P['hfx'], P['hfy'], .05), P['hr'] * .92, P['hr'] * .72, 9, sg, fs=(.17, .14, .055), sh=False)
         leg_blocks(b, 'rl', (P['hsx'], P['hsy'], P['sz'] - .01), (P['hfx'], P['hfy'], .05), P['hr'], P['hr'] * .86, 6, sg, fs=(.15, .12, .05))
     b.grp = 'tail'
     tail_wedge(b, (-P['a'] * 1.0 + .03, 0, .27 + dz), (-P['a'] * 1.0 - .17, 0, .10), .13, .11, 'olive2')
@@ -786,7 +787,7 @@ def stage2(b):
 
 STAGES = {0: stage0, 1: stage1, 2: stage2}
 BASE = dict(skin='#68955b', skin2='#5a8a4d', skin3='#7aa56a', tan='#a08a62',
-            sc1='#6e5139', sc2='#634934', sc3='#7b5f42', groove='#3c2418', rim='#53382a', rim_g='#38211a', mg1='#624634', mg2='#573d2d', tan2='#8f7b55',
+            sc1='#7a5a40', sc2='#6e5238', sc3='#8a6a4c', groove='#3c2418', rim='#53382a', rim_g='#38211a', mg1='#624634', mg2='#573d2d', tan2='#8f7b55',
             moss1='#3a5e28', moss2='#4d7534', moss3='#639040', rimA='#563b2a', rimB='#4a3223', rimT='#7a5a3e', rimS='#3b291d',
             olive='#5c7049', olive_d='#3f5033', olive2='#506240', olive3='#7d9163', claw='#dccfa6', fern0='#1d4a1a', fern1='#1a5222', fern2='#26692b', fern3='#37823a', bark='#7a5238', bark2='#5d3e2a',
             dark='#0e1420', white='#ffffff', eyewhite='#f4ece0', eyerim='#4f7a43', brow='#4a7a3f')
