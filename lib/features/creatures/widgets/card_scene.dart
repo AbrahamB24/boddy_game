@@ -23,6 +23,7 @@ class CardScene extends StatelessWidget {
     'blazeling': 'fire2',
     'cinderhawk': 'fire',
     'cragmole': 'stone',
+    'nightblade': 'shadow',
     'mossgator': 'plant',
     'glacielle': 'ice',
   };

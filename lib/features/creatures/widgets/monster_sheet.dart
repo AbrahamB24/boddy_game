@@ -471,6 +471,65 @@ abstract final class MonsterSheets {
     for (var s = 0; s < 3; s++) _gfWalkSets(s),
   ];
 
+  // ── Shadow cat line (tool/blender/shadowcat_anim.py) ──
+  // The user's Nightblade sheet: Stufe 1 kitten, Stufe 2 lynx with violet
+  // back/tail flames, Stufe 3 lion with violet mane and a big tail flame.
+  // ONE idle per stage: s0 lifts and licks a front paw, s1 looks round while
+  // its flames surge, s2 throws the head back and roars (mane bristles).
+  // Wired to the shadow species 'nightblade'; supabase/nightblade_shadowcat_art.sql
+  // sets the stage names + image URLs. Folders: assets/images/monsters/shadowcat_s<stage>/.
+  static const String _shadowcatId = 'nightblade';
+  static const List<int> _scIdleFrames = [40, 40, 40];
+  static const List<double> _scBattleScale = [1.0, 1.15, 1.35];
+  static const List<double> _scMapScale = [1.0, 1.15, 1.3];
+
+  static MonsterSheetSet _scView(int stage, bool back) {
+    final d = 'assets/images/monsters/shadowcat_s$stage';
+    final v = back ? 'back' : 'front';
+    return MonsterSheetSet(
+      frameW: 560,
+      frameH: 448,
+      decodeScale: _battleDecode,
+      scale: _scBattleScale[stage],
+      anims: {
+        'idle': SheetAnim('$d/${v}_idle.webp', _scIdleFrames[stage], 12),
+        if (!back) ...{
+          'attack': SheetAnim('$d/front_attack.webp', 20, 16, loop: false),
+          'hurt': SheetAnim('$d/front_hurt.webp', 10, 14, loop: false),
+        },
+      },
+    );
+  }
+
+  static final List<MonsterSheetSet> _scFront = [
+    for (var s = 0; s < 3; s++) _scView(s, false),
+  ];
+  static final List<MonsterSheetSet> _scBack = [
+    for (var s = 0; s < 3; s++) _scView(s, true),
+  ];
+
+  static Map<String, MonsterSheetSet> _scWalkSets(int stage) {
+    final d = 'assets/images/monsters/shadowcat_s$stage';
+    return {
+      for (final h in const ['se', 'ne', 'nw', 'sw'])
+        h: MonsterSheetSet(
+          frameW: _scMapFrame[stage][0],
+          frameH: _scMapFrame[stage][1],
+          decodeScale: 0.5,
+          scale: _scMapScale[stage],
+          anims: {
+            'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
+            'idle': SheetAnim('$d/${h}_idle.webp', _scIdleFrames[stage], 12),
+          },
+        ),
+    };
+  }
+
+  static const List<List<double>> _scMapFrame = [[544, 435], [544, 435], [544, 435]];
+  static final List<Map<String, MonsterSheetSet>> _scMap = [
+    for (var s = 0; s < 3; s++) _scWalkSets(s),
+  ];
+
   // â”€â”€ Leafwing line (tool/blender/leafwing_anim.py) â”€â”€
   // Three stages of the green leaf-winged dragon (Stufe 1 hovering leaf-manta,
   // Stufe 2 baby dragon, Stufe 3 upright dragon). ONE idle per stage. Wired to
@@ -592,6 +651,7 @@ abstract final class MonsterSheets {
       speciesId == _duckId ||
       speciesId == _owlId ||
       speciesId == _griffinId ||
+      speciesId == _shadowcatId ||
       speciesId == _leafId ||
       speciesId == _penguinId;
 
@@ -654,6 +714,9 @@ abstract final class MonsterSheets {
     }
     if (speciesId == _owlId && stage >= 0 && stage < 3) {
       return (back ? _owBack : _owFront)[stage];
+    }
+    if (speciesId == _shadowcatId && stage >= 0 && stage < 3) {
+      return (back ? _scBack : _scFront)[stage];
     }
     if (speciesId == _griffinId && stage >= 0 && stage < 3) {
       return (back ? _gfBack : _gfFront)[stage];
@@ -722,6 +785,12 @@ abstract final class MonsterSheets {
       if (url.contains('creature-images/${_owlId}_$s.png')) {
         return (set: _owFront[s], back: false);
       }
+      if (url.contains('creature-images/${_shadowcatId}_${s}_back.png')) {
+        return (set: _scBack[s], back: true);
+      }
+      if (url.contains('creature-images/${_shadowcatId}_$s.png')) {
+        return (set: _scFront[s], back: false);
+      }
       if (url.contains('creature-images/${_griffinId}_${s}_back.png')) {
         return (set: _gfBack[s], back: true);
       }
@@ -764,6 +833,9 @@ abstract final class MonsterSheets {
     }
     if (speciesId == _owlId && stage >= 0 && stage < _owMap.length) {
       return _owMap[stage][heading];
+    }
+    if (speciesId == _shadowcatId && stage >= 0 && stage < _scMap.length) {
+      return _scMap[stage][heading];
     }
     if (speciesId == _griffinId && stage >= 0 && stage < _gfMap.length) {
       return _gfMap[stage][heading];

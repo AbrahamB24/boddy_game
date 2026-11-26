@@ -107,6 +107,13 @@ void main() {
         for (final h in ['se', 'ne', 'nw', 'sw'])
           MonsterSheets.map('voltglider', stage, h)!,
       ],
+      // Shadow cat line (species id nightblade): 40-frame idles.
+      for (var stage = 0; stage < 3; stage++) ...[
+        MonsterSheets.battle('nightblade', stage, back: false)!,
+        MonsterSheets.battle('nightblade', stage, back: true)!,
+        for (final h in ['se', 'ne', 'nw', 'sw'])
+          MonsterSheets.map('nightblade', stage, h)!,
+      ],
     ];
     for (final s in sets) {
       for (final a in s.anims.values) {
