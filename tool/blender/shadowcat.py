@@ -78,6 +78,28 @@ BASE = dict(ear='#3d2c60', mane1='#552a88', mane2='#7438b0', mane3='#965ad0', fu
             wing='#3a3050', wing2='#4a3d63', wing3='#2b2338', tip='#9a4dff', gold='#c880ff')
 
 
+def _recolor(pal, dh, ds, dv, fur_only_v=1.0, keep=('dark', 'white', 'eyewhite')):
+    """Mockup variants (2026-11-30): rotate hue / scale saturation + value of every palette colour except the eyes."""
+    import colorsys
+    out = {}
+    for k, hx in pal.items():
+        if k in keep:
+            out[k] = hx
+            continue
+        r, gg, bb = (int(hx[i:i + 2], 16) / 255.0 for i in (1, 3, 5))
+        h, s, v = colorsys.rgb_to_hsv(r, gg, bb)
+        h = (h + dh) % 1.0
+        s = min(1.0, s * ds)
+        v = min(1.0, v * dv)
+        r, gg, bb = colorsys.hsv_to_rgb(h, s, v)
+        out[k] = '#%02x%02x%02x' % (round(r * 255), round(gg * 255), round(bb * 255))
+    return out
+
+
+if os.environ.get('SC_PAL'):
+    BASE = _recolor(BASE, *[float(x) for x in os.environ['SC_PAL'].split(',')])
+
+
 def ribbon(b, pts, wl, wr, y, t, mat, yaw=0.0):
     """Flat swept ribbon in the x-z plane: centre line pts [(x, z)], left/right half widths wl/wr per point, thickness +-t in y.
     Rectangular cross-section sections joined by quads, ends capped -> one clean flat flame sheet."""
@@ -589,10 +611,58 @@ def mane_soft(b):
                  ('mane2', 'mane3', 'mane1')[(i + r_) % 3])
 
 
+LION_NEW = os.environ.get('LION_NEW', '0') == '1'     # 2026-11-30 user: lion "passt so nicht" -> new proposal (shaggy tufts), old one stays default
+
+
+def tuft(b, P, d, ln, hw, m):
+    """One pointed mane tuft: a flattened pointed shard from P along d."""
+    d = V(d).normalized()
+    eul = d.to_track_quat('Z', 'Y').to_euler()
+    c = V(P) + d * ln * .5
+    SE(b, c.x, c.y, c.z, hw, hw * .45, ln * .5, m, e=1.0, rot=eul)
+
+
+def mane_shaggy(b):
+    """New lion mane: ragged, pointed tufts (sheet: shaggy windswept mass, dark low / light on top, spiky crest, V on the chest)."""
+    b.grp = 'mane'
+    SE(b, .66, 0, 1.22, .36, .33, .34, 'mane1', e=.9)                  # small dark core, tufts do the volume
+    SE(b, .90, 0, 1.00, .20, .28, .24, 'mane1', e=.9)
+    xs = (.98, .84, .70, .56, .42, .28)
+    for ri, x in enumerate(xs):
+        n = 14 - ri // 2
+        zc = 1.25 - .035 * ri
+        ry, rz = .36 - .01 * ri, .36 - .01 * ri
+        for i in range(n):
+            h1 = _h(ri * 17 + i * 5 + 3)
+            h2 = _h(ri * 29 + i * 11 + 1)
+            th = math.radians(-140 + 280 * (i + .5 * (ri % 2)) / (n - .5)) + (h1 - .5) * .12
+            s, c = math.sin(th), math.cos(th)
+            if ri == 0 and ((abs(s) < .5 and c > 0) or c < -.2):
+                continue                                                 # face stays free
+            P = V((x + .04 * h2, ry * s, zc + rz * c))
+            sweep = .85 - .15 * (ri == 0)
+            d = V((-sweep, .28 * s + (h1 - .5) * .18, .12 * c - .24 - .30 * max(0.0, -c) + (h2 - .5) * .2))
+            ln = (.22 + .12 * h1 + .03 * ri) * (1.2 if c < 0 else 1.0)
+            tone = 'mane3' if (c > .45 and h2 > .35) else ('mane1' if (c < -.1 or h2 < .22) else 'mane2')
+            tuft(b, P, d, ln, .115 + .035 * h2, tone)
+    for k, (x, ln) in enumerate(((.92, .30), (.82, .40), (.72, .50), (.62, .40), (.50, .32))):   # crest: tallest in the middle
+        for y in (-.07, .07) if k in (1, 2, 3) else (0.0,):
+            tuft(b, V((x, y, 1.50)), V((-.30, y * 2.2, 1.0)), ln, .07, 'mane3')
+    for r_ in range(4):                                                  # chest: down-pointing tufts in a V
+        W = .26 * (1 - r_ / 4.0)
+        nr = max(1, int(2 * W / .09) + 1)
+        for i in range(nr):
+            y = 0.0 if nr == 1 else -W + 2 * W * i / (nr - 1.0)
+            tuft(b, V((1.10 - .09 * r_ - .5 * y * y, y, .98 - .06 * r_)), V((.15, y * .5, -1)), .26 + .08 * _h(i + r_ * 7), .07, ('mane2', 'mane3', 'mane1')[(i + r_) % 3])
+
+
 def mane_lion(b):
     """Stage 3 mane (user 2026-11-24: mane back, the flame replacement is gone): mane() of v150 fitted onto the current head."""
     from mathutils import Matrix
     n0 = len(b.objs)
+    if LION_NEW:
+        mane_shaggy(b)
+        return
     if MANE_STYLE == 'soft':
         mane_soft(b)
         return
@@ -808,6 +878,167 @@ def leg_h(b, sg, top, hock, ank, y, r, s, bulge, lick=True, knee=None):
     paw(b, ank, sg * y, s, False)
 
 
+FORM = int(os.environ.get('LION_FORM', '2'))      # 2026-11-30: five stage-3 concepts for the mockup (1 halo, 2 flame mane, 3 crystal crown, 4 long streaming strands, 5 fluffy puffs)
+HC = (1.08, 1.25)                                  # head centre (x, z), pre-lift
+
+
+def _tang(d):
+    return V((0, -d.z, d.y)).normalized()
+
+
+def mane_halo(b):
+    """1: a full ring of big rounded locks framing the FACE (two staggered rings), dark core behind, bib of locks under the chin."""
+    b.grp = 'mane'
+    SE(b, HC[0] - .22, 0, HC[1] - .02, .26, .38, .38, 'mane1', e=.9)
+    SE(b, .84, 0, 1.00, .30, .36, .30, 'mane1', e=.9)
+    for ring, (rad, ln, w, n, tones) in enumerate(((.30, .34, .115, 16, ('mane2', 'mane3')), (.46, .30, .13, 20, ('mane1', 'mane2')))):
+        for i in range(n):
+            th = 2 * math.pi * (i + .5 * ring) / n
+            s, c = math.sin(th), math.cos(th)
+            if c < -.55 and ring == 0:
+                continue
+            h1 = _h(ring * 40 + i)
+            P = V((HC[0] - .16 - .10 * ring, rad * s * 1.12, HC[1] + rad * c))
+            d = V((-.35 - .2 * ring, s * .95, c * .95)).normalized()
+            lock(b, P, d, _tang(d), ln * (.85 + .35 * h1), w, .055, tones[i % 2], e=.8)
+    for r_ in range(5):
+        W = .30 * (1 - r_ / 6.0)
+        nr = max(1, int(2 * W / .11) + 1)
+        for i in range(nr):
+            y = 0.0 if nr == 1 else -W + 2 * W * i / (nr - 1.0)
+            lock(b, V((1.04 - .08 * r_, y, .98 - .05 * r_)), V((.2, y * .4, -1)), V((0, 1, 0)), .30, .08, .05, ('mane2', 'mane3', 'mane1')[(i + r_) % 3])
+
+
+def jag(ol, amp, seed=0):
+    """Ragged flame edge: push the outline points alternately out / in (sawtooth), stronger towards the tip, so the tongue gets
+    little hooked side licks instead of a smooth leaf edge."""
+    n = len(ol)
+    cx = sum(p[0] for p in ol) / n
+    zs = [p[1] for p in ol]
+    z0, z1 = min(zs), max(zs)
+    out = []
+    for i, (x, z) in enumerate(ol):
+        t = (z - z0) / max(1e-6, z1 - z0)
+        if i == 0 or t > .97:
+            out.append((x, z))
+            continue
+        a = amp * (.35 + .9 * t) * (.6 + .8 * _h(seed * 13 + i))
+        s = 1.0 if i % 2 == 0 else -.55
+        dx = x - cx
+        side = 1.0 if dx >= 0 else -1.0
+        out.append((x + side * a * s * .9, z + a * (.9 if i % 2 == 0 else -.3) * .7 + (a * .8 if (i % 4 == 0) else 0)))
+    return out
+
+
+def mane_flame(b):
+    """2 (v2, more flames): no hair - a dense mane of broad S-curved flame tongues, 5 staggered rows across the neck, shoulders and back,
+    tall at the head and shrinking towards the rump, big cheek flames and a flame beard on the chest."""
+    b.grp = 'mane'
+    SE(b, .72, 0, 1.16, .32, .28, .24, 'fur', e=.9)
+    VL = ((1.0, 1.0, 'vio3'), (.80, 1.25, 'vio'), (.52, 1.5, 'vio2'), (.26, 1.8, 'glow'))
+    k = 0
+    xs = (1.00, .90, .80, .70, .60, .50, .40, .30, .20, .10, 0.0, -.12, -.24)
+    for xi, x0 in enumerate(xs):
+        z0 = 1.44 - .15 * max(0.0, (.9 - x0)) * 1.0 - (.08 if x0 < .3 else 0)
+        base_h = max(.30, .62 - .030 * xi)
+        for y, yaw, sc in ((0.0, 0.0, 1.0), (.13, .30, .82), (-.13, -.30, .82), (.26, .60, .60), (-.26, -.60, .60)):
+            if y == 0 and xi < 4:
+                continue                                        # no single centre spike at the head end (front/back view)
+            if xi % 2 == 1 and abs(y) > .2:
+                continue
+            h1 = _h(k * 3 + xi)
+            hh = base_h * sc * (.75 + .5 * h1)
+            yaw = yaw + (h1 - .5) * .7                        # no straight rows: every tongue is turned a little differently
+            zz = z0 - .10 - .07 * (abs(y) / .13)
+            ol = tongue_outline(x0 - .03 * (abs(y) > .1), zz, hh, .20 * (.9 + .25 * h1) * (1.0 if y == 0 else .85), -.80 * hh, wob=(1.7 if k % 2 == 0 else -1.7), n=16)
+            ol = jag(ol, .045 * (.7 + hh), k)
+            cx = sum(p[0] for p in ol) / len(ol)
+            cz = sum(p[1] for p in ol) / len(ol)
+            poly_flame(b, ol, y, .045, (cx, cz), x0, yaw=yaw, layers=VL)
+            k += 1
+    for sg in (-1, 1):                                      # big cheek flames + a lower pair swept back beside the jaw
+        for dz, hh, ww, yy in ((-.18, .62, .13, .34), (-.40, .46, .11, .30)):
+            ol = jag(tongue_outline(HC[0] - .04, HC[1] + dz, hh, ww, -.34, wob=sg, n=14), .04, dz * 10)
+            poly_flame(b, ol, sg * yy, .04, (HC[0] - .12, HC[1] + dz + hh * .4), HC[0] - .04, yaw=sg * .55, layers=VL)
+    for i in range(5):                                      # flame beard down the chest (tongues pointing down/forward)
+        y = -.16 + .08 * i
+        ol = [(x, .98 - (z - .56)) for x, z in tongue_outline(1.02 - .04 * abs(y) * 4, .56, .42 - .05 * abs(i - 2), .08, .10, wob=1.0 if i % 2 else -1.0, n=8)]
+        poly_flame(b, ol, y, .035, (1.02, .80), 1.02, yaw=0.0, layers=VL)
+
+
+def mane_crystal(b):
+    """3: a crown of faceted crystal shards radiating round the head + a ridge of shards down the spine."""
+    b.grp = 'mane'
+    SE(b, HC[0] - .22, 0, HC[1] - .04, .24, .34, .34, 'fur2', e=.9)
+    SE(b, .70, 0, 1.12, .34, .28, .26, 'fur2', e=.9)
+
+    def shard(P, d, ln, hw, m):
+        d = V(d).normalized()
+        eul = d.to_track_quat('Z', 'Y').to_euler()
+        c = V(P) + d * ln * .5
+        SE(b, c.x, c.y, c.z, hw, hw * .7, ln * .5, m, e=1.8, rot=eul)
+    for ring, (rad, ln, hw, n, mats) in enumerate(((.26, .50, .085, 14, ('crystal', 'vio2')), (.34, .34, .07, 18, ('vio', 'mane3')))):
+        for i in range(n):
+            th = 2 * math.pi * (i + .5 * ring) / n
+            s, c = math.sin(th), math.cos(th)
+            if c < -.7:
+                continue
+            h1 = _h(ring * 23 + i * 3)
+            P = V((HC[0] - .20 - .08 * ring, rad * s * 1.1, HC[1] + rad * c))
+            shard(P, V((-.30, s, c)), ln * (.8 + .5 * h1), hw, mats[i % 2])
+    for i in range(7):                                     # spine ridge, tallest at the withers
+        x = .74 - .24 * i
+        shard(V((x, 0, 1.28 - .045 * i)), V((-.35, 0, 1.0)), .42 * (1 - i / 9.0), .075, 'crystal' if i % 2 else 'vio2')
+        for sg in (-1, 1):
+            shard(V((x - .02, sg * .10, 1.22 - .05 * i)), V((-.35, sg * .5, 1.0)), .26 * (1 - i / 9.0), .06, 'vio')
+    for sg in (-1, 1):                                     # two big shoulder shards
+        shard(V((.52, sg * .30, 1.04)), V((-.15, sg * .55, 1.0)), .55, .10, 'crystal')
+
+
+def mane_strands(b2):
+    """4: very long wind-swept strands (hair, not tufts): bent ribbons of locks that stream far behind the neck and shoulders."""
+    b = b2
+    b.grp = 'mane'
+    SE(b, .72, 0, 1.20, .34, .30, .30, 'mane1', e=.9)
+    n = 26
+    for i in range(n):
+        th = math.radians(-150 + 300 * (i + .5) / n)
+        s, c = math.sin(th), math.cos(th)
+        if abs(s) < .45 and c > .1 and False:
+            continue
+        h1 = _h(i * 7 + 2)
+        P = V((.98 - .12 * h1, .30 * s, 1.24 + .30 * c))
+        d = V((-1.0, .35 * s, .35 * c + .05)).normalized()
+        L = .85 + .55 * h1
+        tone = ('mane3', 'mane2', 'mane1')[i % 3] if c > -.2 else 'mane1'
+        for seg in range(4):                               # each strand sags a little more every segment (a flowing curve)
+            lock(b, P, d, _tang(d) if abs(d.x) < .9 else V((0, 0, 1)), L * .26, .06 - .008 * seg, .035, tone, e=.8)
+            P = P + d * L * .26
+            d = (d + V((0, .08 * s, -.30 - .12 * seg))).normalized()
+    for r_ in range(3):                                    # short fringe under the jaw
+        for i in range(5):
+            lock(b, V((1.08 - .08 * r_, -.18 + .09 * i, .98 - .06 * r_)), V((.1, 0, -1)), V((0, 1, 0)), .24, .06, .04, 'mane2')
+
+
+def mane_puff(b):
+    """5: cute and chunky - the mane is a cloud of round fluffy puffs (stacked spheres) round a big head."""
+    b.grp = 'mane'
+    SE(b, HC[0] - .24, 0, HC[1] - .04, .26, .40, .40, 'mane1', e=.95)
+    SE(b, .90, 0, 1.00, .26, .34, .30, 'mane1', e=.95)
+    for ring, (rad, rr, n, tones) in enumerate(((.34, .17, 11, ('mane2', 'mane3')), (.52, .20, 14, ('mane1', 'mane2')), (.20, .15, 7, ('mane3', 'mane2')))):
+        for i in range(n):
+            th = 2 * math.pi * (i + .5 * (ring % 2)) / n
+            s, c = math.sin(th), math.cos(th)
+            if ring == 0 and (abs(s) < .62 and c > 0 or c < -.4):
+                continue
+            h1 = _h(ring * 31 + i)
+            x = HC[0] - .24 - .13 * ring - (.10 if ring == 2 else 0)
+            SE(b, x, rad * s * 1.15 + (0 if ring else 0), HC[1] - .02 + rad * c, rr * (.9 + .25 * h1), rr * (.9 + .25 * h1), rr * (.9 + .25 * h1), tones[i % 2], e=1.0)
+    for i in range(6):                                     # chest cloud
+        SE(b, 1.02 - .04 * (i // 3), -.20 + .20 * (i % 3), .96 - .10 * (i // 3), .15, .15, .15, ('mane2', 'mane3', 'mane1')[i % 3], e=1.0)
+
+
+MANES = {1: mane_halo, 2: mane_flame, 3: mane_crystal, 4: mane_strands, 5: mane_puff}
 LIFT = .20
 LYNX_BAND = False         # tried 2026-11-24 v179: the tongue band reads spiky on the small lynx; the traced sheet outline stays
 
@@ -826,11 +1057,19 @@ def stage2(b):
     for sg in (-1, 1):
         leg(b, sg, (.58, 0, .86), .64, .18, .165, 2.0, fl=True, bulge=(.57, .84, .16, .13, .16), mid=(.50, .54), wr=(.57, .24))
         leg_h(b, sg, (-.52, .84), (-.82, .42), -.62, .19, .145, 2.0, (-.52, .80, .24, .15, .24), knee=(-.40, .58))
-    head_lion(b, (1.08, 0, 1.25), a=.48, w=.42, h=.33)
+    HK = 1.28 if FORM == 5 else 1.0
+    if FORM == 5:
+        b.E(.40, 0, .86, .44, .40, .46, "fur")                    # chunky belly
+    if FORM == 2:
+        b.E(.58, 0, .96, .34, .34, .40, "fur")                    # fuller chest + shoulders under the flame mane
+        b.E(.02, 0, .86, .50, .33, .33, "fur")                    # deeper barrel
+    if FORM == 1:
+        b.E(.58, 0, .96, .36, .36, .42, "fur")                    # massive chest under the halo
+    head_lion(b, (1.08, 0, 1.25), a=.48 * HK, w=.42 * HK, h=.33 * HK)
     b.grp = 'head'
     b.grp = 'body'                                        # shoulder crystals ride on the body
-    mane_lion(b)                                          # user 2026-11-24: the mane is back (flame replacement dropped)
-    for sg in (-1, 1):                                    # shoulder crystals (sheet: big pale shards, up and outward, beside the head)
+    (MANES[FORM] if FORM else mane_lion)(b)
+    for sg in ((-1, 1) if FORM in (0, 1, 2, 4) else ()):          # shoulder crystals (sheet: big pale shards, up and outward, beside the head)
         for k, (d, ln, hw, off) in enumerate((((-.45, sg * .34, 1.0), .44, .09, (0, 0, 0)), ((-.25, sg * .46, .8), .22, .065, (.10, .02, -.14)))):
             p = V((.40 + off[0], sg * (.28 + off[1]), 1.02 + off[2]))       # root inside the chest (nothing floats)       # big shard + a small one below it (sheet)
             d = V(d).normalized()
@@ -847,8 +1086,10 @@ def stage2(b):
     # ONE crescent flame growing out of the tail tip (sheet): broad at the base, sweeping back and up to a hooked point
     LION_FLAME = [(-1.98, 1.70), (-2.08, 1.56), (-2.06, 1.48), (-2.14, 1.36), (-2.15, 1.12), (-2.12, 1.02), (-2.19, .90), (-2.18, .70), (-2.16, .58), (-2.05, .45), (-1.84, .39), (-1.58, .37),
                   (-1.37, .41), (-1.36, .50), (-1.47, .53), (-1.58, .63), (-1.68, .80), (-1.75, 1.02), (-1.82, 1.26), (-1.90, 1.48)]   # sheet side crop, traced (serrated outer edge, hooked tip)
+    if FORM == 2:
+        LION_FLAME = jag(LION_FLAME, .05, 3)                    # ragged tail flame to match the ragged mane
     b.grp = 'tailf'
-    TS = 1.05                                                 # tail flame broader again (2026-11-24 v196: sheet crescent; scaled about its root)
+    TS = .95 if LION_NEW else 1.05                            # tail flame broader again (2026-11-24 v196: sheet crescent; scaled about its root)
     poly_flame(b, [(-1.37 + (x + 1.37) * TS * 1.15, .37 + (z - .37) * .92 * TS - LIFT) for x, z in LION_FLAME], FY, .06, (-1.37 + (-1.90 + 1.37) * TS * 1.15, .37 + (.80 - .37) * TS - LIFT), -1.37, yaw=.42, layers=((1.0, 1.0, 'vio3'), (.90, 1.4, 'vio'), (.74, 1.9, 'vio2'), (.48, 2.4, 'glow')))   # sheet: mostly light pink-violet, thin dark rim
     # second sheet of the same flame turned towards the back camera (sheet back view: a BROAD crescent on the right half);
     # from the side it is foreshortened behind the main sheet

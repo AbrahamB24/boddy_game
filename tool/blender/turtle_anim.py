@@ -355,7 +355,7 @@ def main():
         gb.render_frame(os.path.abspath(a.still))
         return
     mrg.bake(lambda: build(st), table, a.out, a.views, a.samples, a.scale, cfg['map_k'], 'turtle', st, cfg['shadow'], only,
-             map_anims=('walk', 'walk_in', 'walk_out', 'idle'), headings=a.headings.split(','))
+             map_anims=('walk', 'idle'), headings=a.headings.split(','))
 
 
 if __name__ == '__main__':

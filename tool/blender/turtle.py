@@ -462,13 +462,13 @@ def eyes_t(b, c, r, k, uf=.58, zf=-.04, brow=True):
             b.E(ex - .02 * k, sg * (ey - .01 * k), ez + .095 * k, .06 * k, .06 * k, .022 * k, 'brow', (sg * .0, 0, 0))
 
 
-def head_turtle(b, c, r, ek, nose=0.0, bands=True):
+def head_turtle(b, c, r, ek, nose=0.0, bands=os.environ.get("TU_BANDS", "1") == "1"):
     """Cube-ish rounded green head with stripe terraces on top, tall navy eyes (phoenix recipe) at the front corners of the sides, two nostril dots."""
     b.grp = 'head'
     SE(b, *c, *r, 'skin', e=.78, ez=.80, ex=.80)
     if bands:
         for k, m in enumerate(('skin3', 'skin', 'skin3')):                      # lighter terraces on the crown, like the sheet's stripes
-            z = c[2] + r[2] * (.52 + .17 * k)
+            z = c[2] + r[2] * (.46 + .16 * k)
             SE(b, c[0] - r[0] * .05, 0, z, r[0] * (.84 - .10 * k), r[1] * (.80 - .08 * k), r[2] * .14, m, e=.78)
     if nose:
         SE(b, c[0] + r[0] * .94, 0, c[2] - r[2] * .22, r[0] * .30 * nose, r[1] * .56, r[2] * .34, 'skin', e=.8)
@@ -572,9 +572,9 @@ def seaturtle(b, st):
     cfg = dict(a=P['a'], b=P['b'], cx=.0, zc=.05, n=2.5, zflat=(.30 if st else .27) + dz, flat=P['flat'], top=top + dz, gw=.07, marg=24,
                na=92 if st else 84, np=70 if st else 64, prof=prof, under_mat='rim_g', seeds=hexgrid(.46, (0.0, .42, .84)), centre_light='sc3')
     if st:
-        cfg['moss'] = (.50, 6.5, 5, .016, -.22, -.25)
+        cfg['moss'] = (.64, 6.5, 5, .016, .10, -.25)
         cfg['moss_top'] = .18
-        cfg['moss_scute'] = .90
+        cfg['moss_scute'] = .25
         cfg['moss_scute_k'] = 1.2
         cfg['relief'] = .020
     else:
@@ -598,7 +598,7 @@ def seaturtle(b, st):
     zb = (.17 if st else .15) + dz
     SE(b, -.01 * st, 0, zb, P['a'] * .98, P['b'] * .93, .085, 'tan', e=.8)
     SE(b, .12 + .02 * st, 0, P['ch'], .22 + .02 * st, .16 + .01 * st, .12, 'skin', e=.9)
-    head_turtle(b, (P['hx'], 0, P['hz']), (P['hrx'], P['hry'], P['hrz']), .58 if st == 0 else .78, nose=1.0 if st else 0.0)
+    head_turtle(b, (P['hx'], 0, P['hz']), (P['hrx'], P['hry'], P['hrz']), .58 if st == 0 else .78, nose=1.0 if st else 0.0, bands=False)
     for sg in (-1, 1):
         paddle(b, 'fl', sg, (.25 + .02 * st, .20 + .03 * st, .19 + .02 * st), (P['fx'], P['fy'], P['fz']), P['fw'], thick=.040 + .004 * st)
         paddle(b, 'rl', sg, (-.22 - .03 * st, .13 + .01 * st, .15 + .02 * st), (P['rx'], P['ry'], P['rz']), P['rw'] * 1.18, thick=.040 + .002 * st, wdir=(-.3, 0, .95))
@@ -735,7 +735,7 @@ def stage2(b):
             (.93, .44, 'marg'), (1.02, .40, 'marg'), (1.08, .355, 'rim'), (1.125, .30, 'rim'), (1.12, .245, 'rim'), (1.05, .205, 'under'), (.98, .20, 'under'), (.9, .20, 'under')]
     prof = [(r_, z_ + dz, t_) for r_, z_, t_ in prof]
     cfg = dict(a=P['a'], b=P['b'], cx=.03, zc=.10, n=2.5, flat=P['flat'], top=.80 + dz, gw=.105, marg=26, na=108, np=150, prof=prof, under_mat='rimB', seeds=hexgrid(.46, (0.0, .42, .84)),
-               moss=(.66, 6.5, 11, .022, -.30, -.12), moss_top=.16, moss_scute=.45, moss_scute_k=.50, relief=.030, wave=(.97, .05, .025, .015), shades=('sc1', 'sc2', 'sc3'))
+               moss=(.74, 6.5, 11, .022, .0, -.12), moss_top=.10, moss_scute=.22, moss_scute_k=.50, relief=.030, wave=(.97, .05, .025, .015), shades=('sc1', 'sc2', 'sc3'))
     cfg['arch'] = dict(yw=P['hry'] * 1.7, zb=.34 + dz, zt=P['hz'] + P['hrz'] + .11)
     cfg['band'] = (1.10, .295 + dz, .050, .048)
     shell(b, cfg)
@@ -773,7 +773,7 @@ def stage2(b):
         b.E(c[0] + r[0] * 1.21, sg * r[1] * .20, c[2] - r[2] * .22, .014, .014, .014, 'dark')
         leg_t(b, 'fl', (P['sx'], P['sy'], P['sz'] - .02), (P['fx'], P['fy'], .06), P['lr'] * .78, P['lr'] * .62, 12, sg, fs=(.19, .15, .06), sh=False)
         leg_t(b, 'rl', (P['hsx'], P['hsy'], P['sz'] - .03), (P['hfx'], P['hfy'], .05), P['hr'] * .92, P['hr'] * .72, 9, sg, fs=(.17, .14, .055), sh=False)
-        leg_blocks(b, 'rl', (P['hsx'], P['hsy'], P['sz'] - .01), (P['hfx'], P['hfy'], .05), P['hr'], P['hr'] * .86, 6, sg, fs=(.15, .12, .05))
+        if os.environ.get('TU_BLOCKS', '0') == '1': leg_blocks(b, 'rl', (P['hsx'], P['hsy'], P['sz'] - .01), (P['hfx'], P['hfy'], .05), P['hr'], P['hr'] * .86, 6, sg, fs=(.15, .12, .05))
     b.grp = 'tail'
     tail_wedge(b, (-P['a'] * 1.0 + .03, 0, .27 + dz), (-P['a'] * 1.0 - .17, 0, .10), .13, .11, 'olive2')
     frond_set = []
@@ -791,7 +791,8 @@ BASE = dict(skin='#68955b', skin2='#5a8a4d', skin3='#7aa56a', tan='#a08a62',
             moss1='#3a5e28', moss2='#4d7534', moss3='#639040', rimA='#563b2a', rimB='#4a3223', rimT='#7a5a3e', rimS='#3b291d',
             olive='#5c7049', olive_d='#3f5033', olive2='#506240', olive3='#7d9163', claw='#dccfa6', fern0='#1d4a1a', fern1='#1a5222', fern2='#26692b', fern3='#37823a', bark='#7a5238', bark2='#5d3e2a',
             dark='#0e1420', white='#ffffff', eyewhite='#f4ece0', eyerim='#4f7a43', brow='#4a7a3f')
-PAL2 = dict(rimS='#2c1e14', rimA='#4c3626', rimB='#3f2c1f', rimT='#664b33', eyewhite='#f4ece0', eyerim='#4f7a43', sc1='#5a442f', sc2='#4c3a28', sc3='#684f38', groove='#251912', rim='#4a3626', rim_g='#251912', mg1='#54402e', mg2='#493827', tan='#a08a62', moss1='#35501f', moss2='#4a6926', moss3='#5f8230', brow='#46623a', bark='#b0805a', bark2='#8f6444')
+PAL1 = dict(sc1='#9a6e4a', sc2='#8c6342', sc3='#a97c55', groove='#5a3a26', mg1='#7a5238', mg2='#6b4630', rim='#5f4030', rim_g='#4a3022', moss1='#4a7a2c', moss2='#62963a', moss3='#7cb04a')
+PAL2 = dict(rimS='#2c1e14', rimA='#4c3626', rimB='#3f2c1f', rimT='#664b33', eyewhite='#f4ece0', eyerim='#4f7a43', sc1='#7a5c40', sc2='#6a4f36', sc3='#8c6a48', groove='#32231a', rim='#4a3626', rim_g='#251912', mg1='#54402e', mg2='#493827', tan='#a08a62', moss1='#427028', moss2='#5a8c30', moss3='#74a83e', brow='#46623a', bark='#b0805a', bark2='#8f6444')
 
 
 # ---------------------------------------------------------------------------------------------------------------- render
@@ -826,6 +827,8 @@ def render_all(st, out, views, samples, size, cached=False):
         tw.SMOOTH_MATS = not FAST
         tw.DEPTH = DEPTH
         pal = dict(BASE)
+        if st == 1:
+            pal.update(PAL1)
         if st == 2:
             pal.update(PAL2)
         b = ph.P(pal, 1.0)
