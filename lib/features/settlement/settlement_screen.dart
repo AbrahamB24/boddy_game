@@ -8,8 +8,12 @@ import 'package:flutter/services.dart';
 // [_warmNetworkArtInBackground] for why a decode-based precache was worse
 // than no precache at all.
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import '../../core/ui/ambience_director.dart';
 import '../../core/ui/feel.dart';
+import 'widgets/day_night.dart' show nightK;
 import '../creatures/services/creatures_controller.dart';
+import '../creatures/services/expedition_controller.dart';
+import '../creatures/models/expedition.dart' show ExpeditionType;
 import '../creatures/widgets/battle_scene.dart' show BattleScene;
 import '../creatures/widgets/card_scene.dart' show CardScene;
 import '../creatures/widgets/monster_sheet.dart' show precacheMonsterSheets;
@@ -30,12 +34,6 @@ import 'widgets/building_icon.dart' show BuildingIcon, BuildingGroundShadow;
 import 'data/building_definitions.dart';
 import 'data/goods_definitions.dart';
 import 'data/item_definitions.dart' show kItemDefs;
-// Deferred (user 2026-09-06: "performance deutlich verbessern") — Dev Mode
-// is ~12.6k lines (every def form, the balance tools, the combat lab), all
-// of which used to compile straight into the initial main.dart.js bundle
-// for every player even though almost none of them ever open it. `loadLibrary`
-// only fetches this chunk the first time _showDevMode is actually called.
-import 'dev/dev_mode_screen.dart' deferred as dev_mode;
 import 'services/daily_tasks.dart';
 import 'services/new_items.dart';
 import 'services/step_tracker_service.dart';
@@ -62,11 +60,11 @@ import 'management_screen.dart';
 import '../creatures/expeditions_screen.dart';
 import '../creatures/models/creature_enums.dart' show kHealingHutBuildingId;
 import '../creatures/overworld_screen.dart';
-import '../onboarding/intro_card_panel.dart';
-import '../onboarding/intro_flow.dart';
 import '../creatures/healing_hut_screen.dart';
+import '../onboarding/intro_card_panel.dart';
 import '../onboarding/intro_graduation_dialog.dart';
 import '../onboarding/username_prompt_dialog.dart';
+import '../onboarding/intro_flow.dart';
 import '../onboarding/intro_spotlight.dart';
 import '../../core/ui/pressable.dart';
 import '../social/social_screen.dart';
@@ -155,10 +153,13 @@ class _SettlementScreenState extends State<SettlementScreen>
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     WidgetsBinding.instance.addObserver(this);
+    // Wind and birds (or crickets) under the map while it is the screen on top.
+    AmbienceDirector.enterWorld(nightK);
     _ctrl.addListener(_rebuild);
     NewItems().addListener(_rebuild);
     PvpNotifier.instance.addListener(_rebuild);
     MessageNotifier.instance.addListener(_rebuild);
+    ExpeditionController().addListener(_rebuild);
     BuildMenuRequest.requests.addListener(_onBuildRequest);
     // Real step counter: watches the hardware sensor and credits steps as
     // energy automatically (user 2026-07-18).
@@ -406,7 +407,7 @@ class _SettlementScreenState extends State<SettlementScreen>
     if (kIsWeb) return;
     final urls = <String>{};
     // The other ~69 of 89 buildings — no bundled render yet, so their picture
-    // is whatever got uploaded in Dev Mode (BuildingDef.imageUrl). Bundled
+    // is whatever got uploaded in authoring (BuildingDef.imageUrl). Bundled
     // wins over imageUrl (see data/building_art.dart), so skip a building
     // already covered by [_bootstrap] rather than fetch a picture nothing
     // ever draws.
@@ -487,10 +488,12 @@ class _SettlementScreenState extends State<SettlementScreen>
   void dispose() {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     WidgetsBinding.instance.removeObserver(this);
+    AmbienceDirector.leaveWorld();
     _ctrl.removeListener(_rebuild);
     NewItems().removeListener(_rebuild);
     PvpNotifier.instance.removeListener(_rebuild);
     MessageNotifier.instance.removeListener(_rebuild);
+    ExpeditionController().removeListener(_rebuild);
     BuildMenuRequest.requests.removeListener(_onBuildRequest);
     _ctrl.stopTicker();
     super.dispose();
@@ -506,7 +509,36 @@ class _SettlementScreenState extends State<SettlementScreen>
     }
   }
 
+  /// Energy at the last change, to hear it run out or fill up.
+  double? _lastEnergyPct;
+
+  void _heardEnergy() {
+    final pct = _ctrl.energy?.energyPct;
+    final before = _lastEnergyPct;
+    _lastEnergyPct = pct;
+    if (pct == null || before == null) return;
+    if (before > 0 && pct <= 0) {
+      Feel.sfx(Sfx.energyEmpty, haptic: FeelHaptic.light);
+    } else if (before < 100 && pct >= 100) {
+      Feel.sfx(Sfx.energyFull, volume: 0.8);
+    }
+  }
+
+  /// The tutorial step at the last change: a new card turns up with a paper rustle.
+  dynamic _lastIntroStep;
+
+  void _heardIntro() {
+    final step = _ctrl.introStep;
+    final before = _lastIntroStep;
+    _lastIntroStep = step;
+    if (before != null && step != before && step.isActive) {
+      Feel.sfx(Sfx.paper, volume: 0.8);
+    }
+  }
+
   void _rebuild() {
+    _heardEnergy();
+    _heardIntro();
     setState(() {});
     _maybeShowGraduation();
   }
@@ -523,12 +555,12 @@ class _SettlementScreenState extends State<SettlementScreen>
     _ctrl.introGraduationPending = false;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted) await showIntroGraduation(context);
+      // Then the one thing the guided start never asked for: a username.
+      if (mounted) await showUsernamePromptIfNeeded(context);
       _graduating = false;
     });
   }
 
-      // Then the one thing the guided start never asked for: a username.
-      if (mounted) await showUsernamePromptIfNeeded(context);
   // ── Navigation ────────────────────────────────────────────
   // The menus below are laid OVER the map (see [pushMenu]) rather than
   // replacing it.
@@ -551,19 +583,7 @@ class _SettlementScreenState extends State<SettlementScreen>
     MaterialPageRoute(builder: (_) => const OverworldScreen()),
   ).then((_) => _maybeShowGraduation());
 
-  Future<void> _showDevMode() async {
-    await dev_mode.loadLibrary();
-    if (!mounted) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => dev_mode.DevModeScreen()),
-    );
-  }
-
-  void _showProfile() => pushMenu(
-    context,
-    ProfileScreen(onOpenDevMode: _ctrl.isDev ? _showDevMode : null),
-  );
+  void _showProfile() => pushMenu(context, const ProfileScreen());
 
   /// Opens Build and applies whatever the player picked.
   /// Hands the building to the MAP to be aimed (user 2026-08-09: "Wenn ich ein
@@ -750,7 +770,7 @@ class _SettlementScreenState extends State<SettlementScreen>
   void _showDigest(WelcomeDigest d) {
     final hours = d.awayHours;
     final awayLabel = hours >= 48
-        ? '${(hours / 24).toStringAsFixed(1)} days'
+        ? '${(hours / 24).round()} days'
         : hours >= 1.5
         ? '${hours.toStringAsFixed(1)} hours'
         : '${(hours * 60).round()} minutes';
@@ -802,7 +822,7 @@ class _SettlementScreenState extends State<SettlementScreen>
         children: [
           Text(resourceEmoji(e.key), style: const TextStyle(fontSize: 22)),
           Text(
-            '+${e.value.toStringAsFixed(0)}',
+            '+${shortNumberAbove(e.value)}',
             style: Ui.value(size: 18).copyWith(color: UiPalette.text),
           ),
           Text(
@@ -824,7 +844,7 @@ class _SettlementScreenState extends State<SettlementScreen>
           Text(resourceEmoji(e.key), style: const TextStyle(fontSize: 13)),
           const SizedBox(width: 4),
           Text(
-            '+${e.value.toStringAsFixed(0)}',
+            '+${shortNumberAbove(e.value)}',
             style: Ui.value(size: 12).copyWith(color: UiPalette.text),
           ),
         ],
@@ -856,8 +876,8 @@ class _SettlementScreenState extends State<SettlementScreen>
       for (final e in lostEntries.take(4))
         notice(
           '${resourceEmoji(e.key)} ${resourceName(e.key)} was full for '
-          '${(d.fullHours[e.key] ?? 0).round()} h · about '
-          '${e.value.round()} lost',
+          '${_digestSpan(d.fullHours[e.key] ?? 0)} · about '
+          '${shortNumber(e.value)} lost',
         ),
       if (energyDrop >= 10)
         notice(
@@ -1043,11 +1063,15 @@ class _SettlementScreenState extends State<SettlementScreen>
     return '${d.inDays}d';
   }
 
+  /// A span of hours the way a player counts it: "5 h", "3 days".
+  static String _digestSpan(double hours) =>
+      hours >= 48 ? '${(hours / 24).round()} days' : '${hours.round()} h';
+
   Widget _digestHeading(String label, Color ink) => Text(
     label.toUpperCase(),
     style: Ui.label(
-      size: 10,
-    ).copyWith(color: ink.withValues(alpha: 0.6), letterSpacing: 1),
+      size: 11,
+    ).copyWith(color: ink.withValues(alpha: 0.72), letterSpacing: 1),
   );
 
   /// The REAL loading screen (user 2026-09-11) — up until [_ctrl.load]
@@ -1311,6 +1335,7 @@ class _SettlementScreenState extends State<SettlementScreen>
         IntroSpotlightOverlay(
           anchorName: _introSpotlightAnchor,
           hint: _introSpotlightHint,
+          hintInside: _soloQuickPadAnchor == 'map-healing-hut',
         ),
       // A narration-only card (firstNode's "your monsters can fight too", or
       // buildHealingHut/buildRoad handing off to BuildingCarousel) stays up
@@ -1319,7 +1344,6 @@ class _SettlementScreenState extends State<SettlementScreen>
       // to stay readable while its real target (a quick-pad tile, or the
       // build strip's own spotlight) is. Centred, EXCEPT when the real
       // target is a building ON THE MAP itself (assignHealer's Healing Hut)
-          hintInside: _soloQuickPadAnchor == 'map-healing-hut',
       // — a screen-centred card there used to sit right on top of it (user
       // 2026-09-30 screenshot: "die Kamera so gesetzt wird, dass das
       // Healing Hut ... anwählbar [ist], oder der Text so geschoben wird").
@@ -1346,14 +1370,6 @@ class _SettlementScreenState extends State<SettlementScreen>
                   ),
                 ),
               )
-            : Center(child: _introCard()),
-    ],
-  );
-
-  /// The guided-tutorial card, padded and ready to drop anywhere in the
-  /// Stack — pulled out so both the "I'm the spotlight hole" placement and
-  /// the "I float above the scrim" placement (see [build]) render the exact
-  /// same widget.
             // On a short (phone) screen a centred card sits right on the hint
             // bubble and the lit tile under it — pin it under the header
             // instead (pro pass 2026-11-26).
@@ -1365,6 +1381,14 @@ class _SettlementScreenState extends State<SettlementScreen>
                   child: _introCard(),
                 ),
               )
+            : Center(child: _introCard()),
+    ],
+  );
+
+  /// The guided-tutorial card, padded and ready to drop anywhere in the
+  /// Stack — pulled out so both the "I'm the spotlight hole" placement and
+  /// the "I float above the scrim" placement (see [build]) render the exact
+  /// same widget.
   Widget _introCard() => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 10),
     // Width-capped (2026-09-18, landscape): a full-width card on a 900px
@@ -1571,6 +1595,13 @@ class _SettlementScreenState extends State<SettlementScreen>
     // narration-only; see [_soloQuickPadAnchor]'s doc comment). Kept for
     // the switch's own exhaustiveness rather than removed.
     IntroDestination.build => null,
+    // healStarter's "Heal it now" goes straight to the beds (pro pass
+    // 2026-11-25): the building dialog in between only had one lit button —
+    // "Healing" — so it was a pure extra tap the player had to be told about.
+    IntroDestination.healingHut when _ctrl.introStep == IntroStep.healStarter =>
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const HealingHutScreen())),
     IntroDestination.healingHut => _mapKey.currentState?.openBuildingByType(
       kHealingHutBuildingId,
     ),
@@ -1579,13 +1610,6 @@ class _SettlementScreenState extends State<SettlementScreen>
   // ── Top bar ───────────────────────────────────────────────
   /// THE FIGURES, AND NOTHING ELSE (user 2026-07-29: "Alles auf der Zeile von
   /// 'era I' kann gelöscht werden").
-    // healStarter's "Heal it now" goes straight to the beds (pro pass
-    // 2026-11-25): the building dialog in between only had one lit button —
-    // "Healing" — so it was a pure extra tap the player had to be told about.
-    IntroDestination.healingHut when _ctrl.introStep == IntroStep.healStarter =>
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => const HealingHutScreen())),
   ///
   /// The band had a running head over the strip — the era's numeral and name,
   /// with the bag, tasks and bell on its right. The three icons moved to the
@@ -1845,7 +1869,14 @@ class _SettlementScreenState extends State<SettlementScreen>
                 Pressable(
                   onTap: () async {
                     final chest = await _ctrl.claimDailyChest();
-                    if (chest != null) onOpened(chest);
+                    if (chest != null) {
+                      if (chest.gold > 0) {
+                        Feel.sfx(Sfx.coinsBig, haptic: FeelHaptic.light);
+                      } else {
+                        Feel.collect();
+                      }
+                      onOpened(chest);
+                    }
                   },
                   child: Container(
                     height: 38,
@@ -2105,7 +2136,7 @@ class _SettlementScreenState extends State<SettlementScreen>
   /// just unlocked made a resource the header refused to admit existed. It is
   /// asked of the ROSTER (which building makes this, and has the path unlocked
   /// it) rather than of a hardcoded "next era's element": if a node is
-  /// re-authored in Dev Mode, the strip follows without being told.
+  /// re-authored in authoring, the strip follows without being told.
   ///
   /// Only ELEMENTS preview. A later era's raw is dug on that era's map spots, so
   /// there is no way to hold any before ascending — and a cell that can only
@@ -2383,6 +2414,7 @@ class _SettlementScreenState extends State<SettlementScreen>
     label: 'Resources',
     button: true,
     child: VoxelCell(
+      tile: true,
       onTap: _openResources,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
       child: SizedBox(
@@ -2420,6 +2452,7 @@ class _SettlementScreenState extends State<SettlementScreen>
         clipBehavior: Clip.none,
         children: [
           VoxelCell(
+            tile: true,
             onTap: open,
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
             child: SizedBox(
@@ -2519,7 +2552,7 @@ class _SettlementScreenState extends State<SettlementScreen>
   /// out on the road, who works where and the housing budget; Research is not a
   /// button (the overworld IS research now).
   ///
-  /// Dev Mode deliberately NOT here: it lives in the debug row with the other
+  /// authoring deliberately NOT here: it lives in the debug row with the other
   /// dev tools. These buttons are the player's.
   Widget _quickRails() {
     final r = _railItems();
@@ -2539,6 +2572,16 @@ class _SettlementScreenState extends State<SettlementScreen>
   // is the tile that's always visible now, Social moved into the fold. Its
   // badge (challenges/unread messages) travels with it — summed onto the
   // fold button while closed, the same as Bag's and Daily tasks' already are.
+  /// Hunts that have landed and wait for their encounter.
+  int _huntsWaiting() {
+    final now = DateTime.now();
+    return ExpeditionController().expeditions
+        .where(
+          (e) => e.type == ExpeditionType.capture && e.isReadyToCollect(now),
+        )
+        .length;
+  }
+
   ({QuickPadItem? main, List<QuickPadItem> more, List<QuickPadItem> right})
   _railItems() {
     final solo = _soloQuickPadAnchor;
@@ -2633,6 +2676,11 @@ class _SettlementScreenState extends State<SettlementScreen>
         'Expedition',
         _showManagement,
         compass: true,
+        // A hunt that has landed waits for the player to meet its finds —
+        // gather and trade trips pay out on their own, a hunt does not. The
+        // count says so on the button (UX pass 2026-11-25); the controller's
+        // tick rebuilds this screen, so it appears within seconds of landing.
+        badge: _huntsWaiting(),
       ),
       // Everything else, behind the fold button next to Manage.
       more: [

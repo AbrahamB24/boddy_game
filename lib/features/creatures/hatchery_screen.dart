@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
 
 import '../../core/theme/ui_kit.dart';
+import '../../core/theme/kit_inputs.dart' show KitSegment;
 import '../../core/theme/ui_theme.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/pressable.dart';
@@ -106,47 +107,16 @@ class _HatcheryScreenState extends State<HatcheryScreen> {
 
   Widget _tabSwitcher() {
     final ready = _breeding.hatchingJobs.where((j) => j.isHatchable).length;
-    Widget seg(NurseryTab t, String name, String sub) {
-      final on = _tab == t;
-      return Expanded(
-        child: Pressable(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() => _tab = t),
-          child: Container(
-            height: 46,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: on ? goldButton() : menuButton(),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w400,
-                        color: UiPalette.text,
-                      ),
-                    ),
-                    Text(
-                      sub,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w400,
-                        color: UiPalette.textSoft,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+    Widget seg(NurseryTab t, String name, String sub, {int badge = 0}) =>
+        Expanded(
+          child: KitSegment(
+            title: name,
+            sub: sub,
+            badge: badge,
+            selected: _tab == t,
+            onTap: () => setState(() => _tab = t),
           ),
-        ),
-      );
-    }
+        );
 
     return Row(
       children: [
@@ -162,6 +132,8 @@ class _HatcheryScreenState extends State<HatcheryScreen> {
           ready > 0
               ? '$ready ready'
               : '${_breeding.hatchingJobs.length}/${_breeding.hatcherySlots} incubating',
+          // "Something is done" gets the app's red count, not just a word.
+          badge: ready,
         ),
       ],
     );
@@ -289,7 +261,9 @@ class _HatcheryPaneState extends State<HatcheryPane> {
       );
       return;
     }
-    Feel.fanfare();
+    Feel.duckMusic(const Duration(milliseconds: 3200));
+    Feel.sfx(Sfx.hatch, haptic: FeelHaptic.medium);
+    Feel.sfxLater(Sfx.crySmall, const Duration(milliseconds: 1000));
     context.snack(
       blocked
           ? '🥚 ${names.length} hatched — then the settlement ran out of room.'
@@ -313,7 +287,9 @@ class _HatcheryPaneState extends State<HatcheryPane> {
       context.snack('Hatching failed.');
       return;
     }
-    Feel.fanfare();
+    Feel.duckMusic(const Duration(milliseconds: 3200));
+    Feel.sfx(Sfx.hatch, haptic: FeelHaptic.medium);
+    Feel.sfxLater(Sfx.crySmall, const Duration(milliseconds: 1000));
     context.snack('🥚 ${baby.displayName} hatched!');
     Navigator.push(
       context,

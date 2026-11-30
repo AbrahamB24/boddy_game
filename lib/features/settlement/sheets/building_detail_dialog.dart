@@ -5,6 +5,7 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../../../core/theme/ui_theme.dart';
 import '../../../core/theme/ui_kit.dart';
+import '../../../core/ui/feel.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/duration_format.dart';
 import '../../../core/ui/number_format.dart';
@@ -853,43 +854,51 @@ List<Widget> _primaryActions(
       () => pushMenu(context, const WorkScreen(startOn: WorkTab.housing)),
     ));
   }
+  // ONE gold door per dialog (UX pass 2026-11-26): the Castle offered
+  // "Workers" and "Population" as two equally loud gold pills. The first is
+  // the building's own door; any further one is a quiet tile beside it.
   return [
-    for (final (label, onTap) in actions)
+    for (final (i, (label, onTap)) in actions.indexed)
       _primaryActionButton(label, () {
         Navigator.pop(context);
         onTap();
-      }),
+      }, primary: i == 0),
   ];
 }
 
-/// A primary action, in the hero: a compact amber pill with a chevron so it
-/// reads as "this opens something".
+/// A door out of the hero, with a chevron so it reads as "this opens
+/// something": gold for the building's own feature, a quiet tile for any
+/// further door.
 ///
 /// NO emoji (user 2026-07-27) — the label names the feature, and the chevron
 /// is the whole affordance.
-Widget _primaryActionButton(String label, VoidCallback onTap) => Pressable(
-  onTap: onTap,
-  child: Container(
-    height: 40,
-    padding: const EdgeInsets.only(left: 14, right: 8),
-    decoration: goldButton(),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: Ui.title(size: 14).copyWith(color: goldButtonInk()),
-        ),
-        const SizedBox(width: 2),
-        PixelIcon(
-          Icons.chevron_right,
-          size: 20,
-          color: goldButtonInk().withValues(alpha: 0.85),
-        ),
-      ],
+Widget _primaryActionButton(
+  String label,
+  VoidCallback onTap, {
+  bool primary = true,
+}) {
+  final ink = primary ? goldButtonInk() : UiPalette.text;
+  return Pressable(
+    onTap: onTap,
+    child: Container(
+      height: 40,
+      padding: const EdgeInsets.only(left: 14, right: 8),
+      decoration: primary ? goldButton() : menuButton(),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: Ui.title(size: 14).copyWith(color: ink)),
+          const SizedBox(width: 2),
+          PixelIcon(
+            Icons.chevron_right,
+            size: 20,
+            color: ink.withValues(alpha: 0.85),
+          ),
+        ],
+      ),
     ),
-  ),
-);
+  );
+}
 
 /// The building art, free-standing — no tile box behind it (user
 /// 2026-07-22). Bottom-anchored in a fixed slot so taller art rises out of
@@ -1169,12 +1178,19 @@ _Panels _buildPanels(
   final era = ctrl.dungeonMaxStage;
   final base = <String, double>{};
   for (final res in def.effectKeys('production')) {
+    if (isStockResource(res)) continue; // in passiveProductionAt below
     final v = def.effectAt('production', res, era, level: b.level);
     if (v != 0) base[res] = (base[res] ?? 0) + v;
   }
+  // Stock resources: authored effects PLUS the idle base every producer has
+  // since 2026-11-28b — the same function GameEngine's real-time stream uses.
+  def.passiveProductionAt(era, b.level).forEach((res, v) {
+    base[res] = (base[res] ?? 0) + v;
+  });
   base.forEach(add);
   final storageKeys = def.effectKeys('storage').toList();
-  final hasProduction = def.effectKeys('production').isNotEmpty;
+  final hasProduction = def.effectKeys('production').isNotEmpty ||
+      def.idleProductionAt(b.level).isNotEmpty;
   // "Production" is the CATEGORY heading, same shape as "Storage" below it;
   // every resource gets its OWN named row under it (user 2026-09-01). A store
   // or a house never gets one, and neither does a building that HAS the effect
@@ -1456,7 +1472,10 @@ _Panels _buildPanels(
   if (energyRate != 1.0) {
     for (final k in total.keys.toList()) {
       if (k == WorkshopRole.kConstruction) continue;
-      total[k] = total[k]! * energyRate;
+      // The building's own stock output runs whatever the energy (2026-11-28b);
+      // only the crew's share above it scales.
+      final own = isStockResource(k) ? (base[k] ?? 0) : 0.0;
+      total[k] = own + (total[k]! - own) * energyRate;
     }
   }
 
@@ -2217,11 +2236,11 @@ Widget _skipBuildButton(BuildContext context, PlacedBuilding b) {
   return _functionBtn(
     canPay
         ? '🪙 Finish now · $cost'
-        : '🪙 $cost (you have ${ctrl.gold.toInt()})',
+        : '🪙 $cost (you have ${shortNumberAbove(ctrl.gold)})',
     () async {
       if (!canPay) {
         context.snack(
-          'Not enough gold — you need 🪙 $cost, you have 🪙 ${ctrl.gold.toInt()}.',
+          'Not enough gold — you need 🪙 $cost, you have 🪙 ${shortNumberAbove(ctrl.gold)}.',
           error: true,
         );
         return;
@@ -2254,9 +2273,13 @@ Map<String, double> _passiveOutputs(
   final f = buildingYieldFactor(level);
   final m = <String, double>{};
   for (final res in def.effectKeys('production')) {
+    if (isStockResource(res)) continue; // in passiveProductionAt below
     final v = def.effectAt('production', res, era, level: level);
     if (v != 0) m[res] = (m[res] ?? 0) + v;
   }
+  def.passiveProductionAt(era, level).forEach((res, v) {
+    m[res] = (m[res] ?? 0) + v;
+  });
   final housing = def.hasEffect('housing', era)
       ? def.effectAt('housing', '', era, level: level)
       : def.housingCapacity * f;
@@ -2456,10 +2479,19 @@ Widget _upgradeBar(
                     const SizedBox(height: 2),
                     Transform.translate(
                       offset: const Offset(0, -2),
-                      child: _costLine(
-                        def.resourceCostAt(target),
-                        stock,
-                        fmtDuration(def.constructionSecondsAt(target)),
+                      // One line that shrinks, never a second line: four
+                      // costs (Workshop) wrapped and overflowed the 44-px
+                      // button by 12 px (UX pass 2026-11-26).
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: _costLine(
+                            def.resourceCostAt(target),
+                            stock,
+                            fmtDuration(def.constructionSecondsAt(target)),
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -2481,6 +2513,7 @@ Future<void> _doUpgrade(
   final err = await ctrl.upgradeBuilding(buildingId);
   if (!context.mounted) return;
   if (err == null) {
+    Feel.sfx(Sfx.upgrade, haptic: FeelHaptic.medium);
     Navigator.pop(context); // close dialog; the building is now rebuilding
   } else {
     context.snack(err, error: true);

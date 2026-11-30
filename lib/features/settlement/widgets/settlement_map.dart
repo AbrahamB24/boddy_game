@@ -314,12 +314,26 @@ class SettlementMapState extends State<SettlementMap>
   /// können") — so a phone opened onto empty ground with the settlement half
   /// out of frame. Clamped like every other camera move, so it can never show
   /// the void beyond the map.
-  Matrix4 _homeTransform(double scale, Size view) {
+  Matrix4 _homeTransform(double minScale, Size view) {
     final home = gridToScreen(
       kInitialPlotX + kInitialPlotSize / 2,
       kInitialPlotY + kInitialPlotSize / 2,
     );
     final inset = widget.topInset;
+    // ZOOMED IN JUST ENOUGH TO CENTRE THE CASTLE (UX pass 2026-11-26, user
+    // decision): the plot sits near the map's top edge, and at the fully
+    // zoomed-out scale the edge clamp could not bring it lower than ~60 px
+    // under the header — the castle's art rose behind the header and a new
+    // player opened onto empty forest. The plot's centre may come at most
+    // `inset + (home.dy - marginY) * s` down the screen, so this is the
+    // smallest scale at which it can sit in the middle of the free band.
+    final marginY = isoCanvasSize.height * kMapEdgeInset;
+    final targetCy = inset + (view.height - inset) / 2;
+    final reach = home.dy - marginY;
+    final needed = reach > 0 ? (targetCy - inset) / reach : minScale;
+    final scale = needed
+        .clamp(minScale, math.max(minScale, kFocusZoom))
+        .toDouble();
     return clampMapTransform(
       mapTransform(
         scale,
@@ -758,6 +772,8 @@ class SettlementMapState extends State<SettlementMap>
       return;
     }
     Feel.place();
+    // A purchase (not a move) is built to the sound of a hammer.
+    if (moveId == null) Feel.sfx(Sfx.buildStart, volume: 0.85, haptic: FeelHaptic.light);
     // The ring that says "set down here".
     final setDown = _aimDefOf(type);
     if (setDown != null) {
@@ -1549,29 +1565,66 @@ class SettlementMapState extends State<SettlementMap>
             ? ((w.gx + 0.5).floor(), (w.gy + 0.5).floor())
             : w.drawCell,
     };
+    // ── WHERE EACH WALKER GOES IN THE BUILDING ORDER (user 2026-11-30:
+    // "das Monster ist vor einem Objekt und sollte dahinter sein und
+    // umgekehrt") ──
+    // isoDrawOrder is no total order, so slotting a walker before "the first
+    // building in front of it" went wrong whenever the sorted list disagreed
+    // with itself (a building that is merely beside the walker, or one whose
+    // sprite does not even reach it, decided the place). Each walker now
+    // takes the slot with the fewest broken pairs, counting only buildings
+    // whose SPRITE overlaps the monster on screen — only those can show an
+    // error — and a broken pair is: a building that must hide it drawn
+    // before it, or one it must hide drawn after it.
+    final sorted = _sortedForPainting(roads: roads);
+    final slotOf = <RoadWalker, int>{};
+    for (final w in queue) {
+      final (wx, wy) = sortCell[w]!;
+      final foot = gridToScreen(wx + 0.5, wy + 0.5);
+      final wRect = Rect.fromLTWH(
+        foot.dx - w.height * 0.7,
+        foot.dy - w.height * 0.8,
+        w.height * 1.4,
+        w.height * 1.0,
+      );
+      // cost[p]: broken pairs if the walker is drawn before sorted[p]
+      var costAt = 0; // pairs broken with the walker at slot 0
+      final delta = List<int>.filled(sorted.length, 0);
+      for (var i = 0; i < sorted.length; i++) {
+        final b = sorted[i];
+        final d = placedDefOf(b);
+        if (d == null) continue;
+        if (!_artRect(d, b.gridX, b.gridY).overlaps(wRect)) continue;
+        final o = isoDrawOrder(wx, wy, 1, 1, b.gridX, b.gridY, d.gridW, d.gridH);
+        if (o >= 0) {
+          // b is behind the walker: it must come BEFORE it
+          costAt++; // slot 0 puts the walker before b
+          delta[i] = -1; // any slot after b fixes this one
+        } else {
+          delta[i] = 1; // any slot after b breaks this one
+        }
+      }
+      var best = 0, bestCost = costAt, cost = costAt;
+      for (var i = 0; i < sorted.length; i++) {
+        cost += delta[i];
+        if (cost < bestCost) {
+          bestCost = cost;
+          best = i + 1;
+        }
+      }
+      slotOf[w] = best;
+    }
+    // several walkers in one slot: back to front
     queue.sort((a, b) {
-      final (ax, ay) = sortCell[a]!;
-      final (bx, by) = sortCell[b]!;
-      return isoDrawOrder(ax, ay, 1, 1, bx, by, 1, 1);
+      final s = slotOf[a]!.compareTo(slotOf[b]!);
+      if (s != 0) return s;
+      return (a.gx + a.gy).compareTo(b.gx + b.gy);
     });
     var wi = 0;
-    for (final b in _sortedForPainting(roads: roads)) {
+    for (var bi = 0; bi < sorted.length; bi++) {
+      final b = sorted[bi];
       final d = placedDefOf(b);
-      while (wi < queue.length) {
-        final (wx, wy) = sortCell[queue[wi]]!;
-        if (isoDrawOrder(
-              wx,
-              wy,
-              1,
-              1,
-              b.gridX,
-              b.gridY,
-              d?.gridW ?? 1,
-              d?.gridH ?? 1,
-            ) >=
-            0) {
-          break;
-        }
+      while (wi < queue.length && slotOf[queue[wi]]! <= bi) {
         out.add(_walkerView(queue[wi++]));
       }
       if (pending &&
@@ -2082,7 +2135,7 @@ class SettlementMapState extends State<SettlementMap>
         (roadMask << 4) |
         (entranceRoads << 8);
     final hit = _tileCache[b.id];
-    // The def is part of the key: Dev Mode replaces defs (art, footprint)
+    // The def is part of the key: authoring replaces defs (art, footprint)
     // without touching the placed buildings.
     if (hit != null &&
         identical(hit.building, b) &&
@@ -3116,7 +3169,7 @@ class SettlementMapState extends State<SettlementMap>
         confirmLabel: 'Recall all',
       );
       if (!ok || !mounted) return;
-      Feel.tap();
+      Feel.sfx(Sfx.remove);
       await onConfirmed();
     },
     child: Container(
@@ -3623,7 +3676,7 @@ class _NightLightsOf extends StatelessWidget {
 /// far as it likes, so a chimney measured as a fraction of the PICTURE lands
 /// nowhere near the same fraction of the tile. Reusing [artPlacement] here is
 /// what keeps the smoke on the chimney when a building's three art numbers are
-/// retuned in Dev Mode.
+/// retuned in authoring.
 class _LifeOverlay extends StatelessWidget {
   final BuildingDef def;
   final int seed;

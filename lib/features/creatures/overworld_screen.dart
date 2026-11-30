@@ -365,12 +365,16 @@ class _OverworldScreenState extends State<OverworldScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Row(
         children: [
+          // Same title as every MenuScaffold page (21, soft shadow) — this
+          // screen builds its own bar, and its 16-px title read as a label.
           const Text(
             'Overworld',
             style: TextStyle(
-              fontSize: 16,
+              fontSize: 21,
+              letterSpacing: 0.3,
               fontWeight: FontWeight.w400,
               color: UiPalette.text,
+              shadows: [Shadow(color: Colors.black87, blurRadius: 4)],
             ),
           ),
           const Spacer(),
@@ -519,7 +523,7 @@ class _OverworldScreenState extends State<OverworldScreen> {
     final introNodeStep = _introStepFor(node);
     final enemies = _buildFoes(node, area);
     if (enemies == null || enemies.isEmpty) {
-      context.snack('No monsters live here yet (Dev Mode → Species).');
+      context.snack('No monsters live here yet.');
       return;
     }
     // A stable non-null binding — `enemies` itself can't promote across the
@@ -626,7 +630,8 @@ class _OverworldScreenState extends State<OverworldScreen> {
     // rises. It used to be announced only through a snack, and snacks have
     // been silent since 2026-08-29, so the biggest reward in the game landed
     // without a word. A ceremony, not a toast: one dialog, closed by hand.
-    Feel.fanfare();
+    Feel.duckMusic(const Duration(milliseconds: 4600));
+    Feel.sfx(Sfx.victory);
     final cap = creatureLevelCap(_settlement.dungeonMaxStage);
     await showDialog<void>(
       context: context,
@@ -653,7 +658,9 @@ class _OverworldScreenState extends State<OverworldScreen> {
                     if (caught != null)
                       Text(
                         '${caught.displayName} joins you!',
-                        style: Ui.title(size: 16).copyWith(color: UiPalette.text),
+                        style: Ui.title(
+                          size: 16,
+                        ).copyWith(color: UiPalette.text),
                       ),
                     const SizedBox(height: 6),
                     Text(

@@ -4,7 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/diagnostics/crash_reporting.dart';
+import 'core/ui/ambience_director.dart';
+import 'core/ui/audio_route_observer.dart';
 import 'core/ui/feel.dart';
+import 'core/ui/music_director.dart';
 import 'core/supabase/supabase_client.dart';
 import 'core/theme/app_theme.dart';
 import 'core/ui/phone_frame.dart';
@@ -70,6 +73,9 @@ Future<void> main() async {
     // CrashReporting. Never throws.
     CrashReporting.init(),
   ]);
+  // Music pauses when the app goes to the background and resumes on return.
+  MusicDirector.attachLifecycle();
+  AmbienceDirector.attachLifecycle();
   runApp(const BoddyGameApp());
 }
 
@@ -79,6 +85,7 @@ class BoddyGameApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     navigatorKey: appNavigatorKey,
+    navigatorObservers: [AudioRouteObserver()],
     title: 'Bøddy Game',
     debugShowCheckedModeBanner: false,
     // ONE theme for the whole app (user 2026-07-27) — see app_theme.dart
@@ -92,10 +99,19 @@ class BoddyGameApp extends StatelessWidget {
       // The pixel face is small for its size; one app-wide step up keeps every
       // line as readable as the old face was (user 2026-11-03: voxel UI).
       data: MediaQuery.of(context).copyWith(textScaler: const VoxelTextScaler()),
-      child: PhoneFrame(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [child!, const PvpBannerHost()],
+      // A browser keeps audio locked until the first touch: this hands the
+      // music its cue (a no-op once it is playing).
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => Feel.unlockAudio(),
+        // Touch browsers (iOS Safari, Chrome on Android) count the RELEASE of a
+        // tap as the user gesture that unlocks audio, not the press.
+        onPointerUp: (_) => Feel.unlockAudio(),
+        child: PhoneFrame(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [child!, const PvpBannerHost()],
+          ),
         ),
       ),
     ),
@@ -139,6 +155,9 @@ class _AuthGateState extends State<_AuthGate> {
   /// account's post-reset list).
   String? _lastUserId;
 
+  /// Whether this session has already been greeted (one soft chord per sign-in).
+  bool _welcomed = false;
+
   @override
   Widget build(BuildContext context) => StreamBuilder<AuthState>(
     stream: supabase.auth.onAuthStateChange,
@@ -170,6 +189,14 @@ class _AuthGateState extends State<_AuthGate> {
         }
         // Crash reports carry the account id (never a name or address).
         CrashReporting.setUser(session?.user.id);
+        // Music for everything but a fight: three pieces taking turns, signed in or not.
+        Feel.startCalmMusic();
+        if (session != null && !_welcomed) {
+          _welcomed = true;
+          Feel.sfx(Sfx.welcome, volume: 0.8);
+        } else if (session == null) {
+          _welcomed = false;
+        }
         if (session == null) {
           PvpNotifier.instance.stop();
           MessageNotifier.instance.stop();

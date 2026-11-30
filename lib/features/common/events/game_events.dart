@@ -203,15 +203,20 @@ class GameEventLog extends ChangeNotifier {
     _lastChime = now;
     switch (kind) {
       case GameEventKind.levelUp:
+        Feel.duckMusic(const Duration(milliseconds: 2800));
+        Feel.sfx(Sfx.levelup, haptic: FeelHaptic.heavy);
       case GameEventKind.caught:
-        Feel.fanfare();
+        Feel.duckMusic(const Duration(milliseconds: 2400));
+        Feel.sfx(Sfx.catchSuccess, haptic: FeelHaptic.medium);
       case GameEventKind.expedition:
       case GameEventKind.craft:
         Feel.collect();
-      case GameEventKind.research:
       case GameEventKind.building:
+        Feel.sfx(Sfx.buildDone, haptic: FeelHaptic.medium);
       case GameEventKind.breeding:
-        Feel.success();
+        Feel.sfx(Sfx.eggCrack);
+      case GameEventKind.research:
+        Feel.sfx(Sfx.researchDone, haptic: FeelHaptic.light);
     }
   }
 

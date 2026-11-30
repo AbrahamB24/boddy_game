@@ -1,5 +1,6 @@
 import '../../core/ui/feel.dart';
 import '../../core/ui/snack.dart';
+import '../../core/ui/friendly_error.dart';
 import '../common/widgets/kit_parts.dart';
 import '../../core/theme/kit_buttons.dart';
 import 'dart:async';
@@ -975,7 +976,23 @@ class _BattleScreenState extends State<BattleScreen>
             precacheBattleSheets(c.speciesId, c.stage, mine: c.isPlayerSide),
         ]).timeout(const Duration(milliseconds: 2500));
       } catch (_) {}
-      if (mounted) _entry.forward();
+      if (mounted) {
+        _entry.forward();
+        // The fight opens with a sting, then the lead enemy answers with its voice
+        // (a roar for a legendary or a boss, otherwise the voice of its type).
+        Feel.sfx(Sfx.battleStart, haptic: FeelHaptic.medium);
+        if (widget.isPvp) Feel.sfx(Sfx.pvpFound, volume: 0.8);
+        final lead = _engine.enemies.isEmpty ? null : _engine.enemies.first;
+        if (lead != null) {
+          Feel.sfxLater(
+            lead.isBoss || lead.rarity == CreatureRarity.legendary
+                ? Sfx.cryRoar
+                : lead.element.crySfx,
+            const Duration(milliseconds: 1300),
+            volume: 0.9,
+          );
+        }
+      }
     });
     _idle = AnimationController(
       vsync: this,
@@ -1301,8 +1318,15 @@ class _BattleScreenState extends State<BattleScreen>
     }
   }
 
+  /// Whether the last change already announced the player's turn — so the bell
+  /// rings once when it BECOMES theirs, not on every repaint of it.
+  bool _turnBellHeard = false;
+
   void _onEngineChanged() {
     if (!mounted) return;
+    final myTurn = _engine.isPlayerTurn && _engine.outcome == null && !_autoBattle && !_entering;
+    if (myTurn && !_turnBellHeard) Feel.sfx(Sfx.turnStart, volume: 0.8);
+    _turnBellHeard = myTurn;
     // Covers the very FIRST decision point too (before any action has been
     // sent or received) — [_applyRemoteAction]/[_relayPvpAction]'s own calls
     // only fire once something has actually happened.
@@ -1379,6 +1403,8 @@ class _BattleScreenState extends State<BattleScreen>
     check(_prevEnemyField, _engine.enemyField, true);
     _prevPlayerField = List.of(_engine.playerField);
     _prevEnemyField = List.of(_engine.enemyField);
+    // The fall, just after the blow that caused it.
+    if (foundNew) Feel.sfxLater(Sfx.faint, const Duration(milliseconds: 320), volume: 0.8);
     if (foundNew && !_fxKo.isAnimating) {
       _fxKo.forward(from: 0).whenComplete(() {
         if (mounted) setState(_koPlaying.clear);
@@ -1402,7 +1428,18 @@ class _BattleScreenState extends State<BattleScreen>
   /// flinch FROM.
   Future<void> _consumeCombatEvents() async {
     final events = _engine.lastEvents;
-    if (events.isEmpty) return;
+    if (events.isEmpty) {
+      // Actions with nothing to float: a switch, an item, a skipped turn.
+      final la = _engine.lastAction;
+      if (la.startsWith('🔄')) {
+        Feel.sfx(Sfx.switchIn, volume: 0.9);
+      } else if (la.startsWith('🎒')) {
+        Feel.sfx(Sfx.itemUse, volume: 0.9);
+      } else if (la.contains('skips its turn')) {
+        Feel.sfx(Sfx.skipTurn, volume: 0.9);
+      }
+      return;
+    }
     if (_engine.outcome != null) return;
     CombatEvent? struck; // first damage/miss on a target = who reacts
     CombatEvent? first;
@@ -1420,6 +1457,7 @@ class _BattleScreenState extends State<BattleScreen>
     final s = struck ?? first;
     if (s == null) return;
     final isHit = struck != null;
+    _actionSounds(events, isHit, sawBuff: sawBuff, sawDebuff: sawDebuff, sawCharging: sawCharging);
     // A buff always rides the actor's OWN lunge (a self-buff's "target" IS
     // the actor); a debuff always rides the struck target's react — see
     // [_fxStatusKind]'s doc. If a single action somehow carried both (it
@@ -1439,14 +1477,6 @@ class _BattleScreenState extends State<BattleScreen>
       _fxImpact = (s.miss || s.element == CreatureElement.neutral)
           ? Colors.white
           : s.element.color;
-      // Timed to the lunge's OWN forward swing, not to the moment the event
-      // arrived (user 2026-08-29: "beim nach vorne gehen kommt der Angriff
-      // sound") — see _kLungeWindupFraction, the single constant both this
-      // and _lungeCurve read. Fire-and-forget: audio finishing is not part
-      // of what the caller waits on.
-      Future.delayed(_fx.duration! * _kLungeWindupFraction, () {
-        if (mounted) Feel.attackSound(s.element);
-      });
       if (!s.miss) {
         s.crit ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact();
       }
@@ -1466,6 +1496,125 @@ class _BattleScreenState extends State<BattleScreen>
     // was the one remaining place still re-deriving "who acted" from live
     // state instead of reading it off the event.
     await _playHit(target: s.target, actor: s.actor, reacts: isHit);
+  }
+
+  /// Every sound of ONE resolved action, layered so that no two moves sound alike
+  /// (user 2026-11-30: "unterschiedliche Attack Sounds je nach Angriff"):
+  ///
+  ///   swing   the element's clip, timed to the lunge's forward swing (user
+  ///           2026-08-29: "beim nach vorne gehen kommt der Angriff sound")
+  ///   area    a swell over it when the move hits a whole side
+  ///   landing weight (light / heavy / crit / miss) + the element's own impact,
+  ///           once per hit, so a multi-hit move is heard as several blows
+  ///   sting   super-effective or resisted, on the first hit
+  ///   riders  the status or debuff the hit left behind
+  ///   self    heal, drain (lifesteal), recoil, armor/rage/haste, regeneration
+  ///
+  /// A turn that is not an ability (poison ticking, a confused self-hit) gets a
+  /// quiet tick instead of an attack clip; that used to play the neutral attack.
+  void _actionSounds(
+    List<CombatEvent> events,
+    bool isHit, {
+    required bool sawBuff,
+    required bool sawDebuff,
+    required bool sawCharging,
+  }) {
+    final ability = _engine.lastAbility;
+    final span = _fx.duration!;
+    final swing = span * _kLungeWindupFraction;
+    final land = span * (_kLungeWindupFraction + 0.14);
+    void later(Sfx cue, Duration d, {double volume = 1.0}) =>
+        Feel.sfxLater(cue, d, volume: volume);
+
+    // Auto-battle fires an action every moment: keep only what carries information
+    // (swing, weight, status), drop the flavour layers so it stays readable.
+    final lean = _autoBattle;
+    final hits = [
+      for (final e in events)
+        if (!e.heal && (e.miss || e.amount > 0) && !identical(e.actor, e.target)) e,
+    ];
+    final selfHurt = [
+      for (final e in events)
+        if (!e.heal && e.amount > 0 && identical(e.actor, e.target)) e,
+    ];
+
+    if (hits.isNotEmpty) {
+      Future<void>.delayed(swing, () {
+        if (mounted) Feel.attackSound(hits.first.element);
+      });
+      if (!lean &&
+          ability != null &&
+          (ability.target == AbilityTarget.allEnemies ||
+              ability.target == AbilityTarget.allAllies)) {
+        later(Sfx.attackWide, swing, volume: 0.8);
+      }
+      for (var i = 0; i < hits.length; i++) {
+        final e = hits[i];
+        final at = land + const Duration(milliseconds: 130) * i;
+        if (e.miss) {
+          later(Sfx.miss, at, volume: 0.9);
+          continue;
+        }
+        later(
+          e.crit
+              ? Sfx.hitCrit
+              : (e.amount >= e.target.maxHp * 0.2 || e.typeMult > 1.0)
+              ? Sfx.hitHeavy
+              : Sfx.hitLight,
+          at,
+          volume: 0.9,
+        );
+        final flavour = e.element.impactSfx;
+        if (!lean && flavour != null) later(flavour, at, volume: 0.8);
+        if (!lean && i == 0 && e.typeMult != 1.0) {
+          later(
+            e.typeMult > 1.0 ? Sfx.effective : Sfx.resisted,
+            at + const Duration(milliseconds: 140),
+            volume: 0.8,
+          );
+        }
+      }
+      final after = land + const Duration(milliseconds: 130) * hits.length;
+      for (final e in events) {
+        if (e.status != null) later(e.status!.sfx, after, volume: 0.85);
+        if (e.debuffKind != null) later(e.debuffKind!.sfx, after, volume: 0.85);
+      }
+    } else if (sawDebuff) {
+      // A debuff with no hit of its own (a power-0 status move).
+      later(Sfx.debuff, const Duration(milliseconds: 120), volume: 0.9);
+      for (final e in events) {
+        if (e.debuffKind != null) later(e.debuffKind!.sfx, const Duration(milliseconds: 120));
+      }
+    }
+
+    if (events.any((e) => e.heal)) {
+      final drained = ability != null && ability.lifestealPct > 0 && hits.isNotEmpty;
+      later(drained ? Sfx.drain : Sfx.heal, drained ? land + const Duration(milliseconds: 160) : const Duration(milliseconds: 120), volume: 0.9);
+    }
+    if (sawBuff && ability != null) {
+      later(
+        ability.selfBuff?.sfx ?? (ability.regenValue > 0 ? Sfx.regenTick : Sfx.buff),
+        const Duration(milliseconds: 120),
+        volume: 0.9,
+      );
+    }
+    if (selfHurt.isNotEmpty) {
+      if (ability != null && ability.recoilValue > 0) {
+        later(Sfx.recoil, land + const Duration(milliseconds: 160), volume: 0.9);
+      } else if (ability == null) {
+        final status = selfHurt.first.target.mainStatus;
+        later(
+          status == MainStatusKind.burn
+              ? Sfx.tickBurn
+              : status == MainStatusKind.poison
+              ? Sfx.tickPoison
+              : Sfx.tickGeneric,
+          const Duration(milliseconds: 150),
+          volume: 0.9,
+        );
+      }
+    }
+    if (!lean && sawCharging) later(Sfx.apCharge, const Duration(milliseconds: 100), volume: 0.8);
   }
 
   /// Which slot a combatant stands in, as a −1..1 alignment across its half —
@@ -1729,9 +1878,11 @@ class _BattleScreenState extends State<BattleScreen>
     // The verdict is heard the moment it falls (a win: the fanfare; a loss:
     // the refusal buzz) — the fight's own music stops with the screen.
     if (_engine.outcome == CombatOutcome.victory) {
-      Feel.fanfare();
+      Feel.duckMusic(const Duration(milliseconds: 4600));
+      Feel.sfx(Sfx.victory, haptic: FeelHaptic.medium);
     } else if (_engine.outcome == CombatOutcome.defeat) {
-      Feel.deny();
+      Feel.duckMusic(const Duration(milliseconds: 4600));
+      Feel.sfx(Sfx.defeat, haptic: FeelHaptic.light);
     }
     if (widget.isPvp) {
       await _applyPvpOutcome();
@@ -2574,7 +2725,7 @@ class _BattleScreenState extends State<BattleScreen>
         child: Container(
           height: _kTabH,
           alignment: Alignment.center,
-          decoration: on ? goldButton() : menuButton(),
+          decoration: on ? selectedTab() : menuButton(),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(
@@ -2583,7 +2734,7 @@ class _BattleScreenState extends State<BattleScreen>
                 PixelIcon(
                   icon,
                   size: 14,
-                  color: on ? UiPalette.ink : UiPalette.textSoft,
+                  color: on ? selectedTabInk : UiPalette.textSoft,
                 ),
                 const SizedBox(width: 4),
                 Text(
@@ -2592,7 +2743,7 @@ class _BattleScreenState extends State<BattleScreen>
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
-                    color: on ? UiPalette.ink : UiPalette.textSoft,
+                    color: on ? selectedTabInk : UiPalette.textSoft,
                   ),
                 ),
               ],
@@ -3253,8 +3404,12 @@ class _BattleScreenState extends State<BattleScreen>
       );
     } catch (e) {
       final ctx = appNavigatorKey.currentContext;
-      if (ctx != null && ctx.mounted)
-        ctx.snack('Could not start a rematch: $e', error: true);
+      if (ctx != null && ctx.mounted) {
+        ctx.snack(
+          friendlyError(e, where: 'Rematch', action: 'Starting a rematch'),
+          error: true,
+        );
+      }
     }
   }
 
@@ -3485,6 +3640,7 @@ class _BattleScreenState extends State<BattleScreen>
     );
     if (ok) {
       final actor = _engine.currentActor;
+      Feel.sfx(Sfx.flee);
       _engine.flee();
       // PvP: fleeing is a forfeit — the opponent's own engine only learns
       // the fight is over if this is relayed like any other action (flee
@@ -3599,7 +3755,7 @@ class _BattleScreenState extends State<BattleScreen>
     if (!mounted) return;
     setState(() => _catchOpen = false);
     if (result == true) {
-      Feel.fanfare();
+      // The catch screen already played its own success jingle.
       _catchSucceed();
     } else {
       _catchMiss();
@@ -5367,7 +5523,7 @@ class _BattleScreenState extends State<BattleScreen>
     final ink = !enabled
         ? UiPalette.textFaint
         : _autoBattle
-        ? UiPalette.ink
+        ? selectedTabInk
         : UiPalette.text;
     return Pressable(
       onTap: enabled ? onTap : null,
@@ -5376,7 +5532,7 @@ class _BattleScreenState extends State<BattleScreen>
         height: 32,
         alignment: Alignment.center,
         decoration: _autoBattle
-            ? goldButton(active: enabled)
+            ? (enabled ? selectedTab() : goldButton(active: false))
             : menuButton(locked: !enabled),
         child: FittedBox(
           fit: BoxFit.scaleDown,
@@ -5889,11 +6045,13 @@ class _BattleScreenState extends State<BattleScreen>
           children: [for (final p in _engine.players) _victoryCreatureTile(p)],
         ),
         const SizedBox(height: 12),
-        // The sweeping XP bar (purely celebratory — one full sweep).
+        // The sweeping XP bar (purely celebratory — one full sweep), with a soft
+        // tick as it fills.
         TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),
           duration: const Duration(milliseconds: 900),
           curve: Curves.easeOutCubic,
+          onEnd: () => Feel.sfx(Sfx.xpTick, volume: 0.5),
           builder: (context, v, _) =>
               RecessBar(value: v, color: UiPalette.gold, height: 11),
         ),

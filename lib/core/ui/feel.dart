@@ -1,9 +1,19 @@
+import 'dart:math' as math;
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/creatures/models/creature_enums.dart';
+import '../../features/creatures/models/status_effects.dart';
+import 'ambience_director.dart';
+import 'music_director.dart';
+import 'sfx_gate.dart';
+import 'sfx.g.dart';
+
+export 'music_director.dart' show Music;
+export 'sfx.g.dart' show Sfx;
 
 // ── How an action FEELS (user 2026-07-30) ────────────────────
 // "Finde in der gesamten App Verbesserungen zum Ui und UX, so dass es sich
@@ -54,28 +64,58 @@ enum FeelEvent {
   alert,
 }
 
+/// How hard a cue taps the phone, for cues played through [Feel.sfx].
+enum FeelHaptic { light, medium, heavy }
+
 /// The one place that decides what each moment sounds and feels like.
 class Feel {
   Feel._();
 
   static const _soundKey = 'feel_sound_on';
   static const _hapticsKey = 'feel_haptics_on';
+  static const _musicKey = 'feel_music_on';
+  static const _sfxVolumeKey = 'feel_sfx_volume';
+  static const _musicVolumeKey = 'feel_music_volume';
 
   static bool _soundOn = true;
   static bool _hapticsOn = true;
+  static bool _musicOn = true;
   static bool _loaded = false;
+  static double _sfxVolume = 1.0;
+  static double _musicVolume = 1.0;
 
   /// Whether sound effects play. Persisted.
   static bool get soundOn => _soundOn;
+
+  /// Whether background music plays. Persisted, separate from [soundOn]: effects
+  /// without music (or the reverse) is an ordinary preference. A player who had
+  /// muted "Sound & music" before this switch existed stays muted (see [load]).
+  static bool get musicOn => _musicOn;
+
+  /// Master volume of the sound effects and the ambience, 0..1. Persisted.
+  static double get sfxVolume => _sfxVolume;
+
+  /// Master volume of the music, 0..1. Persisted.
+  static double get musicVolume => _musicVolume;
 
   /// Whether the phone buzzes. Persisted. Independent of [soundOn] on purpose:
   /// silent-but-buzzing is a real preference (and the usual one in public).
   static bool get hapticsOn => _hapticsOn;
 
-  /// One player per event so a fanfare cannot cut off a tap, and so the same
-  /// clip re-triggering restarts cleanly. Created lazily — a session that never
-  /// makes a sound never opens an audio channel.
-  static final Map<FeelEvent, AudioPlayer> _players = {};
+  /// One player per CLIP (each take of a cue has its own), so a fanfare cannot cut
+  /// off a tap, takes of a frequent cue overlap instead of cutting each other, and
+  /// the same clip re-triggering restarts cleanly. Created lazily: a session that
+  /// never makes a sound never opens an audio channel.
+  static final Map<String, AudioPlayer> _voicePlayers = {};
+
+  /// Which cues may sound at once, and how often (see [SfxGate]).
+  static final SfxGate _gate = SfxGate();
+  static final math.Random _rng = math.Random();
+  static final Map<String, int> _lastTake = {};
+
+  /// The last time anything richer than a plain click played, so the central
+  /// button click can stand down when a real sound already answers the tap.
+  static DateTime _lastRichAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   /// Loads the two switches. Safe to call more than once; safe to skip entirely
   /// (the defaults are on).
@@ -86,6 +126,13 @@ class Feel {
       final prefs = await SharedPreferences.getInstance();
       _soundOn = prefs.getBool(_soundKey) ?? true;
       _hapticsOn = prefs.getBool(_hapticsKey) ?? true;
+      _musicOn = prefs.getBool(_musicKey) ?? _soundOn;
+      MusicDirector.enabled = _musicOn;
+      _sfxVolume = (prefs.getDouble(_sfxVolumeKey) ?? 1.0).clamp(0.0, 1.0);
+      _musicVolume = (prefs.getDouble(_musicVolumeKey) ?? 1.0).clamp(0.0, 1.0);
+      MusicDirector.gain = _musicVolume;
+      AmbienceDirector.gain = _sfxVolume;
+      AmbienceDirector.enabled = _soundOn;
     } catch (e) {
       debugPrint('[Feel] preferences unavailable, using defaults: $e');
     }
@@ -118,21 +165,42 @@ class Feel {
     // write, and an audioplayers `stop()` that never completes — it can, in a
     // browser — meant the switch was never stored at all.
     await _write(_soundKey, on);
+    AmbienceDirector.enabled = on;
     if (!on) {
-      for (final p in _players.values) {
+      for (final p in _voicePlayers.values) {
         try {
           await p.stop();
         } catch (_) {}
       }
-      // The music player is not in [_players] (see [startBattleMusic]) and,
-      // unlike a one-shot cue, keeps looping until told to stop — muting sound
-      // mid-battle must silence it too, not just future cues.
-      final music = _musicPlayer;
-      if (music != null) {
-        try {
-          await music.stop();
-        } catch (_) {}
-      }
+    }
+  }
+
+  static Future<void> setMusicOn(bool on) async {
+    _musicOn = on;
+    MusicDirector.enabled = on;
+    await _write(_musicKey, on);
+  }
+
+  /// Effects volume (and the ambience under them), 0..1.
+  static Future<void> setSfxVolume(double v) async {
+    _sfxVolume = v.clamp(0.0, 1.0);
+    AmbienceDirector.gain = _sfxVolume;
+    await _writeDouble(_sfxVolumeKey, _sfxVolume);
+  }
+
+  /// Music volume, 0..1.
+  static Future<void> setMusicVolume(double v) async {
+    _musicVolume = v.clamp(0.0, 1.0);
+    MusicDirector.setGain(_musicVolume);
+    await _writeDouble(_musicVolumeKey, _musicVolume);
+  }
+
+  static Future<void> _writeDouble(String key, double value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble(key, value);
+    } catch (e) {
+      debugPrint('[Feel] could not persist $key: $e');
     }
   }
 
@@ -157,8 +225,23 @@ class Feel {
   /// Never awaited by callers and never throws — a moment that cannot be felt
   /// still has to happen.
   static void of(FeelEvent event) {
+    if (event != FeelEvent.tap) _lastRichAt = DateTime.now();
     _haptic(event);
     _sound(event);
+  }
+
+  /// The central button click, played by [Pressable] for EVERY button (user
+  /// 2026-11-30: 145 buttons, 11 of them had a sound). It waits a moment and
+  /// stands down if something richer already answered the tap (a dialog opening,
+  /// a screen change, a success chime), so one tap is never two sounds.
+  static void click() {
+    if (!_soundOn) return;
+    if (kIsWeb == false && _muteForTests) return;
+    final at = DateTime.now();
+    Future<void>.delayed(const Duration(milliseconds: 35), () {
+      if (_lastRichAt.isAfter(at.subtract(const Duration(milliseconds: 5)))) return;
+      _sound(FeelEvent.tap);
+    });
   }
 
   // Shorthands, so a call reads as the moment rather than as a lookup.
@@ -242,7 +325,22 @@ class Feel {
     FeelEvent.fanfare => 'sfx/fanfare.wav',
     FeelEvent.deny => 'sfx/deny.wav',
     // No clip of its own yet: the success chime is the closest to "look here".
-    FeelEvent.alert => 'sfx/success.wav',
+    FeelEvent.alert => 'sfx/message.mp3',
+  };
+
+  /// The takes of a FeelEvent clip: the frequent ones have several slightly
+  /// different versions (generated by tool/audio), so repetition does not tire.
+  static List<String> _takes(FeelEvent event) {
+    final base = _asset(event);
+    final key = base.substring(4, base.lastIndexOf('.'));
+    return kLegacyTakes[key] ?? [base];
+  }
+
+  static int _priority(FeelEvent e) => switch (e) {
+    FeelEvent.tap => 1,
+    FeelEvent.place || FeelEvent.collect => 2,
+    FeelEvent.success || FeelEvent.deny || FeelEvent.alert => 3,
+    FeelEvent.fanfare => 5,
   };
 
   /// Every bundled clip, readied before the game shows (user 2026-11-03:
@@ -254,9 +352,13 @@ class Feel {
   static Future<void> preloadClips() async {
     if (kIsWeb == false && _muteForTests) return;
     final clips = <String>{
-      for (final e in FeelEvent.values) _asset(e),
+      for (final e in FeelEvent.values) ..._takes(e),
       for (final el in CreatureElement.values) 'sfx/${el.name}_attack.mp3',
-      'music/battle_theme.mp3',
+      for (final c in Sfx.values) ...c.assets,
+      // Only what plays at launch (the rotation always opens with the village
+      // piece); the other themes stream when their turn comes (about 2 MB each
+      // would otherwise delay the loading screen).
+      Music.village.asset,
     };
     await Future.wait([
       for (final clip in clips)
@@ -266,13 +368,44 @@ class Feel {
     ]);
   }
 
-  static void _sound(FeelEvent event) {
+  /// THE one place a clip is started. Picks a take (never the same one twice in a
+  /// row), asks the [SfxGate] whether the moment has room for it, and plays it on
+  /// the clip's own low-latency player. Never throws.
+  static void _playCue(
+    List<String> takes, {
+    required int priority,
+    required int lengthMs,
+    double volume = 1.0,
+    int gapMs = 40,
+    void Function()? onError,
+  }) {
     if (!_soundOn) return;
     // Tests and headless runs have no audio platform channel; trying to open one
     // there logs a wall of noise for no benefit.
     if (kIsWeb == false && _muteForTests) return;
+    final group = takes.first;
+    var i = 0;
+    if (takes.length > 1) {
+      i = _rng.nextInt(takes.length);
+      if (i == (_lastTake[group] ?? -1)) i = (i + 1) % takes.length;
+      _lastTake[group] = i;
+    }
+    final asset = takes[i];
+    final decision = _gate.request(
+      group: group,
+      handle: asset,
+      priority: priority,
+      length: Duration(milliseconds: lengthMs),
+      gap: Duration(milliseconds: gapMs),
+      now: DateTime.now(),
+    );
+    if (!decision.play) return;
+    for (final h in decision.evict) {
+      final p = _voicePlayers[h];
+      if (p != null) _fireAndForget(p.stop(), 'evict');
+    }
     try {
-      final player = _players.putIfAbsent(event, () {
+      final player = _voicePlayers.putIfAbsent(asset, () {
         final p = AudioPlayer();
         // LOW LATENCY is the mode for short cues (SoundPool on Android,
         // AVAudioPlayer preloaded on iOS). The default mediaPlayer mode spins up
@@ -285,35 +418,38 @@ class Feel {
         _fireAndForget(p.setReleaseMode(ReleaseMode.stop), 'release mode');
         return p;
       });
-      // FULL volume. The clips are levelled to −2 dBFS and are the only thing
-      // the game plays; the phone's media slider is the player's control, and
-      // ducking them here just made quiet cues inaudible.
-      _fireAndForget(
-        player.play(AssetSource(_asset(event)), volume: 1.0),
-        _asset(event),
-      );
+      player
+          .play(AssetSource(asset), volume: (volume * _sfxVolume).clamp(0.0, 1.0))
+          .catchError((Object e) {
+            debugPrint('[Feel] $asset unavailable: $e');
+            onError?.call();
+          });
     } catch (e) {
-      debugPrint('[Feel] could not play ${_asset(event)}: $e');
+      debugPrint('[Feel] could not play $asset: $e');
     }
+  }
+
+  static void _sound(FeelEvent event) {
+    final length = kLegacyLengthMs[_asset(event).substring(4, _asset(event).lastIndexOf('.'))] ?? 600;
+    _playCue(
+      _takes(event),
+      priority: _priority(event),
+      lengthMs: length,
+      // The tap is also fired by the central click: a wider gap makes the two
+      // collapse into one sound whichever comes first.
+      gapMs: event == FeelEvent.tap ? 80 : 40,
+    );
   }
 
   // ── Attack sounds, by element (user 2026-08-29) ──────────────
   // "Hier sind die Sound effects für die Attacken. Bitte für die jeweiligen
   // Elemente hinzufügen." One clip per CreatureElement (including `neutral`,
-  // the basic attack's type). Kept OUT of FeelEvent on purpose: FeelEvent
-  // names UI moments (tap, place, success…), not "which of six battle clips
-  // to play", and battle_screen already knows the struck event's element —
-  // no mapping to a UI moment would add anything. Same soundOn switch (one
-  // mute for the whole game) and the same lazy-player/low-latency/test-mute
-  // technique as [_sound], just keyed by element instead of by FeelEvent.
-  static final Map<CreatureElement, AudioPlayer> _attackPlayers = {};
+  // the basic attack's type), played through the same engine as every other cue.
 
   /// Elements whose own clip has FAILED to load at least once this session
-  /// (2026-09-14: not every element has one bundled yet — ice/lightning/
-  /// stone were missing entirely, which used to mean a silent hit for a
-  /// third of the game's types). Routed to neutral's clip from then on
-  /// instead of re-attempting — and re-failing — the same missing asset on
-  /// every single hit.
+  /// (2026-09-14: not every element has one bundled yet). Routed to neutral's
+  /// clip from then on instead of re-attempting — and re-failing — the same
+  /// missing asset on every single hit.
   static final Set<CreatureElement> _missingAttackClip = {};
 
   static String _attackAsset(CreatureElement element) =>
@@ -324,83 +460,182 @@ class Feel {
   /// Plays the element's attack clip. Called from battle_screen at the
   /// moment a struck event lands (hit or miss — the clip is the attack being
   /// thrown, not the impact).
-  static void attackSound(CreatureElement element) {
-    if (!_soundOn) return;
-    if (kIsWeb == false && _muteForTests) return;
-    final asset = _attackAsset(element);
-    try {
-      final player = _attackPlayers.putIfAbsent(element, () {
-        final p = AudioPlayer();
-        _fireAndForget(p.setPlayerMode(PlayerMode.lowLatency), 'player mode');
-        _fireAndForget(p.setReleaseMode(ReleaseMode.stop), 'release mode');
-        return p;
-      });
-      player.play(AssetSource(asset), volume: 1.0).catchError((Object e) {
-        debugPrint('[Feel] $asset unavailable: $e');
+  static void attackSound(CreatureElement element, {double volume = 1.0}) {
+    _lastRichAt = DateTime.now();
+    _playCue(
+      [_attackAsset(element)],
+      priority: 3,
+      lengthMs: 900,
+      volume: volume,
+      gapMs: 60,
+      onError: () {
         // First failure for this element: fall back to neutral's clip
         // immediately rather than leaving this hit silent. `.add` returns
         // false on a repeat, so a broken neutral clip can't recurse forever.
-        if (element != CreatureElement.neutral &&
-            _missingAttackClip.add(element)) {
-          attackSound(element);
+        if (element != CreatureElement.neutral && _missingAttackClip.add(element)) {
+          attackSound(element, volume: volume);
         }
-      });
-    } catch (e) {
-      debugPrint('[Feel] could not play $asset: $e');
-    }
+      },
+    );
   }
 
-  // ── Battle music (user 2026-08-29) ────────────────────────────
-  // "Hier die Musik einfügen für den Battle screen als Loop." One long track
-  // for the length of a battle. mediaPlayer mode (the default), not
-  // lowLatency — that mode is built for short one-shot cues, not a streamed
-  // loop — with ReleaseMode.loop so it repeats without a gap. Ducked to half
-  // volume so it sits under the attack/hit cues above rather than fighting
-  // them; those keep playing at full volume.
-  static AudioPlayer? _musicPlayer;
+  // ── Cues from tool/audio, by name ───────────────────────────
+  // Everything beyond the seven UI moments above: construction, coins, level-up,
+  // battle hits, catching, hatching, monster voices. The enum is GENERATED
+  // (sfx.g.dart) together with the files, so a name cannot drift from its clip.
 
-  /// Starts the battle theme looping. Safe to call again while it's already
-  /// playing (a no-op, since the source doesn't change). Call from
-  /// battle_screen when a fight begins.
-  static void startBattleMusic() {
-    if (!_soundOn) return;
-    if (kIsWeb == false && _muteForTests) return;
+  /// Plays a named cue. [volume] scales it (1.0 = as mastered). [haptic] adds a
+  /// matching tap on the phone. Never throws.
+  static void sfx(Sfx cue, {double volume = 1.0, FeelHaptic? haptic}) {
+    _lastRichAt = DateTime.now();
+    if (haptic != null) _buzz(haptic);
+    _playCue(
+      cue.assets,
+      priority: cue.priority,
+      lengthMs: cue.lengthMs,
+      volume: volume,
+    );
+  }
+
+  static void _buzz(FeelHaptic h) {
+    if (!_hapticsOn) return;
     try {
-      final player = _musicPlayer ??= AudioPlayer();
-      _fireAndForget(
-        player.setReleaseMode(ReleaseMode.loop),
-        'music release mode',
-      );
-      _fireAndForget(
-        player.play(AssetSource('music/battle_theme.mp3'), volume: 0.5),
-        'battle music',
-      );
+      _fireAndForget(switch (h) {
+        FeelHaptic.light => HapticFeedback.lightImpact(),
+        FeelHaptic.medium => HapticFeedback.mediumImpact(),
+        FeelHaptic.heavy => HapticFeedback.heavyImpact(),
+      }, 'haptics');
     } catch (e) {
-      debugPrint('[Feel] could not play battle music: $e');
+      debugPrint('[Feel] no haptics here: $e');
     }
   }
 
-  /// Stops the battle theme. Call when the battle screen closes (win, loss,
-  /// flee, or the player navigating away) — a loop left running is the one
-  /// sound bug a player cannot miss.
-  static void stopBattleMusic() {
-    final player = _musicPlayer;
-    if (player == null) return;
-    _fireAndForget(player.stop(), 'stop battle music');
+  /// [sfx] after a delay — a hatchling's cry lands after the egg has cracked.
+  static void sfxLater(Sfx cue, Duration after, {double volume = 1.0, FeelHaptic? haptic}) {
+    // Not even scheduled when muted: a pending Timer would fail every widget test
+    // that opens a screen with a delayed cue.
+    if (!_soundOn || (kIsWeb == false && _muteForTests)) return;
+    Future<void>.delayed(after, () => sfx(cue, volume: volume, haptic: haptic));
   }
+
+  /// How the engine is doing: cues played, dropped (too soon or no room), evicted,
+  /// and the most voices ever sounding at once. For tests and the debug log.
+  static String get soundStats =>
+      'played ${_gate.played}, dropped ${_gate.dropped}, evicted ${_gate.evicted}, peak voices ${_gate.peak}';
+
+  /// A jingle is about to play: quiet the music under it for a moment.
+  static void duckMusic([Duration hold = const Duration(milliseconds: 3200)]) =>
+      MusicDirector.duck(hold);
+
+  // ── Music ───────────────────────────────────────────────────
+  // Two situations only: a fight, and everything else. Logic in [MusicDirector].
+
+  /// Starts the calm rotation (village, title and wild pieces taking turns) for
+  /// everything outside a fight: login, map, hunts, menus. Idempotent.
+  static void startCalmMusic() => MusicDirector.startCalm();
+
+  /// Browsers hold audio back until the first tap; the app root calls this on
+  /// every pointer-down so music starts with the player's first touch.
+  static void unlockAudio() {
+    MusicDirector.nudge();
+    AmbienceDirector.nudge();
+  }
+
+  /// Battle theme: on when a fight screen opens, off when it closes (win, loss,
+  /// flee, navigating away); the calm rotation fades back in with its next piece.
+  static void startBattleMusic() => MusicDirector.enterBattle();
+  static void stopBattleMusic() => MusicDirector.leaveBattle();
 
   /// Set by the test harness (and anything else that must stay silent) so a
   /// widget test does not try to open six audio channels.
   static bool _muteForTests = false;
 
   @visibleForTesting
-  static void debugMute() => _muteForTests = true;
+  static void debugMute() {
+    _muteForTests = true;
+    MusicDirector.silentForTests = true;
+    AmbienceDirector.silentForTests = true;
+  }
 
   @visibleForTesting
   static void debugReset() {
     _muteForTests = false;
+    MusicDirector.silentForTests = false;
+    AmbienceDirector.silentForTests = false;
+    MusicDirector.enabled = true;
+    _sfxVolume = 1.0;
+    _musicVolume = 1.0;
+    _gate.reset();
+    _musicOn = true;
     _soundOn = true;
     _hapticsOn = true;
     _loaded = false;
   }
+}
+
+// ── Which cue belongs to which game concept ──────────────────
+// Kept next to the cues so a new element or status gets its sound in one place
+// and the compiler (exhaustive switches) says when one is missing.
+
+extension ElementSfx on CreatureElement {
+  /// A short flavour layer under the hit (neutral has none: its weight clip is
+  /// the whole sound).
+  Sfx? get impactSfx => switch (this) {
+    CreatureElement.fire => Sfx.impactFire,
+    CreatureElement.ice => Sfx.impactIce,
+    CreatureElement.plant => Sfx.impactPlant,
+    CreatureElement.lightning => Sfx.impactLightning,
+    CreatureElement.water => Sfx.impactWater,
+    CreatureElement.stone => Sfx.impactStone,
+    CreatureElement.light => Sfx.impactLight,
+    CreatureElement.shadow => Sfx.impactShadow,
+    CreatureElement.neutral => null,
+  };
+
+  /// A monster's voice by type.
+  Sfx get crySfx => switch (this) {
+    CreatureElement.fire => Sfx.cryFire,
+    CreatureElement.ice => Sfx.cryIce,
+    CreatureElement.plant => Sfx.cryPlant,
+    CreatureElement.lightning => Sfx.cryLightning,
+    CreatureElement.water => Sfx.cryWater,
+    CreatureElement.stone => Sfx.cryStone,
+    CreatureElement.light => Sfx.cryLight,
+    CreatureElement.shadow => Sfx.cryShadow,
+    CreatureElement.neutral => Sfx.cryMid,
+  };
+}
+
+extension MainStatusSfx on MainStatusKind {
+  Sfx get sfx => switch (this) {
+    MainStatusKind.burn => Sfx.statusBurn,
+    MainStatusKind.frost => Sfx.statusFrost,
+    MainStatusKind.freeze => Sfx.statusFreeze,
+    MainStatusKind.poison => Sfx.statusPoison,
+    MainStatusKind.fear => Sfx.statusFear,
+    MainStatusKind.sleep => Sfx.statusSleep,
+    MainStatusKind.petrify => Sfx.statusPetrify,
+    MainStatusKind.paralysis => Sfx.statusParalysis,
+    MainStatusKind.soaked => Sfx.statusSoaked,
+    MainStatusKind.dazzled => Sfx.statusDazzled,
+    MainStatusKind.confusion => Sfx.statusConfusion,
+  };
+}
+
+extension DebuffSfx on SecondaryDebuffKind {
+  Sfx get sfx => switch (this) {
+    SecondaryDebuffKind.blind => Sfx.debuffBlind,
+    SecondaryDebuffKind.speedDown => Sfx.debuffSlow,
+    SecondaryDebuffKind.attackDown => Sfx.debuffAttack,
+    SecondaryDebuffKind.defenseDown => Sfx.debuffDefense,
+    SecondaryDebuffKind.regression => Sfx.debuffRegress,
+  };
+}
+
+extension SelfBuffSfx on SelfBuffKind {
+  Sfx get sfx => switch (this) {
+    SelfBuffKind.armor => Sfx.buffArmor,
+    SelfBuffKind.rage => Sfx.buffRage,
+    SelfBuffKind.haste => Sfx.buffHaste,
+  };
 }

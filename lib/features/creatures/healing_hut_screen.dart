@@ -6,6 +6,8 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_theme.dart';
+import '../../core/ui/ambience_director.dart';
+import '../../core/ui/feel.dart';
 import '../../core/ui/snack.dart';
 import '../onboarding/intro_flow.dart';
 import '../onboarding/intro_spotlight.dart';
@@ -47,6 +49,8 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
   @override
   void initState() {
     super.initState();
+    // The hospital's own quiet loop (a pot bubbling, soft chimes) while this screen is open.
+    AmbienceDirector.enterHospital();
     // Tutorial safety net: the step's "Heal" must be payable even on an
     // account that never received its jumpstart fish (see
     // SettlementController.ensureTutorialHealGoods).
@@ -63,13 +67,24 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
       if (_creatures.healingCreatures.isEmpty && _creatures.healQueue.isEmpty) {
         return;
       }
+      final before = {for (final c in _creatures.healingCreatures) c.id: c.isKo};
       _creatures.resolveFinishedHeals();
+      final after = {for (final c in _creatures.healingCreatures) c.id};
+      final done = before.entries.where((e) => !after.contains(e.key)).toList();
+      if (done.isNotEmpty) {
+        // Someone is well again; someone who was K.O. gets the longer, warmer one.
+        Feel.sfx(
+          done.any((e) => e.value) ? Sfx.hospitalRevive : Sfx.hospitalDone,
+          haptic: FeelHaptic.medium,
+        );
+      }
       setState(() {});
     });
   }
 
   @override
   void dispose() {
+    AmbienceDirector.leaveHospital();
     _ticker?.cancel();
     super.dispose();
   }
@@ -94,11 +109,25 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
   }
 
   /// What treating [c] alone costs, in the goods its own era is billed in.
+  /// Capped at what you hold while every monster is down (the emergency rule,
+  /// see [isStrandedRoster]) — so the tile can never be a dead button then.
   Map<String, double> _costOf(CreatureInstance c) => healCost(
     [c],
     _ctrl.resources?.asMap ?? const {},
     costMult: 1 - _ctrl.healReduction('cost'),
+    stranded: _creatures.isStranded,
   );
+
+  /// Whether [c]'s bill is the emergency one — every monster down and the
+  /// normal price more than you hold.
+  bool _isEmergency(CreatureInstance c) {
+    if (!_creatures.isStranded) return false;
+    final stock = _ctrl.resources?.asMap ?? const <String, double>{};
+    return !canAfford(
+      healCost([c], stock, costMult: 1 - _ctrl.healReduction('cost')),
+      stock,
+    );
+  }
 
   /// How long [c] will be out — the base wound time cut by the hut's healers.
   Duration _durationOf(CreatureInstance c) =>
@@ -108,7 +137,7 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
 
   /// Free treatment slots, or null when the hut has no cap authored.
   int? get _freeSlots {
-    final cap = _ctrl.healCapacity;
+    final cap = _creatures.treatmentCapacity;
     return cap == null ? null : cap - _inTreatment.length;
   }
 
@@ -130,10 +159,21 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
 
   Future<void> _run(String key, Future<String?> Function() action) async {
     setState(() => _busy = key);
+    final before = {for (final c in _creatures.healingCreatures) c.id};
     final err = await action();
     if (!mounted) return;
     setState(() => _busy = null);
-    if (err != null) context.snack(err, error: true);
+    if (err != null) {
+      Feel.deny();
+      context.snack(err, error: true);
+    } else {
+      final after = {for (final c in _creatures.healingCreatures) c.id};
+      if (after.difference(before).isNotEmpty) {
+        Feel.sfx(Sfx.hospitalStart, volume: 0.9, haptic: FeelHaptic.light); // a treatment begins
+      } else if (before.difference(after).isNotEmpty) {
+        Feel.sfx(Sfx.hospitalDone, haptic: FeelHaptic.medium); // bought out with gold
+      }
+    }
   }
 
   static String _hp(CreatureInstance c) =>
@@ -379,7 +419,9 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
       barColor: hpFrac < 0.3 ? UiPalette.warn : UiPalette.better,
       // What it costs and how long it takes, ON the tile, so a grid of them
       // lines up into figures you can compare.
-      note: '${_goodsLabel(cost)} · ⏱ ${_fmt(_durationOf(c))}',
+      note: _isEmergency(c)
+          ? 'Emergency care${cost.isEmpty ? '' : ': ${_goodsLabel(cost)}'} · ⏱ ${_fmt(_durationOf(c))}'
+          : '${_goodsLabel(cost)} · ⏱ ${_fmt(_durationOf(c))}',
       noteWarn: !affordable && !queueing,
       // "Heal", not "Treat" (user 2026-09-30, same rename as the intro
       // card's own CTA for this step).

@@ -13,6 +13,7 @@ import 'models/creature_enums.dart';
 import 'services/capture_math.dart';
 import 'widgets/creature_family.dart' show CreatureFigure;
 import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/ui/feel.dart';
 import '../../core/ui/game_text.dart';
 
 /// The Balkenjagd catch screen (user 2026-10-01, replacing the old inline
@@ -159,6 +160,7 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
     if (_phase != _Phase.ready) return;
     _lastTick = null;
     _ticker.start();
+    Feel.sfx(Sfx.catchThrow);
     setState(() => _phase = _Phase.running);
   }
 
@@ -187,12 +189,23 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
   void _finishRound() {
     final pct = _percent;
     setState(() => _phase = _Phase.rolling);
+    // The ball wobbles three times before it settles.
+    Feel.sfx(Sfx.catchShake);
+    Feel.sfxLater(Sfx.catchShake, const Duration(milliseconds: 190));
+    Feel.sfxLater(Sfx.catchShake, const Duration(milliseconds: 380));
     Future.delayed(const Duration(milliseconds: 550), () {
       if (!mounted) return;
       final caught =
           widget.guaranteedCatch ||
           widget.deterministicCombat ||
           widget.rng.nextDouble() * 100 < pct;
+      if (caught) {
+        Feel.duckMusic();
+        Feel.sfx(Sfx.catchSuccess, haptic: FeelHaptic.medium);
+        Feel.sfxLater(Sfx.cryMid, const Duration(milliseconds: 650));
+      } else {
+        Feel.sfx(Sfx.catchFail);
+      }
       setState(() {
         _caught = caught;
         _phase = _Phase.done;
@@ -380,7 +393,12 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
           // 2026-10-04: "der Balken soll breit/hoch genug sein") — this is
           // the ONLY progress indicator on screen now that it sits above
           // the track instead of a thin strip underneath it.
-          VoxelBar(value: pct / 100, height: 18, block: 12, color: color ?? UiPalette.better),
+          VoxelBar(
+            value: pct / 100,
+            height: 18,
+            block: 12,
+            color: color ?? UiPalette.better,
+          ),
         ],
       ),
     );
@@ -394,11 +412,11 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
           children: [
             Text(
               MediaQuery.sizeOf(context).width < 700
-                  ? 'Hold ◀ ▶ to slide the bar under it, then Ready.'
+                  ? 'Hold ◀️ ▶️ to slide the bar under it, then Ready.'
                   : widget.guaranteedCatch
-                  ? 'Hold ◀ or ▶ to slide the bar under the monster. This is a '
+                  ? 'Hold ◀️ or ▶️ to slide the bar under the monster. This is a '
                         'practice throw — it cannot get away.'
-                  : 'Hold ◀ or ▶ to slide the bar under the wild, then press '
+                  : 'Hold ◀️ or ▶️ to slide the bar under the wild, then press '
                         'Ready.',
               textAlign: TextAlign.center,
               style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
@@ -409,7 +427,7 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
         );
       case _Phase.running:
         return Text(
-          'Hold ◀ ▶ to keep the bar over the wild.',
+          'Hold ◀️ ▶️ to keep the bar over the wild.',
           style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
         );
       case _Phase.rolling:

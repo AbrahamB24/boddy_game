@@ -8,6 +8,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../../core/theme/ui_theme.dart';
 import '../../core/ui/snack.dart';
 import '../../core/theme/ui_kit.dart';
+import '../../core/ui/feel.dart';
 import '../common/widgets/empty_monster_slot.dart';
 import '../common/widgets/filter_pills.dart';
 import '../common/widgets/monster_tile_grid.dart';
@@ -197,6 +198,11 @@ class _BreedingPaneState extends State<BreedingPane> {
         _slotBId = null;
       }
     });
+    if (error == null) {
+      Feel.sfx(Sfx.breedStart, haptic: FeelHaptic.light);
+    } else {
+      Feel.deny();
+    }
     context.snack(error ?? 'Breeding started!');
   }
 

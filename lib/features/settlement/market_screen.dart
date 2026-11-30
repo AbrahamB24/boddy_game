@@ -5,6 +5,9 @@ import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 
 import '../../core/theme/ui_kit.dart';
+import '../../core/ui/feel.dart';
+import '../../core/ui/number_format.dart';
+import '../../core/theme/kit_inputs.dart' show KitSegment;
 import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../../core/ui/snack.dart';
@@ -139,7 +142,13 @@ class _MarketScreenState extends State<MarketScreen> {
     final err = await action();
     if (!mounted) return;
     setState(() => _busy = null);
-    if (err != null) context.snack(err, error: true);
+    if (err != null) {
+      Feel.deny();
+      context.snack(err, error: true);
+    } else {
+      // A trade went out: coins.
+      Feel.sfx(Sfx.coin);
+    }
   }
 
   /// Sends [amountFrom] of [from] out and books [amountTo] of [to] for the
@@ -238,7 +247,7 @@ class _MarketScreenState extends State<MarketScreen> {
           borderRadius: vr(9),
         ),
         child: Text(
-          '🪙 ${_ctrl.gold.toInt()}',
+          '🪙 ${shortNumberAbove(_ctrl.gold)}',
           style: Ui.value(size: 12).copyWith(color: _ink),
         ),
       ),
@@ -287,53 +296,17 @@ class _MarketScreenState extends State<MarketScreen> {
     );
   }
 
-  Widget _tile(_MarketTab tab, String glyph, String title, String sub) {
-    final on = _tab == tab;
-    return Expanded(
-      child: Pressable(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => setState(() => _tab = tab),
-        child: Container(
+  Widget _tile(_MarketTab tab, String glyph, String title, String sub) =>
+      Expanded(
+        child: KitSegment(
+          title: title,
+          sub: sub,
+          emoji: glyph,
           height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: on ? goldButton() : menuButton(),
-          child: Row(
-            children: [
-              Text(glyph, style: const TextStyle(fontSize: 24)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w400,
-                        color: _ink,
-                      ),
-                    ),
-                    Text(
-                      sub,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w400,
-                        color: on ? _ink.withValues(alpha: 0.75) : _inkSoft,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          selected: _tab == tab,
+          onTap: () => setState(() => _tab = tab),
         ),
-      ),
-    );
-  }
+      );
 
   // ── The body of each tab ──────────────────────────────────────────────
   Widget _body() {
@@ -925,8 +898,7 @@ class _MarketScreenState extends State<MarketScreen> {
     if (stock.isEmpty) {
       return Center(
         child: Text(
-          'Nothing is stocked yet — give an item a buy price in Dev Mode → '
-          'Items.',
+          'Nothing is stocked yet.',
           style: Ui.dim(size: 11).copyWith(color: UiPalette.warn),
         ),
       );
@@ -989,9 +961,9 @@ class _MarketScreenState extends State<MarketScreen> {
                             child: Text(
                               '$owned',
                               style: const TextStyle(
-                                fontSize: 9,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w400,
-                                color: Colors.white,
+                                color: UiPalette.ink,
                               ),
                             ),
                           ),
@@ -1084,7 +1056,7 @@ class _MarketScreenState extends State<MarketScreen> {
               const Text(
                 'CARAVAN',
                 style: TextStyle(
-                  fontSize: 9,
+                  fontSize: 11,
                   fontWeight: FontWeight.w400,
                   letterSpacing: 0.9,
                   color: UiPalette.accent,
@@ -1283,7 +1255,7 @@ class _MarketScreenState extends State<MarketScreen> {
             const Text(
               'ON THE ROAD',
               style: TextStyle(
-                fontSize: 9,
+                fontSize: 11,
                 fontWeight: FontWeight.w400,
                 letterSpacing: 0.9,
                 color: UiPalette.accent,
@@ -1551,6 +1523,7 @@ class _MarketScreenState extends State<MarketScreen> {
       body:
           'Only the saved party is dropped — the monsters in it are untouched.',
       confirmLabel: 'Forget',
+      danger: true,
       cancelLabel: 'Keep',
     );
     if (!ok || !mounted) return;

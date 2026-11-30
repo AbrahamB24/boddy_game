@@ -43,7 +43,7 @@ class CreatureDetailScreen extends StatefulWidget {
   /// your starter soll 1:1 so aussehen wie der Monsterdetailscreen").
   final CreatureInstance? previewCreature;
 
-  /// Replaces the Release button (and, in Dev Mode, its dev buttons) at the
+  /// Replaces the Release button (and, in authoring, its dev buttons) at the
   /// foot of the General tab — the starter preview swaps that whole block
   /// for its own "Choose" button, since none of Release/rename/evolve make
   /// sense on a creature that isn't owned yet.
@@ -140,6 +140,9 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
   void initState() {
     super.initState();
     _refLevel = widget.initialRefLevel;
+    // Its voice, by type, once, when you open its page.
+    final element = _creature?.species?.element;
+    if (element != null) Feel.sfxLater(element.crySfx, const Duration(milliseconds: 250), volume: 0.7);
   }
 
   /// The Stats tab's "what is this for" popover (user 2026-09-06: "wenn ich
@@ -308,7 +311,11 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
     if (err != null) {
       context.snack(err, error: true);
     } else {
-      Feel.fanfare();
+      // Only on success: the shimmer and the chord must not promise an
+      // evolution that did not happen.
+      Feel.duckMusic(const Duration(milliseconds: 4800));
+      Feel.sfx(Sfx.evolve, haptic: FeelHaptic.heavy);
+      Feel.sfxLater(Sfx.cryLarge, const Duration(milliseconds: 3000), volume: 0.9);
       context.snack('✨ $before evolved into ${creature.displayName}!');
     }
   }
@@ -371,8 +378,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
   // returns TWO columns ([_columnsFor]) instead of one long list.
   @override
   Widget build(BuildContext context) {
-    final scaffoldElement =
-        _creature?.species?.element.color ?? UiPalette.tan;
+    final scaffoldElement = _creature?.species?.element.color ?? UiPalette.tan;
     return Scaffold(
       backgroundColor: Color.lerp(scaffoldElement, Colors.black, 0.35),
       body: ListenableBuilder(
@@ -398,9 +404,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
           return Stack(
             fit: StackFit.expand,
             children: [
-              Positioned.fill(
-                child: VoxelBackdrop(color: element),
-              ),
+              Positioned.fill(child: VoxelBackdrop(color: element)),
               SafeArea(
                 child: MediaQuery(
                   data: MediaQuery.of(context),
@@ -461,19 +465,19 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
           top: 8,
           right: 12,
           child: Pressable(
-                  onTap: () => Navigator.of(context).pop(),
-                  child: Container(
-                    width: KitCloseButton.size,
-                    height: KitCloseButton.size,
-                    alignment: Alignment.center,
-                    decoration: ShapeDecoration(
-                      color: Voxel.tone(element, 3),
-                      shape: const VoxelShape(notch: 2),
-                      shadows: voxelDrop(depth: 2),
-                    ),
-                    child: const GameIcon('arrowLeft', size: 24),
-                  ),
-                ),
+            onTap: () => Navigator.of(context).pop(),
+            child: Container(
+              width: KitCloseButton.size,
+              height: KitCloseButton.size,
+              alignment: Alignment.center,
+              decoration: ShapeDecoration(
+                color: Voxel.tone(element, 3),
+                shape: const VoxelShape(notch: 2),
+                shadows: voxelDrop(depth: 2),
+              ),
+              child: const GameIcon('arrowLeft', size: 24),
+            ),
+          ),
         ),
         // THE TABS AS A RAIL (variant 3): they cost 70 px of width instead of a
         // 56-px row of height, and the height is what the Stats page needs.
@@ -544,7 +548,9 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
             color: fill,
             fontSize: 19,
             fontWeight: FontWeight.w400,
-            shadows: const [Shadow(color: Color(0xCC000000), offset: Offset(0, 1))],
+            shadows: const [
+              Shadow(color: Color(0xCC000000), offset: Offset(0, 1)),
+            ],
           ),
         ),
         const SizedBox(height: 5),
@@ -651,8 +657,8 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                   alignment: Alignment.center,
                   decoration: ShapeDecoration(
                     color: (_tab == i
-                              ? Voxel.tone(element, 4)
-                              : Voxel.tone(element, 1)),
+                        ? Voxel.tone(element, 4)
+                        : Voxel.tone(element, 1)),
                     shape: _sh(radius: 14),
                     shadows: voxelDrop(depth: _tab == i ? 1 : 3),
                   ),
@@ -706,9 +712,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
     // (the backdrop, the back button, the Level/XP block under the portrait);
     // this chip was still the kit's flat gold.
     final levelTint = Color.lerp(element, Colors.white, 0.35)!;
-    const shadow = [
-      Shadow(color: Color(0xAA000000), offset: Offset(0, 1)),
-    ];
+    const shadow = [Shadow(color: Color(0xAA000000), offset: Offset(0, 1))];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -799,12 +803,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
     );
   }
 
-  Widget _chip(
-    String text, {
-    Color? bg,
-    Color fg = Colors.white,
-    Color? dot,
-  }) =>
+  Widget _chip(String text, {Color? bg, Color fg = Colors.white, Color? dot}) =>
       Container(
         // One fixed height for every chip: emoji glyphs (⚡, element) have
         // taller line boxes than plain text, which made the chips uneven.
@@ -1379,11 +1378,11 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
           ),
           Expanded(
             child: VoxelBar(
-                    value: maxVal > 0 ? barValues[stat]! / maxVal : 0,
-                    color: barColor,
-                    height: 9,
-                    block: 7,
-                  ),
+              value: maxVal > 0 ? barValues[stat]! / maxVal : 0,
+              color: barColor,
+              height: 9,
+              block: 7,
+            ),
           ),
           const SizedBox(width: 4),
           num('${values[stat]}', valueStyle, valueBeats),
@@ -1473,7 +1472,8 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                     // A legendary's own stat (user 2026-11-17): how well it
                     // speeds up another player's lair as a trainer. Fixed per
                     // species, so no growth column.
-                    if (creature.species?.rarity == CreatureRarity.legendary) ...[
+                    if (creature.species?.rarity ==
+                        CreatureRarity.legendary) ...[
                       const SizedBox(height: 9),
                       _fillPanel(
                         flex: 26,
@@ -1490,12 +1490,14 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                         ),
                         child: Center(
                           child: VoxelBar(
-                                  value: (creature.species!.trainerPower / 2)
-                                      .clamp(0.0, 1.0),
-                                  color: barColor,
-                                  height: 9,
-                                  block: 7,
-                                ),
+                            value: (creature.species!.trainerPower / 2).clamp(
+                              0.0,
+                              1.0,
+                            ),
+                            color: barColor,
+                            height: 9,
+                            block: 7,
+                          ),
                         ),
                       ),
                     ],
@@ -1529,9 +1531,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
               child: Container(
                 alignment: Alignment.center,
                 decoration: ShapeDecoration(
-                  color: i == selected
-                      ? Colors.white
-                      : (Voxel.tone(_elem, 0)),
+                  color: i == selected ? Colors.white : (Voxel.tone(_elem, 0)),
                   shape: _sh(radius: 12),
                 ),
                 child: FittedBox(
@@ -2327,7 +2327,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
     final held = [
       for (final e in _settlement.items.entries)
         if (kItemDefs[e.key] case final ItemDef d
-            when (d.kind == ItemKind.heal && missing > 0) ||
+            when (d.kind == ItemKind.heal && missing > 0 && !ko) ||
                 (d.kind == ItemKind.revive && ko))
           (d, e.value),
     ];

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../models/ability_def.dart';
 import '../models/combatant.dart';
 import '../models/creature_enums.dart';
+import '../models/species_balance.dart';
 import '../models/status_effects.dart';
 import 'combat_tuning.dart';
 import '../../../core/tuning/game_tuning.dart';
@@ -65,6 +66,14 @@ class CombatEvent {
   /// The UI closes a big yellow ring over it, reading as "AP recharging".
   final bool charging;
 
+  /// The main status that just LANDED on [target] (burn, sleep, …), so the screen
+  /// can give each its own sound. Only ever set on its own zero-amount event
+  /// riding next to the hit — never on a damage number.
+  final MainStatusKind? status;
+
+  /// Which secondary debuff landed (slow, blind, …); rides the [debuff] event.
+  final SecondaryDebuffKind? debuffKind;
+
   const CombatEvent({
     required this.target,
     this.actor,
@@ -77,6 +86,8 @@ class CombatEvent {
     this.buff = false,
     this.debuff = false,
     this.charging = false,
+    this.status,
+    this.debuffKind,
   });
 }
 
@@ -112,9 +123,28 @@ class CombatEngine extends ChangeNotifier {
   /// roll match the guaranteed outcome instead of contradicting it.
   final bool deterministicCombat;
 
-  /// FFX-style CTB: a combatant's next turn lands `_turnCost / speed` time
-  /// units after its current one — double speed = twice as many turns.
+  /// FFX-style CTB: a combatant's next turn lands [_turnGap] time units after
+  /// its current one.
   static const double _turnCost = 1000.0;
+
+  /// Speed at which the exponent below changes nothing (a mid-budget SPD), so
+  /// the absolute clock stays where it was and only the RATIOS compress.
+  static const double _ctbSpeedPivot = 40.0;
+
+  /// Time until [c]'s next turn: `_turnCost / (pivot · (speed/pivot)^e)`.
+  /// e = [Dials.ctbSpeedExponent]. At e = 1 this is the old `_turnCost/speed`
+  /// (double speed = twice the turns). Turn frequency was linear in speed while
+  /// damage already grows ~ATK²/(ATK+DEF), so every fast attacker got its stat
+  /// counted twice (more turns AND each turn hits harder) — balance-systems
+  /// run 2026-11-29b, docs/balancing.md §4d.
+  static double _turnGap(Combatant c) {
+    final e = GameTuning.i.raw(Dials.ctbSpeedExponent);
+    final s = c.effectiveSpeed;
+    final eff = e == 1.0
+        ? s
+        : _ctbSpeedPivot * math.pow(s / _ctbSpeedPivot, e).toDouble();
+    return _turnCost / math.max(1e-6, eff);
+  }
 
   /// The always-available hit every monster has, inside the "Basis" move-power
   /// class (30-50) from the balance pass. It costs [kBasicAttackApCost] AP —
@@ -138,7 +168,7 @@ class CombatEngine extends ChangeNotifier {
   /// At the standard budget (ATK=DEF): basis ≈ 0.5·ATK·damageScale + 2,
   /// i.e. per-hit ≈ maxHP/5 at every level (both scale with stat growth).
   ///
-  /// NOW a live dial (CombatTuning), editable in Dev Mode ▸ Balance. This
+  /// NOW a live dial (CombatTuning), editable in the content tables. This
   /// getter is the single read point so tuning takes effect on the next hit
   /// with no restart; the const default lives in CombatTuning.
   static double get damageScale => CombatTuning().damageScale;
@@ -172,6 +202,11 @@ class CombatEngine extends ChangeNotifier {
 
   CombatOutcome? outcome;
   String lastAction = '';
+
+  /// The ability behind the most recent action — null for anything that is not an
+  /// ability (a switch, an item, a skipped turn, status upkeep). The battle screen
+  /// reads its element, target shape and riders to pick the sounds.
+  AbilityDef? lastAbility;
 
   /// Bumped once per resolved action (basic attack, ability use, forced/
   /// voluntary switch, a frozen/feared skip) — a monotonic identity for "a
@@ -260,7 +295,7 @@ class CombatEngine extends ChangeNotifier {
     // deterministic (list order) instead of map-iteration luck.
     var i = 0;
     for (final c in [...players, ...enemies]) {
-      c.nextTurnAt = _turnCost / c.effectiveSpeed + i * 0.001;
+      c.nextTurnAt = _turnGap(c) + i * 0.001;
       i++;
     }
     // Both sides take the field in ROSTER ORDER — the first three of the party
@@ -627,7 +662,7 @@ class CombatEngine extends ChangeNotifier {
   List<Combatant> forecast(int count) {
     final sim = [
       for (final c in _activeAlive)
-        (combatant: c, at: c.nextTurnAt, gain: _turnCost / c.effectiveSpeed),
+        (combatant: c, at: c.nextTurnAt, gain: _turnGap(c)),
     ];
     final order = <Combatant>[];
     final at = {for (final e in sim) e.combatant: e.at};
@@ -654,7 +689,7 @@ class CombatEngine extends ChangeNotifier {
     final now =
         _acting?.nextTurnAt ??
         (_activeAlive.isEmpty ? c.nextTurnAt : _lowestNextTurn().nextTurnAt);
-    c.nextTurnAt = now + _turnCost / c.effectiveSpeed;
+    c.nextTurnAt = now + _turnGap(c);
   }
 
   /// Sends a reserve in. Two jobs, as before:
@@ -687,6 +722,7 @@ class CombatEngine extends ChangeNotifier {
       playerField[slot] = target;
       _sendIn(target);
       lastEvents.clear();
+    lastAbility = null;
       actionSeq++;
       lastAction = '🔄 ${target.name} steps up!';
       // Resume whatever the empty slot interrupted — the end of a turn, or
@@ -711,6 +747,7 @@ class CombatEngine extends ChangeNotifier {
     playerField[slot] = target;
     _acting = target;
     lastEvents.clear();
+    lastAbility = null;
     actionSeq++;
     lastAction = '🔄 ${target.name} steps up!';
     _afterAction(target);
@@ -742,6 +779,7 @@ class CombatEngine extends ChangeNotifier {
       enemyField[slot] = target;
       _sendIn(target);
       lastEvents.clear();
+    lastAbility = null;
       actionSeq++;
       lastAction = '🔄 ${target.name} steps up!';
       _advanceIfPending();
@@ -760,6 +798,7 @@ class CombatEngine extends ChangeNotifier {
     enemyField[slot] = target;
     _acting = target;
     lastEvents.clear();
+    lastAbility = null;
     actionSeq++;
     lastAction = '🔄 ${target.name} steps up!';
     _afterAction(target);
@@ -784,6 +823,7 @@ class CombatEngine extends ChangeNotifier {
     }
     actor.ap -= kItemApCost;
     lastEvents.clear();
+    lastAbility = null;
     actionSeq++;
     lastAction = '🎒 ${actor.name} uses an item';
     _afterAction(actor);
@@ -810,6 +850,7 @@ class CombatEngine extends ChangeNotifier {
     }
     actor.ap -= kCatchApCost;
     lastEvents.clear();
+    lastAbility = null;
     actionSeq++;
     lastAction = '🪤 ${actor.name} tries a catch';
     _afterAction(actor);
@@ -857,7 +898,7 @@ class CombatEngine extends ChangeNotifier {
   }
 
   // ── Actions ───────────────────────────────────────────────
-  /// AP an ability costs. The author can now set it explicitly in Dev Mode
+  /// AP an ability costs. The author can now set it explicitly in authoring
   /// (AbilityDef.apCost); otherwise it is derived from the move's strength.
   /// This just delegates to [AbilityDef.resolvedApCost] — the one source of
   /// truth (the value the abilities are already capped to per unlock stage in
@@ -908,6 +949,7 @@ class CombatEngine extends ChangeNotifier {
     _countAction(actor, ability);
     _turnPriority = math.max(_turnPriority, ability.priority);
     lastEvents.clear();
+    lastAbility = ability;
     actionSeq++;
 
     // Self-penalty (Power Surge/Gaia's Wrath): always applies on use, hit or miss.
@@ -1141,6 +1183,9 @@ class CombatEngine extends ChangeNotifier {
         parts.add(
           '${t.name} ${ability.inflictMain!.emoji} ${ability.inflictMain!.label}',
         );
+        lastEvents.add(
+          CombatEvent(target: t, actor: actor, status: ability.inflictMain),
+        );
       }
       if (ability.inflictDebuff != null &&
           rng.nextDouble() < ability.inflictDebuffChance) {
@@ -1156,7 +1201,14 @@ class CombatEngine extends ChangeNotifier {
         // than replacing it — the hit still flashes/shakes AND the
         // red-lines-falling cue plays over the same target (see
         // battle_screen's _consumeCombatEvents).
-        lastEvents.add(CombatEvent(target: t, actor: actor, debuff: true));
+        lastEvents.add(
+          CombatEvent(
+            target: t,
+            actor: actor,
+            debuff: true,
+            debuffKind: ability.inflictDebuff,
+          ),
+        );
       }
     }
   }
@@ -1225,6 +1277,7 @@ class CombatEngine extends ChangeNotifier {
   void _endTurn() {
     final actor = currentActor;
     lastEvents.clear();
+    lastAbility = null;
     lastEvents.add(CombatEvent(target: actor, actor: actor, charging: true));
     actionSeq++;
     lastAction = '${actor.name} builds AP…';
@@ -1257,6 +1310,7 @@ class CombatEngine extends ChangeNotifier {
     if (outcome != null) return;
     outcome = CombatOutcome.fled;
     lastEvents.clear();
+    lastAbility = null;
     lastAction = 'Fled!';
     notifyListeners();
   }
@@ -1292,38 +1346,10 @@ class CombatEngine extends ChangeNotifier {
         ? actor
         : allies.reduce((a, b) => a.hp / a.maxHp <= b.hp / b.maxHp ? a : b);
 
-    // 1. Emergency heal for whoever on the field is worst off, below 45%.
-    // A SELF-only heal can only ever land on the actor — casting it because
-    // a DIFFERENT ally is bleeding healed nobody, and since the turn stays
-    // open while AP remain, the AI used to burn its whole pool re-casting a
-    // 0-HP heal on itself.
-    final heal = _affordableHeal(actor);
-    if (heal != null) {
-      final selfOnly =
-          heal.target == AbilityTarget.self ||
-          (heal.target == AbilityTarget.ally && allies.length <= 1);
-      final patient = selfOnly ? actor : ally;
-      if (patient.hp / patient.maxHp < 0.45) {
-        useAbility(actor, heal, patient);
-        return;
-      }
-    }
-
-    // 2. Set up with a buff/debuff EARLY in the turn — but only when there's
-    // still AP left afterwards to attack (buffs are cheap, so this leans into
-    // the "buff then hit" play the cheap cost is meant to encourage, and shows
-    // the player buffs/debuffs are worth using). Skip if the effect is already
-    // in place, so the AI doesn't waste AP re-buffing.
-    final setup = _pickSetupAbility(actor, target);
-    if (setup != null &&
-        actor.ap >= abilityApCost(setup) + kBasicAttackApCost) {
-      useAbility(actor, setup, setup.kind == AbilityKind.buff ? actor : target);
-      return;
-    }
-
-    // 3. Best damage ability vs. the lone opponent (STAB + element multiplier
-    //    included in the ranking) — scored twice: the best AFFORDABLE one, and
-    //    the best REGARDLESS of AP, which drives the banking decision below.
+    // 0. Score the damage options FIRST (Balance-Lauf Systeme 2026-11-30):
+    //    the best AFFORDABLE move and the best REGARDLESS of AP (STAB + element
+    //    multiplier in the ranking). Whether a hit right now ends the fight
+    //    decides the heal, the setup and the banking below.
     AbilityDef? best;
     double bestScore = 0;
     AbilityDef? bestAny;
@@ -1343,19 +1369,75 @@ class CombatEngine extends ChangeNotifier {
         best = a;
       }
     }
+    // Same rough reach estimate [_pickAiTarget] uses.
+    final nowScore = math.max(
+      bestScore,
+      actor.ap >= kBasicAttackApCost ? basicAttackPower.toDouble() : 0.0,
+    );
+    final reachNow =
+        (nowScore / basicAttackPower) *
+        mitigatedAttack(actor, target) *
+        damageScale;
+    final finishesNow = nowScore > 0 && reachNow >= target.hp;
+
+    // 1. Emergency heal for whoever on the field is worst off, below 45%.
+    // A SELF-only heal can only ever land on the actor — casting it because
+    // a DIFFERENT ally is bleeding healed nobody, and since the turn stays
+    // open while AP remain, the AI used to burn its whole pool re-casting a
+    // 0-HP heal on itself. Not when a hit right now ends the fight: removing
+    // the attacker heals more than any spell.
+    final heal = _affordableHeal(actor);
+    if (heal != null && !finishesNow) {
+      final selfOnly =
+          heal.target == AbilityTarget.self ||
+          (heal.target == AbilityTarget.ally && allies.length <= 1);
+      final patient = selfOnly ? actor : ally;
+      if (patient.hp / patient.maxHp < 0.45) {
+        useAbility(actor, heal, patient);
+        return;
+      }
+    }
+
+    // 2. Set up with a buff/debuff EARLY in the turn — but only when there's
+    // still AP left afterwards to attack (buffs are cheap, so this leans into
+    // the "buff then hit" play the cheap cost is meant to encourage, and shows
+    // the player buffs/debuffs are worth using). Skip if the effect is already
+    // in place, so the AI doesn't waste AP re-buffing — and skip it when the
+    // hit alone already finishes the target.
+    final setup = finishesNow ? null : _pickSetupAbility(actor, target);
+    if (setup != null &&
+        actor.ap >= abilityApCost(setup) + kBasicAttackApCost) {
+      useAbility(actor, setup, setup.kind == AbilityKind.buff ? actor : target);
+      return;
+    }
 
     // 3b. BANK (AP redesign 2026-07-20: pools carry over, regen < capacity).
     // If a CLEARLY better move is unaffordable now but payable next turn by
     // saving, end the turn instead of wasting the AP on a weak hit — the play
     // the carried-AP economy exists to reward. Guards: the move must fit the
     // capacity at all, and banking must actually get us there next turn.
+    //
+    // Never bank when what is affordable NOW already drops the target (live
+    // QA 2026-11-29). Never bank while the actor is in heal range and carries
+    // a heal either (live QA 2026-11-30, Tidelord Lv 5 vs a faster
+    // Shadowmouse on auto: the saved AP went to Regeneration every time, the
+    // next turn it banked again — heal, bank, heal, bank, K.O. without one
+    // hit in 32–37 % of fights). The saved AP would only feed step 1 again.
+    final healPending =
+        actor.hp / actor.maxHp < 0.45 &&
+        actor.abilities.any((a) => a.kind == AbilityKind.heal);
     if (bestAny != null && !identical(bestAny, best)) {
       final cost = abilityApCost(bestAny);
       final cap = maxActionPointsForStage(actor.stage);
       final nextTurnAp = math.min(cap, actor.ap + apRegenForStage(actor.stage));
       final beatsPlanB =
           bestAnyScore > math.max(bestScore, basicAttackPower.toDouble()) * 1.3;
-      if (cost <= cap && actor.ap < cost && nextTurnAp >= cost && beatsPlanB) {
+      if (cost <= cap &&
+          actor.ap < cost &&
+          nextTurnAp >= cost &&
+          beatsPlanB &&
+          !finishesNow &&
+          !healPending) {
         _endTurn();
         return;
       }
@@ -1403,12 +1485,9 @@ class CombatEngine extends ChangeNotifier {
       // Rough reach of the best affordable move, on the same shape the damage
       // formula uses. An estimate is enough — being wrong costs a turn, not a
       // rule.
-      final atk = actor.effectiveAttack;
-      final def = math.max(1.0, t.effectiveDefense);
       final reach =
           (bestMoveScore(t) / basicAttackPower) *
-          atk *
-          (atk / (atk + def)) *
+          mitigatedAttack(actor, t) *
           damageScale;
       if (reach >= t.hp && (finisher == null || t.hp < finisher.hp)) {
         finisher = t;
@@ -1519,20 +1598,48 @@ class CombatEngine extends ChangeNotifier {
   // the growth (damage tracks HP, fight length stays level-stable) and
   // ATK/(ATK+DEF) keeps DEF as % mitigation, so stat/level gaps cut both
   // ways — hit softer AND get hit harder.
+  /// A mid-budget combat stat at [level]: the common rarity's combat base
+  /// split evenly over HP/ATK/DEF/SPD, grown like a species curve. The
+  /// "typical DEF" that [mitigatedAttack]'s reference blend measures against.
+  static double referenceStat(int level) {
+    final c = kSpeciesBalance.of(CreatureRarity.common);
+    return math.max(1.0, (c.combatBase + c.combatGrowth * (level - 1)) / 4);
+  }
+
+  /// ATK × the share that gets past [target]'s DEF — the core of every hit
+  /// (and of the AI's reach estimates, so they can't drift apart).
+  ///
+  /// Mitigation is `M / (M + DEF·w)`. Up to 2026-11-29 M was the attacker's
+  /// own ATK, so damage grew with ATK² and a low-ATK build lost twice (weak
+  /// hits AND most of them soaked): measured on the live species, HP/DEF
+  /// profiles won 0–26 % of equal-budget duels, fast attackers 80–90 %
+  /// (docs/balancing.md §4d). [Dials.defenseRefBlend] = b blends M towards a
+  /// level reference: `M = (1−b)·ATK + b·referenceStat(level)`. b = 0 is the
+  /// old formula; at the standard budget (ATK = DEF = reference) every b gives
+  /// the same number, so the calibrated anchors do not move.
+  static double mitigatedAttack(Combatant actor, Combatant target) {
+    final atk = actor.effectiveAttack;
+    // defenseWeight (live dial) scales how much DEF mitigates: w>1 → defense
+    // matters more (softer hits), w<1 → attack dominates. w=1 is calibrated.
+    final def =
+        math.max(1.0, target.effectiveDefense) * CombatTuning().defenseWeight;
+    final b = GameTuning.i.raw(Dials.defenseRefBlend).clamp(0.0, 1.0);
+    final m = b == 0
+        ? atk
+        : (1 - b) * atk + b * referenceStat(actor.level);
+    return atk * (m / (m + def));
+  }
+
   ({int dmg, bool crit, double typeMult}) _rollDamage({
     required Combatant actor,
     required Combatant target,
     required int power,
     required CreatureElement element,
   }) {
-    final atk = actor.effectiveAttack;
-    // defenseWeight (live dial) scales how much DEF mitigates: the term
-    // atk/(atk + def·w) is the % of damage that gets through. w>1 → defense
-    // matters more (softer hits), w<1 → attack dominates. w=1 is calibrated.
-    final def =
-        math.max(1.0, target.effectiveDefense) * CombatTuning().defenseWeight;
     final basis =
-        (power / basicAttackPower) * atk * (atk / (atk + def)) * damageScale +
+        (power / basicAttackPower) *
+            mitigatedAttack(actor, target) *
+            damageScale +
         2;
     // Bonus damage comes only from the move's TYPE. A NEUTRAL move (the normal
     // Attack, most buffs) has no type identity: no STAB (a creature is never
@@ -1594,7 +1701,7 @@ class CombatEngine extends ChangeNotifier {
           '$lastAction · ${actor.name} regenerates '
           '${actor.lastRegenHeal} HP';
     }
-    var increment = _turnCost / actor.effectiveSpeed;
+    var increment = _turnGap(actor);
     if (priority > 0) {
       increment *= (1 - _priorityNudgeFactor * priority).clamp(0.1, 1.0);
     }
@@ -1639,6 +1746,7 @@ class CombatEngine extends ChangeNotifier {
       final status = actor.mainStatus!;
       final dot = actor.tickStatusEndOfRound(_statusRng);
       lastEvents.clear();
+    lastAbility = null;
       actionSeq++;
       if (dot > 0) {
         lastEvents.add(CombatEvent(target: actor, actor: actor, amount: dot));
@@ -1646,7 +1754,7 @@ class CombatEngine extends ChangeNotifier {
       lastAction =
           '${actor.name} is afflicted by ${status.label} and skips its turn!'
           '${dot > 0 ? ' ($dot status damage)' : ''}';
-      actor.nextTurnAt += _turnCost / actor.effectiveSpeed;
+      actor.nextTurnAt += _turnGap(actor);
       // A skip-turn's DoT can KO the actor — clear the field and refill before
       // choosing who is next.
       _resolveFaints();
@@ -1667,6 +1775,7 @@ class CombatEngine extends ChangeNotifier {
     actor.hp = math.max(actor.cannotBeKoed ? 1 : 0, actor.hp - roll.dmg);
     final dot = actor.tickStatusEndOfRound(_statusRng);
     lastEvents.clear();
+    lastAbility = null;
     actionSeq++;
     lastEvents.add(CombatEvent(target: actor, actor: actor, amount: roll.dmg));
     if (dot > 0) {
@@ -1675,7 +1784,7 @@ class CombatEngine extends ChangeNotifier {
     lastAction =
         '${actor.name} is confused and hurts itself for ${roll.dmg} damage!'
         '${dot > 0 ? ' ($dot status damage)' : ''}';
-    actor.nextTurnAt += _turnCost / actor.effectiveSpeed;
+    actor.nextTurnAt += _turnGap(actor);
     _resolveFaints();
     _acting = _activeAlive.isEmpty ? null : _lowestNextTurn();
   }

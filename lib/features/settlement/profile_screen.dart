@@ -26,14 +26,13 @@ import '../../core/ui/game_text.dart';
 /// a PLAYER CARD — avatar, @username, e-mail, "Edit username" and four figures
 /// (PvP rating, wins–losses, monsters, buildings); on the right the
 /// PREFERENCES (sound, vibration, banners) and the ACCOUNT row of sign out,
-/// reset and — for a developer — Dev Mode.
+/// reset and — for a developer — authoring.
 ///
 /// The three dialogs it opens are cream: username (max 24), sign out, and the
 /// reset, which stays locked until the word RESET is typed — wiping a whole
 /// settlement should not be one careless tap.
 class ProfileScreen extends StatefulWidget {
-  final VoidCallback? onOpenDevMode;
-  const ProfileScreen({super.key, this.onOpenDevMode});
+  const ProfileScreen({super.key});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -83,7 +82,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDev = SettlementController().isDev;
     return MenuScaffold(
       title: 'Profile',
       trailing: _username == null
@@ -111,7 +109,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             SizedBox(width: 262, child: _playerCard()),
             const SizedBox(width: 14),
-            Expanded(child: _settings(isDev)),
+            Expanded(child: _settings()),
           ],
         ),
       ),
@@ -244,7 +242,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // ── Preferences and account ───────────────────────────────────────────
 
-  Widget _settings(bool isDev) => SingleChildScrollView(
+  Widget _settings() => SingleChildScrollView(
     padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -265,13 +263,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
         socialSection('Preferences'),
         _switchRow(
           icon: Icons.volume_up_outlined,
-          title: 'Sound & music',
-          subtitle: 'Cues when something lands, and the battle music.',
+          title: 'Sound effects',
+          subtitle: 'Clicks, coins, hits, hatching and level-ups.',
           value: Feel.soundOn,
           onChanged: (v) async {
             await Feel.setSoundOn(v);
             if (v) Feel.tap();
             if (mounted) setState(() {});
+          },
+        ),
+        const SizedBox(height: 8),
+        _switchRow(
+          icon: Icons.music_note_outlined,
+          title: 'Music',
+          subtitle: 'Village, hunting and battle themes.',
+          value: Feel.musicOn,
+          onChanged: (v) async {
+            await Feel.setMusicOn(v);
+            if (mounted) setState(() {});
+          },
+        ),
+        const SizedBox(height: 8),
+        _volumeRow(
+          icon: Icons.graphic_eq,
+          title: 'Effects volume',
+          value: Feel.sfxVolume,
+          onChanged: (v) {
+            Feel.setSfxVolume(v);
+            setState(() {});
+          },
+          // Let go of the slider: hear what you set.
+          onChangeEnd: (_) => Feel.tap(),
+        ),
+        const SizedBox(height: 8),
+        _volumeRow(
+          icon: Icons.music_note,
+          title: 'Music volume',
+          value: Feel.musicVolume,
+          onChanged: (v) {
+            Feel.setMusicVolume(v);
+            setState(() {});
           },
         ),
         const SizedBox(height: 8),
@@ -318,20 +349,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onTap: _confirmReset,
               ),
             ),
-            if (isDev && widget.onOpenDevMode != null) ...[
-              const SizedBox(width: 10),
-              Expanded(
-                child: _accountTile(
-                  icon: Icons.build_outlined,
-                  label: 'Dev Mode',
-                  onTap: () {
-                    Navigator.pop(context);
-                    widget.onOpenDevMode!();
-                  },
-                ),
-              ),
-            ],
           ],
+        ),
+      ],
+    ),
+  );
+
+  /// A 0..1 volume slider in the same row frame as the switches.
+  Widget _volumeRow({
+    required IconData icon,
+    required String title,
+    required double value,
+    required ValueChanged<double> onChanged,
+    ValueChanged<double>? onChangeEnd,
+  }) => socialRow(
+    height: 54,
+    child: Row(
+      children: [
+        PixelIcon(icon, size: 20, color: UiPalette.accent),
+        const SizedBox(width: 10),
+        SizedBox(
+          width: 118,
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Ui.label(size: 13).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
+          ),
+        ),
+        Expanded(
+          child: SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 4,
+              activeTrackColor: UiPalette.gold,
+              inactiveTrackColor: UiPalette.text.withValues(alpha: 0.18),
+              thumbColor: UiPalette.goldDeep,
+              overlayShape: SliderComponentShape.noOverlay,
+            ),
+            child: Slider(
+              value: value.clamp(0.0, 1.0),
+              onChanged: onChanged,
+              onChangeEnd: onChangeEnd,
+            ),
+          ),
+        ),
+        SizedBox(
+          width: 34,
+          child: Text(
+            '${(value * 100).round()}',
+            textAlign: TextAlign.right,
+            style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
+          ),
         ),
       ],
     ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'feel.dart';
+
 /// Wraps ANY tappable widget with the same physical "pressed" feel the
 /// QuickPad tiles already had (user 2026-09-07: "bei allen Buttons, den
 /// Drückeffekt wie bei diesen Buttons einfügen") — every custom button in
@@ -31,6 +33,10 @@ class Pressable extends StatefulWidget {
   final Widget child;
   final HitTestBehavior behavior;
 
+  /// Whether the press plays the central button click ([Feel.click]). Off for
+  /// controls that play a sound of their own (tabs, segments).
+  final bool sound;
+
   /// How far the child travels down when pressed.
   static const double depth = 2;
 
@@ -44,6 +50,7 @@ class Pressable extends StatefulWidget {
     this.onLongPress,
     required this.child,
     this.behavior = HitTestBehavior.opaque,
+    this.sound = true,
   });
 
   @override
@@ -66,7 +73,10 @@ class _PressableState extends State<Pressable> {
     // release must not let the FIRST one's delayed timer fire a stale
     // callback after the second press already started its own — the token
     // makes only the most recent press's timer actually call onTap.
-    if (mounted && token == _pressToken) widget.onTap?.call();
+    if (mounted && token == _pressToken) {
+      if (widget.sound) Feel.click();
+      widget.onTap?.call();
+    }
   }
 
   @override

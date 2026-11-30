@@ -4,12 +4,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/supabase/supabase_client.dart';
 import '../../core/theme/ui_kit.dart';
+import '../../core/theme/kit_inputs.dart' show KitTabs, KitSpinner;
 import '../../core/theme/fachwerk.dart';
+import '../../core/ui/feel.dart';
 import '../../core/ui/pressable.dart';
 import '../settlement/widgets/building_icon.dart';
 import '../../core/theme/strategy_theme.dart' show voxelButtonDecoration;
 import '../../core/theme/voxel_kit.dart' show Voxel, VoxelShape;
-import '../../core/theme/voxel_icons.dart' show PixelIcon;
 import '../../core/ui/game_text.dart';
 
 // ── The front door ──────────────────────────────────────────
@@ -201,7 +202,7 @@ class _CreamFieldState extends State<_CreamField> {
       Text(
         widget.label.toUpperCase(),
         style: const TextStyle(
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: FontWeight.w400,
           letterSpacing: 1.1,
           color: UiPalette.accent,
@@ -233,12 +234,10 @@ class _CreamFieldState extends State<_CreamField> {
                 onTap: () => setState(() => _revealed = !_revealed),
                 child: Padding(
                   padding: const EdgeInsets.only(left: 8),
-                  child: PixelIcon(
-                    _revealed
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    size: 18,
-                    color: UiPalette.accent,
+                  child: Icon(
+                    _revealed ? Icons.visibility : Icons.visibility_outlined,
+                    size: 22,
+                    color: UiPalette.gold,
                   ),
                 ),
               ),
@@ -293,11 +292,7 @@ class _SubmitButton extends StatelessWidget {
       alignment: Alignment.center,
       decoration: goldButton(active: !busy),
       child: busy
-          ? const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2, color: UiPalette.text),
-            )
+          ? const KitSpinner(size: 18)
           : Text(
               label,
               style: TextStyle(
@@ -316,40 +311,49 @@ class _ModeSwitch extends StatelessWidget {
   final ValueChanged<bool> onChanged;
   const _ModeSwitch({required this.signUp, required this.onChanged});
 
+  // The kit's tab switch (UX pass 2026-11-25): two full gold buttons here read
+  // as two equal actions, and the lit "Sign in" half competed with the gold
+  // "Sign in" submit right under it. Tabs are a recessed track; the submit
+  // stays the one gold button of the card.
   @override
-  Widget build(BuildContext context) {
-    Widget half(String label, bool on, bool value) => Expanded(
-      child: Pressable(
-        onTap: () => onChanged(value),
-        child: Container(
-          height: 38,
-          alignment: Alignment.center,
-          // The live half is a main-menu button, the other a menu-blue one.
-          decoration: on ? goldButton() : menuButton(),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-              color: on ? UiPalette.ink : UiPalette.text,
-            ),
-          ),
-        ),
-      ),
-    );
-    // Two separate buttons, no track behind them (the hard shadow needs a
-    // little room to the right and below).
-    return Padding(
-      padding: const EdgeInsets.only(right: 2, bottom: 2),
-      child: Row(
-        children: [
-          half('Sign in', !signUp, false),
-          const SizedBox(width: 12),
-          half('Register', signUp, true),
-        ],
-      ),
-    );
+  Widget build(BuildContext context) => KitTabs<bool>(
+    expand: true,
+    height: 34,
+    fontSize: 14,
+    items: const [(false, 'Sign in'), (true, 'Register')],
+    value: signUp,
+    onChanged: onChanged,
+  );
+}
+
+/// Shown when the request never got an answer (no network, server down).
+const String kOfflineMessage =
+    'Could not reach the server. Check your connection and try again.';
+
+/// Supabase's raw auth errors ("email rate limit exceeded", "Invalid login
+/// credentials") are lower-case server strings; a player gets a sentence that
+/// says what to do next instead (UX pass 2026-11-25).
+String authMessage(AuthException e) {
+  final m = e.message.toLowerCase();
+  if (m.contains('rate limit')) {
+    return 'Too many attempts. Please wait a few minutes and try again.';
   }
+  if (m.contains('invalid login')) return 'Wrong email or password.';
+  if (m.contains('not confirmed')) {
+    return 'Please confirm your email first — check your inbox.';
+  }
+  if (m.contains('already registered') || m.contains('already exists')) {
+    return 'This email already has an account. Sign in instead.';
+  }
+  if (m.contains('password') && m.contains('least')) {
+    return 'Password must be at least 6 characters.';
+  }
+  if (m.contains('invalid') && m.contains('email')) {
+    return 'That email address does not look right.';
+  }
+  final t = e.message.trim();
+  if (t.isEmpty) return kOfflineMessage;
+  return t[0].toUpperCase() + t.substring(1) + (t.endsWith('.') ? '' : '.');
 }
 
 /// An error (warn colour) or an info line under the fields.
@@ -440,9 +444,15 @@ class _LoginScreenState extends State<LoginScreen> {
         });
       }
     } on AuthException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        Feel.deny();
+        setState(() => _error = authMessage(e));
+      }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) {
+        Feel.deny();
+        setState(() => _error = kOfflineMessage);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -460,9 +470,15 @@ class _LoginScreenState extends State<LoginScreen> {
         password: _password.text,
       );
     } on AuthException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        Feel.deny();
+        setState(() => _error = authMessage(e));
+      }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) {
+        Feel.deny();
+        setState(() => _error = kOfflineMessage);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -497,9 +513,15 @@ class _LoginScreenState extends State<LoginScreen> {
         });
       }
     } on AuthException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        Feel.deny();
+        setState(() => _error = authMessage(e));
+      }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) {
+        Feel.deny();
+        setState(() => _error = kOfflineMessage);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -717,9 +739,15 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       await supabase.auth.updateUser(UserAttributes(password: _password.text));
       widget.onDone();
     } on AuthException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        Feel.deny();
+        setState(() => _error = authMessage(e));
+      }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) {
+        Feel.deny();
+        setState(() => _error = kOfflineMessage);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
