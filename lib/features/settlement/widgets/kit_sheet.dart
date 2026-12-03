@@ -80,6 +80,7 @@ class KitSheet extends StatelessWidget {
               // 2026-09-22) — a sheet can still be swiped away, but it can be closed
               // the way every other screen is.
               child: UiHeading(
+                large: true,
                 title: title,
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,

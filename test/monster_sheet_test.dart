@@ -107,6 +107,13 @@ void main() {
         for (final h in ['se', 'ne', 'nw', 'sw'])
           MonsterSheets.map('cragmole', stage, h)!,
       ],
+      // Turtle line (species id tidewhisker): one idle per stage.
+      for (var stage = 0; stage < 3; stage++) ...[
+        MonsterSheets.battle('tidewhisker', stage, back: false)!,
+        MonsterSheets.battle('tidewhisker', stage, back: true)!,
+        for (final h in ['se', 'ne', 'nw', 'sw'])
+          MonsterSheets.map('tidewhisker', stage, h)!,
+      ],
       // Shadow cat line (species id nightblade): 40-frame idles.
       for (var stage = 0; stage < 3; stage++) ...[
         MonsterSheets.battle('nightblade', stage, back: false)!,

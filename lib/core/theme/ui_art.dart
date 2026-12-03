@@ -41,6 +41,7 @@ abstract final class UiArt {
     '🪙' => 'hud_coin',
     '🏠' => 'hud_house',
     '⏰' => 'hud_clock',
+    '🔨' => 'icon_hammer',
     _ => null,
   };
 

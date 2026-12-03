@@ -309,7 +309,7 @@ class _PickerStageState extends State<PickerStage> {
                   height: side,
                   alignment: Alignment.center,
                   decoration: _filters.contains(_railElements[i])
-                      ? goldButton()
+                      ? selectedTab()
                       : menuButton(),
                   child: GameIcon(
                     pickerElementIconKey(_railElements[i]),

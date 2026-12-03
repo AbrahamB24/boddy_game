@@ -1,0 +1,16 @@
+{
+  "monster": "deer",
+  "stage": 0,
+  "view": "front",
+  "frame_w": 560,
+  "frame_h": 448,
+  "cols": 8,
+  "anims": {
+    "hurt": {
+      "sheet": "front_hurt.webp",
+      "frames": 10,
+      "fps": 14,
+      "loop": false
+    }
+  }
+}

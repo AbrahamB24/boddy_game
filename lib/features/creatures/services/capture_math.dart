@@ -81,7 +81,7 @@ int captureTargetLevel(AreaDef area) => wildLevelForStage(area.battleStage);
 
 // ── What you find ───────────────────────────────────────────
 
-/// Encounter weight per rarity (tunable per rarity in Dev Mode → Species
+/// Encounter weight per rarity (tunable per rarity in the content tables
 /// Balance). No longer scaled by an area "danger level" (removed 2026-09-11
 /// — no area had ever actually been authored above the default, so that
 /// dimension changed nothing in the live game). Sums to 100 by default, so it

@@ -1,0 +1,27 @@
+S spd0.7_dw1.5_ref1_ds0.6875
+Lv 1 infernoclaw mirror  38% vsWild  97% hp 31% | tidelord    mirror  50% vsWild  99% hp 14% | vineguard   mirror  63% vsWild 100% hp 13% | 
+Lv 3 infernoclaw mirror  41% vsWild  98% hp 31% | tidelord    mirror  50% vsWild  99% hp 14% | vineguard   mirror  60% vsWild 100% hp 14% | 
+Lv 5 infernoclaw mirror  42% vsWild  99% hp 32% | tidelord    mirror  50% vsWild  99% hp 15% | vineguard   mirror  57% vsWild 100% hp 16% | 
+Lv 8 infernoclaw mirror  42% vsWild  89% hp 36% | tidelord    mirror  50% vsWild  99% hp 13% | vineguard   mirror  58% vsWild  99% hp 15% | 
+Lv10 infernoclaw mirror  45% vsWild  85% hp 47% | tidelord    mirror  50% vsWild  99% hp 15% | vineguard   mirror  55% vsWild 100% hp 15% | 
+node party foes | win med-act hp
+ 1  1v1 Lv1.0 team 1 | 100% 2 27%
+ 2  1v1 Lv2.0 team 2 |  96% 2 31%
+ 3  1v1 Lv3.0 team 3 |  95% 2 48%
+ 4  1v2 Lv2.5 team 3 |  97% 8 42%
+ 5  2v2 Lv4.0 team 4 | 100% 16 34%
+ 6  2v2 Lv5.5 team 6 |  77% 11 64%
+ 7  2v3 Lv4.7 team 5 |  38% 7 83%
+ 8  2v3 Lv5.7 team 6 |  68% 14 64%
+ 9  2v3 Lv7.0 team 7 |  47% 18 79%
+10  2v3 Lv8.3 team 8 |  51% 13 80%
+11  2v3 Lv9.7 team 10 |  47% 7 75%
+12  2v4 Lv8.3 team 8 |   6% 4 99%
+13  2v4 Lv9.3 team 9 |   6% 8 99%
+14  2v4 Lv10.0 team 10 |  50% 10 80%
+15  3v3 Lv14.3 team 10 |  76% 14 54%
+16  3v4 Lv11.5 team 10 |  89% 20 45%
+17  3v4 Lv12.3 team 10 |  66% 19 62%
+18  3v4 Lv12.8 team 10 |  57% 17 73%
+19  3v2 Lv27.0 team 10 |  38% 8 79%
+20B 4v4 Lv16.3 team 10 |   0% 6 100%

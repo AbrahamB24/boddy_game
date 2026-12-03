@@ -67,7 +67,7 @@ class BuildStatus {
       max: capped ? effectiveMax : null,
       atMax: capped && placed >= effectiveMax,
       queueFull:
-          def.constructionSeconds > 0 &&
+          def.constructionSecondsAt(1) > 0 &&
           ctrl.activeConstructionCount >= ctrl.maxBuildSlots &&
           ctrl.queuedConstructionCount >= ctrl.maxQueueSlots,
       poor: !def.canAfford(stock),
@@ -249,9 +249,9 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
                   children: [
                     _fact(
                       Icons.schedule,
-                      def.constructionSeconds <= 0
+                      def.constructionSecondsAt(1) <= 0
                           ? 'instant'
-                          : fmtDuration(def.constructionSeconds),
+                          : fmtDuration(def.constructionSecondsAt(1)),
                     ),
                     _fact(Icons.crop_square, '${def.gridW}×${def.gridH}'),
                     if (!def.isRoad)

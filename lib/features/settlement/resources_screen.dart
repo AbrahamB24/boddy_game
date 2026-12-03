@@ -67,131 +67,123 @@ String romanNumeral(int n) {
 }
 
 class _ResourcesScreenState extends State<ResourcesScreen> {
-  final _ctrl = SettlementController();
-
-  /// The eras that get a shelf, each with its resources' ids — shared with
-  /// the header's own resources dropdown (`settlement_screen.dart`
-  /// `_resourcesDropdown`, 2026-09-30), which shows the same "only what is
-  /// currently unlocked" set inline instead of navigating here.
-  List<({int? era, List<String> ids})> _shelves() =>
-      unlockedResourceShelves(_ctrl);
-
-  // The chrome is built once and only the numbers listen (the same rule the
-  // resource pages follow): [_ctrl] ticks every few seconds, and rebuilding the
-  // whole route on it while a pop transition plays is what once hung the app on
-  // a black screen.
   @override
-  Widget build(BuildContext context) => MenuScaffold(
-    title: 'Resources',
-    trailing: AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, _) {
-        final shelves = _shelves();
-        final kinds = shelves.fold<int>(0, (n, s) => n + s.ids.length);
-        return Text(
-          'Era ${romanNumeral(_ctrl.dungeonMaxStage)} · $kinds kinds',
-          style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
-        );
-      },
-    ),
-    // No card of its own any more (user 2026-09-30, "hier und andernorts
-    // sind noch die alten Kästchen vorhanden") — MenuScaffold is already
-    // the one card on screen.
-    child: AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, _) {
-        final shelves = _shelves();
-        final current = _ctrl.dungeonMaxStage;
-        final rates = _ctrl.hourlyRates;
-        return ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            for (final s in shelves) _shelf(s.era, s.ids, current, rates),
-          ],
-        );
-      },
-    ),
-  );
+  Widget build(BuildContext context) =>
+      MenuScaffold(title: 'Resources', child: const ResourceShelves());
+}
 
-  /// One shelf: the era's name on the left, its tiles along it.
+/// The shelves themselves — the stand-alone screen wraps them, and the Bag
+/// shows them as its "Resources" tab (user 2026-11-30). The chrome is built
+/// once and only the numbers listen: the controller ticks every few seconds,
+/// and rebuilding a whole route on it while a pop transition plays once hung
+/// the app on a black screen.
+class ResourceShelves extends StatelessWidget {
+  const ResourceShelves({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = SettlementController();
+    return AnimatedBuilder(
+      animation: ctrl,
+      builder: (context, _) {
+        final shelves = unlockedResourceShelves(ctrl);
+        final current = ctrl.dungeonMaxStage;
+        final rates = ctrl.hourlyRates;
+        // Two shelves side by side (user 2026-11-30: smaller tiles, two eras
+        // next to each other).
+        return LayoutBuilder(
+          builder: (context, c) {
+            const gap = 14.0;
+            // ALWAYS EVERYTHING VISIBLE (user 2026-12-03: "Kacheln so
+            // verkleinern, dass alle Ressourcen sichtbar sind immer"): the
+            // content's height is known from the tile counts (three tiles a
+            // row, two shelves a row), so the layout is made wider by
+            // 1/scale and scaled down to fit — no scrolling, nothing hidden.
+            // FittedBox corrects any misestimate of the tile height.
+            var scale = 1.0;
+            if (c.hasBoundedHeight && c.maxHeight > 0) {
+              const tileH = 84.0, labelH = 30.0, rowGap = 5.0, shelfGap = 14.0;
+              double shelfH(int n) =>
+                  labelH + ((n + 2) ~/ 3) * (tileH + rowGap) + shelfGap;
+              var total = 0.0;
+              for (var i = 0; i < shelves.length; i += 2) {
+                final a = shelfH(shelves[i].ids.length);
+                final b = i + 1 < shelves.length
+                    ? shelfH(shelves[i + 1].ids.length)
+                    : 0.0;
+                total += a > b ? a : b;
+              }
+              if (total > c.maxHeight) scale = c.maxHeight / total;
+            }
+            final layoutW = (c.maxWidth / scale).floorToDouble();
+            final w = ((layoutW - gap) / 2).floorToDouble();
+            final content = SizedBox(
+              width: layoutW,
+              child: Wrap(
+                spacing: gap,
+                children: [
+                  for (final s in shelves)
+                    SizedBox(
+                      width: w,
+                      child: _shelf(s.era, s.ids, current, rates),
+                    ),
+                ],
+              ),
+            );
+            if (!c.hasBoundedHeight) {
+              return SingleChildScrollView(child: content);
+            }
+            return FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topCenter,
+              child: content,
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// One shelf (user 2026-11-30: the same boxes the production page uses): the
+  /// era's name as a section label, its resources as tiles, four across.
   Widget _shelf(
     int? era,
     List<String> ids,
     int current,
     Map<String, double> rates,
   ) {
-    final isCurrent = era == current;
-    return Container(
-      height: 52,
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: UiPalette.tan.withValues(alpha: 0.4),
-            width: 3,
-          ),
-        ),
-      ),
-      child: Row(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            width: 66,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      era == null ? 'Gold' : romanNumeral(era),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w400,
-                        color: UiPalette.text,
-                      ),
-                    ),
-                    if (isCurrent) ...[
-                      const SizedBox(width: 5),
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: const BoxDecoration(
-                          color: UiPalette.gold,
-                          shape: BoxShape.rectangle,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                Text(
-                  era == null
-                      ? 'any era'
-                      : ids.length == 1
-                      ? '1 kind'
-                      : '${ids.length} kinds',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Ui.dim(size: 10).copyWith(color: UiPalette.textSoft),
-                ),
-              ],
-            ),
+          sectionLabel(
+            era == null
+                ? 'Gold'
+                : 'Era ${romanNumeral(era)}${era == current ? ' · now' : ''}',
           ),
-          for (var i = 0; i < 4; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Expanded(
-              child: i < ids.length
-                  ? _tile(ids[i], rates[ids[i]] ?? 0)
-                  : const SizedBox.shrink(),
-            ),
-          ],
+          const SizedBox(height: 8),
+          LayoutBuilder(
+            builder: (context, c) {
+              const gap = 5.0;
+              final w = ((c.maxWidth - gap * 2) / 3).floorToDouble();
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final id in ids)
+                    SizedBox(
+                      width: w,
+                      child: ResourceBoxTile(id: id, rate: rates[id] ?? 0),
+                    ),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
   }
-
-  /// One resource on the shelf. A full store has a red rim; one with nothing in
-  /// it and nothing coming is dimmed.
-  Widget _tile(String id, double rate) => ResourceTile(id: id, rate: rate);
 }
 
 /// One resource, as a pressable tile — a glyph, its stock, its hourly rate,
@@ -235,11 +227,8 @@ class ResourceTile extends StatelessWidget {
         ),
         child: Container(
           padding: const EdgeInsets.fromLTRB(8, 3, 8, 3),
-          decoration: raisedTile(
-            radius: 10,
-            edge: full ? UiPalette.warn : null,
-            lines: full ? 1.5 : 1,
-          ),
+          // The same box as everywhere, no red rim when full (user 2026-11-30).
+          decoration: raisedTile(radius: 10),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -281,4 +270,85 @@ class ResourceTile extends StatelessWidget {
   static String _rateText(double r) => r == 0
       ? '–'
       : '${r > 0 ? '+' : '−'}${r.abs().toStringAsFixed(r.abs() >= 10 ? 0 : 1)}';
+}
+
+/// One resource as a production-page style box: the glyph big on top, the
+/// stock, the rate, and (with a ceiling) the store's bar. Tap opens its
+/// [ResourceDetailScreen].
+class ResourceBoxTile extends StatelessWidget {
+  final String id;
+  final double rate;
+
+  const ResourceBoxTile({super.key, required this.id, required this.rate});
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = SettlementController();
+    final amount = ctrl.resources?.amountOf(id) ?? 0;
+    final cap = ctrl.storageCapacity(id);
+    final empty = amount < 1 && rate <= 0;
+    final frac = cap > 0 ? (amount / cap).clamp(0.0, 1.0) : 0.0;
+    final rateColor = rate < 0
+        ? UiPalette.warn
+        : rate > 0
+        ? UiPalette.better
+        : UiPalette.textFaint;
+    return Opacity(
+      opacity: empty ? 0.55 : 1,
+      child: Pressable(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ResourceDetailScreen(
+              resourceId: id,
+              emoji: resourceEmoji(id),
+              title: resourceName(id),
+            ),
+          ),
+        ),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 5),
+          // Rounded, and no red rim when the store is full (user 2026-11-30).
+          decoration: raisedTile(radius: 10),
+          child: Column(
+            children: [
+              Text(resourceEmoji(id), style: const TextStyle(fontSize: 20)),
+              Text(
+                resourceName(id),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Ui.label(size: 10).copyWith(
+                  color: UiPalette.text,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+              Text(
+                shortNumber(amount),
+                style: Ui.value(size: 12).copyWith(color: UiPalette.text),
+              ),
+              Text(
+                ResourceTile._rateText(rate) == '–'
+                    ? '–'
+                    : '${ResourceTile._rateText(rate)}/h',
+                style: Ui.dim(
+                  size: 9.5,
+                ).copyWith(color: rateColor, fontWeight: FontWeight.w400),
+              ),
+              if (cap > 0) ...[
+                const SizedBox(height: 3),
+                RecessBar(
+                  value: frac,
+                  color: UiPalette.gold,
+                  height: 6,
+                  onDark: true,
+                  animationDuration: Duration.zero,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

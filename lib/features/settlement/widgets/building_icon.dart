@@ -13,7 +13,7 @@ import '../../../core/ui/game_text.dart';
 // Shared icon renderer for BuildingDef (and the handful of non-building
 // "source" rows that still use a literal emoji, e.g. resource_detail_screen
 // .dart's synthetic population-upkeep row, and EraDef rows in
-// dev_mode_screen.dart which never got PNGs). Buildings themselves have no
+// authoring_screen.dart which never got PNGs). Buildings themselves have no
 // emoji anymore — see BuildingDef.imageUrl — so `imageUrl` is the primary
 // path and `emoji` only matters for those non-building callers.
 class BuildingIcon extends StatelessWidget {
@@ -825,22 +825,24 @@ class ShadowedBuildingIcon extends StatelessWidget {
     // anscheinend etwas durchsichtig") — at the card's small size the old
     // 0.32/offset(4,7) read less like a shadow grounding the building and
     // more like a second, fainter copy of it peeking out past the edges.
-    return Opacity(
-      opacity: 0.22,
-      child: Transform.translate(
-        offset: const Offset(3, 5),
-        child: Transform.scale(
-          scale: 0.92,
-          alignment: Alignment.bottomCenter,
-          child: ColorFiltered(
-            // Opaque tint = a true silhouette; the Opacity above sets how dark
-            // it lands.
-            colorFilter: const ColorFilter.mode(
-              Color(0xFF06170F),
-              BlendMode.srcATop,
-            ),
-            child: image,
-          ),
+    // ONE colour filter that bakes the 0.22 alpha in (2026-11-30): this used to
+    // be an Opacity layer around a ColorFiltered layer, and on the web build
+    // that nested pair now and then painted a solid black rectangle over the
+    // card's art area ("manchmal kommt dieser Fehler").
+    return Transform.translate(
+      offset: const Offset(3, 5),
+      child: Transform.scale(
+        scale: 0.92,
+        alignment: Alignment.bottomCenter,
+        child: ColorFiltered(
+          // Tint colour (6,23,15), alpha scaled to 0.22 — a true silhouette.
+          colorFilter: const ColorFilter.matrix(<double>[
+            0, 0, 0, 0, 6,
+            0, 0, 0, 0, 23,
+            0, 0, 0, 0, 15,
+            0, 0, 0, 0.22, 0,
+          ]),
+          child: image,
         ),
       ),
     );

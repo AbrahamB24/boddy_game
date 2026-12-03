@@ -66,10 +66,15 @@ class BuildingOccluder extends StatefulWidget {
   State<BuildingOccluder> createState() => _BuildingOccluderState();
 }
 
+/// Forces a layer of its own around the monster + eraser. It must NOT be the
+/// identity matrix: the native engines drop an identity filter and then the
+/// eraser (dstOut) punches a black rectangle into the whole map instead of
+/// just the monster's pixels (user 2026-11-30: "schwarzer Kasten"). The tiny
+/// blue offset is far below one 8-bit step, so the picture is unchanged.
 const _isolate = ColorFilter.matrix(<double>[
   1, 0, 0, 0, 0, //
   0, 1, 0, 0, 0, //
-  0, 0, 1, 0, 0, //
+  0, 0, 1, 0, 0.3, //
   0, 0, 0, 1, 0,
 ]);
 

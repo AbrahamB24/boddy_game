@@ -5,7 +5,7 @@ import 'package:boddygame/features/settlement/data/building_definitions.dart';
 import 'package:boddygame/features/settlement/data/item_definitions.dart';
 import 'package:boddygame/features/settlement/services/game_defs_controller.dart';
 
-/// Regression: editing ONE def in Dev Mode wiped every other one.
+/// Regression: editing ONE def in authoring wiped every other one.
 ///
 /// Reported from a real session — "mir wurden die Gebäude gelöscht, als ich
 /// bei der main hall ein png hinzugefügt habe". Uploading an image writes a
@@ -150,7 +150,7 @@ void main() {
       }
     });
 
-    test('is reported back, or Dev Mode could never restore it', () {
+    test('is reported back, or authoring could never restore it', () {
       final retired = <String>{};
       mergeInto(
         kBuildingDefs,

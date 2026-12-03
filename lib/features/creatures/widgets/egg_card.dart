@@ -15,15 +15,6 @@ import '../../../core/ui/game_text.dart';
 /// breeding page and the building dialog each declare for their own readouts.
 const Color _kParchmentAccent = UiPalette.accent;
 
-/// Luminance-preserving greyscale (Rec. 709 weights), applied to the egg glyph
-/// before it is tinted — see the comment at its use. Alpha is passed through
-/// untouched so the shell keeps its silhouette.
-const List<double> _kGreyscale = <double>[
-  0.2126, 0.7152, 0.0722, 0, 0, //
-  0.2126, 0.7152, 0.0722, 0, 0, //
-  0.2126, 0.7152, 0.0722, 0, 0, //
-  0, 0, 0, 1, 0, //
-];
 
 /// An egg, standing free on the parchment: the shell, its POWER and its NAME —
 /// nothing else (user 2026-07-27: "Die Kachel kann gelöscht werden, nur die
@@ -177,11 +168,7 @@ class EggGlyph extends StatelessWidget {
     // but less than before (0.42 → 0.30): the greyscale pass in [_Egg]
     // multiplies the shell's own shading on top, which lightens it again, so
     // the old value washed the type out.
-    final shellTint = Color.lerp(
-      (species?.element ?? CreatureElement.fire).color,
-      Colors.white,
-      0.30,
-    );
+    final shellElement = species?.element ?? CreatureElement.fire;
 
     // The monster is INSIDE IT as a silhouette (user 2026-07-27) — a shape
     // showing through the shell says what is in there without showing the
@@ -208,7 +195,7 @@ class EggGlyph extends StatelessWidget {
             Positioned.fill(
               child: _Egg(
                 inside: _silhouette(species?.stageAt(0).imageUrl),
-                tint: shellTint,
+                element: shellElement,
               ),
             ),
           ],
@@ -284,17 +271,11 @@ class _Egg extends StatelessWidget {
   ///
   /// Null leaves the glyph alone — the drop-shadow copy, whose colour is
   /// replaced wholesale anyway.
-  final Color? tint;
+  final CreatureElement? element;
 
-  const _Egg({this.inside, this.tint});
+  const _Egg({this.inside, this.element});
 
-  /// The emoji's body tone, the colour the gloss is patched over WITH. Read off
-  /// the shell right beside the highlight rather than picked: patched in the
-  /// glyph's own palette, before any tint, it disappears into the surface for
-  /// every element colour at once.
-  static const Color _shellBody = Color(0xFFF2EBE0);
-
-  /// The glyph with its top-left specular blown out (user 2026-07-27: "Das Ei
+  /// The shell. (Formerly the 🥚 glyph with its gloss painted out; now the voxel egg. Old note: "Das Ei
   /// soll die Struktur behalten nur die Helle reflektion oben links will ich
   /// nicht").
   ///
@@ -315,36 +296,14 @@ class _Egg extends StatelessWidget {
   /// where the platform's 🥚 puts its highlight. Fully transparent at the rim
   /// and well inside the oval, so a miss shows as nothing rather than as a
   /// blob on the backdrop.
-  Widget _shell() => Stack(
-    alignment: Alignment.center,
-    children: [
-      const Text('🥚', style: TextStyle(fontSize: 100)),
-      Positioned.fill(
-        child: Align(
-          alignment: const Alignment(-0.34, -0.30),
-          child: FractionallySizedBox(
-            widthFactor: 0.34,
-            heightFactor: 0.50,
-            child: Transform.rotate(
-              // Tilted with the shell: the streak runs down-left to up-right
-              // along the egg's flank, not straight up the box.
-              angle: -0.5,
-              child: const DecoratedBox(
-                decoration: BoxDecoration(
-                  // A rectangle box makes the radial gradient an ELLIPSE
-                  // stretched to it — the streak shape. BoxShape.rectangle would
-                  // force it back to round.
-                  gradient: RadialGradient(
-                    colors: [_shellBody, _shellBody, Color(0x00F2EBE0)],
-                    stops: [0.0, 0.5, 1.0],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ],
+  Widget _shell() => Image.asset(
+    // The voxel egg (tool/blender/egg.py), pre-rendered in each type's colour
+    // (assets/images/icons/egg_<type>.webp). The shadow copy passes no element
+    // and takes the neutral one — its colour is replaced wholesale anyway.
+    'assets/images/icons/egg_${(element ?? CreatureElement.neutral).name}.webp',
+    width: 100,
+    height: 100,
+    filterQuality: FilterQuality.medium,
   );
 
   @override
@@ -355,28 +314,7 @@ class _Egg extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         // Sizes the Stack — everything else is measured against this glyph.
-        if (tint == null)
-          _shell()
-        else
-          ColorFiltered(
-            // modulate, not srcIn: it multiplies the tint into the artwork and
-            // leaves the shading intact. srcIn would fill the silhouette flat
-            // and take the structure with the gloss.
-            colorFilter: ColorFilter.mode(tint!, BlendMode.modulate),
-            // GREYSCALE FIRST, or the type colour comes out wrong (user
-            // 2026-07-27: "hier sollte es wohl blau sein" — a Waveshark egg
-            // rendered green).
-            //
-            // modulate MULTIPLIES, and the 🥚 glyph is a warm cream, not white.
-            // A blue tint times a yellow shell is green; every cool type came
-            // out shifted towards the emoji's own hue. Stripped to luminance
-            // first, the multiply has nothing left to shift: what survives is
-            // the shading, and the colour is purely the tint's.
-            child: ColorFiltered(
-              colorFilter: const ColorFilter.matrix(_kGreyscale),
-              child: _shell(),
-            ),
-          ),
+        _shell(),
         if (inside != null)
           Positioned.fill(
             child: Align(

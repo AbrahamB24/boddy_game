@@ -8,7 +8,7 @@ import 'package:boddygame/features/settlement/data/building_definitions.dart';
 // User decision 2026-07-25: "alle hardcoded boni bitte löschen. Dies bitte bei
 // allen Gebäuden so machen. Es zählt nur das, was bei den Effekten steht."
 //
-// Three code-side tables used to add yields the Dev-Mode effects editor never
+// Three code-side tables used to add yields the authoring effects editor never
 // showed — a base-production map, an expedition-amplifier map and a passive
 // house-gold curve — so the editor and the economy disagreed by design. This
 // file guards the rule that replaced them: a building's `effects` list is the
@@ -51,7 +51,7 @@ void main() {
 
   test('the Castle carries its bootstrap as ordinary effects', () {
     final hall = kFallbackBuildingDefs['castle']!;
-    // The AMOUNTS are the author's to tune (Dev Mode → Gebäude); what this
+    // The AMOUNTS are the author's to tune (the content tables); what this
     // pins is that the bootstrap exists as ordinary effects at all, which
     // is the thing the hardcoded-bonus deletion could have broken.
     expect(hall.effectAt('production', 'wood', 1), greaterThan(0));

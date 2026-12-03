@@ -12,6 +12,9 @@ import 'models/combatant.dart';
 import 'models/creature_enums.dart';
 import 'services/capture_math.dart';
 import 'widgets/creature_family.dart' show CreatureFigure;
+import 'widgets/fight_cinema.dart';
+import 'widgets/catch_success_fx.dart';
+import 'services/creatures_controller.dart' show CreaturesController;
 import '../../core/theme/voxel_kit.dart' show vr;
 import '../../core/ui/feel.dart';
 import '../../core/ui/game_text.dart';
@@ -62,6 +65,7 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   _Phase _phase = _Phase.ready;
+  bool _countdownOn = false;
 
   // Kinematics — everything is a fraction (0..1) of the track's width.
   double _targetPos = 0.5;
@@ -77,6 +81,11 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
   Duration _elapsed = Duration.zero;
   Duration? _lastTick;
   bool? _caught;
+
+  /// First catch of its species — decided the moment the roll lands, before the
+  /// battle banks the new monster (user 2026-12-01).
+  bool _firstOfSpecies = false;
+  bool _catchFxDone = false;
 
   Timer? _holdTimer;
 
@@ -157,6 +166,13 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
   /// Leaves [_Phase.ready] and starts the ticker — nothing moves or
   /// accumulates before this.
   void _startRound() {
+    if (_phase != _Phase.ready || _countdownOn) return;
+    // 3-2-1-CATCH! first (user 2026-11-30, mockup 9); the bar starts on CATCH!.
+    setState(() => _countdownOn = true);
+  }
+
+  /// "CATCH!" is on screen: nothing moved or accumulated before this.
+  void _go() {
     if (_phase != _Phase.ready) return;
     _lastTick = null;
     _ticker.start();
@@ -206,6 +222,12 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
       } else {
         Feel.sfx(Sfx.catchFail);
       }
+      _firstOfSpecies =
+          caught &&
+          widget.wild.speciesId != null &&
+          CreaturesController().creatures.every(
+            (c) => c.speciesId != widget.wild.speciesId,
+          );
       setState(() {
         _caught = caught;
         _phase = _Phase.done;
@@ -221,36 +243,68 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
     child: MenuScaffold(
       title: 'Catch Attempt',
       showClose: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
-        // "Daumenhälften" layout (user pick no. 7, 2026-11-05): the left and
-        // right slabs of the screen ARE the controls — hold anywhere on them
-        // — and the percentage, track and Ready button sit in the middle.
-        child: Row(
-          children: [
-            Expanded(flex: 2, child: _thumbZone('◀️', -1)),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 5,
-              child: Column(
-                children: [
-                  _wildHeader(),
-                  const SizedBox(height: 4),
-                  // The percentage sits ABOVE the catch bar (user 2026-10-04:
-                  // "die Prozentzahl soll über dem Fangbalken gross stehen").
-                  _percentReadout(),
-                  const SizedBox(height: 10),
-                  Expanded(child: _track()),
-                  const SizedBox(height: 10),
-                  _footer(),
-                ],
+      child: Stack(
+        children: [
+          Positioned.fill(child: _body()),
+          if (_countdownOn)
+            Positioned.fill(
+              child: CatchCountdown(
+                onGo: _go,
+                onDone: () {
+                  if (mounted) setState(() => _countdownOn = false);
+                },
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(flex: 2, child: _thumbZone('▶️', 1)),
-          ],
-        ),
+          if (_phase == _Phase.done && (_caught ?? false) && !_catchFxDone)
+            Positioned.fill(
+              child: CatchSuccessFx(
+                wild: widget.wild,
+                isNew: _firstOfSpecies,
+                onDone: () {
+                  if (mounted) setState(() => _catchFxDone = true);
+                },
+              ),
+            )
+          else if (_phase == _Phase.done && !(_caught ?? false))
+            Positioned.fill(
+              child: CatchStamp(
+                label: (_caught ?? false) ? 'CAUGHT!' : 'GOT AWAY',
+                good: _caught ?? false,
+              ),
+            ),
+        ],
       ),
+    ),
+  );
+
+  Widget _body() => Padding(
+    padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
+    // "Daumenhälften" layout (user pick no. 7, 2026-11-05): the left and
+    // right slabs of the screen ARE the controls — hold anywhere on them
+    // — and the percentage, track and Ready button sit in the middle.
+    child: Row(
+      children: [
+        Expanded(flex: 2, child: _thumbZone('◀️', -1)),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: 5,
+          child: Column(
+            children: [
+              _wildHeader(),
+              const SizedBox(height: 4),
+              // The percentage sits ABOVE the catch bar (user 2026-10-04:
+              // "die Prozentzahl soll über dem Fangbalken gross stehen").
+              _percentReadout(),
+              const SizedBox(height: 10),
+              Expanded(child: _track()),
+              const SizedBox(height: 10),
+              _footer(),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(flex: 2, child: _thumbZone('▶️', 1)),
+      ],
     ),
   );
 
@@ -406,6 +460,11 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
 
   Widget _footer() {
     switch (_phase) {
+      case _Phase.ready when _countdownOn:
+        return Text(
+          'Get ready …',
+          style: Ui.title(size: 14).copyWith(color: UiPalette.text),
+        );
       case _Phase.ready:
         return Column(
           mainAxisSize: MainAxisSize.min,

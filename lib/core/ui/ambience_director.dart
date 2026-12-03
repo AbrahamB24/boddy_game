@@ -4,6 +4,8 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'audio_player_pool.dart';
+
 /// The quiet world under the music: wind and birds by day, wind and crickets by
 /// night (cross-faded by the map's own night amount), and, only while its screen
 /// is open, the hospital's bubbling pot with soft chimes.
@@ -26,8 +28,9 @@ class AmbienceDirector with WidgetsBindingObserver {
     'hospital': 'ambience/amb_hospital.mp3',
   };
 
-  /// Where each loop sits (the files are mastered very low, -33 dB RMS).
-  static const _level = {'day': 0.8, 'night': 0.8, 'hospital': 0.9};
+  /// Where each loop sits (the files are mastered very low, -33 dB RMS). Turned
+  /// down from 0.8 (user 2026-11-30: too loud by default).
+  static const _level = {'day': 0.3, 'night': 0.3, 'hospital': 0.45};
 
   /// The effects switch (ambience is part of "Sound effects").
   static bool enabled = true;
@@ -115,7 +118,7 @@ class AmbienceDirector with WidgetsBindingObserver {
       if ((targets[k] ?? 0) > 0 && p != null && p.state != PlayerState.playing) {
         _players.remove(k);
         _current.remove(k);
-        _fireAndForget(p.dispose());
+        _fireAndForget(AudioPlayerPool.give(p));
       }
     }
     _update();
@@ -144,7 +147,8 @@ class AmbienceDirector with WidgetsBindingObserver {
 
   static void _start(String key) {
     try {
-      final p = AudioPlayer();
+      // A parked player on the web (see AudioPlayerPool).
+      final p = AudioPlayerPool.take();
       _players[key] = p;
       _current[key] = 0;
       unawaited(
@@ -156,7 +160,7 @@ class AmbienceDirector with WidgetsBindingObserver {
             debugPrint('[Ambience] $key not started: $e');
             _players.remove(key);
             _current.remove(key);
-            _fireAndForget(p.dispose());
+            _fireAndForget(AudioPlayerPool.give(p));
           }
         }(),
       );
@@ -181,13 +185,17 @@ class AmbienceDirector with WidgetsBindingObserver {
         cur += want > cur ? step : -step;
         moving = true;
       }
-      _current[k] = cur;
-      _fireAndForget(p.setVolume(cur.clamp(0.0, 1.0)));
+      // Only talk to the platform when the level actually moved: a settled loop
+      // used to get a setVolume channel call every 100 ms, forever (perf, 2026-11-30).
+      if (cur != (_current[k] ?? 0)) {
+        _current[k] = cur;
+        _fireAndForget(p.setVolume(cur.clamp(0.0, 1.0)));
+      }
       if (cur == 0 && want == 0) {
         // Silent for good: free the player instead of looping inaudibly.
         _players.remove(k);
         _current.remove(k);
-        _fireAndForget(p.stop().whenComplete(p.dispose));
+        _fireAndForget(AudioPlayerPool.give(p));
       }
     }
     if (!moving && _players.isEmpty) {

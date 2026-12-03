@@ -81,11 +81,11 @@ class _EggPickerScreenState extends State<EggPickerScreen> {
             children: [
               Row(
                 children: [
-                  Expanded(flex: 3, child: _searchPill()),
+                  _searchPill(),
                   const SizedBox(width: 8),
-                  Expanded(flex: 2, child: _sortPill()),
+                  _sortPill(),
                   const SizedBox(width: 8),
-                  Expanded(flex: 2, child: _filterPill()),
+                  _filterPill(),
                 ],
               ),
               const SizedBox(height: 12),

@@ -18,7 +18,7 @@ import 'goods_definitions.dart';
 //     per resource, and the area only says WHICH resource is where (user
 //     decision: "Ressourcen-Menü ist die einzige Quelle").
 //
-// Dev-Mode editable (Dev Mode → Resources, table `gather_defs`), same
+// authoring editable (the content tables, table `gather_defs`), same
 // bundled-fallback + DB-override pattern as every other def.
 
 class ResourceGatherDef {
@@ -89,7 +89,7 @@ class ResourceGatherDef {
   );
 }
 
-/// First-pass values, to be tuned in Dev Mode. The shape is the point:
+/// First-pass values, to be tuned in authoring. The shape is the point:
 ///
 ///   BULK (wood/stone)   many per carry point, quick per unit, deep spots
 ///   LUXURY (fish/meat/…) a handful per point, slower, shallower spots
@@ -101,14 +101,14 @@ class ResourceGatherDef {
 const Map<String, ResourceGatherDef> kFallbackGatherDefs = {
   'wood': ResourceGatherDef(
     resource: 'wood',
-    unitsPerCarry: 20,
+    unitsPerCarry: 10, // was 20: unlimited spots, the load cap sets the trip
     secondsPerUnitPerStat: 3000,
     spotCapacity: 1200,
     regenPerHour: 120,
   ),
   'stone': ResourceGatherDef(
     resource: 'stone',
-    unitsPerCarry: 20,
+    unitsPerCarry: 10, // was 20 (see wood)
     secondsPerUnitPerStat: 3000,
     spotCapacity: 1000,
     regenPerHour: 100,
@@ -161,7 +161,7 @@ ResourceGatherDef gatherDefFor(String resource) {
   );
 }
 
-/// Every resource the Dev-Mode editor lists: the authored dials first, then any
+/// Every resource the authoring editor lists: the authored dials first, then any
 /// good that has none yet (so it can be given one).
 List<String> gatherTunableResources() => [
   ...kGatherDefs.keys,

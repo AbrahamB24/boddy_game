@@ -13,7 +13,7 @@ import 'game_defs_service.dart';
 // *contents* in place (not the map reference) so every existing bare
 // `kBuildingDefs` reference across the app picks up the change
 // automatically, and subscribes to realtime changes so every connected
-// client sees dev-mode edits live — no restart. SettlementController chains
+// client sees authoring edits live — no restart. SettlementController chains
 // this controller's notifications into its own (see settlement_controller.dart),
 // so every screen already listening to SettlementController picks up def
 // changes with no new wiring.
@@ -40,7 +40,7 @@ import 'game_defs_service.dart';
 // true, which [_merge] subtracts. Custom ids (not in the fallback) still delete
 // outright, because for them absence really does mean gone.
 //
-// Retired ids are kept in [retiredBuildingIds] so Dev Mode can list them and put
+// Retired ids are kept in [retiredBuildingIds] so authoring can list them and put
 // one back — a destructive action nobody can undo is one nobody dares use.
 class GameDefsController extends ChangeNotifier {
   static final GameDefsController _instance = GameDefsController._();
@@ -62,7 +62,7 @@ class GameDefsController extends ChangeNotifier {
   /// table just leaves the fallback), and having one would ALSO mean a table
   /// you deliberately emptied never took effect.
   /// Ids whose DB row is a tombstone, filled by the last [_merge] of the
-  /// building table. Dev Mode's roster reads it to offer them back.
+  /// building table. the authoring roster reads it to offer them back.
   static final Set<String> retiredBuildingIds = <String>{};
 
   static void mergeDefRows<T>(
@@ -109,7 +109,7 @@ class GameDefsController extends ChangeNotifier {
 
   /// Writes SEVERAL buildings and reloads ONCE.
   ///
-  /// Dev Mode's "Renders & Grössen übernehmen" pushes the measured footprint
+  /// the authoring "Renders & Grössen übernehmen" pushes the measured footprint
   /// and art placement into up to twenty rows at a go; [saveBuildingDef]
   /// re-reads every def table after each one, which is right for a single edit
   /// and twenty round trips for one answer.

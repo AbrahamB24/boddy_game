@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../features/settlement/widgets/sheet_paper.dart'
     show kActionGreen, kPageShadow, kSheetInk, kSheetLight;
 import '../../features/common/widgets/kit_page.dart';
+import '../ui/page_turn_transitions.dart';
 import 'ui_kit.dart';
 import 'ui_theme.dart';
 import 'voxel_kit.dart';
@@ -55,6 +56,8 @@ ThemeData buildParchmentTheme() {
   );
 
   return ThemeData(
+    // The subtle page turn between screens (user 2026-12-01, mock-up T11).
+    pageTransitionsTheme: kSubtleTurnTransitions,
     // DARK again (user 2026-07-31: "setzte das ganze app in den darkmode").
     //
     // This flag is not decoration: it decides every Material default the theme
@@ -171,7 +174,7 @@ ThemeData buildParchmentTheme() {
     // KitHeader paints so they match without being rewritten.
     // ── The MATERIAL app bar, dressed as the app's own band ──
     // User 2026-07-31: "überall wo es einen header hat, soll dieser immer genau
-    // gleich aussehen". The screens that matter wear [KitHeader]; Dev Mode
+    // gleich aussehen". The screens that matter wear [KitHeader]; authoring
     // uses plain Scaffold AppBars, and rewriting a dozen dev forms to carry the
     // band widget would be a dozen edits and a thirteenth the day someone adds a
     // form. Dressing the THEME reaches all of them at once — same fill, same
@@ -230,8 +233,8 @@ ThemeData buildParchmentTheme() {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: const Color(0xFFEBF5F5),
-        backgroundColor: const Color(0xFF316069),
+        foregroundColor: const Color(0xFFF5F0EB),
+        backgroundColor: const Color(0xFF6A3D30),
         side: BorderSide.none,
         textStyle: Voxel.text(size: 15),
         shape: const VoxelShape(notch: 2),

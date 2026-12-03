@@ -50,7 +50,7 @@
 /// `profiles.intro_step` says. Turning it on cannot drag a veteran in: a
 /// NULL column reads as done (see SettlementService.loadIntroStep), and
 /// load()'s own self-heal ends the chain for anyone who has already beaten a
-/// region boss. Dev Mode's "restart intro" remains the manual override.
+/// region boss. the authoring "restart intro" remains the manual override.
 const bool kIntroEnabled = true;
 
 /// Steps of the tutorial, in order. Persisted as the index on

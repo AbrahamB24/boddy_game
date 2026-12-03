@@ -1,0 +1,35 @@
+S spd1.0_dw1.0_ref0_ds0.55_prdef_rerolled_species_j0.35_s20261129.json
+Lv 1 infernoclaw mirror  46% vsWild 100% hp 23% | tidelord    mirror  50% vsWild 100% hp 17% | vineguard   mirror  55% vsWild 100% hp 12% | 
+Lv 3 infernoclaw mirror  46% vsWild 100% hp 22% | tidelord    mirror  50% vsWild 100% hp 18% | vineguard   mirror  54% vsWild 100% hp 13% | 
+Lv 5 infernoclaw mirror  48% vsWild 100% hp 21% | tidelord    mirror  50% vsWild 100% hp 18% | vineguard   mirror  52% vsWild 100% hp 13% | 
+Lv 8 infernoclaw mirror  49% vsWild  93% hp 26% | tidelord    mirror  50% vsWild 100% hp 14% | vineguard   mirror  52% vsWild 100% hp 12% | 
+Lv10 infernoclaw mirror  49% vsWild  91% hp 35% | tidelord    mirror  50% vsWild  99% hp 17% | vineguard   mirror  52% vsWild 100% hp 12% | 
+node party foes | win med-act hp
+path = balance_pfad_2026-11-29.sql applied
+ 1  1v1 Lv1.0 team 1 |  98% 2 37%
+ 2  1v1 Lv2.0 team 2 | 100% 2 27%
+ 3  1v1 Lv3.0 team 3 |  98% 2 34%
+ 4  1v1 Lv3.0 team 3 | 100% 5 27%
+ 5  2v1 Lv4.0 team 4 | 100% 9 12%
+ 6  2v1 Lv6.0 team 6 | 100% 9 21%
+ 7  2v1 Lv5.0 team 5 | 100% 3 9%
+ 8  2v1 Lv6.0 team 6 | 100% 3 4%
+ 9  2v1 Lv8.0 team 8 | 100% 7 12%
+10  2v1 Lv8.0 team 8 | 100% 9 18%
+11  2v1 Lv10.0 team 10 | 100% 3 2%
+12  2v1 Lv8.0 team 8 | 100% 2 18%
+13  2v1 Lv9.0 team 9 | 100% 9 18%
+14  2v1 Lv9.0 team 9 | 100% 9 10%
+15  3v2 Lv10.0 team 10 | 100% 5 5%
+16  3v2 Lv10.0 team 10 | 100% 8 7%
+17  3v2 Lv10.0 team 10 | 100% 14 11%
+18  3v2 Lv10.0 team 10 | 100% 4 8%
+19  3v2 Lv10.0 team 10 | 100% 10 7%
+20B 4v2 Lv11.0 team 10 |  73% 15 55%
+gap: common team Lv5 vs one common wild Lv5+gap
+  1v1 +0: win 89% hp 38%
+  3v1 +0: win 100% hp 5%
+  1v1 +4: win 64% hp 57%
+  3v1 +4: win 100% hp 8%
+  1v1 +8: win 28% hp 82%
+  3v1 +8: win 99% hp 14%

@@ -1,0 +1,19 @@
+G spd0.7_dw2_ref1_ds0.825
+  allrounder   avg 79%
+  bulwark      avg 47%
+  berserker    avg 57%
+  guardian     avg 8%
+  sprinter     avg 46%
+  tank         avg 25%
+  bruiser      avg 63%
+  glassCannon  avg 75%
+  skirmisher   avg 83%
+  duelist      avg 60%
+anchor 3v1 T5 W5: 100% 5.0 act 3% hp
+anchor 3v1 T5 W13: 100% 6.0 act 12% hp
+anchor 3v1 T10 W10: 100% 5.0 act 3% hp
+anchor 3v1 T11 W11 boss: 100% 9.0 act 17% hp
+std 1v1 Lv5: 99% 4.0 act 55% hp
+std 2v2 Lv5: 97% 12.0 act 66% hp
+std 3v2 Lv5: 100% 10.0 act 21% hp
+std 3v3 Lv5: 100% 16.0 act 49% hp

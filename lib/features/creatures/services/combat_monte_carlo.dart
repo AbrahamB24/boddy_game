@@ -34,7 +34,9 @@ Combatant standardCombatant({
   final weights = kCombatArchetypeWeights[archetype]!;
   final weightSum = weights.values.reduce((a, b) => a + b);
   // The rarity's real combat base — the weights only decide how it's split.
-  final combatBase = defaultBudget(rarity: rarity).combatBase;
+  // × the archetype's own combat-budget factor, like a rolled species.
+  final combatBase =
+      defaultBudget(rarity: rarity).combatBase * combatBudgetFactor(archetype);
   final growth = 1 + kBudgetGrowthPerLevel * (level - 1);
   return Combatant(
     id: id,
@@ -156,7 +158,7 @@ MatchupResult simulateStandardMatchup({
         rarity: enemyRarity,
         isPlayerSide: false,
         isBoss: boss && i == 0, // boss packs: one boss, plain minions
-        // Mirrors Combatant.fromSpecies: boss +20%, plain wild ×0.85.
+        // Mirrors Combatant.fromSpecies: boss +20%, plain wild ×0.95.
         budgetMult: boss && i == 0 ? 1.2 : kWildStatMult,
         id: 'wild$i',
       ),

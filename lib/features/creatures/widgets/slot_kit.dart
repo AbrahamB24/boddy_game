@@ -200,16 +200,16 @@ class SlotPill extends StatelessWidget {
     child: Opacity(
       opacity: onTap == null ? 0.5 : 1,
       child: Container(
-        height: 24,
+        height: 30,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         alignment: Alignment.center,
         decoration: gold ? goldButton() : menuButton(),
         child: Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w400,
-            color: UiPalette.text,
+            color: gold ? UiPalette.ink : UiPalette.text,
           ),
         ),
       ),

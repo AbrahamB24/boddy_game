@@ -1,0 +1,34 @@
+archetype round robin 1v1 Lv10 common, attack only (row wins vs col)
+allrounder     75 100  83 100  82 100  92  13   6  95  avg 74%
+bulwark         0  68   1 100   1 100   7   0   0   2  avg 28%
+berserker      17  99  78 100  39 100  89  16   1  82  avg 62%
+guardian        0   0   0  71   0   3   0   0   0   0  avg 7%
+sprinter       18 100  61 100  79 100  93  28   5  87  avg 67%
+tank            0   9   0 100   0  68   0   0   0   0  avg 18%
+bruiser        32 100  11 100   8 100  90   5   3  85  avg 53%
+glassCannon    88 100  85 100  72 100  96  86  89  96  avg 91%
+skirmisher     94 100  99 100  96 100  97  90  82 100  avg 96%
+duelist         5  99  19 100  13 100  16   4   0  72  avg 43%
+
+type chart (attacker rows): >1 count / <1 count
+fire       1.0 1.3 1.5 0.8 0.5 0.8 1.0 1.3 1.0 | strong 3 weak 3 | weakTo 3 resists 3
+ice        0.8 1.0 1.3 1.5 1.3 0.5 0.8 1.0 1.0 | strong 3 weak 3 | weakTo 3 resists 3
+plant      0.5 0.8 1.0 1.3 1.5 1.0 0.5 1.3 1.0 | strong 3 weak 3 | weakTo 3 resists 3
+lightning  1.3 0.5 0.8 1.0 1.0 1.5 1.3 0.8 1.0 | strong 3 weak 3 | weakTo 3 resists 3
+water      1.5 0.8 0.5 1.0 1.0 1.3 1.3 0.8 1.0 | strong 3 weak 3 | weakTo 3 resists 3
+stone      1.3 1.5 1.0 0.5 0.8 1.0 1.5 0.5 1.0 | strong 3 weak 3 | weakTo 3 resists 3
+light      1.0 1.3 1.5 0.8 0.8 0.5 0.5 1.5 1.0 | strong 3 weak 4 | weakTo 3 resists 4
+shadow     0.8 1.0 0.8 1.3 1.3 1.5 0.5 0.5 1.0 | strong 3 weak 4 | weakTo 3 resists 4
+neutral    1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 | strong 0 weak 0 | weakTo 0 resists 0
+boss-node foe Dawnpip L20 boss true hp 138 atk 166 def 90 spd 179 moves attack:2,sonnenzorn:4,prisma_strahl:4,aderlass:4
+boss-node foe Vineguard L14 boss false hp 60 atk 26 def 51 spd 37 moves attack:2,blattsturm:4,gaia_zorn:4,wurzelgriff:4
+boss-node foe Tidelord L15 boss false hp 62 atk 68 def 24 spd 19 moves attack:2,aderlass:4,spritzer:4,tsunami:4
+boss-node foe Infernoclaw L16 boss false hp 72 atk 21 def 58 spd 18 moves attack:2,glutwelle:4,inferno:4,aderlass:4
+node20 boss only vs 4x Lv16: 2% med act 2
+node20 full pack vs 4x Lv16: 0% med act 2
+node20 boss only vs 4x Lv20: 3% med act 3
+node20 full pack vs 4x Lv20: 0% med act 2
+node20 boss only vs 4x Lv24: 11% med act 3
+node20 full pack vs 4x Lv24: 0% med act 4
+node20 boss only vs 4x Lv28: 21% med act 4
+node20 full pack vs 4x Lv28: 0% med act 4

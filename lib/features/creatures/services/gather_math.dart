@@ -97,10 +97,11 @@ GatherPlan planGather({
   final miningSeconds = (ratePerHour > 0 && amount > 0)
       ? (amount / ratePerHour) * 3600.0
       : 0.0;
-  final total = ((miningSeconds + travel) * timeScale).round().clamp(
-    0,
-    kMaxTripSeconds,
-  );
+  // Never an instant trip, however strong the group: the sum keeps at least
+  // 60 s before the tutorial's time scale (user 2026-11-30).
+  final total = (math.max(60.0, miningSeconds + travel) * timeScale)
+      .round()
+      .clamp(1, kMaxTripSeconds);
 
   return GatherPlan(
     resource: spot.resource,

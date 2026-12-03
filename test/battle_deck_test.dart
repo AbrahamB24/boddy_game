@@ -102,12 +102,13 @@ void main() {
     expect(find.text('No reserves left.'), findsOneWidget);
   });
 
-  testWidgets('the (i) on a tile opens the description, a tap closes it', (
+  testWidgets('holding a tile opens the description, a tap closes it', (
     t,
   ) async {
     await open(t);
     expect(find.textContaining('Power '), findsNothing);
-    await t.tap(find.byIcon(Icons.info_outline).first);
+    expect(find.byIcon(Icons.info_outline), findsNothing); // no (i) on the tiles
+    await t.longPress(find.text('Attack'));
     await t.pump(const Duration(milliseconds: 400));
     expect(find.textContaining('Power '), findsOneWidget);
     await t.tap(find.textContaining('Power '));

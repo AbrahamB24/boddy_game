@@ -41,7 +41,7 @@ void main() {
   // gone), so this file authors its own two regions — enough to cover the
   // bundled path's battle range (1..kLastPathBattle spans regions 1 and 2 at
   // the default kBattlesBeforeBoss). No species pool on either, same as the
-  // deleted bundled content: that narrowing is DB/Dev-Mode authoring.
+  // deleted bundled content: that narrowing is DB/authoring authoring.
   const testAreas = [
     AreaDef(id: 'region_1', name: 'Region I', emoji: '1️⃣', order: 1, battleStage: 1),
     AreaDef(id: 'region_2', name: 'Region II', emoji: '2️⃣', order: 2, battleStage: 2),

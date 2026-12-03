@@ -86,7 +86,14 @@ double healFromItem(ItemDef def, double missingHp) =>
     math.max(0, math.min(def.healHp, missingHp));
 
 /// Whether using [def] on a creature missing [missingHp] does anything at all.
-bool canUseOn(ItemDef def, double missingHp) => def.isHeal && missingHp > 0;
+///
+/// Never on a K.O.'d creature ([isKo]): a heal item is not a revive. Until
+/// 2026-11-29 a 2-fish Minor Potion brought a fainted monster back with 40 HP
+/// from the detail screen — cheaper than the Revive Charm it was meant to sit
+/// below, and around the Healing Hut's K.O. surcharge (an epic starter's K.O.
+/// costs ~40 fish + 1.7 h there). docs/balancing.md §10, balance-systems 2.
+bool canUseOn(ItemDef def, double missingHp, {bool isKo = false}) =>
+    def.isHeal && missingHp > 0 && !isKo;
 
 Map<String, int> inventoryFromJson(Map<dynamic, dynamic>? json) => {
   for (final e in (json ?? const {}).entries)

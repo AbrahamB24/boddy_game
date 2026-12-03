@@ -7,12 +7,12 @@ import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../creatures/models/creature_instance.dart';
 import '../creatures/services/creatures_controller.dart';
-import '../creatures/widgets/creature_family.dart' show CreatureAvatar;
+import '../creatures/widgets/trading_card.dart';
 import '../social/social_actions.dart' show confirmDialog;
 import '../common/widgets/recess_bar.dart';
+import '../common/widgets/filter_pills.dart';
 import 'build_menu_request.dart';
 import 'data/building_definitions.dart' show BuildingCategory, BuildingDef;
-import 'data/workshop_role_effects.dart' show workshopRoleEmoji;
 import 'models/placed_building.dart';
 import 'services/game_engine.dart';
 import 'services/housing_overview.dart';
@@ -21,7 +21,6 @@ import 'settlement_controller.dart';
 import 'sheets/building_detail_dialog.dart';
 import 'widgets/building_icon.dart';
 import '../../core/theme/voxel_kit.dart' show vr;
-import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
 /// THE WORKFORCE PAGE (user 2026-09-19, "Variante 6, Besetzung im Blick", with
@@ -60,7 +59,7 @@ class _WorkScreenState extends State<WorkScreen> {
   final _settlement = SettlementController();
   final _creatures = CreaturesController();
 
-  late WorkTab _tab = widget.startOn;
+  late final WorkTab _tab = widget.startOn;
 
   HouseSort _houseSort = HouseSort.rooms;
   bool _houseReversed = false;
@@ -68,6 +67,20 @@ class _WorkScreenState extends State<WorkScreen> {
   WorkSort _sort = WorkSort.need;
   bool _reversed = false;
   bool _needsOnly = false;
+
+  final _search = TextEditingController();
+  String _query = '';
+  static final PillPalette _pills = PillPalette.cream;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool _matches(String name) =>
+      _query.trim().isEmpty ||
+      name.toLowerCase().contains(_query.trim().toLowerCase());
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -87,7 +100,9 @@ class _WorkScreenState extends State<WorkScreen> {
       final free = _creatures.creatures.where(_isFree).toList();
       final plan = planFill(sites: sites, free: free);
       final shown = sortedSites(
-        _needsOnly ? sites.where((s) => s.empty > 0) : sites,
+        sites.where(
+          (s) => (!_needsOnly || s.empty > 0) && _matches(s.def.name),
+        ),
         _sort,
         reversed: _reversed,
       );
@@ -102,44 +117,24 @@ class _WorkScreenState extends State<WorkScreen> {
         functional: (b) => GameEngine.functional(b, connected),
         era: _settlement.dungeonMaxStage,
       );
-      // The two tabs are a RAIL beside the card (user 2026-09-20: "Work und
-      // Housing buttons an einem anderen Ort platzieren"), not a row above the
-      // list: on a landscape screen height is the scarce axis, width is not, so
-      // the list keeps every pixel of height (user: "der wichtige Teil ist unten
-      // ganz klein scrollbar").
+      // ONE half per page now (user 2026-11-30): the left rail with the two
+      // switchable tabs is gone — the header strip opens Work and Housing as
+      // two cells of its own. A slim stat line, the sort pills and the
+      // buildings as tiles across the whole width (like a storage page), so the
+      // list keeps the height.
+      final housing = _tab == WorkTab.housing;
       return MenuScaffold(
-        title: 'Work & Housing',
-        // The rail is just the switch for what's beside it, not a Gebiet of
-        // its own (user 2026-09-29, "Trennlinien und Zonen gemischt",
-        // app-wide), so a plain gap is enough — the same "sonst … gar
-        // nichts" half of the rule crafting_screen's rail-to-list gap
-        // already uses. (MenuScaffold is the one card now — no [pageCard]
-        // here.)
+        title: housing ? 'Housing' : 'Work',
+        // The figures, the page's action and the search / filter / sort icons
+        // all live in the header (user 2026-12-01).
+        trailing: housing
+            ? _housingHeader(used, cap, free: cap > used ? cap - used : 0)
+            : _header(summary, free.length, plan),
         child: Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(width: 108, child: _tabs(summary, used, cap)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (_tab == WorkTab.work) ...[
-                      _header(summary, free.length, plan),
-                      _sortBar(),
-                      Expanded(child: _list(shown, unlinked, sites.isEmpty)),
-                    ] else ...[
-                      _housingHeader(used, cap),
-                      _houseSortBar(houses.length),
-                      Expanded(child: _houseList(houses, used, cap)),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
+          child: housing
+              ? _houseList(houses, used, cap)
+              : _list(shown, unlinked, sites.isEmpty),
         ),
       );
     },
@@ -152,8 +147,6 @@ class _WorkScreenState extends State<WorkScreen> {
       ? 'K.O.'
       : _creatures.isBreeding(c.id)
       ? 'breeding'
-      : _creatures.isOnExpedition(c.id)
-      ? 'away'
       : c.isHealing
       ? 'treatment'
       : null;
@@ -168,207 +161,157 @@ class _WorkScreenState extends State<WorkScreen> {
       !c.isTraining &&
       !c.isQueuedForTraining;
 
-  // ── The two tabs ─────────────────────────────────────────────────────
-
-  Widget _tabs(WorkSummary s, int used, int cap) {
-    final full = used >= cap;
-    Widget tab(WorkTab t, IconData icon, String title, String sub) {
-      final on = _tab == t;
-      return Expanded(
-        child: Pressable(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() => _tab = t),
-          child: Container(
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            decoration: on ? goldButton() : menuButton(),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                PixelIcon(icon, size: 22, color: UiPalette.text),
-                const SizedBox(height: 3),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w400,
-                    color: UiPalette.text,
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  sub,
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w400,
-                    height: 1.15,
-                    color: !on && t == WorkTab.housing && full
-                        ? UiPalette.warn
-                        : UiPalette.textSoft,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        tab(
-          WorkTab.work,
-          Icons.construction,
-          'Work',
-          s.cap == 0 ? 'no workshops' : '${s.staffed}/${s.cap} staffed',
-        ),
-        const SizedBox(height: 8),
-        tab(
-          WorkTab.housing,
-          Icons.home_work_outlined,
-          'Housing',
-          full ? '$used/$cap · full' : '$used/$cap · ${cap - used} free',
-        ),
-      ],
-    );
-  }
-
   // ── Housing ──────────────────────────────────────────────────────────
 
-  Widget _housingHeader(int used, int cap) {
+  Widget _housingHeader(int used, int cap, {required int free}) {
     final full = used >= cap;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 2),
-      child: SizedBox(
-        height: 68,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _cell(
-              flex: 2,
-              top: '$used/$cap',
-              label: 'housing used',
-              warn: full,
-              bottom: _bar(
-                cap == 0 ? 0 : used / cap,
-                color: full ? UiPalette.warn : UiPalette.gold,
-              ),
-            ),
-            const SizedBox(width: 8),
-            _cell(
-              flex: 1,
-              top: '${cap > used ? cap - used : 0}',
-              label: 'free rooms',
-              warn: full,
-            ),
-            const SizedBox(width: 8),
-            _cell(flex: 1, top: '$used', label: 'monsters'),
-            const SizedBox(width: 10),
-            Center(
-              child: GoldButton(
-                'Build a house',
-                height: 40,
-                fontSize: 13,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                // Closes back to the map and opens the build strip on Housing.
-                onTap: () => BuildMenuRequest.open(
-                  context,
-                  category: BuildingCategory.housing,
-                ),
-              ),
-            ),
-          ],
+    return _strip(
+      cells: [
+        _stat('$used/$cap', 'used', warn: full,
+            bar: _bar(cap == 0 ? 0 : used / cap,
+                width: 60, color: full ? UiPalette.warn : UiPalette.gold)),
+        _stat('$free', 'free rooms', warn: full),
+        _stat('$used', 'monsters'),
+      ],
+      button: GoldButton(
+        'Build a house',
+        height: 32,
+        fontSize: 12,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        // Closes back to the map and opens the build strip on Housing.
+        onTap: () => BuildMenuRequest.open(
+          context,
+          category: BuildingCategory.housing,
         ),
       ),
+      controls: [
+        _searchPill(),
+        _menuPill<HouseSort>(
+          icon: Icons.swap_vert,
+          label: 'Sort: ${_houseSort.label}',
+          engaged: _houseSort != HouseSort.rooms || _houseReversed,
+          value: _houseSort,
+          entries: [for (final s in HouseSort.values) MapEntry(s, s.label)],
+          arrow: _houseReversed ? '↑' : '↓',
+          onSelected: (s) => setState(() {
+            if (s == _houseSort) {
+              _houseReversed = !_houseReversed;
+            } else {
+              _houseSort = s;
+              _houseReversed = false;
+            }
+          }),
+        ),
+      ],
     );
   }
 
-  // Side paddings are 10, not 16, since the menu card got its 6 px timber
-  // frame (Fachwerk 2026-11-02) — the same visible margin as before, and the
-  // sort pills fit again.
-  Widget _houseSortBar(int count) => Padding(
-    padding: const EdgeInsets.fromLTRB(10, 2, 10, 4),
-    child: Row(
-      children: [
-        Text(
-          'HOUSES · $count',
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w400,
-            letterSpacing: 0.9,
-            color: UiPalette.accent,
-          ),
-        ),
-        const SizedBox(width: 10),
-        // The pills scroll sideways when the width runs out, instead of
-        // overflowing (the text floor of the voxel UI made them wider).
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            reverse: true,
-            child: Row(
-              children: [
-                for (final s in HouseSort.values) ...[
-                  _pill(
-                    s.label +
-                        (s == _houseSort ? (_houseReversed ? '  ↑' : '  ↓') : ''),
-                    on: s == _houseSort,
-                    onTap: () => setState(() {
-                      if (s == _houseSort) {
-                        _houseReversed = !_houseReversed;
-                      } else {
-                        _houseSort = s;
-                        _houseReversed = false;
-                      }
-                    }),
-                  ),
-                  if (s != HouseSort.values.last) const SizedBox(width: 6),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ],
+  /// THE HEADER READOUT: the figures, the page's one action and the icon
+  /// controls, in one row beside the title.
+  Widget _strip({
+    required List<Widget> cells,
+    required Widget button,
+    required List<Widget> controls,
+  }) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 760),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final c in cells) ...[c, const SizedBox(width: 14)],
+          button,
+          for (final c in controls) ...[const SizedBox(width: 6), c],
+        ],
+      ),
     ),
   );
 
+  Widget _searchPill() => SearchPill(
+    controller: _search,
+    onChanged: (v) => setState(() => _query = v),
+    palette: _pills,
+    hint: 'Search by building',
+  );
+
+  Widget _menuPill<T>({
+    required IconData icon,
+    required String label,
+    required bool engaged,
+    required T value,
+    required List<MapEntry<T, String>> entries,
+    required ValueChanged<T> onSelected,
+    String? arrow,
+  }) => MenuPill<T>(
+    palette: _pills,
+    icon: icon,
+    label: label,
+    engaged: engaged,
+    value: value,
+    entries: entries,
+    selectedTrailing: arrow,
+    onSelected: onSelected,
+  );
+
+  Widget _stat(String value, String label, {bool warn = false, Widget? bar}) =>
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            value,
+            style: Ui.value(size: 15)
+                .copyWith(color: warn ? UiPalette.warn : UiPalette.accent),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            maxLines: 1,
+            style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
+          ),
+          if (bar != null) ...[const SizedBox(width: 8), bar],
+        ],
+      );
+
+  /// The buildings as tiles, four across (the storage pages' own grid).
+  /// Every tile exactly the same size (user 2026-12-01): one width, one
+  /// [height] per page.
+  Widget _tileGrid(List<Widget> tiles, {required double height}) =>
+      LayoutBuilder(
+        builder: (context, c) {
+          const gap = 6.0;
+          final w = ((c.maxWidth - gap * 3) / 4).floorToDouble();
+          return Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [
+              for (final t in tiles) SizedBox(width: w, height: height, child: t),
+            ],
+          );
+        },
+      );
+
   Widget _houseList(List<HouseRow> houses, int used, int cap) {
-    final sorted = sortedHouses(houses, _houseSort, reversed: _houseReversed);
-    final full = used >= cap;
+    final sorted = sortedHouses(
+      houses.where((h) => _matches(h.def.name)),
+      _houseSort,
+      reversed: _houseReversed,
+    );
     final onlyCastle =
         houses.isNotEmpty && houses.every((h) => h.def.isMainBuilding);
-    final maxRooms = houses.fold<double>(
-      0,
-      (m, h) => h.rooms > m ? h.rooms : m,
-    );
     return ListView(
       padding: const EdgeInsets.fromLTRB(10, 2, 10, 14),
       children: [
-        // What "full" means, in the words of what it stops.
-        if (full) ...[
-          _note(
-            'Full — a catch, a hatch or an adoption would be turned away. '
-            'Build a house or raise a dwelling.',
-            warn: true,
-          ),
-          const SizedBox(height: 7),
-        ],
         if (houses.isEmpty)
           _note('Nothing shelters monsters yet — build a House.')
         else if (onlyCastle) ...[
           _note(
             'Only the Castle houses monsters so far. A House shelters more.',
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 6),
         ],
-        for (final h in sorted) ...[
-          _houseRow(h, maxRooms),
-          const SizedBox(height: 7),
-        ],
+        _tileGrid([for (final h in sorted) _houseTile(h)], height: 138),
       ],
     );
   }
@@ -394,66 +337,32 @@ class _WorkScreenState extends State<WorkScreen> {
     ),
   );
 
-  Widget _houseRow(HouseRow h, double maxRooms) => Pressable(
+  Widget _houseTile(HouseRow h) => Pressable(
     behavior: HitTestBehavior.opaque,
     onTap: () => showBuildingDetailDialog(context, _settlement, h.building),
     child: Container(
-      height: 56,
-      padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
-      decoration: raisedTile(radius: 12),
-      child: Row(
+      padding: const EdgeInsets.all(6),
+      decoration: raisedTile(radius: 10),
+      child: Column(
         children: [
-          SizedBox(
-            width: 46,
-            child: Center(
-              child: BuildingIcon(
-                imageUrl: h.def.imageUrl,
-                defId: h.def.id,
-                size: 42,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          SizedBox(
-            width: 132,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  h.def.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Ui.label(
-                    size: 12.5,
-                  ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
-                ),
-                Text(
-                  'Lv ${h.building.level}',
-                  style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: _bar(
-                maxRooms <= 0 ? 0 : h.rooms / maxRooms,
-                color: UiPalette.better,
-              ),
-            ),
+          BuildingIcon(imageUrl: h.def.imageUrl, defId: h.def.id, size: 60),
+          const SizedBox(height: 2),
+          Text(
+            h.def.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Ui.label(
+              size: 12,
+            ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
           ),
           Text(
-            '+${h.rooms.round()}',
-            style: Ui.value(size: 14).copyWith(color: UiPalette.accent),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            'rooms',
+            'Lv ${h.building.level}',
             style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
           ),
-          PixelIcon(Icons.chevron_right_rounded, size: 18, color: UiPalette.textFaint),
+          Text(
+            '+${h.rooms.round()} rooms',
+            style: Ui.value(size: 13).copyWith(color: UiPalette.accent),
+          ),
         ],
       ),
     ),
@@ -462,87 +371,54 @@ class _WorkScreenState extends State<WorkScreen> {
   // ── Header: the goal and its state ───────────────────────────────────
 
   Widget _header(WorkSummary s, int freeCount, List<PlannedSeat> plan) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 2),
-      child: SizedBox(
-        height: 68,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _cell(
-              flex: 3,
-              top: '${s.staffed}/${s.cap}',
-              label: 'seats staffed',
-              bottom: _bar(s.cap == 0 ? 0 : s.staffed / s.cap),
-            ),
-            const SizedBox(width: 8),
-            _cell(
-              flex: 2,
-              top: '${s.empty}',
-              label: 'seats empty',
-              warn: s.empty > 0,
-            ),
-            const SizedBox(width: 8),
-            _cell(flex: 2, top: '$freeCount', label: 'free monsters'),
-            // No "produced per hour" cell any more (user 2026-09-20: it stops
-            // being readable once there are many resources) — each row already
-            // carries its own building's total.
-            const SizedBox(width: 10),
-            Center(
-              child: GoldButton(
-                plan.isEmpty
-                    ? 'Fill empty seats'
-                    : 'Fill ${plan.length} seat${plan.length == 1 ? '' : 's'}',
-                height: 40,
-                fontSize: 13,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                onTap: plan.isEmpty ? null : () => _fill(plan),
-              ),
-            ),
-          ],
-        ),
+    return _strip(
+      cells: [
+        _stat('${s.staffed}/${s.cap}', 'staffed',
+            bar: _bar(s.cap == 0 ? 0 : s.staffed / s.cap, width: 60)),
+        _stat('${s.empty}', 'empty', warn: s.empty > 0),
+        _stat('$freeCount', 'free'),
+      ],
+      button: GoldButton(
+        plan.isEmpty
+            ? 'Fill seats'
+            : 'Fill ${plan.length} seat${plan.length == 1 ? '' : 's'}',
+        height: 32,
+        fontSize: 12,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        onTap: plan.isEmpty ? null : () => _fill(plan),
       ),
+      controls: [
+        _searchPill(),
+        _menuPill<bool>(
+          icon: Icons.filter_alt_outlined,
+          label: _needsOnly ? 'Needs workers only' : 'All workshops',
+          engaged: _needsOnly,
+          value: _needsOnly,
+          entries: const [
+            MapEntry(false, 'All workshops'),
+            MapEntry(true, 'Needs workers only'),
+          ],
+          onSelected: (v) => setState(() => _needsOnly = v),
+        ),
+        _menuPill<WorkSort>(
+          icon: Icons.swap_vert,
+          label: 'Sort: ${_sort.label}',
+          engaged: _sort != WorkSort.need || _reversed,
+          value: _sort,
+          entries: [for (final s in WorkSort.values) MapEntry(s, s.label)],
+          arrow: _reversed ? '↑' : '↓',
+          onSelected: (s) => setState(() {
+            if (s == _sort) {
+              _reversed = !_reversed;
+            } else {
+              _sort = s;
+              _reversed = false;
+            }
+          }),
+        ),
+      ],
     );
   }
-
-  Widget _cell({
-    required int flex,
-    required String label,
-    String? top,
-    Widget? bottom,
-    bool warn = false,
-  }) => Expanded(
-    flex: flex,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: UiPalette.tan.withValues(alpha: 0.18),
-        borderRadius: vr(12),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (top != null)
-            Text(
-              top,
-              style: Ui.value(
-                size: 17,
-              ).copyWith(color: warn ? UiPalette.warn : UiPalette.accent),
-            ),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Ui.dim(
-              size: 10.5,
-            ).copyWith(color: UiPalette.textSoft, fontWeight: FontWeight.w400),
-          ),
-          if (bottom != null) ...[const SizedBox(height: 3), bottom],
-        ],
-      ),
-    ),
-  );
 
   Widget _bar(double fraction, {double width = 120, Color? color}) => SizedBox(
     width: width,
@@ -587,75 +463,6 @@ class _WorkScreenState extends State<WorkScreen> {
     );
   }
 
-  // ── Sorting ──────────────────────────────────────────────────────────
-
-  Widget _sortBar() => Padding(
-    padding: const EdgeInsets.fromLTRB(10, 2, 10, 4),
-    child: Row(
-      children: [
-        Text(
-          'SORT',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w400,
-            letterSpacing: 0.9,
-            color: UiPalette.accent,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final s in WorkSort.values) ...[
-                  _pill(
-                    s.label + (s == _sort ? (_reversed ? '  ↑' : '  ↓') : ''),
-                    on: s == _sort,
-                    onTap: () => setState(() {
-                      if (s == _sort) {
-                        _reversed = !_reversed;
-                      } else {
-                        _sort = s;
-                        _reversed = false;
-                      }
-                    }),
-                  ),
-                  const SizedBox(width: 6),
-                ],
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        _pill(
-          'Needs workers only',
-          on: _needsOnly,
-          onTap: () => setState(() => _needsOnly = !_needsOnly),
-        ),
-      ],
-    ),
-  );
-
-  Widget _pill(String text, {required bool on, required VoidCallback onTap}) =>
-      Pressable(
-        onTap: onTap,
-        child: Container(
-          height: 28,
-          padding: const EdgeInsets.symmetric(horizontal: 9),
-          alignment: Alignment.center,
-          decoration: on ? goldButton() : menuButton(),
-          child: Text(
-            text,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w400,
-              color: UiPalette.text,
-            ),
-          ),
-        ),
-      );
-
   // ── The list ─────────────────────────────────────────────────────────
 
   Widget _list(
@@ -688,7 +495,8 @@ class _WorkScreenState extends State<WorkScreen> {
               style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
             ),
           ),
-        for (final s in shown) ...[_siteRow(s), const SizedBox(height: 7)],
+        _tileGrid([for (final s in shown) _siteTile(s)], height: 168),
+        if (unlinked.isNotEmpty) const SizedBox(height: 7),
         for (final u in unlinked) ...[
           _unlinkedRow(u.def),
           const SizedBox(height: 7),
@@ -697,155 +505,94 @@ class _WorkScreenState extends State<WorkScreen> {
     );
   }
 
-  Widget _siteRow(WorkSite s) => Pressable(
+  Widget _siteTile(WorkSite s) => Pressable(
     behavior: HitTestBehavior.opaque,
     onTap: () => showBuildingDetailDialog(context, _settlement, s.building),
     child: Container(
-      constraints: const BoxConstraints(minHeight: 64),
-      padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
-      decoration: raisedTile(radius: 12),
-      child: Row(
+      padding: const EdgeInsets.all(6),
+      decoration: raisedTile(radius: 10),
+      child: Column(
         children: [
-          SizedBox(
-            width: 46,
+          // Header: the building, its name and level side by side.
+          Row(
+            children: [
+              BuildingIcon(imageUrl: s.def.imageUrl, defId: s.def.id, size: 40),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      s.def.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Ui.label(size: 12).copyWith(
+                        color: UiPalette.text,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                    Text(
+                      'Lv ${s.building.level}${s.paused ? '  ⏸️ paused' : ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Ui.dim(size: 10.5)
+                          .copyWith(color: UiPalette.textSoft),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          // The crew as small trading cards, shrunk to the room left so a
+          // big crew never makes its tile taller.
+          Expanded(
             child: Center(
-              child: BuildingIcon(
-                imageUrl: s.def.imageUrl,
-                defId: s.def.id,
-                size: 42,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final seat in s.seats) ...[
+                      _seat(seat),
+                      const SizedBox(width: 4),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),
-          const SizedBox(width: 10),
-          SizedBox(
-            width: 132,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s.def.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Ui.label(
-                    size: 12.5,
-                  ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
-                ),
-                Text(
-                  'Lv ${s.building.level} · '
-                  '${s.def.workshops.map((r) => workshopRoleEmoji(r.resource)).toSet().join(' ')}'
-                  '${s.paused ? '  ⏸️ paused' : ''}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
-                ),
-              ],
+          Text(
+            [
+              '${s.staffed}/${s.cap}',
+              if (s.totalParts.isNotEmpty) s.totalParts.first,
+            ].join('  ·  '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Ui.value(size: 12).copyWith(
+              color: s.empty > 0 ? UiPalette.warn : UiPalette.better,
             ),
           ),
-          Expanded(
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [for (final seat in s.seats) _seat(seat)],
-            ),
-          ),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 128,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '${s.staffed}/${s.cap}',
-                  style: Ui.value(size: 13).copyWith(
-                    color: s.empty > 0
-                        ? UiPalette.warn
-                        : UiPalette.better,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                _bar(s.cap == 0 ? 0 : s.staffed / s.cap, width: 54),
-                const SizedBox(height: 4),
-                for (final part in s.totalParts.take(3))
-                  Text(
-                    part,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Ui.value(size: 11).copyWith(color: UiPalette.text),
-                  ),
-                if (s.totalParts.isEmpty)
-                  Text(
-                    '—',
-                    style: Ui.dim(size: 11).copyWith(color: UiPalette.textFaint),
-                  ),
-              ],
-            ),
-          ),
-          PixelIcon(Icons.chevron_right_rounded, size: 18, color: UiPalette.textFaint),
         ],
       ),
     ),
   );
 
+  /// One seat: the monster as a small trading card (or a dashed "+" box when
+  /// empty), 50 px wide in the card's own 0.6 shape.
   Widget _seat(WorkSeat seat) {
+    const w = 50.0;
+    const h = w / 0.6;
     final c = seat.creature;
     final away = seat.absence != null;
-    return SizedBox(
-      width: 66,
-      child: Column(
-        children: [
-          if (c == null)
-            Container(
-              width: 30,
-              height: 30,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.rectangle,
-                color: UiPalette.gold.withValues(alpha: 0.3),
-                border: Border.all(color: UiPalette.goldDeep, width: 2),
-              ),
-              child: const Text(
-                '+',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w400,
-                  color: UiPalette.goldInk,
-                  height: 1,
-                ),
-              ),
-            )
-          else
-            // The monster family's small tile, like everywhere else (user
-            // 2026-09-20): element foot, the monster over it, HP along the edge.
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Opacity(
-                opacity: away ? 0.5 : 1,
-                child: CreatureAvatar.of(c, size: 32),
-              ),
-            ),
-          const SizedBox(height: 2),
-          Text(
-            c?.displayName ?? 'empty',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 9,
-              fontWeight: FontWeight.w400,
-              color: c == null ? UiPalette.warn : UiPalette.textSoft,
-            ),
-          ),
-          if (c != null)
-            Text(
-              seat.absence ?? seat.figure ?? '',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.w400,
-                color: away ? UiPalette.textFaint : UiPalette.text,
-              ),
-            ),
-        ],
+    if (c == null) {
+      return const SizedBox(width: w, height: h, child: EmptySeat(radius: 6));
+    }
+    return Opacity(
+      opacity: away ? 0.5 : 1,
+      child: SizedBox(
+        width: w,
+        height: h,
+        child: IgnorePointer(child: TradingCard(c, showHp: false)),
       ),
     );
   }

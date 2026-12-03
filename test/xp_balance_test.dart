@@ -10,7 +10,7 @@ import 'package:boddygame/features/creatures/models/creature_instance.dart';
 // on request — the tests that pinned them are gone with them.
 //
 // What matters is that every reader goes through the config: a constant left
-// behind would let the Dev-Mode screen and the game disagree.
+// behind would let the authoring screen and the game disagree.
 CreatureInstance _monster() => CreatureInstance(
   id: 'c',
   userId: 'u',

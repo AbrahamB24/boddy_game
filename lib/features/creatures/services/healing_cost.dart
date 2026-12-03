@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../settlement/data/goods_definitions.dart';
 import '../models/creature_enums.dart' show CreatureRarity;
 import '../models/creature_instance.dart';
@@ -108,7 +110,41 @@ double healGoodsFor(CreatureInstance c) {
 /// you HAVE rather than demanding one of each (see goodsCost). Healing is the
 /// game's most frequent action and the thing every fight leads to — it must
 /// never be the thing you can't do.
+///
+/// [stranded] applies the EMERGENCY RULE (see [isStrandedRoster]): the bill is
+/// capped at what [stock] holds, so the treatment always starts — paying
+/// everything you have up to the normal price, and nothing when you have
+/// nothing. The time is never waived.
 Map<String, double> healCost(
+  List<CreatureInstance> creatures,
+  Map<String, double> stock, {
+  double costMult = 1.0,
+  bool stranded = false,
+}) {
+  final bill = _healCostRaw(creatures, stock, costMult: costMult);
+  if (!stranded || canAfford(bill, stock)) return bill;
+  return {
+    for (final e in bill.entries)
+      if (math.min(e.value, stock[e.key] ?? 0).floorToDouble() > 0)
+        e.key: math.min(e.value, stock[e.key] ?? 0).floorToDouble(),
+  };
+}
+
+/// EMERGENCY RULE (balance-systems 2026-11-29). A roster whose every monster is
+/// knocked out — and none of them already in treatment — can do nothing that
+/// earns goods: no hunt, no gather trip, no fight, and the Market sits behind a
+/// trial. An epic starter's K.O. bill (~44 fish at Lv 2–5) is more than the
+/// tutorial's 20-fish gift, so a lost early fight used to strand the account
+/// for good. In that state the NEXT treatment is capped at what you have (see
+/// [healCost]'s `stranded`). Only the first one: once somebody is in the hut the
+/// roster is no longer stranded, so a whole wiped team cannot heal for free —
+/// one monster comes back, earns, and pays for the rest.
+bool isStrandedRoster(Iterable<CreatureInstance> roster) =>
+    roster.isNotEmpty &&
+    roster.every((c) => c.isKo) &&
+    !roster.any((c) => c.isHealing);
+
+Map<String, double> _healCostRaw(
   List<CreatureInstance> creatures,
   Map<String, double> stock, {
   double costMult = 1.0,

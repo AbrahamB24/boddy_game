@@ -58,10 +58,15 @@ List<int> partySizeThresholds() => [
 ///
 /// A RULE OF POSITION: early battles are always small, however far the player
 /// has otherwise progressed. Grows 1 → 6 as the thresholds are passed.
+///
+/// The seat is the REWARD of battle t (battle_rewards lists "Bring N monsters"
+/// there), so it only counts from battle t+1 on (user 2026-11-30: "beim Kampf,
+/// wo ich als Belohnung das 2. Monster einsetzen dürfte, darf ich bereits mit
+/// 2 kämpfen"). Battle 6 itself is still 1v1; battle 7 allows two.
 int partySizeForBattle(int battleNumber) {
   var size = 1;
   for (final t in partySizeThresholds()) {
-    if (battleNumber >= t) size++;
+    if (battleNumber > t) size++;
   }
   return size.clamp(1, kMaxPartySize);
 }
@@ -78,11 +83,11 @@ int partySizeForBattle(int battleNumber) {
   final cap = partySizeForBattle(battlesCleared + 1);
   if (cap >= kMaxPartySize) return null;
   for (final t in partySizeThresholds()) {
-    final size = partySizeForBattle(t);
-    if (t > battlesCleared + 1 && size > cap) {
+    final size = partySizeForBattle(t + 1);
+    if (t + 1 > battlesCleared + 1 && size > cap) {
       // The allowance for the NEXT battle is what counts (see partyCap): clearing
-      // battle t-1 is what lets battle t take the bigger party.
-      return (size: size, battle: t, winsToGo: t - 1 - battlesCleared);
+      // battle t is what lets battle t+1 take the bigger party.
+      return (size: size, battle: t, winsToGo: t - battlesCleared);
     }
   }
   return null;

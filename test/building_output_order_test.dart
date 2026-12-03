@@ -58,7 +58,7 @@ void main() {
     test('a production building HAS something to show now', () {
       final lines = workshopUpgradeLines(_camp(), 1, 2);
       expect(lines, isNotEmpty);
-      expect(lines.map((l) => l.label), containsAll(['Workers', 'Per worker']));
+      expect(lines.map((l) => l.label), containsAll(['Workers', 'Per Statpoint']));
     });
 
     test('+1 worker is stated as the slot count, not as a percentage', () {
@@ -82,16 +82,16 @@ void main() {
 
     test('per-worker output follows the global +50 %/level curve', () {
       final l = workshopUpgradeLines(_camp(), 1, 2)
-          .firstWhere((l) => l.label == 'Per worker');
-      expect(l.now, '×1');
-      expect(l.next, '×1.5');
+          .firstWhere((l) => l.label == 'Per Statpoint');
+      expect(l.now, '0.5');
+      expect(l.next, '0.75'); // mult × level curve, rounded like the Effects card
     });
 
     test('an authored per-role factor overrides that curve', () {
       final l = workshopUpgradeLines(_camp(levelFactor: 2.0), 2, 3)
-          .firstWhere((l) => l.label == 'Per worker');
-      expect(l.now, '×2'); // 2^(2−1)
-      expect(l.next, '×4'); // 2^(3−1)
+          .firstWhere((l) => l.label == 'Per Statpoint');
+      expect(l.now, '1'); // 0.5 × 2
+      expect(l.next, '2'); // 0.5 × 4
     });
 
     test('a building with several posts names each one', () {
@@ -137,7 +137,7 @@ void main() {
       final factorOnly = workshopUpgradeLines(_camp(), 1, 2)
           .where((l) => l.changed)
           .map((l) => l.label);
-      expect(factorOnly, ['Per worker']);
+      expect(factorOnly, ['Per Statpoint']);
     });
   });
 

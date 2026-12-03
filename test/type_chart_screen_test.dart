@@ -80,9 +80,9 @@ void main() {
     await open(t);
     expect(find.text('Type chart'), findsOneWidget);
     expect(heading('Fire'), findsOneWidget);
-    expect(find.text('HITS HARD'), findsOneWidget);
-    expect(find.text('HITS WEAK'), findsOneWidget);
-    expect(find.text('IS HIT HARD BY'), findsOneWidget);
+    expect(find.text('STRONG AGAINST'), findsOneWidget);
+    expect(find.text('WEAK AGAINST'), findsOneWidget);
+    expect(find.text('BEATEN BY'), findsOneWidget);
     // Plant is Fire's ×1.5 target.
     expect(find.text('×1.5'), findsWidgets);
     expect(t.takeException(), isNull);

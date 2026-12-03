@@ -6,7 +6,7 @@ import '../../../core/supabase/supabase_client.dart';
 // "gib mir die Möglichkeit, power der Angriffe im Vergleich zu der Defense zu
 // verändern"). A single global row — this is a game-wide balance dial, not a
 // per-account setting — read by CombatEngine on every hit and edited in the
-// Dev Mode ▸ Balance tab, which also renders the exact formula these feed.
+// the content tables tab, which also renders the exact formula these feed.
 //
 // Loads with a graceful fallback: if the combat_tuning table doesn't exist
 // yet (migration 0012 not applied), the defaults below stand and saves are a

@@ -1,3 +1,4 @@
+import '../../core/ui/friendly_error.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../core/theme/kit_inputs.dart';
 import '../../core/theme/kit_buttons.dart';
@@ -69,7 +70,13 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
       setState(() => _buildings = buildings);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(
+        () => _error = friendlyError(
+          e,
+          where: 'VisitCity',
+          action: 'Loading this city',
+        ),
+      );
     }
   }
 
@@ -186,9 +193,7 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
     }
     final buildings = _buildings;
     if (buildings == null) {
-      return Center(
-        child: KitSpinner(),
-      );
+      return Center(child: KitSpinner());
     }
     return VisitSettlementMap(
       buildings: buildings,

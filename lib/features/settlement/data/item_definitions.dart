@@ -626,7 +626,7 @@ Map<String, ItemDef> buildCureItemDefs() {
 // at level 1). That is not an oversight — it is what the overflow rule is FOR.
 //
 // One package per rung per resource, GENERATED: a later era's goods get theirs
-// by existing, and every one is editable in Dev Mode ▸ Items like any other
+// by existing, and every one is editable in the content tables like any other
 // item.
 
 /// What KIND of thing a package holds — which decides its sizes.
@@ -675,9 +675,9 @@ String packId(String resourceId, int amount) => 'pack_${resourceId}_$amount';
 ///
 /// Parsed from the END: the last segment is the amount, everything between
 /// `pack_` and it is the resource — so a good whose own id contains an
-/// underscore stays readable. Used by the Dev-Mode node form to tell a package
+/// underscore stays readable. Used by the authoring node form to tell a package
 /// row from an ordinary item WITHOUT looking the def up: a lookup that misses
-/// (a roster that lost them, a Dev-Mode deletion) rendered the row as a mystery
+/// (a roster that lost them, a authoring deletion) rendered the row as a mystery
 /// item instead of a broken package, which is how this went unnoticed once
 /// already (user 2026-07-30).
 ({String resourceId, int amount})? parsePackId(String id) {
@@ -716,7 +716,9 @@ ItemDef packDef(
 ) => ItemDef(
   id: packId(resourceId, amount),
   name: '$resourceName $amount',
-  emoji: packEmoji(amount),
+  // The RESOURCE's own icon, not a crate (user 2026-11-30); the amount is in
+  // the name. [packEmoji] stays for anything that wants the size glyph.
+  emoji: emoji,
   description:
       'Opens into $amount $emoji $resourceName. May take your stores over '
       'their ceiling — nothing of it is produced until they are back under.',
@@ -765,5 +767,5 @@ final Map<String, ItemDef> kFallbackItemDefs = {
 };
 
 /// Live, mutable roster (keyed by id) — same in-place pattern as kBuildingDefs,
-/// so a Dev-Mode/DB source can override it (Phase 1b) without re-pointing callers.
+/// so a authoring/DB source can override it (Phase 1b) without re-pointing callers.
 final Map<String, ItemDef> kItemDefs = Map.of(kFallbackItemDefs);

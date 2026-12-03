@@ -1,5 +1,4 @@
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
-import '../../core/tuning/game_tuning.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/widgets.dart' as w show Text;
 import '../../core/theme/game_icon_data.dart' show kEmojiToIcon;
@@ -16,13 +15,14 @@ import '../creatures/services/expedition_controller.dart';
 import '../creatures/models/expedition.dart' show ExpeditionType;
 import '../creatures/widgets/battle_scene.dart' show BattleScene;
 import '../creatures/widgets/card_scene.dart' show CardScene;
-import '../creatures/widgets/monster_sheet.dart' show precacheMonsterSheets;
+import '../creatures/widgets/trading_card.dart' show TradingCard;
+import '../creatures/widgets/monster_sheet.dart'
+    show pinMonsterSheets, precacheMonsterSheets;
 import 'data/road_tiles.dart' show roadAsset, kRoadDecodeWidth;
 import 'data/resource_icons.dart';
 import '../../core/theme/ui_theme.dart';
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_art.dart';
-import '../../core/ui/duration_format.dart';
 import '../../core/ui/number_format.dart';
 import '../creatures/models/species_def.dart' show kSpeciesDefs;
 import 'data/building_art.dart'
@@ -44,17 +44,16 @@ import 'bag_screen.dart';
 import 'profile_screen.dart';
 import 'resource_detail_screen.dart';
 import 'widgets/quick_pad.dart';
-import 'resources_screen.dart';
 import 'widgets/settlement_map.dart';
 import 'widgets/terrain_layer.dart';
 import '../common/events/game_events.dart';
 import '../common/widgets/kit_page.dart';
 import '../common/events/notification_button.dart'
     show NotificationBadge, gameEventHasDestination, openGameEvent;
-import 'widgets/trips_status_builder.dart';
 import 'widgets/voxel_hud.dart';
 import '../creatures/collection_screen.dart';
 import 'build_menu_request.dart';
+import 'services/work_overview.dart';
 import 'work_screen.dart';
 import 'management_screen.dart';
 import '../creatures/expeditions_screen.dart';
@@ -161,11 +160,21 @@ class _SettlementScreenState extends State<SettlementScreen>
     MessageNotifier.instance.addListener(_rebuild);
     ExpeditionController().addListener(_rebuild);
     BuildMenuRequest.requests.addListener(_onBuildRequest);
+    // A monster caught, hatched or evolved mid-session joins the pinned
+    // sheets at once (see pinMonsterSheets), not only on the next launch.
+    CreaturesController().addListener(_pinOwnSheets);
     // Real step counter: watches the hardware sensor and credits steps as
     // energy automatically (user 2026-07-18).
     StepTrackerService().start();
     _bootstrap();
   }
+
+  /// Re-pins the player's whole collection in the monster sheet cache.
+  /// Cheap (a set of a few dozen keys); the controller notifies seldom.
+  void _pinOwnSheets() => pinMonsterSheets([
+    for (final c in CreaturesController().creatures)
+      (speciesId: c.speciesId, stage: c.stage),
+  ]);
 
   /// True once every picture the game's first frame (or a moment later) could
   /// need has actually finished decoding — [_loading] stays up until then, see
@@ -376,7 +385,31 @@ class _SettlementScreenState extends State<SettlementScreen>
     for (var i = 0; i < 3; i++) {
       await WidgetsBinding.instance.endOfFrame;
     }
+    // THE FIRST SCREEN CHANGE (performance round 3, 2026-12-03): opening any
+    // menu tips the map away about its left edge in 3-D (the page turn, see
+    // SubtleTurnTransitionsBuilder). The GPU had never drawn the map's
+    // pictures under a perspective matrix, so the first menu the player
+    // opened compiled a whole set of shaders in one frame — measured as a
+    // 0.5–0.7 s raster spike. Two frames of the same tilt here, still under
+    // the opaque loading screen, compile them now.
+    if (!mounted) return;
+    setState(() => _warmTurn = true);
+    for (var i = 0; i < 2; i++) {
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    if (!mounted) return;
+    setState(() => _warmTurn = false);
+    await WidgetsBinding.instance.endOfFrame;
   }
+
+  /// True for the two warm-up frames that tilt the hidden map like the page
+  /// turn does — see [_warmPaintPipeline].
+  bool _warmTurn = false;
+
+  /// The page turn's own tilt, halfway (SubtleTurnTransitionsBuilder).
+  static final Matrix4 _kWarmTurn = Matrix4.identity()
+    ..setEntry(3, 2, .0008)
+    ..rotateY(-.05);
 
   /// Everything that needs the network, fired AFTER the game is already
   /// showing — see [_bootstrap]. Fire-and-forget: nothing awaits this, it
@@ -491,6 +524,7 @@ class _SettlementScreenState extends State<SettlementScreen>
     AmbienceDirector.leaveWorld();
     _ctrl.removeListener(_rebuild);
     NewItems().removeListener(_rebuild);
+    CreaturesController().removeListener(_pinOwnSheets);
     PvpNotifier.instance.removeListener(_rebuild);
     MessageNotifier.instance.removeListener(_rebuild);
     ExpeditionController().removeListener(_rebuild);
@@ -695,8 +729,6 @@ class _SettlementScreenState extends State<SettlementScreen>
 
   /// The header's rounded tab opens the Resources page — every era's shelf (user
   /// 2026-09-22, replacing the eras drop-down).
-  void _openResources() => pushMenu(context, const ResourcesScreen());
-
   // ── Build ─────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
@@ -740,9 +772,20 @@ class _SettlementScreenState extends State<SettlementScreen>
                     ignoring: !ready,
                     child: ExcludeSemantics(
                       excluding: !ready,
-                      child: _layout(),
+                      // Identity except during the page-turn warm-up (see
+                      // [_warmPaintPipeline]); an identity transform paints
+                      // straight through, no layer.
+                      child: Transform(
+                        alignment: Alignment.centerLeft,
+                        transform: _warmTurn
+                            ? _kWarmTurn
+                            : Matrix4.identity(),
+                        child: _layout(),
+                      ),
                     ),
                   ),
+                if (dataReady && !ready)
+                  const _WarmUpStage(),
                 if (!ready) _loading(),
               ],
             ),
@@ -788,7 +831,8 @@ class _SettlementScreenState extends State<SettlementScreen>
     // feed means the away period produced nothing worth a whole dialog over.
     // kDigestMinAwayHours already filters trivially SHORT absences; this
     // filters LONG-but-idle ones the same way.
-    if (d.gained.isEmpty && events.isEmpty && d.lost.isEmpty) return;
+    // Only what is NEW is shown — never what was lost (user 2026-12-01).
+    if (d.gained.isEmpty && events.isEmpty) return;
 
     // Big tiles: this era's own resources and gold. The rest: chips.
     final eraIds = {
@@ -1089,8 +1133,33 @@ class _SettlementScreenState extends State<SettlementScreen>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('Bøddy Game', style: Ui.title(size: 22)),
-          const SizedBox(height: 28),
+          // Design 1, "Die Burg" (user 2026-11-30): the castle is the hero.
+          // Huge (user 2026-11-30): it does not fit on the screen on purpose.
+          // A zero-height slot, so the art overflows up and down and the
+          // title and bar keep their place on top of it.
+          SizedBox(
+            height: 0,
+            child: OverflowBox(
+              minHeight: 0,
+              maxHeight: 900,
+              minWidth: 0,
+              maxWidth: 1000,
+              child: Image.asset(
+                'assets/images/buildings/castle.webp',
+                width: 900,
+                filterQuality: FilterQuality.none,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 200),
+          Text(
+            'Bøddy Game',
+            style: Ui.title(size: 26).copyWith(
+              shadows: const [Shadow(color: Color(0xFF000000), blurRadius: 6)],
+            ),
+          ),
+          const SizedBox(height: 16),
           SizedBox(
             width: 180,
             child: VoxelBar(
@@ -1113,32 +1182,6 @@ class _SettlementScreenState extends State<SettlementScreen>
 
   Widget _error() => Center(
     child: Text(_ctrl.error!, style: const TextStyle(color: UiPalette.warn)),
-  );
-
-  /// TEST button for the map's day / night (dial `nightMode`): auto (real clock)
-  /// -> always day -> always night. Debug builds and dev accounts only.
-  Widget _nightTestButton() => ListenableBuilder(
-    listenable: GameTuning.i,
-    builder: (context, _) {
-      final mode = GameTuning.i.count(Dials.nightMode);
-      const icons = ['🕒', '☀️', '🌙'];
-      return Material(
-        color: Colors.black54,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () =>
-              GameTuning.i.set(Dials.nightMode, ((mode + 1) % 3).toDouble()),
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Text(
-              icons[mode.clamp(0, 2)],
-              style: const TextStyle(fontSize: 20),
-            ),
-          ),
-        ),
-      );
-    },
   );
 
   Widget _layout() => Stack(
@@ -1255,11 +1298,10 @@ class _SettlementScreenState extends State<SettlementScreen>
       // Hangs from the header beam's underside (user 2026-11-05), a little in
       // from the edge, its mounting block tucked up under the eave.
       Positioned(top: _mapTop - 4, right: 14, child: _newsButton()),
-      // The Resources chest hangs the same way on the left (user 2026-11-17),
-      // as a blue tile like the bell.
-      Positioned(top: _mapTop - 4, left: 14, child: _resourcesButton()),
-      if (kDebugMode || _ctrl.isDev)
-        Positioned(top: _mapTop + 44, right: 14, child: _nightTestButton()),
+      // Daily tasks hang under the bell, same size (user 2026-11-30). The
+      // resources overview moved into the Bag as a tab, and the day/night
+      // test button is gone.
+      Positioned(top: _mapTop + 44, right: 14, child: _tasksButton()),
       // One bottom stack instead of three things fighting for the corner: at
       // phone width (430) a bottom-left card and a bottom-right menu simply
       // overlap. Stacking them also keeps everything inside thumb reach.
@@ -1303,6 +1345,17 @@ class _SettlementScreenState extends State<SettlementScreen>
               onCancelTray: _cancelUmbaumodus,
             ),
           ),
+        ),
+      // The door into Umbaumodus stands directly under the battery at the top
+      // (user 2026-11-30), only while the Build menu shows what can be built.
+      if (_showBuildCarousel &&
+          !_showTrayCarousel &&
+          !_ctrl.introStep.isActive)
+        Positioned(
+          left: 0,
+          right: 0,
+          top: _mapTop - 6,
+          child: Center(child: BuildLayoutButton(onTap: _enterLayoutMode)),
         ),
       // The intro card ITSELF is the lit control (every step still holding
       // its own unpressed CTA) — centred on the screen rather than pinned
@@ -2087,7 +2140,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                   _cellDivider(),
                   Expanded(child: _housingCell()),
                   _cellDivider(),
-                  Expanded(child: _tripsCell()),
+                  Expanded(child: _workCell()),
                 ],
               ),
             ),
@@ -2267,8 +2320,6 @@ class _SettlementScreenState extends State<SettlementScreen>
           value: _short(amount),
           sub: over
               ? 'over ${_short(cap)}'
-              : full
-              ? 'full'
               : '${losing ? '' : '+'}${rate.toStringAsFixed(digits)}/h',
           // Coral for AT or OVER the cap (user 2026-09-06: "wenn ein Maximum
           // erreicht wurde, dies bitte in der Farbe Koralle darstellen") —
@@ -2328,7 +2379,12 @@ class _SettlementScreenState extends State<SettlementScreen>
             // their size; they are the SMOOTH set now (user 2026-11-04) —
             // see tool/icons/gen_icons.js.
             child: UiArt.hudGlyphPx(emoji) != null
-                ? VoxelHud.px(UiArt.hudGlyphPx(emoji)!, 24)
+                // The hammer is drawn on the diagonal and fills less of its
+                // square than the other glyphs, so it gets a bigger box.
+                ? VoxelHud.px(
+                    UiArt.hudGlyphPx(emoji)!,
+                    UiArt.hudGlyphPx(emoji) == 'icon_hammer' ? 32 : 24,
+                  )
                 : kEmojiToIcon[emoji] != null
                 ? GameIcon(kEmojiToIcon[emoji]!, size: _kHeaderIconSize)
                 : w.Text(
@@ -2377,66 +2433,91 @@ class _SettlementScreenState extends State<SettlementScreen>
     ],
   );
 
-  /// TRIPS: how many expeditions and caravans are away, and when the first is
-  /// back. Gold once one is home and waiting to be played. Opens the
-  /// expeditions hub.
-  ///
-  /// NOT the tutorial's firstCapture target any more (user 2026-10-01: "ich
-  /// will, dass ich über den expeditionsbutton unten rechts ins menü gehe")
-  /// — this header cell reads as a stat readout, not a button, and the
-  /// bottom quick pad already has a real "Expedition" destination of its
-  /// own; see [_railItems]'s own anchorKey wiring on that tile instead.
-  Widget _tripsCell() => TripsStatusBuilder(
-    builder: (context, s) {
-      final ready = s.ready > 0;
-      return _headerCell(
-        onTap: _showExpeditions,
-        child: _cellBody(
-          emoji: '⏰',
-          value: s.noSlots ? '–' : '${ready ? s.ready : s.out}',
-          sub: ready
-              ? 'ready'
-              : s.soonest != null
-              ? fmtDuration(s.soonest!.inSeconds.toDouble())
-              : s.noSlots
-              ? 'no post'
-              : 'idle',
-          valueColor: ready ? UiPalette.better : null,
-          subColor: ready ? UiPalette.better : null,
-        ),
-      );
-    },
-  );
-
-  /// RESOURCES: the treasure chest, the bell's twin on the left under the
-  /// header beam — the same blue voxel block, straight to the Resources page.
-  Widget _resourcesButton() => Semantics(
-    label: 'Resources',
-    button: true,
-    child: VoxelCell(
-      tile: true,
-      onTap: _openResources,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-      child: SizedBox(
-        width: 22,
-        height: 26,
-        // The chest is brown art; its light/shade is remapped onto the kit's
-        // gold so it reads as golden like the bell (user 2026-11-17).
-        child: Center(
-          child: ColorFiltered(
-            colorFilter: const ColorFilter.matrix(<double>[
-              // r,g,b,a,offset  — luma × gold (235,183,82) × 1.7 headroom
-              0.47, 0.93, 0.18, 0, 0,
-              0.37, 0.72, 0.14, 0, 0,
-              0.16, 0.32, 0.06, 0, 0,
-              0, 0, 0, 1, 0,
-            ]),
-            child: VoxelHud.px('chest_s', 24),
-          ),
-        ),
+  /// WORK: seats staffed out of all seats (user 2026-11-30: it replaces the
+  /// builders / queue cell — Work and Housing now sit side by side). A tap opens
+  /// the Work page; the construction slots live in the Build menu.
+  Widget _workCell() {
+    final creatures = CreaturesController();
+    final connected = _ctrl.connectedBuildingIds;
+    final sites = buildWorkSites(
+      buildings: _ctrl.buildings,
+      creatures: creatures.creatures,
+      connectedIds: connected,
+      isWorking: creatures.isWorkingNow,
+      absenceOf: (_) => null,
+      era: _ctrl.dungeonMaxStage,
+      energy: _ctrl.energyMultiplier,
+    );
+    final summary = WorkSummary.of(sites);
+    final open = summary.empty > 0;
+    return _headerCell(
+      bar: VoxelBar(
+        value: summary.cap <= 0 ? 0 : summary.staffed / summary.cap,
+        color: open ? UiPalette.warn : VoxelHud.stockColor('housing'),
+        height: 7,
+        block: 6,
+        onDark: true,
       ),
-    ),
-  );
+      onTap: () => pushMenu(context, const WorkScreen()),
+      child: _cellBody(
+        emoji: '🔨',
+        value: '${summary.staffed}/${summary.cap}',
+        sub: summary.cap == 0 ? '' : (open ? '${summary.empty} open' : ''),
+        valueColor: open ? UiPalette.warn : null,
+        subColor: open ? UiPalette.warn : null,
+      ),
+    );
+  }
+
+  /// TASKS: the bell's twin underneath — same block, same size, the claimable
+  /// count as a square tag on its corner.
+  Widget _tasksButton() {
+    final claimable = _ctrl.dailyTasks.claimableCount;
+    return Semantics(
+      label: 'Daily tasks',
+      button: true,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          VoxelCell(
+            tile: true,
+            onTap: _showDailyTasks,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+            child: const SizedBox(
+              width: 22,
+              height: 26,
+              child: Center(
+                child: PixelIcon(
+                  Icons.checklist,
+                  size: 24,
+                  color: UiPalette.text,
+                ),
+              ),
+            ),
+          ),
+          if (claimable > 0)
+            Positioned(
+              top: -6,
+              right: -6,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 18),
+                height: 18,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                alignment: Alignment.center,
+                decoration: ShapeDecoration(
+                  color: UiPalette.warn,
+                  shape: const VoxelShape(notch: 1),
+                ),
+                child: Text(
+                  '$claimable',
+                  style: Voxel.text(size: 13, color: UiPalette.ink),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 
   /// NEWS: the bell, out of the strip again (user 2026-09-19) — a small round kit
   /// button under the header at the right, with the unread count on its corner.
@@ -2504,14 +2585,12 @@ class _SettlementScreenState extends State<SettlementScreen>
         block: 6,
         onDark: true,
       ),
-      // Opens Work, not Housing (user 2026-09-20: "wenn ich beim Header auf
-      // Housing drücke, soll Work aufgehen, da dies der wichtigere Screen
-      // ist") — Housing is the page's second tab, one tap over.
-      onTap: () => pushMenu(context, const WorkScreen()),
+      // Housing has its own page now (user 2026-11-30); Work is the cell beside it.
+      onTap: () => pushMenu(context, const WorkScreen(startOn: WorkTab.housing)),
       child: _cellBody(
         emoji: '🏠',
         value: '$used/$cap',
-        sub: full ? 'full' : '${cap - used} free',
+        sub: full ? '' : '${cap - used} free',
         valueColor: full ? UiPalette.warn : null,
         subColor: full ? UiPalette.warn : null,
       ),
@@ -2712,13 +2791,60 @@ class _SettlementScreenState extends State<SettlementScreen>
           // NewItems and BagScreen.
           badge: NewItems().total,
         ),
-        QuickPadItem(
-          Icons.checklist,
-          'Daily tasks',
-          _showDailyTasks,
-          badge: _ctrl.dailyTasks.claimableCount,
-        ),
+        // Daily tasks live under the bell now (user 2026-11-30).
       ],
+    );
+  }
+}
+
+/// The game's first SCREEN, drawn once behind the loading screen (performance
+/// round 3, 2026-12-03).
+///
+/// The first time the Monsters screen opened it held a frame for ~1 s, almost
+/// all of it RASTER: the GPU met the cards' pictures (each monster's decoded
+/// sheet, up to 2240 × 1120) and their gradients and clips for the first time
+/// — texture uploads and shader compiles. Decoding a picture never does that;
+/// only drawing it does. So the player's own cards are drawn here, under the
+/// still-opaque [_SettlementScreenState._loading], during the warm frames:
+/// nothing of it is ever seen, and the screen opens on warm textures.
+class _WarmUpStage extends StatelessWidget {
+  const _WarmUpStage();
+
+  /// Enough cards to touch every species/stage a list shows first.
+  static const int _maxCards = 12;
+
+  @override
+  Widget build(BuildContext context) {
+    final seen = <String>{};
+    final cards = [
+      for (final c in CreaturesController().creatures)
+        if (seen.add('${c.speciesId}#${c.stage}')) c,
+    ].take(_maxCards);
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: Align(
+          alignment: Alignment.topLeft,
+          // Half faded and a little scaled, the way the page turn brings a
+          // new screen in (SubtleTurnTransitionsBuilder): the cards are first
+          // seen through that fade, so that is the pipeline to warm.
+          child: Opacity(
+            opacity: .5,
+            child: Transform.scale(
+              scale: .99,
+              alignment: Alignment.topLeft,
+              child: Wrap(
+                children: [
+                  // The Monsters grid's own cell size (maxCrossAxisExtent
+                  // 156, aspect 0.7), so the textures are drawn at the size
+                  // they will be drawn at.
+                  for (final c in cards)
+                    SizedBox(width: 140, height: 200, child: TradingCard(c)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

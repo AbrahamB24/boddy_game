@@ -74,7 +74,7 @@ void main() {
       expect(find.text('Rare 20 %'), findsNothing);
       await tester.tap(find.text('i'));
       await tester.pumpAndSettle();
-      expect(find.text('FIND ODDS'), findsOneWidget);
+      expect(find.text('Find odds'), findsOneWidget);
       expect(find.text('Rare 20 %'), findsOneWidget);
       await tester.tap(find.byType(KitCloseButton));
       await tester.pumpAndSettle();
@@ -143,7 +143,7 @@ void main() {
     testWidgets('confirming answers true', (tester) async {
       bool? result;
       await open(tester, (r) => result = r);
-      expect(find.text('RECALL EXPEDITION?'), findsOneWidget);
+      expect(find.text('Recall expedition?'), findsOneWidget);
       await tester.tap(find.text('Recall'));
       await tester.pumpAndSettle();
       expect(result, isTrue);

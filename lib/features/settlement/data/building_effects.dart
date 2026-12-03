@@ -1,4 +1,6 @@
 import 'building_definitions.dart' show BuildingEffect, WorkshopRole;
+import 'goods_definitions.dart'
+    show GoodsKind, kGoodsDefs, kMaxRegionOrder, resourceIdsOfRegion;
 import '../../creatures/models/creature_enums.dart' show CreatureStat;
 
 // ── WHICH effects a building has (user 2026-07-29) ─────────────────────────
@@ -6,14 +8,14 @@ import '../../creatures/models/creature_enums.dart' show CreatureStat;
 // die aktuellen Effekte in den Code zu den Gebäuden, ich muss nicht neue
 // Effekte hinzufügen können, diese nur einstellen."
 //
-// So the SHAPE lives here and the NUMBERS live in Dev Mode. A building's set of
+// So the SHAPE lives here and the NUMBERS live in authoring. A building's set of
 // effects — which posts it has, which resources it trickles, whether it grants
 // housing or hunt lengths — is a design decision that belongs in the repo,
 // where it is reviewable and cannot be half-deleted by a stray tap. What the
 // author retunes constantly is the values, and those still come from the
 // database and still apply to everyone instantly.
 //
-// That split is what let the Dev-Mode effects editor lose its type dropdown,
+// That split is what let the authoring effects editor lose its type dropdown,
 // its "+ Add Effect" and its per-row delete: with the shape fixed, the form is
 // a list of numbers, which is all it ever needed to be.
 //
@@ -54,6 +56,26 @@ import '../../creatures/models/creature_enums.dart' show CreatureStat;
 /// options stay absolute on purpose: a home for 7 monsters is not "+5 %".
 const double kWorkerLevelGrowth = 1.05;
 
+/// Wood/stone per hour ONE point of a posted monster's `production` stat makes
+/// in a lumber camp or quarry (docs/balancing.md §2/§4).
+///
+/// Was 2 until the 2026-11-28 build-economy pass: a single starter (production
+/// 36) in a level-1 Small Wood Camp then made 72 wood/h — 3.6× the whole
+/// Castle and more than the same monster brings home from a gather trip — and
+/// the full era-I settlement was paid for by day 4 of a 5–7-day era. At 0.5 a
+/// posted monster earns about what it would on a trip (~1.2 wood/h per
+/// gathering point), and the full build lands on day 6.
+///
+/// 0.5 → 0.2 in the second pass the same day (2026-11-28b), when every
+/// producer got an IDLE BASE (BuildingDef.idleProductionAt) and the energy
+/// stopped gating it: the base now carries the floor, a posted monster is the
+/// bonus on top (~4 wood/h for an average one, as much as the empty L1 camp
+/// itself). With 0.5 on top of the base the buildings made ~70 % of all wood
+/// and stone and the stores overflowed from day 3. The live value sits in
+/// `building_defs.effects` (supabase/balance_aufbau_kurven_2026-11.sql, which
+/// supersedes the 0.5 of balance_aufbau_2026-11.sql).
+const double kWoodStonePostMult = 0.2;
+
 /// One building's authored effects, split the way BuildingDef stores them.
 class BuildingEffects {
   /// Work posts — creatures stationed here and what their stat produces.
@@ -71,8 +93,8 @@ class BuildingEffects {
 /// The authored SHAPE of [id]'s effects, with each one's numbers taken from
 /// [dbWorkshops] / [dbEffects] where the database has a match.
 ///
-/// This is what makes "shape in code, numbers in Dev Mode" actually work at
-/// runtime. A Dev-Mode row replaces the whole def on load (see
+/// This is what makes "shape in code, numbers in authoring" actually work at
+/// runtime. A authoring row replaces the whole def on load (see
 /// GameDefsController), so without this a shape added or removed HERE would
 /// never reach a settlement whose row was saved before the change — the code
 /// table would be authoritative only for a fresh database.
@@ -82,7 +104,7 @@ class BuildingEffects {
 /// the database no longer has keeps its code value, and one the database has
 /// but the code does not is DROPPED — which is the point of fixing the shape.
 ///
-/// A building the table doesn't know keeps its row untouched: Dev Mode can
+/// A building the table doesn't know keeps its row untouched: authoring can
 /// still create a brand-new building, and it must not come back effect-less.
 BuildingEffects reconcileEffects(
   String id, {
@@ -125,7 +147,7 @@ WorkshopRole _mergeWorkshop(WorkshopRole code, WorkshopRole? db) => db == null
         // A row saved while every post was flat (1) — or with no factor at all —
         // adopts the code's percentage, or the new growth would never reach a
         // settlement whose rows predate it. Any OTHER number is a deliberate
-        // Dev-Mode tuning and stays.
+        // authoring tuning and stays.
         levelFactor: db.levelFactor == null || db.levelFactor == 1
             ? code.levelFactor
             : db.levelFactor,
@@ -171,11 +193,11 @@ BuildingEffect _mergeEffect(BuildingEffect code, BuildingEffect? db) {
 ///
 /// Growth is a PERCENTAGE (user 2026-07-30: "gold und storehaus will ich auch
 /// einen prozentualen anstieg festlegen können"), so levelling compounds and
-/// the one knob in Dev Mode really governs the curve. It was an absolute
+/// the one knob in authoring really governs the curve. It was an absolute
 /// 23-rung ladder, which said the same thing in 23 numbers and — because an
 /// authored step overrides the factor — made the percentage field inert.
 ///
-/// Enter per-level steps in Dev Mode to go back to exact rungs for a resource;
+/// Enter per-level steps in authoring to go back to exact rungs for a resource;
 /// that still wins, as it does for every other effect.
 List<BuildingEffect> _storageFor(
   List<String> resources, {
@@ -189,6 +211,33 @@ List<BuildingEffect> _storageFor(
       value: atLevelOne,
       levelFactor: growthPerLevel,
     ),
+];
+
+/// The Castle's base stock for every era from II on: room (500, +25 %/level)
+/// for each resource the era deals in, and a small trickle of the era's raw
+/// and luxury. Each effect starts at its own era ([BuildingEffect.era]), so a
+/// resource appears on the Castle's card exactly when the settlement reaches
+/// that era. The building ELEMENT gets room but no trickle: it is assembled by
+/// a refinery from the era before's goods, never produced for free.
+List<BuildingEffect> _castleEraBase() => [
+  for (var r = 2; r <= kMaxRegionOrder; r++)
+    for (final id in resourceIdsOfRegion(r)) ...[
+      BuildingEffect(
+        type: 'storage',
+        key: id,
+        value: 500,
+        levelFactor: 1.25,
+        era: r,
+      ),
+      if (!(kGoodsDefs[id]?.isElement ?? false))
+        BuildingEffect(
+          type: 'production',
+          key: id,
+          value: kGoodsDefs[id]?.kind == GoodsKind.raw ? 10 : 5,
+          levelFactor: 1.5,
+          era: r,
+        ),
+    ],
 ];
 
 /// THE table. Keyed by building id; see [BuildingEffects].
@@ -308,6 +357,10 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         growthPerLevel: 1.25,
       ),
       ..._storageFor(const ['gold'], atLevelOne: 2000, growthPerLevel: 1.25),
+      // ── Every new era gives the Castle a base stock too (user 2026-11-30:
+      // "bei einem Ärawechsel soll das Castle auch von den neuen Ressourcen
+      // einen Grundstock produzieren und Lager bieten") ──
+      ..._castleEraBase(),
     ],
   ),
   'small_wood_camp': BuildingEffects(
@@ -315,7 +368,7 @@ final Map<String, BuildingEffects> kBuildingEffects = {
       WorkshopRole(
         stat: CreatureStat.production,
         resource: 'wood',
-        mult: 2,
+        mult: kWoodStonePostMult,
         slots: 1,
         levelFactor: kWorkerLevelGrowth,
         slotSteps: {2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1},
@@ -327,7 +380,7 @@ final Map<String, BuildingEffects> kBuildingEffects = {
       WorkshopRole(
         stat: CreatureStat.production,
         resource: 'wood',
-        mult: 2,
+        mult: kWoodStonePostMult,
         slots: 2,
         levelFactor: kWorkerLevelGrowth,
         slotSteps: {2: 2, 3: 2, 4: 2, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 2},
@@ -339,7 +392,7 @@ final Map<String, BuildingEffects> kBuildingEffects = {
       WorkshopRole(
         stat: CreatureStat.production,
         resource: 'stone',
-        mult: 2,
+        mult: kWoodStonePostMult,
         slots: 1,
         levelFactor: kWorkerLevelGrowth,
         slotSteps: {2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1},
@@ -351,7 +404,7 @@ final Map<String, BuildingEffects> kBuildingEffects = {
       WorkshopRole(
         stat: CreatureStat.production,
         resource: 'stone',
-        mult: 2,
+        mult: kWoodStonePostMult,
         slots: 2,
         levelFactor: kWorkerLevelGrowth,
         slotSteps: {2: 2, 3: 2, 4: 2, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 2},
@@ -446,7 +499,10 @@ final Map<String, BuildingEffects> kBuildingEffects = {
     ],
     effects: [
       BuildingEffect(type: 'queueSlots', value: 0, levelSteps: {8: 1, 18: 1}),
-      BuildingEffect(type: 'buildSlots', value: 0, levelSteps: {3: 1, 15: 1}),
+      // The second build slot comes with the Builder Camp ITSELF (was its
+      // level 3; 2026-11-28b, docs/balancing.md §11): "1 slot at the start,
+      // 2 early" — the camp unlocks at battle 4, i.e. on day 1–2.
+      BuildingEffect(type: 'buildSlots', value: 1, levelSteps: {15: 1}),
     ],
   ),
   'healing_hut': BuildingEffects(
@@ -454,7 +510,7 @@ final Map<String, BuildingEffects> kBuildingEffects = {
       WorkshopRole(
         stat: CreatureStat.medicine,
         resource: WorkshopRole.kHealSpeed,
-        mult: 0.00053,
+        mult: 0.00003,
         slots: 1,
         levelFactor: kWorkerLevelGrowth,
         slotSteps: {
@@ -520,7 +576,7 @@ final Map<String, BuildingEffects> kBuildingEffects = {
       WorkshopRole(
         stat: CreatureStat.trade,
         resource: WorkshopRole.kTradeRate,
-        mult: 0.002,
+        mult: 0.00003,
         slots: 1,
         levelFactor: kWorkerLevelGrowth,
         slotSteps: {
@@ -642,7 +698,7 @@ final Map<String, BuildingEffects> kBuildingEffects = {
   // post still matters, it just isn't two decisions any more.
   //
   // The two mults are the ones the old posts carried. `goods` is 0: gathering
-  // yield is the Smokehouse's job. Turn it up in Dev Mode if the Scout Post
+  // yield is the Smokehouse's job. Turn it up in authoring if the Scout Post
   // should help there too — the dial is there, it is simply off.
   'scout_post': BuildingEffects(
     workshops: [
@@ -688,9 +744,14 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         levelFactor: 1,
         levelSteps: {3: 1, 7: 1, 11: 1, 15: 1, 19: 1, 23: 1},
       ),
+      // TWO crews from level 1 (was one; 2026-11-28b, docs/balancing.md §11):
+      // with a single trip slot the buildings made ~70–80 % of all wood and
+      // stone. The Scout Post stays the whole supply (user 2026-07-29: "ohne
+      // scout post darf keine expedition möglich sein") — it just supplies
+      // more, earlier.
       BuildingEffect(
         type: 'expeditionSlots',
-        value: 1,
+        value: 2,
         levelFactor: 1,
         levelSteps: {3: 1, 9: 1, 15: 1, 21: 1},
       ),
@@ -699,7 +760,7 @@ final Map<String, BuildingEffects> kBuildingEffects = {
   // ⚠ The caravanSlots effect below was NOT in the exported config, and with
   // the base pool set to 0 that meant no caravan could ever leave — the whole
   // trade road was unreachable. Restored to the ladder the code shipped
-  // (1 at L1, +1 at L4 and L8). Set it to 0 in Dev Mode if trade really is
+  // (1 at L1, +1 at L4 and L8). Set it to 0 in authoring if trade really is
   // meant to be off; deleting the shape is a code change now.
   'caravanserai': BuildingEffects(
     effects: [

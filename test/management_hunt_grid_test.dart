@@ -145,7 +145,7 @@ void main() {
     (t) async {
       kAreaDefs['a1'] = area('a1', 1);
       await pump(t);
-      expect(find.text('OUT NOW'), findsNothing);
+      expect(find.text('EXPEDITIONS 0/2'), findsNothing);
       expect(t.takeException(), isNull);
     },
   );
@@ -167,9 +167,8 @@ void main() {
         ),
       ];
       await pump(t);
-      expect(find.text('OUT NOW'), findsOneWidget);
-      expect(find.text('1/1'), findsOneWidget);
-      // The composer is still here too — it never disappears, the rail just
+      expect(find.text('EXPEDITIONS 1/2'), findsOneWidget);
+      // One trip out of the Scout Post's two level-1 slots (2026-11-28b).
       // joins it.
       expect(find.text('1  TARGET'), findsOneWidget);
       expect(t.takeException(), isNull);

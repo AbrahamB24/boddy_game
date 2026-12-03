@@ -267,7 +267,7 @@ SpeciesBalance defaultSpeciesBalance() {
   };
   // Hatching time by rarity — its own clock since 2026-07-26. Seeded equal to
   // [breed] so the out-of-the-box pacing is what it always was (the Hatchery
-  // used the mating figure); tune the two apart in Dev Mode.
+  // used the mating figure); tune the two apart in authoring.
   const hatch = breed;
   // Encounter weight, relative to the other rarities — sums to 100 so it
   // reads directly as percentages before any hunt-length bias.

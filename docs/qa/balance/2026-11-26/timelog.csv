@@ -1,0 +1,6 @@
+sim_tag,aktion,uebersprungene_min,methode,gold_kosten,kommentar
+1,Intro+Tutorialkampf 1 (Tidelord vs Frostpup),0,keine,0,8% HP verbleibend (geskriptet), +11 XP -> Lv2, +20 Gold
+1,Hospital Gold-Skip,2,gold-skip,1,1 Gold fuer 1m59s Bauzeit (Tutorial)
+1,Hospital Heilung Tidelord Lv2 (HP1/56),1,real gewartet,0,Skip-Preis waere 10 Gold fuer 57s; Kosten 20 Ressource3 (Clay?)
+1,Tutorial-Hunt-Schritt haengt (Spotlight ohne Loch, Hunt-Kachel nicht klickbar) -> intro_step per DB auf done,0,DB-Zeile eigenes Profil,0,moeglicher Softlock, siehe Bericht
+1,500-Schritte-Jagd Tidelord,0,Dev: Schritte hinzufuegen 500,0,Schritte statt Zeit (Pedometer); Gold-Skip 50 Gold fuer 500 Schritte

@@ -80,11 +80,20 @@ void main() {
       expect(late, lessThan(early));
     });
 
-    test('ten coins a minute — the exchange rate of the game', () {
+    test('ten coins for the first minute — the exchange rate of the game', () {
       // User 2026-09-22: skipping is "viel viel teurer" (it was 1 a minute).
       expect(kSecondsPerGold, 6);
-      expect(goldToSkip(const Duration(minutes: 30)), 300);
-      expect(goldToSkip(const Duration(hours: 1)), 600);
+      expect(goldToSkip(const Duration(minutes: 1)), 10);
+    });
+
+    test('longer waits cost less per hour (concave, 2026-11-28b)', () {
+      // minutes^0.75: half an hour 129, an hour 216 (was 300 / 600 linear) —
+      // with build times doubling per level a straight line priced every wait
+      // past level 4 at days of earned gold. Never free, and waiting is still
+      // the cheaper play (priced on the time remaining).
+      expect(kSkipTimeExponent, 0.75);
+      expect(goldToSkip(const Duration(minutes: 30)), 129);
+      expect(goldToSkip(const Duration(hours: 1)), 216);
     });
 
     test('a day of goals buys minutes of skipping, not hours', () {

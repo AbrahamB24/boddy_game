@@ -1,0 +1,58 @@
+{
+ "assigned_building_id": "8d4b4d21-2e92-4e86-be4c-22dc984835ab",
+ "caught_at": "2026-11-26 05:03:07.475828+00",
+ "current_hp": 0,
+ "equipped_ability_ids": [
+  "attack",
+  "spritzer",
+  "flutwelle",
+  "regeneration"
+ ],
+ "healing_until": null,
+ "id": "ecae25c6-f8d3-4020-b99a-c62678d33b7a",
+ "ivs": {},
+ "learned_ability_ids": [
+  "attack",
+  "spritzer",
+  "flutwelle",
+  "regeneration"
+ ],
+ "level": 5,
+ "species_id": "tidelord",
+ "stage": 0,
+ "stat_base": {
+  "attack": 60.06870271898319,
+  "breeding": 48.230449270507705,
+  "carry": 7.413930003153012,
+  "catchRate": 11.393769672767153,
+  "construction": 5.848090307461581,
+  "crafting": 14.51076410203651,
+  "defense": 26.433681856649567,
+  "gathering": 12.29564615837315,
+  "hp": 54.15988792790902,
+  "logistics": 4.927712218707187,
+  "medicine": 28.058985887767534,
+  "production": 31.502367795782998,
+  "speed": 13.677939337897012,
+  "trade": 5.93016003186141
+ },
+ "stat_slope": {
+  "attack": 1.9418430966231572,
+  "breeding": 0.6661090805329647,
+  "carry": 0.17783513011865543,
+  "catchRate": 0.65280404717891,
+  "construction": 0.3816909409982019,
+  "crafting": 0.1394157177167277,
+  "defense": 0.4699173744713,
+  "gathering": 0.43345747865340273,
+  "hp": 1.857540965792638,
+  "logistics": 0.2563871079292522,
+  "medicine": 2.0647677846609604,
+  "production": 1.0701398934517525,
+  "speed": 0.49837260077246287,
+  "trade": 0.30138357262997245
+ },
+ "xp": 328,
+ "user_id": "u",
+ "gender": null
+}

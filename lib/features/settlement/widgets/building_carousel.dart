@@ -17,7 +17,7 @@ import '../settlement_controller.dart';
 import '../sheets/building_preview_dialog.dart';
 import 'building_icon.dart';
 import '../../../core/theme/voxel_kit.dart';
-import 'voxel_hud.dart' show VoxelHud;
+import 'voxel_hud.dart' show VoxelHud, VoxelCell;
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/ui/game_text.dart';
 
@@ -73,6 +73,35 @@ const double _kRightInset = 58;
 /// The category buttons' diameter and the gap between them.
 const double _kDot = 36;
 const double _kDotGap = 6;
+
+/// The door into Umbaumodus: a round tile with the move glyph, never gold.
+class BuildLayoutButton extends StatelessWidget {
+  final VoidCallback onTap;
+  const BuildLayoutButton({super.key, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: 'Rearrange buildings',
+    child: Semantics(
+      label: 'Rearrange buildings',
+      button: true,
+      // The bell's own block (roof-tile red), icon a bit bigger (user
+      // 2026-11-30).
+      child: VoxelCell(
+        tile: true,
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+        child: const SizedBox(
+          width: 22,
+          height: 26,
+          child: Center(
+            child: PixelIcon(Icons.open_with, size: 24, color: UiPalette.text),
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
 /// The build/queue readout's fixed distance from the strip's bottom (user
 /// 2026-09-30: pinning it to the container's top put it too high once the
@@ -205,11 +234,12 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
     // without the max() the cards' top (their art) got cut off, leaving only
     // their text/cost band visible (bug report 2026-09-30, screenshot showed
     // a Road/Healing Hut row with no building art).
+    // The rearrange door is the last dot of the category column (user
+    // 2026-11-30: at the right edge it cut the last card and was too big).
+    const showLayout = false; // moved under the battery (settlement screen)
+    final dots = sections.length;
     final columnH =
-        _SlotChips.height +
-        8 +
-        sections.length * _kDot +
-        (sections.length - 1) * _kDotGap;
+        _SlotChips.height + 8 + dots * _kDot + (dots - 1) * _kDotGap;
     return SizedBox(
       height: math.max(columnH + 10, buildingCarouselHeight(context)),
       child: Stack(
@@ -218,7 +248,7 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
             left: _kRailInset,
             // Room for the Umbaumodus button on the right (2026-09-22),
             // mirroring the category column's own inset on the left.
-            right: ctrl.introStep.isActive ? 0 : _kRightInset,
+            right: 0,
             bottom: 0,
             height: buildingCarouselHeight(context),
             // NOT opaque (user 2026-09-19: "immer wenn ich auf die Karte drücke,
@@ -243,7 +273,7 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
           Positioned(
             left: 10,
             bottom: _kSlotChipsBottomInset,
-            child: _SlotChips(ctrl: ctrl),
+            child: const SizedBox.shrink(), // builder/queue chips deleted (user 2026-11-30)
           ),
           Positioned(
             left: 10,
@@ -252,13 +282,9 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
               sections,
               selected,
               spotlightCategory: categorySpotlight ? targetCategory : null,
+              withLayout: showLayout,
             ),
           ),
-          // Umbaumodus's own door (user 2026-09-22) — hidden while the guided
-          // tutorial is still narrowing this strip down to one spotlighted
-          // card at a time; a rearrange tool has no place in that script.
-          if (!ctrl.introStep.isActive)
-            Positioned(right: 10, bottom: 10, child: _layoutButton()),
           if (rowSpotlight)
             const IntroSpotlightOverlay(anchorName: 'build-target-row'),
           if (categorySpotlight)
@@ -307,7 +333,7 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
           Positioned(
             left: 10,
             bottom: _kSlotChipsBottomInset,
-            child: _SlotChips(ctrl: ctrl),
+            child: const SizedBox.shrink(), // builder/queue chips deleted (user 2026-11-30)
           ),
           Positioned(
             left: 10,
@@ -359,17 +385,10 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
               colors: [UiPalette.tileTop, UiPalette.tileBottom],
             ),
             boxShadow: [
-              BoxShadow(
-                color: UiPalette.tanShadow,
-                offset: const Offset(0, 3),
-              ),
+              BoxShadow(color: UiPalette.tanShadow, offset: const Offset(0, 3)),
             ],
           ),
-          child: const PixelIcon(
-            Icons.close,
-            size: 18,
-            color: UiPalette.ink,
-          ),
+          child: const PixelIcon(Icons.close, size: 18, color: UiPalette.ink),
         ),
       ),
     ),
@@ -440,6 +459,7 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
     List<({BuildingCategory cat, List<BuildingDef> defs})> sections,
     BuildingCategory selected, {
     BuildingCategory? spotlightCategory,
+    bool withLayout = false,
   }) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -455,6 +475,7 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
               : null,
         ),
       ],
+      if (withLayout) ...[const SizedBox(height: _kDotGap), _layoutButton()],
     ],
   );
 
@@ -502,22 +523,11 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
   /// right edge the way the categories stand at the left — same size, same
   /// round-button shape, but never gold (that colour means "this category is
   /// selected" here, and this is not a category).
-  Widget _layoutButton() => Tooltip(
-    message: 'Rearrange buildings',
-    child: Semantics(
-      label: 'Rearrange buildings',
-      button: true,
-      child: Pressable(
-        onTap: widget.onLayout,
-        child: Container(
-          width: _kDot,
-          height: _kDot,
-          decoration: _tabDecoration(false),
-          child: const PixelIcon(Icons.open_with, size: 24, color: UiPalette.text),
-        ),
-      ),
-    ),
-  );
+  ///
+  /// Since 2026-11-30 (user: "das Verschiebesymbol beim Baumenü soll direkt
+  /// unter der Batterie oben stehen") it is no longer part of the strip: the
+  /// settlement screen stands [BuildLayoutButton] under the energy block.
+  Widget _layoutButton() => BuildLayoutButton(onTap: widget.onLayout);
 
   // ── The building cards, scrolling sideways ──────────────────
   Widget _cardRow(
@@ -547,11 +557,13 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
     return LayoutBuilder(
       builder: (context, c) {
         // Minus the list's own vertical padding (4 top + 10 bottom).
-        final height = (c.maxHeight - 14).clamp(120.0, 190.0);
-        final width = (height * 0.72).clamp(96.0, 132.0);
+        final height = (c.maxHeight - 14).clamp(120.0, 215.0);
+        final width = (height * 0.72).clamp(96.0, 140.0);
         return ListView.separated(
           controller: _cardScroll,
           scrollDirection: Axis.horizontal,
+          // Lets the big building art rise above the tile.
+          clipBehavior: Clip.none,
           // A scrollable is opaque by default, which would swallow the taps on
           // its empty stretch; translucent lets them fall through to the map
           // (dragging still scrolls).
@@ -684,7 +696,7 @@ class _SlotChips extends StatelessWidget {
   const _SlotChips({required this.ctrl});
 
   /// One 16 px line.
-  static const double height = 18;
+  static const double height = 26;
 
   @override
   Widget build(BuildContext context) {
@@ -714,16 +726,19 @@ class _SlotChips extends StatelessWidget {
   static const _edge = [Shadow(color: Color(0xCC000000), offset: Offset(0, 1))];
 
   Widget _chip(IconData icon, String count, bool full) {
-    final tint = full ? UiPalette.warn : UiPalette.paperTop;
+    // Light ink on the map (UX pass 2026-11-25): paperTop was a cream when
+    // this was written; since the palette went dark it drew dark teal on a
+    // dark map — the counters all but vanished.
+    final tint = full ? UiPalette.warn : UiPalette.text;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        PixelIcon(icon, size: 15, color: tint, shadows: _edge),
+        PixelIcon(icon, size: 22, color: tint, shadows: _edge),
         const SizedBox(width: 3),
         Text(
           count,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 16,
             fontWeight: FontWeight.w400,
             color: tint,
             shadows: _edge,
@@ -757,7 +772,7 @@ class _TrayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final artBottom = height - _textH;
     final panelTop = artBottom * 0.42;
-    final artW = width - 12;
+    final artW = width - 2; // bigger preview (user 2026-11-30)
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -878,7 +893,7 @@ class _CarouselCard extends StatelessWidget {
     // Where the art's feet are: everything below is text.
     final artBottom = height - _textH;
     final panelTop = artBottom * 0.42;
-    final artW = width - 12;
+    final artW = width - 2; // bigger preview (user 2026-11-30)
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -890,6 +905,7 @@ class _CarouselCard extends StatelessWidget {
         width: width,
         height: height,
         child: Stack(
+          clipBehavior: Clip.none,
           children: [
             Positioned(
               left: 0,
@@ -916,10 +932,23 @@ class _CarouselCard extends StatelessWidget {
                 // Tall art (a two-storey house) is scaled DOWN to the room
                 // above its feet instead of being cut off by the strip's top
                 // edge — the whole building always shows.
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
+                //
+                // Bigger again (user 2026-11-30: "grösser, aber nicht weiter
+                // nach unten"): the art may stand wider than the card — it
+                // grows sideways and upward, the card itself keeps its height.
+                child: OverflowBox(
                   alignment: Alignment.bottomCenter,
-                  child: _art(enabled, artW),
+                  minWidth: 0,
+                  maxWidth: width + 8,
+                  minHeight: 0,
+                  // Rises above the tile's top edge: the tile keeps its size,
+                  // only the building gets bigger (user 2026-11-30).
+                  maxHeight: artBottom + 10,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.bottomCenter,
+                    child: _art(enabled, artW + 4),
+                  ),
                 ),
               ),
             ),
@@ -1042,7 +1071,7 @@ class _CarouselCard extends StatelessWidget {
           const SizedBox(width: 6),
           fact(
             PixelIcon(Icons.schedule, size: 15, color: ink),
-            fmtDuration(def.constructionSeconds),
+            fmtDuration(def.constructionSecondsAt(1)),
           ),
           if (!def.isRoad) ...[
             const SizedBox(width: 6),

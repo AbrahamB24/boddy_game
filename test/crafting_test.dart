@@ -114,6 +114,14 @@ void main() {
       expect(canUseOn(_potion, 1), isTrue);
     });
 
+    test('a heal item never revives a K.O. monster (balance-systems 2026-11-29)',
+        () {
+      // A 2-fish Minor Potion used to bring a fainted monster back with 40 HP,
+      // cheaper than the Revive Charm and around the Hut's K.O. surcharge.
+      expect(canUseOn(_potion, 57, isKo: true), isFalse);
+      expect(canUseOn(_potion, 57), isTrue);
+    });
+
     test('the bundled big potion is worse per ingredient than the small one', () {
       // Concentration costs a premium on purpose: if the big one were also
       // more efficient, the small one would be retired the day it unlocked.

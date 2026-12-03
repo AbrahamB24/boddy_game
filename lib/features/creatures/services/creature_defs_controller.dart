@@ -11,7 +11,7 @@ import 'creature_defs_service.dart';
 
 // Singleton, mirroring GameDefsController: loads species/ability defs from
 // Supabase, overwrites kSpeciesDefs/kAbilityDefs' CONTENTS in place (so bare
-// references pick up changes) and subscribes to realtime so dev-mode edits
+// references pick up changes) and subscribes to realtime so authoring edits
 // appear live on every client. Unlike GameDefsController there is no bundled
 // fallback — the maps are simply empty until content exists.
 class CreatureDefsController extends ChangeNotifier {

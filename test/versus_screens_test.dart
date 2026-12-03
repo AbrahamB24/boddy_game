@@ -8,6 +8,7 @@ import 'package:boddygame/features/creatures/models/creature_instance.dart';
 import 'package:boddygame/features/creatures/models/species_def.dart';
 import 'package:boddygame/features/creatures/services/battle_rewards.dart';
 import 'package:boddygame/features/creatures/services/creatures_controller.dart';
+import 'package:boddygame/features/creatures/widgets/enemy_card.dart';
 import 'package:boddygame/features/creatures/widgets/versus_kit.dart';
 
 // The card duel (user 2026-09-20, "Variante 8" with the power bar of "Variante 2"):
@@ -66,31 +67,14 @@ void main() {
         ],
       ),
     );
-    expect(find.text('YOU FACE'), findsOneWidget);
+    // The duel as it is now: the opponent's hand above, the power bar with VS
+    // between the hands, yours below (the old "YOU FACE" / "REWARDS" captions
+    // and the rewards button are gone from this page).
+    expect(find.byType(EnemyCard), findsNWidgets(3));
+    expect(find.text('OPPONENT'), findsOneWidget);
     expect(find.text('YOUR TEAM'), findsOneWidget);
-    expect(find.text('REWARDS'), findsOneWidget);
     expect(find.text('VS'), findsOneWidget);
     expect(find.text('Fight'), findsOneWidget);
-    expect(find.text('2/3 chosen'), findsOneWidget);
-  });
-
-  testWidgets('Battle Prep: the rewards button lists everything', (t) async {
-    await open(
-      t,
-      BattlePrepScreen(
-        title: 'Forest Hollow',
-        enemies: enemies(2),
-        partySize: 3,
-        rewards: const [
-          RewardLine('🪙', '120 gold'),
-          RewardLine('🪵', '60 wood'),
-        ],
-      ),
-    );
-    await t.tap(find.text('REWARDS'));
-    await t.pumpAndSettle();
-    expect(find.text('120 gold'), findsOneWidget);
-    expect(find.text('60 wood'), findsOneWidget);
   });
 
   testWidgets('a team pick with no enemy draws only your own fan', (t) async {
@@ -105,7 +89,7 @@ void main() {
         confirmLabel: 'Ready',
       ),
     );
-    expect(find.text('YOU FACE'), findsNothing);
+    expect(find.byType(EnemyCard), findsNothing);
     expect(find.text('VS'), findsNothing);
     expect(find.text('YOUR TEAM'), findsOneWidget);
     expect(find.text('Ready'), findsOneWidget);

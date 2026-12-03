@@ -26,7 +26,7 @@ abstract final class Voxel {
   /// The lit top/left rim every block wears: Petrol's pale silver-teal,
   /// see-through so it stays close to the plate (user 2026-11-10, palette no. 10
   /// "Petrol" of the UI colour mock-up; the accent/gold is amber now).
-  static const Color rim = Color(0x808EC4C9);
+  static const Color rim = Color(0x80CAAE8D);
 
   /// THE one fill of the UI: [base] lit from the top, shaded at the bottom — the
   /// loading screen's blue gradient, whatever the base colour. Every panel,
@@ -192,18 +192,29 @@ class VoxelShape extends OutlinedBorder {
   void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
     final w = lines * Voxel.unit;
     final inner = _stair(rect, w);
-    // The outline is a stroke along the stair, half a line inside the edge.
-    // (Not Path.combine(difference): that silently returns the whole outer
-    // path on this Flutter web build and paints the card solid.)
+    // The outline is the RING between the outer stair and the inner one, cut
+    // with saveLayer + BlendMode.clear (not Path.combine(difference): that
+    // silently returns the whole outer path on this Flutter web build). The
+    // old stroke along the middle line left the fill's outermost corner
+    // pixels uncovered, so a gold button's yellow showed past the dark rim at
+    // the top-right and bottom-right (user 2026-11-30).
+    canvas.saveLayer(rect.inflate(1), Paint());
+    // One pixel PAST the fill's own outline: the fill is anti-aliased, and at
+    // a fractional scale its soft edge (gold on a gold button) used to show as
+    // a thin yellow line outside the dark rim on the right and bottom.
     canvas.drawPath(
-      _stair(rect, w / 2),
+      _stair(rect, 0),
       Paint()
         ..color = edge ?? Voxel.outline
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w
-        ..strokeJoin = StrokeJoin.miter
         ..isAntiAlias = smooth,
     );
+    canvas.drawPath(
+      inner,
+      Paint()
+        ..blendMode = BlendMode.clear
+        ..isAntiAlias = smooth,
+    );
+    canvas.restore();
     if (!bevel && !shade) return;
     final b = Voxel.unit * 2;
     final clip = inner;
@@ -375,39 +386,6 @@ class _VoxelBarPainter extends CustomPainter {
       o.block != block ||
       o.onDark != onDark ||
       o.dpr != dpr;
-}
-
-class _WallPainter extends CustomPainter {
-  final Color color;
-  final double cell;
-  _WallPainter(this.color, this.cell);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cols = (size.width / cell).ceil();
-    final rows = (size.height / cell).ceil();
-    final lit = Color.lerp(color, Colors.white, 0.22)!;
-    final paint = Paint()..isAntiAlias = false;
-    for (var y = 0; y < rows; y++) {
-      final top = Color.lerp(lit, color, (y / (rows * 0.68)).clamp(0.0, 1.0))!;
-      for (var x = 0; x < cols; x++) {
-        // a stable hash: the same wall every frame
-        final h = ((x * 73856093) ^ (y * 19349663)) & 0xFFFF;
-        final jitter = ((h % 17) / 16.0 - 0.5) * 0.16; // ±8 %
-        final dx = (x / cols - 0.5) * 2, dy = (y / rows - 0.5) * 2;
-        final fall = (0.5 * (dx * dx * 0.6 + dy * dy * 0.6)).clamp(0.0, 1.0);
-        var c = Color.lerp(Colors.black, top, (1 + jitter).clamp(0.0, 1.3))!;
-        c = Color.lerp(c, Colors.black, fall)!;
-        canvas.drawRect(
-          Rect.fromLTWH(x * cell, y * cell, cell, cell),
-          paint..color = c,
-        );
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_WallPainter o) => o.color != color || o.cell != cell;
 }
 
 class VoxelBackdrop extends StatelessWidget {

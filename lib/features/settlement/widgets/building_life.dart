@@ -5,6 +5,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'ambient_gate.dart';
+
 
 /// ONE slow clock for every ambient effect on the map (2026-09-20).
 ///
@@ -39,7 +41,12 @@ class AmbientClock extends ChangeNotifier with WidgetsBindingObserver {
   bool get isRunning => _timer != null;
 
   /// Seconds since the clock was created — the phase every effect reads.
-  double get seconds => _watch.elapsedMicroseconds / 1e6;
+  double get seconds => debugSeconds ?? _watch.elapsedMicroseconds / 1e6;
+
+  /// Test hook: a frozen clock, so two pictures can be compared pixel for
+  /// pixel.
+  @visibleForTesting
+  static double? debugSeconds;
 
   /// An effect came on screen. Pair with [release].
   void retain() {
@@ -154,11 +161,24 @@ class BuildingLife extends StatefulWidget {
   /// does — the map passes the placed building's id hash.
   final int phaseSeed;
 
+  /// Where on the map canvas the smoke and glow can reach (see
+  /// [ambientAreaOf]); with an [AmbientView] above, ticks are skipped while
+  /// that area is far off screen. Null: always ticks.
+  final Rect? ambientArea;
+
+  /// Whether this paints on a layer of its own. The map passes false: there a
+  /// whole building tile (art, smoke, lights) shares ONE layer, so a tick
+  /// re-records one picture instead of several and the map has fewer layers
+  /// to composite every frame (performance round 2, 2026-12-03).
+  final bool isolated;
+
   const BuildingLife({
     super.key,
     this.chimney,
     this.glow = true,
     required this.phaseSeed,
+    this.ambientArea,
+    this.isolated = true,
   });
 
   @override
@@ -172,20 +192,44 @@ class _BuildingLifeState extends State<BuildingLife>
   // The AnimatedBuilder this used to be rebuilt a widget and a painter for
   // every lit building eleven times a second; now a tick is one paint per
   // layer and no build at all.
+  final AmbientGate _gate = AmbientGate(AmbientClock.instance);
+
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: RepaintBoundary(
-      child: CustomPaint(
-        painter: _LifePainter(
-          clock: AmbientClock.instance,
-          chimney: widget.chimney,
-          glow: widget.glow,
-          seed: widget.phaseSeed,
-        ),
-        size: Size.infinite,
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _gate.attach(AmbientView.of(context), widget.ambientArea);
+  }
+
+  @override
+  void didUpdateWidget(BuildingLife old) {
+    super.didUpdateWidget(old);
+    if (old.ambientArea != widget.ambientArea) {
+      _gate.attach(AmbientView.of(context), widget.ambientArea);
+    }
+  }
+
+  @override
+  void dispose() {
+    _gate.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final paint = CustomPaint(
+      painter: _LifePainter(
+        clock: AmbientClock.instance,
+        repaint: _gate,
+        chimney: widget.chimney,
+        glow: widget.glow,
+        seed: widget.phaseSeed,
       ),
-    ),
-  );
+      size: Size.infinite,
+    );
+    return IgnorePointer(
+      child: widget.isolated ? RepaintBoundary(child: paint) : paint,
+    );
+  }
 }
 
 /// Smoke leaving a chimney: a few puffs rising, spreading and fading out.
@@ -241,10 +285,11 @@ class _LifePainter extends CustomPainter {
 
   _LifePainter({
     required this.clock,
+    Listenable? repaint,
     required this.chimney,
     required this.glow,
     required this.seed,
-  }) : super(repaint: clock);
+  }) : super(repaint: repaint ?? clock);
 
   /// Six seconds for one puff's whole life. Slower than it sounds: with four
   /// puffs staggered across it, one leaves the chimney every second and a half.

@@ -9,9 +9,9 @@ import '../models/ability_def.dart';
 
 /// How long training [ability] takes — scales with the move's own
 /// [AbilityDef.totalPower] (its damage plus every effect it carries, in one
-/// unit — the same number the Dev-Mode form calls "Power"), so a heavier
+/// unit — the same number the authoring form calls "Power"), so a heavier
 /// move is a longer lesson. A DIAL (Dials.trainSecondsPerPower), not a
-/// hardcoded constant — tunable in Dev Mode like every other timer in the
+/// hardcoded constant — tunable in authoring like every other timer in the
 /// game.
 Duration trainingDuration(AbilityDef ability) {
   final seconds =

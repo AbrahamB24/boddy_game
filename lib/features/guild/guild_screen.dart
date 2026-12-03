@@ -357,13 +357,15 @@ class _GuildScreenState extends State<GuildScreen> {
     } else if (asked) {
       action = TileButton(
         'Cancel request',
-        height: 28,
+        height: 34,
         onTap: _busy ? null : () => _do(() => _svc.cancelRequest(g.id)),
       );
     } else {
-      action = GoldButton(
+      // A quiet row action: "Found a guild" is the page's one gold button
+      // (UX pass 2026-11-26).
+      action = TileButton(
         g.isOpen ? 'Join' : 'Request',
-        height: 28,
+        height: 34,
         onTap: _busy
             ? null
             : () => _do(() async {
@@ -1060,6 +1062,7 @@ class _GuildScreenState extends State<GuildScreen> {
       title: 'Remove ${m.name}?',
       body: 'They leave the guild and can apply again.',
       confirmLabel: 'Remove',
+      danger: true,
       cancelLabel: 'Keep',
     );
     if (ok && mounted) await _do(() => _svc.kick(m.userId));
@@ -1076,6 +1079,7 @@ class _GuildScreenState extends State<GuildScreen> {
                 ? 'Leadership passes to your longest-standing officer.'
                 : 'You can join again later.'),
       confirmLabel: 'Leave',
+      danger: true,
       cancelLabel: 'Stay',
     );
     if (ok && mounted) await _do(_svc.leave, done: 'You left the guild.');

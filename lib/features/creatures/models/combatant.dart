@@ -535,11 +535,24 @@ class Combatant {
     );
     // Boss elite bonus (+20%) vs. plain-wild handicap (×kWildStatMult) —
     // applied only to the battle stats, never to the genes a catch keeps.
+    //
+    // A WILD at level L fights at level L — linear, for every rarity. The
+    // asymptotic legendary curve (LegendaryMath, user 2026-11-07) belongs to a
+    // legendary the player OWNS, whose level is its lair's level; read through
+    // [temp.statValue] it turned the Lv-20 region boss into a Lv-61 monster
+    // (balance run 2026-11-29: node 20 unwinnable even for a Lv-28 team).
+    int wildStat(CreatureStat s) =>
+        species.rarity == CreatureRarity.legendary
+        ? math.max(
+            1,
+            ((base[s] ?? 10) + (slope[s] ?? 1) * (level - 1)).round(),
+          )
+        : temp.statValue(s);
     final stats = {
       for (final s in CreatureStat.values)
         s: math.max(
           1,
-          (temp.statValue(s) *
+          (wildStat(s) *
                   (isBoss
                       ? GameTuning.i.raw(Dials.bossStatMult)
                       : kWildStatMult) *
@@ -578,7 +591,7 @@ class Combatant {
 
   /// Every monster's universal Attack (user 2026-09-03: "attack soll eine
   /// normale Fähigkeit sein") — real DB-authored content (`kAbilityDefs
-  /// ['attack']`) when it has loaded, so it's editable in Dev Mode exactly
+  /// ['attack']`) when it has loaded, so it's editable in authoring exactly
   /// like any other move; this is only the FALLBACK for the gap before that
   /// content exists (a cold start, or the migration not yet applied). "An
   /// attack is always available" cannot depend on network state, so the
@@ -628,7 +641,14 @@ class Combatant {
     int stage,
     math.Random rng,
   ) {
+    // Only moves this stage can pay for at their REAL price (balance run
+    // 2026-11-29). The stage cap ([_capToStage]) is for moves a player
+    // TRAINED; on a wild, "strongest first" plus that cap handed every Lv-1
+    // wild a power-100 move for 4 AP (live, every move unlocks at stage 0),
+    // and a third of all hits from full HP landed at the 50 % one-shot lock.
+    final apPool = maxActionPointsForStage(stage);
     final pool = learnableAbilitiesFor(element, stage)
+      ..removeWhere((a) => a.resolvedApCost > apPool)
       ..shuffle(rng)
       ..sort((a, b) => b.totalPower.compareTo(a.totalPower));
     // One place is Attack's (see [fromSpecies]).

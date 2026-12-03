@@ -20,6 +20,7 @@ import 'services/combat_engine.dart';
 import 'combat_school_screen.dart';
 import 'widgets/creature_family.dart' show CreatureFigure;
 import 'widgets/creature_sprite.dart';
+import 'widgets/evolution_fx.dart';
 import 'widgets/monster_sheet.dart' show MonsterSheets;
 import 'services/creature_power.dart';
 import 'services/creatures_controller.dart';
@@ -304,6 +305,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
   Future<void> _evolve(CreatureInstance creature) async {
     setState(() => _evolving = true);
     final before = creature.displayName;
+    final beforeUrl = creature.imageUrl;
     final err = await _ctrl.evolve(creature);
     if (!mounted) return;
     setState(() => _evolving = false);
@@ -317,6 +319,14 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
       Feel.sfx(Sfx.evolve, haptic: FeelHaptic.heavy);
       Feel.sfxLater(Sfx.cryLarge, const Duration(milliseconds: 3000), volume: 0.9);
       context.snack('✨ $before evolved into ${creature.displayName}!');
+      // Swirl, cubes, the bigger form (user 2026-12-01, mock-up E11). The
+      // evolution is already saved; this only announces it.
+      await showEvolution(
+        context,
+        fromUrl: beforeUrl,
+        toUrl: creature.imageUrl,
+        toName: creature.displayName,
+      );
     }
   }
 
@@ -464,19 +474,9 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
         Positioned(
           top: 8,
           right: 12,
-          child: Pressable(
-            onTap: () => Navigator.of(context).pop(),
-            child: Container(
-              width: KitCloseButton.size,
-              height: KitCloseButton.size,
-              alignment: Alignment.center,
-              decoration: ShapeDecoration(
-                color: Voxel.tone(element, 3),
-                shape: const VoxelShape(notch: 2),
-                shadows: voxelDrop(depth: 2),
-              ),
-              child: const GameIcon('arrowLeft', size: 24),
-            ),
+          child: KitCloseButton(
+            back: true,
+            color: Voxel.tone(element, 3),
           ),
         ),
         // THE TABS AS A RAIL (variant 3): they cost 70 px of width instead of a

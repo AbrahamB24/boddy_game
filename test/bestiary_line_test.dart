@@ -11,7 +11,7 @@ import 'package:boddygame/features/creatures/models/species_def.dart';
 // its row rests on: the row asks every species for stages 0, 1 and 2
 // unconditionally, and the completion figure adds one to the best stage owned.
 // Both must hold for a species whose author filled in fewer stages than three —
-// the roster is Dev-Mode content and nothing enforces the count at write time.
+// the roster is authoring content and nothing enforces the count at write time.
 SpeciesDef species(List<SpeciesStage> stages) => SpeciesDef(
   id: 'x',
   name: 'X',
@@ -45,7 +45,7 @@ void main() {
   });
 
   test('a half-authored species still fills three tiles', () {
-    // Dev Mode can save a species with one stage. The row draws three either
+    // authoring can save a species with one stage. The row draws three either
     // way — it must repeat the last one, not crash the whole page.
     final s = species(const [SpeciesStage(name: 'only')]);
     expect([for (var i = 0; i < 3; i++) s.stageAt(i).name],

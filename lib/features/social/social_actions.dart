@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
 import '../../core/ui/snack.dart';
 
-import '../../core/theme/ui_kit.dart';
-import '../../core/theme/ui_theme.dart';
-import '../../core/ui/pressable.dart';
+import '../../core/theme/ui_kit.dart' show pushMenu;
+import '../common/widgets/kit_parts.dart' show kitConfirm;
 import '../creatures/pvp_lobby_screen.dart';
 import 'models/pvp_match.dart';
 import 'services/pvp_notifier.dart';
@@ -11,7 +10,6 @@ import 'services/pvp_service.dart';
 import 'social_controller.dart';
 import 'widgets/social_kit.dart' show recordLine;
 import 'visit_city_screen.dart';
-import '../../core/ui/game_text.dart';
 
 /// The verbs several panes share — the chat header, the friend list and the
 /// PvP list all offer "visit", "challenge" and "enter the lobby", and they all
@@ -109,6 +107,7 @@ Future<bool> confirmRemoveFriend(BuildContext context, String name) =>
       title: 'Remove $name?',
       body: 'You will need a new request to be friends again.',
       confirmLabel: 'Remove',
+      danger: true,
       cancelLabel: 'Keep',
     );
 
@@ -133,6 +132,7 @@ Future<bool> leaveMatchFlow(
           'The match with $opponentName ends. Going back instead keeps the '
           'lobby open.',
       confirmLabel: 'Leave',
+      danger: true,
       cancelLabel: 'Stay',
     );
     if (!ok) return false;
@@ -148,77 +148,22 @@ Future<bool> leaveMatchFlow(
   return true;
 }
 
-/// A small cream yes/no dialog.
+/// A small yes/no dialog — the kit's one confirm box ([kitConfirm]); this
+/// name stays for its many callers. [danger] paints the confirm in the warning
+/// colour for a step that cannot be undone (UX pass 2026-11-25: the two confirm
+/// dialogs of the app looked different, and this one wrote white on gold).
 Future<bool> confirmDialog(
   BuildContext context, {
   required String title,
   required String body,
   required String confirmLabel,
   String cancelLabel = 'Cancel',
-}) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    barrierColor: UiPalette.dim,
-    builder: (ctx) => Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      child: SizedBox(
-        width: 300,
-        child: uiCard(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                title,
-                style: Ui.title(size: 15).copyWith(color: UiPalette.text),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                body,
-                style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: Pressable(
-                      onTap: () => Navigator.pop(ctx, false),
-                      child: Container(
-                        height: 36,
-                        alignment: Alignment.center,
-                        decoration: raisedTile(radius: 12),
-                        child: Text(
-                          cancelLabel,
-                          style: Ui.label(size: 13).copyWith(color: UiPalette.text),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Pressable(
-                      onTap: () => Navigator.pop(ctx, true),
-                      child: Container(
-                        height: 36,
-                        alignment: Alignment.center,
-                        decoration: goldButton(),
-                        child: Text(
-                          confirmLabel,
-                          style: Ui.label(size: 13).copyWith(color: UiPalette.text),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-  return ok ?? false;
-}
+  bool danger = false,
+}) => kitConfirm(
+  context,
+  title: title,
+  message: body,
+  confirmLabel: confirmLabel,
+  cancelLabel: cancelLabel,
+  danger: danger,
+);

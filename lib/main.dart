@@ -193,7 +193,7 @@ class _AuthGateState extends State<_AuthGate> {
         Feel.startCalmMusic();
         if (session != null && !_welcomed) {
           _welcomed = true;
-          Feel.sfx(Sfx.welcome, volume: 0.8);
+          // No sound on sign-in (user 2026-12-01).
         } else if (session == null) {
           _welcomed = false;
         }

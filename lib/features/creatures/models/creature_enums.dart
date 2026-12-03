@@ -115,7 +115,7 @@ enum CreatureElement {
 /// [SpeciesBalance]: the stat budgets, the catch difficulty, and the mating /
 /// hatching durations. (The enum used to carry its own `breedHours`; nothing
 /// read it once the config existed, and leaving a second copy of a number the
-/// Dev-Mode screen edits is how the two silently disagree.)
+/// authoring screen edits is how the two silently disagree.)
 enum CreatureRarity {
   common('Common', Color(0xFF9E9E9E)),
   uncommon('Uncommon', Color(0xFF4CAF50)),
@@ -471,7 +471,7 @@ int get kBuffApCost => GameTuning.i.count(Dials.buffApCost);
 /// vergleichbar wird mit den AP").
 ///
 /// It was a bare `13` inside the cost formula, which made the single number that
-/// governs what everything costs the one number Dev Mode could not turn.
+/// governs what everything costs the one number authoring could not turn.
 int get kPowerPerAp => GameTuning.i.count(Dials.powerPerAp);
 
 /// The cheapest any non-buff ability can be. A move still costs a turn to play,
@@ -543,7 +543,7 @@ int xpToNextLevel(int level) => kXpBalance.xpToNext(level);
 // Monster «anstellt» soll EP geben. Jedes Gebäude gibt genau gleich viel EP").
 // It could not express that rule: it was authored on eleven era-I buildings and
 // on none of the other ~40 with work posts, and every one of the eleven was a
-// separate number in Dev Mode. One rate for every post says it exactly, and
+// separate number in authoring. One rate for every post says it exactly, and
 // says it once.
 
 /// XP/h a monster earns for holding a post in a building of [buildingLevel] —
@@ -605,7 +605,22 @@ double breedingFavoredChance() => kBreedingFavoredChance;
 /// at [kBreedingK], −80 % at ×4, −90 % at ×9. The duration approaches zero
 /// without reaching it, so a job always has a real timer.
 double breedingTimeCut(double power) =>
-    power <= 0 ? 0 : power / (power + kBreedingK);
+    power <= 0 ? 0 : math.min(kMaxTimeCut, power / (power + kBreedingK));
+
+/// The deepest cut any timed process (build, breeding, trip, healing) can ever
+/// take off its authored time: −90 %, i.e. it ALWAYS keeps a tenth of its time
+/// (user 2026-11-30: "es darf niemals etwas auf 0 fallen, es muss immer noch
+/// Zeit dauern"). Beyond it extra power buys nothing — so the curves are tuned
+/// to reach it only with a fully built settlement of perfect monsters.
+const double kMaxTimeCut = 0.9;
+
+/// A summed cut [x] (1.0 = 100 %) squeezed under [cap]: nearly 1:1 for small
+/// values, flattening toward [cap] — never past it. Several strong monsters
+/// therefore can never add up to more than the ceiling, and a weak one is a
+/// small help (user 2026-11-30: "ein Monster kann nicht 30 % reduzieren, dann
+/// wären es bei 4 solchen Monstern über 100 %").
+double softCut(double x, [double cap = kMaxTimeCut]) =>
+    x <= 0 ? 0 : cap * x / (x + cap);
 
 /// Incubation hours for a job: the rarity base scaled down by the breeding
 /// power posted in the building. Always > 0 — see [breedingTimeCut].
@@ -624,13 +639,13 @@ double? breedingPowerForHours(double baseHours, double targetHours) {
   if (baseHours <= 0) return null;
   final cut = 1 - targetHours / baseHours;
   if (cut <= 0) return 0;
-  if (cut >= 1) return null; // zero/negative time — no power expresses that
+  if (cut > kMaxTimeCut) return null; // below the 10 % floor — unreachable
   return kBreedingK * cut / (1 - cut);
 }
 
 // ── Settlement integration ───────────────────────────────────
 // All content-side hooks are CONVENTION-BY-ID and content-optional: create a
-// tech/building with exactly these ids in Dev Mode and the game wires it up;
+// tech/building with exactly these ids in authoring and the game wires it up;
 // while the def doesn't exist, the corresponding gate/entry simply stays off.
 
 // ── The feature-unlock system is GONE (user 2026-07-26) ──

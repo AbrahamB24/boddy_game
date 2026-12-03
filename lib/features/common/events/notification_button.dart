@@ -166,7 +166,7 @@ class _EventSheetState extends State<_EventSheet> {
 
   @override
   Widget build(BuildContext context) => KitDialog(
-    title: 'Welcome back',
+    title: 'News',
     child: _log.events.isEmpty
         ? Center(
             child: Padding(

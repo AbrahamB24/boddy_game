@@ -142,7 +142,7 @@ class _SocialScreenState extends State<SocialScreen> {
             const SizedBox(width: 8),
             GlyphButton(
               Icons.people_alt_outlined,
-              gold: _pane == _Pane.friends,
+              selected: _pane == _Pane.friends,
               badge: _ctrl.incomingRequests.length,
               tooltip: 'Friends',
               onTap: () => setState(() => _pane = _Pane.friends),

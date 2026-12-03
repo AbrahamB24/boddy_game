@@ -7,7 +7,7 @@ import '../models/creature_enums.dart';
 import '../models/creature_instance.dart';
 import 'battle_scene.dart' show TypePodium;
 import '../../../core/theme/voxel_kit.dart'
-    show Voxel, VoxelBackdrop, VoxelBar, VoxelShape, vr;
+    show Voxel, VoxelBackdrop, VoxelShape, vr;
 import 'creature_head_tile.dart' show CreatureHeadTile, kTileTextEdge;
 import 'creature_sprite.dart';
 import 'rarity_frame.dart';
@@ -79,6 +79,20 @@ Color creatureHpColor(double fraction) => fraction < 0.3
 /// the element's shadow tone, nudged down-right and a little smaller, feet
 /// aligned — the same crisp offset as the type icon's emboss. Shared by the tile
 /// and by every avatar so a monster casts the same shadow everywhere.
+/// Wraps a card so its monster picture is left out — the empty frame a hatched
+/// or caught monster then flies into (user 2026-12-01).
+class HideCreatureArt extends InheritedWidget {
+  final bool hidden;
+  const HideCreatureArt({super.key, this.hidden = true, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<HideCreatureArt>()?.hidden ??
+      false;
+
+  @override
+  bool updateShouldNotify(HideCreatureArt old) => old.hidden != hidden;
+}
+
 class CreatureFigure extends StatelessWidget {
   final String? imageUrl;
   final CreatureElement element;
@@ -97,6 +111,7 @@ class CreatureFigure extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (HideCreatureArt.of(context)) return const SizedBox.shrink();
     final url = imageUrl;
     if (url == null) {
       return const Center(child: PixelIcon(Icons.pets, color: UiPalette.gold, size: 40));
@@ -390,77 +405,66 @@ class CreatureCrewCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Positioned(
-                    left: 3 * u,
-                    top: 2 * u,
-                    child: Text(
-                      face.element.emoji,
-                      style: TextStyle(fontSize: 14 * u),
-                    ),
-                  ),
+                  // Top left: the stat's value (where the type icon was); top
+                  // right: the effect it makes here (user 2026-11-30). No type
+                  // icon, no stat bar, a slimmer name band.
                   if (_valueChip(15 * u) case final chip?)
-                    Positioned(right: 4 * u, top: 2 * u, child: chip),
+                    Positioned(left: 4 * u, top: 2 * u, child: chip),
                   Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: DecoratedBox(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0x00040E14), Color(0xF2040E14)],
-                          stops: [0, 0.42],
-                        ),
-                      ),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          5 * u,
-                          14 * u,
-                          5 * u,
-                          4 * u,
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (name != null)
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  name!,
-                                  maxLines: 1,
-                                  style: Ui.title(size: 12.5 * u).copyWith(
-                                    color: Colors.white,
-                                    shadows: kTileTextEdge,
-                                  ),
-                                ),
-                              ),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                figure,
-                                maxLines: 1,
-                                style: Ui.value(
-                                  size: (11 * u).clamp(8.0, 14.0),
-                                ).copyWith(color: const Color(0xFFFFD45A)),
-                              ),
-                            ),
-                            SizedBox(height: 2 * u),
-                            VoxelBar(
-                              value: stat.clamp(0.0, 1.0),
-                              color: const Color(0xFFF5C84A),
-                              height: (3 * u).clamp(2.0, 4.0),
-                              block: 4,
-                              onDark: true,
-                            ),
-                          ],
+                    right: 4 * u,
+                    top: 3 * u,
+                    left: 40 * u,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        figure,
+                        maxLines: 1,
+                        style: Ui.value(
+                          size: (12 * u).clamp(8.0, 15.0),
+                        ).copyWith(
+                          color: const Color(0xFFFFD45A),
+                          shadows: kTileTextEdge,
                         ),
                       ),
                     ),
                   ),
+                  if (name != null)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: DecoratedBox(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0x00040E14), Color(0xF2040E14)],
+                            stops: [0, 0.6],
+                          ),
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            5 * u,
+                            6 * u,
+                            5 * u,
+                            3 * u,
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              name!,
+                              maxLines: 1,
+                              style: Ui.title(size: 12.5 * u).copyWith(
+                                color: Colors.white,
+                                shadows: kTileTextEdge,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

@@ -29,6 +29,7 @@ import 'services/creature_power.dart';
 import 'services/creatures_controller.dart';
 import 'widgets/egg_card.dart';
 import 'widgets/gene_bar_toggle.dart';
+import 'widgets/hatch_reveal.dart';
 import '../../core/theme/voxel_icons.dart';
 import '../../core/theme/voxel_kit.dart' show vr;
 import '../../core/ui/game_text.dart';
@@ -290,7 +291,10 @@ class _HatcheryPaneState extends State<HatcheryPane> {
     Feel.duckMusic(const Duration(milliseconds: 3200));
     Feel.sfx(Sfx.hatch, haptic: FeelHaptic.medium);
     Feel.sfxLater(Sfx.crySmall, const Duration(milliseconds: 1000));
-    context.snack('🥚 ${baby.displayName} hatched!');
+    // The reveal IS the announcement (user 2026-12-01, mock-up H11): shell
+    // burst, the monster alone, then its trading card slides in behind it.
+    await showHatchReveal(context, job: job, baby: baby);
+    if (!mounted) return;
     Navigator.push(
       context,
       MaterialPageRoute(

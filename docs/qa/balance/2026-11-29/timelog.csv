@@ -1,0 +1,7 @@
+sim_tag,aktion,uebersprungene_min,methode,gold_kosten,kommentar
+1,Login nach 7.8h offline,0,-,0,Welcome back +224 Holz +183 Stein +8 Gold
+1,Kampf 3 auto Tidelord Lv5 vs Shadowmouse Lv3,0,-,0,Niederlage ohne eigenen Treffer
+1,Notfall-Heilung Tidelord K.O. 0 Fisch,0,-,0,Behandlung 1h53m gestartet kostenlos
+1,Heilzeit uebersprungen,113,DB-Zeitstempel eigene Zeile,0,healing_until auf now-1min
+1,Kampf 3 manuell,0,-,0,Sieg mit einem Attack 3 Sterne +98 XP +60 Gold
+1,Kampf 3 auto nach KI-Fix,0,-,0,Niederlage; Client zeigte Welcome back 28.7h + Energie 0 (unerklaert)

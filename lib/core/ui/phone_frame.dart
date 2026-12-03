@@ -122,7 +122,7 @@ class _RotatePrompt extends StatelessWidget {
               'Turn your phone',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Color(0xFFEBF5F5),
+                color: Color(0xFFF5F0EB),
                 fontSize: 22,
                 fontWeight: FontWeight.w400,
                 decoration: TextDecoration.none,
@@ -134,7 +134,7 @@ class _RotatePrompt extends StatelessWidget {
               'off your phone\'s rotation lock.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Color(0xFFA9C9CC),
+                color: Color(0xFFCDBCA8),
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
                 decoration: TextDecoration.none,

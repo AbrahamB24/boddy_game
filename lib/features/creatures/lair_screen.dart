@@ -81,12 +81,15 @@ class _LairScreenState extends State<LairScreen> {
       title: 'Legendary Lairs',
       child: Column(
         children: [
-          Row(
-            children: [
-              _tabButton(0, 'My lairs'),
-              const SizedBox(width: 8),
-              _tabButton(1, 'Marketplace'),
-            ],
+          // The kit's tab switch (UX pass 2026-11-25; this screen had its own).
+          KitTabs<int>(
+            expand: true,
+            items: const [(0, 'My lairs'), (1, 'Marketplace')],
+            value: _tab,
+            onChanged: (i) {
+              setState(() => _tab = i);
+              if (i == 1 && _slots == null) _loadSlots();
+            },
           ),
           const SizedBox(height: 8),
           Expanded(
@@ -95,8 +98,9 @@ class _LairScreenState extends State<LairScreen> {
                     child: Padding(
                       padding: EdgeInsets.all(24),
                       child: Text(
-                        'The lairs need the server update (migration 0068) '
-                        'before they can be used.',
+                        // Player-facing: no migration numbers (server: 0068).
+                        'The lairs are not open yet — they arrive with the next '
+                        'server update.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: UiPalette.text),
                       ),
@@ -110,29 +114,6 @@ class _LairScreenState extends State<LairScreen> {
       ),
     );
   }
-
-  Widget _tabButton(int i, String label) => Expanded(
-    child: Pressable(
-      onTap: () {
-        setState(() => _tab = i);
-        if (i == 1 && _slots == null) _loadSlots();
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: _tab == i
-              ? UiPalette.tan.withValues(alpha: 0.55)
-              : UiPalette.tan.withValues(alpha: 0.18),
-          borderRadius: vr(10),
-        ),
-        child: Text(
-          label,
-          style: const TextStyle(color: UiPalette.text, fontWeight: FontWeight.bold),
-        ),
-      ),
-    ),
-  );
 
   // ── My lairs ───────────────────────────────────────────────
   Widget _myLairs() {

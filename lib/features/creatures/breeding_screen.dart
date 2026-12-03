@@ -939,16 +939,13 @@ class _BreedingPaneState extends State<BreedingPane> {
                     children: [
                       Row(
                         children: [
-                          Expanded(
-                            child: _filterPill(
+                          _filterPill(
                               all,
                               filterSpeciesId,
                               (v) => setSheet(() => filterSpeciesId = v),
                             ),
-                          ),
                           const SizedBox(width: 8),
-                          Expanded(
-                            child: _sortPill(
+                          _sortPill(
                               sortStat,
                               descending,
                               (v) => setSheet(() {
@@ -962,7 +959,6 @@ class _BreedingPaneState extends State<BreedingPane> {
                                 }
                               }),
                             ),
-                          ),
                         ],
                       ),
                       const SizedBox(height: 10),

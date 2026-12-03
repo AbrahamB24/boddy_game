@@ -15,6 +15,7 @@ import '../social/services/friends_service.dart';
 import '../social/services/pvp_service.dart';
 import '../social/social_actions.dart' show confirmDialog;
 import '../avatar/portrait_picker_screen.dart';
+import '../dev/fx_lab_screen.dart';
 import '../social/widgets/social_kit.dart';
 import 'data/building_definitions.dart';
 import 'settlement_controller.dart';
@@ -257,6 +258,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onTap: _editUsername,
             ),
             TileButton('Change portrait', height: 32, onTap: _editAvatar),
+            // Every big animation on demand, with real art (user 2026-12-01).
+            TileButton(
+              'Animation lab',
+              height: 32,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const FxLabScreen()),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 14),

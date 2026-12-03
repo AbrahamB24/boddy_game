@@ -553,9 +553,9 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
         children: [
           Row(
             children: [
-              Expanded(flex: 3, child: _searchPill()),
+              _searchPill(),
               const SizedBox(width: 8),
-              Expanded(flex: 2, child: _sortPill()),
+              _sortPill(),
             ],
           ),
           const SizedBox(height: 6),

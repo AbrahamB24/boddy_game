@@ -1,0 +1,5 @@
+[{"id":"wood","units_per_carry":20,"seconds_per_unit_per_stat":3000,"spot_capacity":1200,"regen_per_hour":120}, 
+ {"id":"stone","units_per_carry":20,"seconds_per_unit_per_stat":3000,"spot_capacity":1000,"regen_per_hour":100}, 
+ {"id":"gold","units_per_carry":1,"seconds_per_unit_per_stat":20000,"spot_capacity":120,"regen_per_hour":12}, 
+ {"id":"fish","units_per_carry":4,"seconds_per_unit_per_stat":9000,"spot_capacity":300,"regen_per_hour":30}, 
+ {"id":"fur","units_per_carry":4,"seconds_per_unit_per_stat":9000,"spot_capacity":240,"regen_per_hour":24}]

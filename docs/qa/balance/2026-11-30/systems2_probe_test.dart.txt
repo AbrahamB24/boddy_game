@@ -1,0 +1,103 @@
+// TEMPORARY probe (balance-systems run 2 2026-11-30). Delete from test/ after
+// use; a copy is kept in docs/qa/balance/2026-11-30/.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:boddygame/core/tuning/game_tuning.dart';
+import 'package:boddygame/features/creatures/models/ability_def.dart';
+import 'package:boddygame/features/creatures/models/combatant.dart';
+import 'package:boddygame/features/creatures/models/creature_instance.dart';
+import 'package:boddygame/features/creatures/models/species_balance.dart';
+import 'package:boddygame/features/creatures/models/species_def.dart';
+import 'package:boddygame/features/creatures/models/xp_balance.dart';
+import 'package:boddygame/features/creatures/services/combat_engine.dart';
+
+const dir = 'docs/qa/balance/2026-11-29';
+dynamic _j(String f) => jsonDecode(File('$dir/$f').readAsStringSync());
+
+void loadLive() {
+  kSpeciesDefs.clear();
+  for (final r in _j('live_species_defs.json') as List) {
+    final s = SpeciesDef.fromDefRow((r as Map).cast<String, dynamic>());
+    kSpeciesDefs[s.id] = s;
+  }
+  kAbilityDefs.clear();
+  for (final r in _j('live_ability_defs.json') as List) {
+    final a = AbilityDef.fromDefRow((r as Map).cast<String, dynamic>());
+    kAbilityDefs[a.id] = a;
+  }
+  final cfg = _j('live_game_config.json')['rows'] as List;
+  for (final row in cfg) {
+    final key = row['key'] as String;
+    final v = jsonDecode(row['v'] as String) as Map<String, dynamic>;
+    if (key == 'xp_balance') kXpBalance = XpConfig.fromJson(v);
+    if (key == 'species_balance') kSpeciesBalance = SpeciesBalance.fromJson(v);
+    if (key.startsWith('tuning_')) {
+      for (final e in v.entries) {
+        if (e.value is num) GameTuning.i.set(e.key, (e.value as num).toDouble());
+      }
+    }
+  }
+}
+
+void main() {
+  test('A: live Tidelord instance vs Shadowmouse Lv3 (node 3), auto', () {
+    loadLive();
+    final row = (jsonDecode(File(
+      'docs/qa/balance/2026-11-30/live_tidelord_row.json',
+    ).readAsStringSync()) as Map).cast<String, dynamic>();
+    final out = StringBuffer();
+    for (final startFrac in [1.0, 0.74, 0.5]) {
+      var wins = 0, noHit = 0;
+      String? lossTrace;
+      const n = 500;
+      for (var s = 0; s < n; s++) {
+        final inst = CreatureInstance.fromRow({...row, 'current_hp': null});
+        inst.hp = (inst.maxHp * startFrac).round();
+        final p = Combatant.fromInstance(inst);
+        final w = Combatant.fromSpecies(
+          kSpeciesDefs['shadowmouse']!,
+          level: 3,
+          id: 'w',
+          rng: math.Random(s),
+        );
+        final e = CombatEngine(players: [p], enemies: [w], rng: math.Random(s));
+        final tr = StringBuffer(
+          'P hp ${p.hp}/${p.maxHp} atk ${p.effectiveAttack.toStringAsFixed(1)} '
+          'def ${p.effectiveDefense.toStringAsFixed(1)} spd ${p.stats.toString()}\n'
+          'W hp ${w.hp}/${w.maxHp} atk ${w.effectiveAttack.toStringAsFixed(1)} '
+          'def ${w.effectiveDefense.toStringAsFixed(1)}\n'
+          'moves ${p.abilities.map((a) => '${a.id}:${CombatEngine.abilityApCost(a)}:${a.kind.name}:${a.power}').join(', ')}\n',
+        );
+        var guard = 0;
+        var pHits = 0;
+        while (e.outcome == null && guard < 400) {
+          final actor = e.currentActor;
+          final ap = actor.ap;
+          final wHp = w.hp;
+          e.performAutoAction();
+          if (identical(actor, p) && w.hp < wHp) pHits++;
+          tr.writeln('${actor.name} ap$ap -> ${e.lastAction} | P ${p.hp} W ${w.hp}');
+          guard++;
+        }
+        if (e.outcome == CombatOutcome.victory) {
+          wins++;
+        } else {
+          if (pHits == 0) noHit++;
+          lossTrace ??= tr.toString();
+        }
+        e.dispose();
+      }
+      out.writeln('start ${(startFrac * 100).round()}% HP: win ${(wins * 100 / n).round()}%  '
+          'losses without own hit ${(noHit * 100 / n).round()}%');
+      if (lossTrace != null) out.writeln('first loss trace:\n$lossTrace');
+    }
+    File('docs/qa/balance/2026-11-30/probe_A_tidelord_auto.txt')
+        .writeAsStringSync(out.toString());
+    // ignore: avoid_print
+    print(out);
+  });
+}

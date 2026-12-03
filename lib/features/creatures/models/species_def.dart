@@ -77,7 +77,7 @@ class SpeciesAbility {
 
 // One collectable species: element, rarity, per-stat curves (3-stage base +
 // shared growth), fixed per-species evolution levels, 3 evolution stages
-// and its fixed ability set. Dev-mode-editable, stored in the species_defs
+// and its fixed ability set. authoring-editable, stored in the species_defs
 // table (same trusted-single-author model as building_defs).
 class SpeciesDef {
   final String id;
@@ -242,7 +242,7 @@ class SpeciesDef {
       trainerPower: (row['trainer_power'] as num?)?.toDouble() ?? 0.5,
       stats: () {
         final parsed = <CreatureStat, StatCurve>{
-          // Accepts the pre-rename key too — a species tuned in Dev Mode
+          // Accepts the pre-rename key too — a species tuned in authoring
           // before `research` became `crafting` stores its curve under the old
           // name, and losing it would drop that species' whole crafting curve
           // back to a default. See CreatureStat.legacyKey.
@@ -302,7 +302,7 @@ class SpeciesDef {
 }
 
 /// Live species defs, loaded from Supabase by CreatureDefsController (same
-/// in-place-overwrite pattern as kBuildingDefs). Empty until dev-mode content
+/// in-place-overwrite pattern as kBuildingDefs). Empty until authoring content
 /// exists — no bundled fallback.
 final Map<String, SpeciesDef> kSpeciesDefs = {};
 

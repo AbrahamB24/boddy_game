@@ -1,3 +1,4 @@
+import '../../../core/ui/friendly_error.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/supabase/supabase_client.dart';
@@ -100,7 +101,7 @@ class LairController extends ChangeNotifier {
     } catch (e) {
       // Most likely migration 0068 is not applied yet.
       available = false;
-      lastError = '$e';
+      lastError = friendlyError(e, where: 'LairController');
       debugPrint('[LairController] load failed: $e');
     } finally {
       loading = false;
@@ -166,7 +167,7 @@ class LairController extends ChangeNotifier {
     } catch (e) {
       // The server refused: give the payment back.
       await settlement.grantResources(cost, refund: true);
-      return '$e';
+      return friendlyError(e, where: 'LairController');
     }
     await load();
     return null;
@@ -178,7 +179,7 @@ class LairController extends ChangeNotifier {
     try {
       await _svc.join(slot.lairId, c.id, trainerEffectOf(c));
     } catch (e) {
-      return '$e';
+      return friendlyError(e, where: 'LairController');
     }
     await load();
     return null;

@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 
 import '../../../core/ui/number_format.dart';
-import '../../creatures/models/creature_enums.dart' show breedingTimeCut;
+import '../../creatures/models/creature_enums.dart'
+    show breedingTimeCut, kMaxTimeCut, softCut;
 import '../services/trade_center.dart' show kMaxTradeDiscount;
 import 'building_definitions.dart'
     show BuildingDef, WorkshopRole, effectiveSlots, kMaxBuildingLevel;
@@ -16,7 +17,7 @@ import 'building_definitions.dart'
 // screen did) stated a number nobody could act on.
 //
 // One file because four readers need the same answer: the build menu, the
-// upgrade sheet, the building dialog and the Dev-Mode effect preview. If a
+// upgrade sheet, the building dialog and the authoring effect preview. If a
 // role's meaning changes at its call site (SettlementController.breedingPower /
 // healReduction / tradeDiscount / expeditionBonuses), it changes HERE too.
 
@@ -404,10 +405,13 @@ List<UpgradeLine> workshopUpgradeLines(BuildingDef def, int from, int to) {
         next: '$slotsNext',
       ),
     );
-    String factor(int level) => '×${_trim(role.levelScale(level))}';
+    // The same unit the Effects card uses ("0.3 per Statpoint"), so the two
+    // agree (user 2026-11-30: "0.3 … und beim Upgrade 1.5 auf 1.8 geht nicht auf").
+    String factor(int level) =>
+        fmtPerStatpoint(role.mult * role.levelScale(level));
     lines.add(
       UpgradeLine(
-        label: 'Per worker$suffix',
+        label: 'Per Statpoint$suffix',
         emoji: workshopRoleFeedsSystem(role.resource)
             ? workshopRoleEmoji(role.resource)
             : '⚒',
@@ -417,6 +421,15 @@ List<UpgradeLine> workshopUpgradeLines(BuildingDef def, int from, int to) {
     );
   }
   return lines;
+}
+
+/// Output per stat point, shared by the Effects card and the upgrade bar so the
+/// two always read the same: two decimals where needed (0.24, 0.3), so a small
+/// level step is still visible and never rounds away to "no change".
+String fmtPerStatpoint(double v) {
+  if (v == v.roundToDouble()) return v.toStringAsFixed(0);
+  final t = v.toStringAsFixed(v.abs() < 0.1 ? 3 : 2);
+  return t.replaceFirst(RegExp(r'0+$'), '');
 }
 
 /// 1.5 → "1.5", 2.0 → "2" — a trailing ".0" on a multiplier is just noise.
@@ -515,6 +528,18 @@ List<String> workshopPowerParts(
           : workshopRoleEffect(e.key, e.value),
 ];
 
+/// The cut (0..1) a summed [power] makes on a system output, or null when the
+/// output is not a cut (rates, counts, bonuses). The same curves
+/// [workshopRoleEffect] prints — used to split a total between its workers.
+double? workshopRoleCut(String resource, double power) => switch (resource) {
+  WorkshopRole.kBreeding || WorkshopRole.kHatching => breedingTimeCut(power),
+  WorkshopRole.kHealSpeed => softCut(power),
+  WorkshopRole.kTradeRate => softCut(power, kMaxTradeDiscount),
+  WorkshopRole.kExpTravel || WorkshopRole.kCarTravel =>
+    power <= 0 ? 0 : math.min(kMaxTimeCut, power / (1 + power)),
+  _ => null,
+};
+
 /// What [power] on a SINGLE system output is worth, e.g. "−25 %". Each branch
 /// applies the SAME shape and ceiling the runtime does, so the screens never
 /// promise more than the game grants.
@@ -549,12 +574,12 @@ String workshopRoleEffect(String resource, double power) {
     // differs (mating vs. incubation).
     WorkshopRole.kBreeding ||
     WorkshopRole.kHatching => '−${pct(breedingTimeCut(power))}',
-    WorkshopRole.kHealSpeed => '−${pct(power.clamp(0.0, 0.9))}',
-    WorkshopRole.kTradeRate => '−${pct(power.clamp(0.0, kMaxTradeDiscount))}',
+    WorkshopRole.kHealSpeed => '−${pct(softCut(power))}',
+    WorkshopRole.kTradeRate => '−${pct(softCut(power, kMaxTradeDiscount))}',
     // Uncapped since 2026-07-29 — the runtime's own hyperbola, so the post
     // never promises the −60 % wall that no longer exists.
     WorkshopRole.kExpTravel ||
-    WorkshopRole.kCarTravel => '−${pct(power <= 0 ? 0 : power / (1 + power))}',
+    WorkshopRole.kCarTravel => '−${pct(power <= 0 ? 0 : math.min(kMaxTimeCut, power / (1 + power)))}',
     WorkshopRole.kExpCarry ||
     WorkshopRole.kExpGoods ||
     WorkshopRole.kCarCarry => '+${pct(power)}',

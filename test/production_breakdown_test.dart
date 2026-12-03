@@ -92,6 +92,11 @@ void main() {
     CreaturesController().creatures.clear();
   });
 
+  // The empty camp's own output (2026-11-28b): listed per building, but NOT
+  // scaled by energy in the header — only the crew's share is.
+  double idle(int level) =>
+      kBuildingDefs[typeId]!.idleProductionAt(level)['wood'] ?? 0;
+
   double listed() => ctrl
       .productionSourcesByBuilding('wood')
       .fold<double>(0, (a, s) => a + s.$3);
@@ -100,11 +105,12 @@ void main() {
     ctrl.buildings = [camp('b1', level: 5)];
     CreaturesController().creatures.add(worker('w', 40, 'b1'));
 
-    // 40 gathering × 0.1 × 1.5^4 — the post's own factor, not the global curve.
-    expect(listed(), closeTo(40 * 0.1 * 5.0625, 1e-9));
+    // 40 gathering × 0.1 × 1.5^4 — the post's own factor, not the global curve
+    // — plus the building's idle base.
+    expect(listed(), closeTo(40 * 0.1 * 5.0625 + idle(5), 1e-9));
     expect(
       ctrl.hourlyRates['wood'],
-      closeTo(listed() * ctrl.energy!.multiplier, 1e-9),
+      closeTo(idle(5) + (listed() - idle(5)) * ctrl.energy!.multiplier, 1e-9),
     );
     // …and the by-type list agrees with the per-building one.
     expect(
@@ -123,10 +129,10 @@ void main() {
     final paused = rows.firstWhere((r) => r.$1.id == 'b2');
     expect(paused.$1.isPaused, isTrue);
     expect(paused.$3, 0);
-    // The header is the running camp alone.
+    // The header is the running camp alone (its base + its crew × energy).
     expect(
       ctrl.hourlyRates['wood'],
-      closeTo(listed() * ctrl.energy!.multiplier, 1e-9),
+      closeTo(idle(2) + (listed() - idle(2)) * ctrl.energy!.multiplier, 1e-9),
     );
     // A paused building that could not make wood at all is not listed.
     ctrl.buildings = [camp('b1'), camp('b2', paused: true)];

@@ -64,15 +64,15 @@ class Ui {
   // roles are unchanged; only the values moved. Element colours (water, ice) and
   // the energy bar's 100–125 % cyan stay: they carry meaning.
   static const bg = Color(
-    0xFF18383E,
+    0xFF3D2119,
   ); // the page (Fachwerk 2026-11-02: timber in shade)
 
   static const panelDark = Color(
-    0xFF23474F,
+    0xFF502D22,
   ); // recessed / bars — bg→panelMid, closer to bg
-  static const panelMid = Color(0xFF244B52); // the card surface
+  static const panelMid = Color(0xFF532E23); // the card surface
 
-  static const panelLight = Color(0xFF35656E); // raised / active
+  static const panelLight = Color(0xFF6F4234); // raised / active
   static const border = Color(0x33EDE3CB); // hairline
 
   /// Dim accent hairline — the accent taken down, so an accented edge belongs
@@ -97,12 +97,12 @@ class Ui {
   /// ink of the light theme, and now the cream that ink was written on — the
   /// name has outlived two palettes and is kept for API stability. It has always
   /// meant "the colour text is".
-  static const parchment = Color(0xFFEEF6F6);
-  static const textDim = Color(0xFFB7CBCC); // faded — secondary text
-  static const textMuted = Color(0xFF90A9AB); // lifted for the pixel face (2026-11-03) // dimmer — disabled
+  static const parchment = Color(0xFFF6F2EE);
+  static const textDim = Color(0xFFCDC2B6); // faded — secondary text
+  static const textMuted = Color(0xFFAC9E8F); // lifted for the pixel face (2026-11-03) // dimmer — disabled
 
-  static const mapBase = Color(0xFF23474F); // == panelDark
-  static const mapAlt = Color(0xFF264C53); // panelDark→panelMid midpoint
+  static const mapBase = Color(0xFF502D22); // == panelDark
+  static const mapAlt = Color(0xFF543025); // panelDark→panelMid midpoint
   static const mapGrid = Color(0x14FFFFFF);
   // Coral now (user 2026-09-06: "alle Warnhinweise sollen in der Farbe
   // Koralle sein"), not its own red-orange — every alert in the app reads
@@ -135,8 +135,8 @@ class Ui {
   // Wood, grey for Stone, gold for Gold) before this; now every tile shares
   // this same pair regardless of what it targets. Dark ink ([bg]) belongs on
   // both, the same rule [sheetButtonInk] uses for a fill this light.
-  static const cream = Color(0xFF244B52);
-  static const tan = Color(0xFF5F9AA3);
+  static const cream = Color(0xFF532E23);
+  static const tan = Color(0xFFA56E5D);
 
   // ── Shape & metrics ───────────────────────────────────────
   // ── LOW POLY (user 2026-07-31) ──

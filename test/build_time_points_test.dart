@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:boddygame/core/tuning/game_tuning.dart';
+import 'package:boddygame/features/creatures/models/creature_enums.dart' show kMaxTimeCut;
 import 'package:boddygame/features/settlement/data/building_definitions.dart';
 import 'package:boddygame/features/settlement/models/energy_model.dart';
 import 'package:boddygame/features/settlement/models/placed_building.dart';
@@ -36,9 +37,10 @@ void main() {
       // The breeding cap was removed for this exact reason (user 2026-07-26):
       // a hard ceiling makes every upgrade past it worthless. The curve
       // flattens instead, and the time approaches zero without reaching it.
-      expect(buildTimeCut(1e6), lessThan(1.0));
-      expect(buildTimeCut(1e6), greaterThan(buildTimeCut(1e5)));
-      expect(buildSpeedFromPoints(1e6).isFinite, isTrue);
+      // 2026-11-30: …but it stops at −90 % (kMaxTimeCut): a build always
+      // keeps a tenth of its authored time.
+      expect(buildTimeCut(1e6), closeTo(kMaxTimeCut, 1e-12));
+      expect(buildSpeedFromPoints(1e6), closeTo(10, 1e-9));
     });
 
     test('a single strong builder (user 2026-09-28: stat 114) is dramatic, '
@@ -50,11 +52,11 @@ void main() {
     });
 
     test('buildPointsForCut inverts the curve', () {
-      for (final cut in [0.25, 0.5, 0.8, 0.95]) {
+      for (final cut in [0.25, 0.5, 0.8, 0.9]) {
         expect(buildTimeCut(buildPointsForCut(cut)!), closeTo(cut, 1e-9));
       }
       expect(buildPointsForCut(0), 0);
-      expect(buildPointsForCut(1), isNull); // no finite count buys a free build
+      expect(buildPointsForCut(1), isNull); // nothing buys a free build
     });
   });
 

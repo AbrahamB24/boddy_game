@@ -4,8 +4,7 @@ import '../../../core/theme/ui_kit.dart';
 import '../../../core/theme/ui_theme.dart';
 import '../../../core/theme/voxel_kit.dart' show VoxelShape, voxelDrop;
 import '../../settlement/widgets/voxel_hud.dart' show VoxelHud;
-import '../../settlement/widgets/sheet_paper.dart'
-    show kSheetInk, kSheetLight;
+import '../../settlement/widgets/sheet_paper.dart' show kSheetInk, kSheetLight;
 import '../../../core/ui/pressable.dart';
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/ui/game_text.dart';
@@ -89,10 +88,60 @@ class PillPalette {
   );
 }
 
-/// The height every pill shares, so a row of them lines up.
+/// The side every icon control shares, so a row of them lines up.
 const double kPillHeight = 38;
 
-/// A lens, what you typed, and a ✕ once there is something to clear.
+/// ONE ICON BUTTON for search, filter and sort (user 2026-11-30: "Filter,
+/// sortier und Suchfunktion immer nur als Icon, überall vereinheitlichen"). A
+/// square plate with a glyph; ENGAGED (something typed, filtered, non-default
+/// order) it wears the accent outline and a dot. The current value lives in the
+/// tooltip / the menu, not on the button.
+class _IconPlate extends StatelessWidget {
+  final IconData icon;
+  final bool engaged;
+  final PillPalette palette;
+
+  const _IconPlate({
+    required this.icon,
+    required this.engaged,
+    required this.palette,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: kPillHeight,
+    height: kPillHeight,
+    alignment: Alignment.center,
+    decoration: palette.skin(engaged),
+    child: Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        PixelIcon(
+          icon,
+          size: 18,
+          color: engaged ? palette.accent : palette.ink,
+        ),
+        if (engaged)
+          Positioned(
+            right: -10,
+            top: -10,
+            child: Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: palette.accent,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// A lens. Tapping it opens a small search box; what is typed applies live, and
+/// the lens wears the accent while a query is set.
 class SearchPill extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
@@ -107,75 +156,89 @@ class SearchPill extends StatelessWidget {
     this.hint = 'Search by name',
   });
 
-  @override
-  Widget build(BuildContext context) {
-    final engaged = controller.text.isNotEmpty;
-    return Container(
-      height: kPillHeight,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: palette.skin(engaged),
-      child: Row(
-        children: [
-          PixelIcon(
-            Icons.search,
-            size: 16,
-            color: engaged ? palette.accent : palette.inkFaint,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              onChanged: onChanged,
-              style: Ui.label(size: 12).copyWith(color: palette.ink),
-              cursorColor: palette.accent,
-              decoration: InputDecoration(
-                isDense: true,
-                // NO SKIN OF ITS OWN (user 2026-07-27: "der innere Kreis
-                // löschen"). The pill IS the field's container — its outline,
-                // its fill, its radius. Since the app theme grew an
-                // inputDecorationTheme (filled + a rounded border), a bare
-                // `border: InputBorder.none` stopped being enough: `border` is
-                // only the FALLBACK for the states, so the theme's
-                // enabledBorder went on drawing a second rounded box inside the
-                // pill. Every state has to be silenced by name.
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
-                errorBorder: InputBorder.none,
-                focusedErrorBorder: InputBorder.none,
-                contentPadding: EdgeInsets.zero,
-                hintText: hint,
-                hintStyle: Ui.dim(size: 12).copyWith(color: palette.inkFaint),
+  Future<void> _open(BuildContext context) => showDialog<void>(
+    context: context,
+    barrierColor: Colors.black45,
+    builder: (ctx) => Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      alignment: Alignment.topCenter,
+      insetPadding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: Container(
+          height: kPillHeight + 8,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: palette.skin(controller.text.isNotEmpty),
+          child: Row(
+            children: [
+              PixelIcon(Icons.search, size: 16, color: palette.accent),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  autofocus: true,
+                  onChanged: onChanged,
+                  onSubmitted: (_) => Navigator.of(ctx).pop(),
+                  style: Ui.label(size: 13).copyWith(color: palette.ink),
+                  cursorColor: palette.accent,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    focusedErrorBorder: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                    hintText: hint,
+                    hintStyle: Ui.dim(
+                      size: 13,
+                    ).copyWith(color: palette.inkFaint),
+                  ),
+                ),
               ),
-            ),
+              Pressable(
+                onTap: () {
+                  controller.clear();
+                  onChanged('');
+                  Navigator.of(ctx).pop();
+                },
+                child: PixelIcon(Icons.close, size: 18, color: palette.accent),
+              ),
+            ],
           ),
-          if (engaged)
-            Pressable(
-              onTap: () {
-                controller.clear();
-                onChanged('');
-              },
-              child: PixelIcon(Icons.close, size: 16, color: palette.accent),
-            ),
-        ],
+        ),
       ),
-    );
-  }
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Search',
+    button: true,
+    child: Pressable(
+      onTap: () => _open(context),
+      child: _IconPlate(
+        icon: Icons.search,
+        engaged: controller.text.isNotEmpty,
+        palette: palette,
+      ),
+    ),
+  );
 }
 
-/// A pill that opens a menu. [entries] are value → label, in order.
+/// An icon that opens a menu of [entries] (value → label, in order). Used for
+/// both filter and sort; the current choice is marked in the menu.
 ///
 /// A NULL VALUE IS NOT USABLE HERE: PopupMenuButton reads a null result as a
 /// dismissed menu, so an "All"/"Total" entry has to carry a sentinel — pass
-/// `''` for it and map back in [onSelected]. Every caller does this the same
-/// way; the alternative is an entry that silently never fires.
+/// `''` for it and map back in [onSelected].
 class MenuPill<T> extends StatelessWidget {
   final IconData icon;
 
-  /// What the control is currently set to, in words. Not the field's NAME —
-  /// "All monsters" and "Total power" say more than "Filter" and "Sort".
+  /// What the control is currently set to, in words — shown as the tooltip.
   final String label;
 
   final bool engaged;
@@ -184,13 +247,11 @@ class MenuPill<T> extends StatelessWidget {
   final ValueChanged<T> onSelected;
   final PillPalette palette;
 
-  /// Replaces the ▾ on the pill — the sort control puts its direction arrow
-  /// here.
+  /// Ignored since the controls became icon-only; kept so call sites compile.
   final Widget? trailing;
 
-  /// Drawn on the CURRENT entry inside the menu instead of a ✓. The sort
-  /// control repeats its arrow there, so tapping the current field again reads
-  /// as "flip", not as "nothing happened".
+  /// Drawn on the CURRENT entry inside the menu instead of a ✓ (the sort
+  /// control puts its direction arrow here).
   final String? selectedTrailing;
 
   const MenuPill({
@@ -208,7 +269,7 @@ class MenuPill<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<T>(
-    tooltip: '',
+    tooltip: label,
     color: palette.menuSurface,
     elevation: 10,
     position: PopupMenuPosition.under,
@@ -239,31 +300,6 @@ class MenuPill<T> extends StatelessWidget {
           ),
         ),
     ],
-    child: Container(
-      height: kPillHeight,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: palette.skin(engaged),
-      child: Row(
-        children: [
-          PixelIcon(
-            icon,
-            size: 16,
-            color: engaged ? palette.accent : palette.inkFaint,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Ui.label(size: 12).copyWith(color: palette.ink),
-            ),
-          ),
-          trailing ??
-              PixelIcon(Icons.expand_more, size: 16, color: palette.inkFaint),
-        ],
-      ),
-    ),
+    child: _IconPlate(icon: icon, engaged: engaged, palette: palette),
   );
 }
-

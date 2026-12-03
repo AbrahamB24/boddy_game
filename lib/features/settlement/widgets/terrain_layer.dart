@@ -6,7 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart'
     show ValueListenable, ValueNotifier, compute, setEquals, visibleForTesting;
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart' show Ticker;
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../data/building_definitions.dart' show kGridCols, kGridRows;
@@ -51,7 +51,21 @@ class TerrainLayer extends StatefulWidget {
   /// claimed land is bare.
   final Set<int> buildableRegion;
 
-  const TerrainLayer({super.key, required this.buildableRegion});
+  /// The part of the canvas the camera currently shows, in canvas pixels, or
+  /// null when unknown (tests, previews): then every prop is drawn.
+  ///
+  /// With it, the two sprite batches (props and their shadows) only carry the
+  /// props near the view — see [_CullWindow]. The map is ~10 000 px wide and a
+  /// zoomed-in phone sees a few percent of it, yet both batches used to hand the
+  /// GPU every one of the ~N props on every frame of a pan or zoom (the web has
+  /// no raster cache, so each frame replays both pictures in full).
+  final ValueListenable<Rect>? visible;
+
+  const TerrainLayer({
+    super.key,
+    required this.buildableRegion,
+    this.visible,
+  });
 
   @override
   State<TerrainLayer> createState() => _TerrainLayerState();
@@ -80,13 +94,63 @@ class TerrainLayer extends StatefulWidget {
   @visibleForTesting
   static bool debugAnimate = true;
 
+  /// Test hook: false draws every prop even when [visible] is known, so a
+  /// test can compare the culled picture with the full one.
+  @visibleForTesting
+  static bool debugCull = true;
+
+  /// Test hook: the wind's clock in seconds (a widget test's fake time does
+  /// not move a real [Stopwatch]).
+  @visibleForTesting
+  static double Function()? debugNow;
+
   @visibleForTesting
   static Future<ui.Image> levelTile(ui.Image image) =>
       _TerrainData._levelled(image, down: 1);
+
+  /// Measurement hook (docs/performance.md): how much the terrain hands the
+  /// GPU per frame for [buildableRegion] once it has loaded — swaying props,
+  /// shadows, water/beach mesh vertices — and each prop's foot on the canvas,
+  /// so a test can count what a given camera rect actually shows.
+  ///
+  /// [view] is the camera's rect on the canvas; null counts the uncut load.
+  @visibleForTesting
+  static ({int props, int shadows, int waterVerts, int beachVerts})?
+  debugFrameLoad(Set<int> buildableRegion, Rect? view) {
+    final d = _TerrainData.cached(buildableRegion);
+    final sway = d?.sway;
+    final shadows = d?.shadowBatch;
+    if (d == null || sway == null || shadows == null) return null;
+    final cover = view?.inflate(math.max(view.width, view.height) * 0.5);
+    final water = d.plan.waterPositions.length ~/ 2;
+    final beach = d.plan.beachPositions.length ~/ 2;
+    if (cover == null) {
+      return (
+        props: sway.count,
+        shadows: shadows.$1.length ~/ 4,
+        waterVerts: water,
+        beachVerts: beach,
+      );
+    }
+    return (
+      props: sway.posed(0, cover).$1.length ~/ 4,
+      shadows: _TerrainPainter._within(shadows, cover).$1.length ~/ 4,
+      waterVerts: d.waterChunks.vertexCountFor(cover, water),
+      beachVerts: d.beachChunks.vertexCountFor(cover, beach),
+    );
+  }
+
+  /// CPU time stand-in: poses the props for [view] (null = all) once.
+  @visibleForTesting
+  static int debugPose(Set<int> buildableRegion, double t, Rect? view) {
+    final sway = _TerrainData.cached(buildableRegion)?.sway;
+    if (sway == null) return 0;
+    final cover = view?.inflate(math.max(view.width, view.height) * 0.5);
+    return sway.posed(t, cover).$1.length;
+  }
 }
 
-class _TerrainLayerState extends State<TerrainLayer>
-    with SingleTickerProviderStateMixin {
+class _TerrainLayerState extends State<TerrainLayer> {
   _TerrainData? _data;
 
   /// Seconds of wind and water, advanced about 15 times a second — the
@@ -95,38 +159,90 @@ class _TerrainLayerState extends State<TerrainLayer>
   /// The animals walk on their own, faster clock (about 30 fps) — their
   /// layer is small, so repainting it often is cheap.
   final ValueNotifier<double> _fauna = ValueNotifier<double>(0);
-  Ticker? _ticker;
-  Duration _last = Duration.zero;
-  Duration _lastFauna = Duration.zero;
+
+  /// Advances [_fauna] every 33 ms and [_time] every second tick (66 ms).
+  ///
+  /// A TIMER, not a Ticker (performance round 2026-12-02): a running Ticker
+  /// asks for a frame on every vsync although the terrain only changes every
+  /// 66 ms — 60 full frames a second (on the web each one re-rasterizes the
+  /// whole map) for 15 that show anything new. A Timer causes a frame only
+  /// when it moves a clock somebody listens to. Paused the way a Ticker would
+  /// be: under a covering route ([TickerMode]) and while the app is away.
+  Timer? _clock;
+  final Stopwatch _watch = Stopwatch();
+  int _tick = 0;
+  ValueListenable<TickerModeData>? _tickerMode;
+
+  /// Which props each layer's last picture holds — see [_CullWindow].
+  final _CullWindow _stillWindow = _CullWindow();
+  final _CullWindow _liveWindow = _CullWindow();
+
+  void _onVisible() {
+    final v = widget.visible?.value;
+    _stillWindow.view = v;
+    _liveWindow.view = v;
+  }
 
   @override
   void initState() {
     super.initState();
     _resolve();
-    if (TerrainLayer.debugAnimate) {
-      _ticker = createTicker((elapsed) {
-        if ((elapsed - _lastFauna).inMilliseconds >= 33) {
-          _lastFauna = elapsed;
-          _fauna.value = elapsed.inMilliseconds / 1000.0;
-        }
-        if ((elapsed - _last).inMilliseconds < 66) return;
-        _last = elapsed;
-        _time.value = elapsed.inMilliseconds / 1000.0;
-      })..start();
+    widget.visible?.addListener(_onVisible);
+    _onVisible();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final mode = TickerMode.getValuesNotifier(context);
+    if (!identical(mode, _tickerMode)) {
+      _tickerMode?.removeListener(_syncClock);
+      _tickerMode = mode..addListener(_syncClock);
     }
+    _syncClock();
+  }
+
+  void _syncClock() {
+    final run = TerrainLayer.debugAnimate && (_tickerMode?.value.enabled ?? true);
+    if (run && _clock == null) {
+      _watch.start();
+      _clock = Timer.periodic(const Duration(milliseconds: 33), _onClock);
+    } else if (!run && _clock != null) {
+      _clock!.cancel();
+      _clock = null;
+      _watch.stop();
+    }
+  }
+
+  void _onClock(Timer _) {
+    final life = SchedulerBinding.instance.lifecycleState;
+    if (life != null && life != AppLifecycleState.resumed) return;
+    final t = TerrainLayer.debugNow?.call() ?? _watch.elapsedMilliseconds / 1000.0;
+    _fauna.value = t;
+    if ((++_tick).isOdd) return;
+    _time.value = t;
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
+    _clock?.cancel();
+    _tickerMode?.removeListener(_syncClock);
     _time.dispose();
     _fauna.dispose();
+    widget.visible?.removeListener(_onVisible);
+    _stillWindow.dispose();
+    _liveWindow.dispose();
     super.dispose();
   }
 
   @override
   void didUpdateWidget(TerrainLayer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.visible, widget.visible)) {
+      oldWidget.visible?.removeListener(_onVisible);
+      widget.visible?.addListener(_onVisible);
+      _onVisible();
+    }
     // By CONTENT: the controller hands out a fresh Set whenever it recomputes
     // its caches, and a new-but-equal region must not throw the terrain away.
     if (!setEquals(oldWidget.buildableRegion, widget.buildableRegion)) {
@@ -168,10 +284,14 @@ class _TerrainLayerState extends State<TerrainLayer>
         fit: StackFit.expand,
         children: [
           RepaintBoundary(
-            child: CustomPaint(painter: _TerrainPainter(data)),
+            child: CustomPaint(
+              painter: _TerrainPainter(data, window: _stillWindow),
+            ),
           ),
           RepaintBoundary(
-            child: CustomPaint(painter: _TerrainLivePainter(data, _time)),
+            child: CustomPaint(
+              painter: _TerrainLivePainter(data, _time, _liveWindow),
+            ),
           ),
           // Animals temporarily disabled (user 2026-11-07); re-enable by
           // restoring the _FaunaPainter layer here.
@@ -439,6 +559,31 @@ class _TerrainData {
     colors: plan.waterColors,
   );
 
+  /// The two meshes again, cut into tiles of the canvas so a zoomed-in camera
+  /// draws only the tiles it sees ([TerrainLayer.visible]). The water alone is
+  /// ~300 000 vertices.
+  late final _MeshChunks beachChunks = _MeshChunks.build(
+    plan.beachPositions,
+    plan.beachColors,
+    beachMesh,
+  );
+  late final _MeshChunks waterChunks = _MeshChunks.build(
+    plan.waterPositions,
+    plan.waterColors,
+    waterMesh,
+  );
+
+  /// Works out everything the painters would otherwise build lazily on their
+  /// FIRST paint — the sprite batches, the meshes and their tiles. Called while
+  /// the loading screen is up, so the first frame of the map does not pay it.
+  void warm() {
+    sway;
+    propBatch;
+    shadowBatch;
+    beachChunks;
+    waterChunks;
+  }
+
   static final List<_TerrainData> _cache = [];
   static final List<(Set<int>, Future<_TerrainData>)> _pending = [];
   static Future<List<ui.Image?>>? _imagesFuture;
@@ -491,6 +636,7 @@ class _TerrainData {
       shadows: shadows,
       sheets: sheets,
     );
+    data.warm();
     _cache.insert(0, data);
     if (_cache.length > 3) _cache.removeLast();
     return data;
@@ -2276,10 +2422,55 @@ class _TerrainPlanner {
 
 /// Paints a [_TerrainData]: the grass, the shore meshes and the props. Pure
 /// drawing — every decision was made by [_TerrainPlanner].
+/// Which props a terrain picture holds, for [TerrainLayer.visible].
+///
+/// A painter asks [take] while it paints and gets the camera's view plus half
+/// a view on every side: its picture holds every prop that reaches into that
+/// rect, nothing else. The moment the camera shows anything outside it, [view]
+/// notifies — inside the same frame, before that frame paints — and the layer
+/// repaints around the new view. So a prop can never be missing from what is
+/// on screen: the picture is redrawn before the view leaves what it covers.
+/// Panning across a whole view's width costs one re-record, not one per frame.
+class _CullWindow extends ChangeNotifier {
+  Rect? _view;
+  Rect? _covered;
+  bool _paintedAll = false;
+
+  set view(Rect? v) {
+    _view = v;
+    final c = _covered;
+    if (c != null) {
+      if (v == null ||
+          v.left < c.left ||
+          v.top < c.top ||
+          v.right > c.right ||
+          v.bottom > c.bottom) {
+        notifyListeners();
+      }
+    } else if (_paintedAll && v != null && TerrainLayer.debugCull) {
+      // Drawn in full before the camera was known — narrow it down once.
+      notifyListeners();
+    }
+  }
+
+  /// The rect the picture being painted will hold, or null for everything.
+  Rect? take() {
+    final v = _view;
+    if (v == null || !TerrainLayer.debugCull) {
+      _covered = null;
+      _paintedAll = true;
+      return null;
+    }
+    _paintedAll = false;
+    return _covered = v.inflate(math.max(v.width, v.height) * 0.5);
+  }
+}
+
 class _TerrainPainter extends CustomPainter {
   final _TerrainData data;
+  final _CullWindow? window;
 
-  _TerrainPainter(this.data);
+  _TerrainPainter(this.data, {this.window}) : super(repaint: window);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2348,20 +2539,29 @@ class _TerrainPainter extends CustomPainter {
         propBatch != null &&
         shadowBatch != null) {
       // The batched path — see [_TerrainSheets]. Same picture, ~6 draw ops.
-      final wash = sheets.wash;
-      canvas.drawImageRect(
-        wash,
-        Rect.fromLTWH(0, 0, wash.width.toDouble(), wash.height.toDouble()),
-        Offset.zero & isoCanvasSize,
-        Paint()..filterQuality = FilterQuality.medium,
-      );
-      paintBeach(canvas);
+      // The wash is baked fully transparent while it is switched off
+      // ([_kGrassWashOn]); stretching that over the whole view every frame
+      // was a full-screen blend that changed no pixel.
+      if (_kGrassWashOn) {
+        final wash = sheets.wash;
+        canvas.drawImageRect(
+          wash,
+          Rect.fromLTWH(0, 0, wash.width.toDouble(), wash.height.toDouble()),
+          Offset.zero & isoCanvasSize,
+          Paint()..filterQuality = FilterQuality.medium,
+        );
+      }
+      final cover = window?.take();
+      paintBeach(canvas, cover);
       final shadowSheet = sheets.shadows;
-      if (shadowSheet != null && shadowBatch.$1.isNotEmpty) {
+      final shadows = cover == null
+          ? shadowBatch
+          : _within(shadowBatch, cover);
+      if (shadowSheet != null && shadows.$1.isNotEmpty) {
         canvas.drawRawAtlas(
           shadowSheet,
-          shadowBatch.$1,
-          shadowBatch.$2,
+          shadows.$1,
+          shadows.$2,
           null,
           null,
           null,
@@ -2377,6 +2577,41 @@ class _TerrainPainter extends CustomPainter {
     _paintShadows(canvas);
     paintWater(canvas, 0);
     _paintProps(canvas);
+  }
+
+  /// The entries of an atlas batch (RSTransform with no rotation + source
+  /// rect, as [_TerrainSheets.shadowBatch] makes them) whose drawn rect
+  /// reaches into [cover], in their original order.
+  static (Float32List, Float32List) _within(
+    (Float32List, Float32List) batch,
+    Rect cover,
+  ) {
+    final xf = batch.$1, src = batch.$2;
+    final n = xf.length ~/ 4;
+    final keep = Int32List(n);
+    var m = 0;
+    for (var i = 0; i < n; i++) {
+      final o = i * 4;
+      final unit = xf[o], left = xf[o + 2], top = xf[o + 3];
+      final right = left + (src[o + 2] - src[o]) * unit;
+      final bottom = top + (src[o + 3] - src[o + 1]) * unit;
+      if (right < cover.left ||
+          left > cover.right ||
+          bottom < cover.top ||
+          top > cover.bottom) {
+        continue;
+      }
+      keep[m++] = i;
+    }
+    final outX = Float32List(m * 4), outS = Float32List(m * 4);
+    for (var j = 0; j < m; j++) {
+      final o = keep[j] * 4, p = j * 4;
+      for (var k = 0; k < 4; k++) {
+        outX[p + k] = xf[o + k];
+        outS[p + k] = src[o + k];
+      }
+    }
+    return (outX, outS);
   }
 
   /// The grass's soft colour wash, both layers. Drawn live only on the
@@ -2519,31 +2754,33 @@ class _TerrainPainter extends CustomPainter {
   /// The sand: the VOXEL sand tile (the same block size as the grass and the
   /// buildings) through the beach mesh, whose per-vertex colour is a tint
   /// and, towards the grass, an alpha — `modulate` multiplies the two.
-  void paintBeach(Canvas canvas) {
+  void paintBeach(Canvas canvas, [Rect? cover]) {
     final tile = data.images.length > _kSandTile ? data.images[_kSandTile] : null;
     if (tile == null) return;
-    canvas.drawVertices(
-      data.beachMesh,
-      BlendMode.modulate,
-      Paint()
-        ..isAntiAlias = false
-        ..shader = _tileShader(tile, 0, 0),
-    );
+    final paint = Paint()
+      ..isAntiAlias = false
+      ..shader = _tileShader(tile, 0, 0);
+    if (cover == null) {
+      canvas.drawVertices(data.beachMesh, BlendMode.modulate, paint);
+    } else {
+      data.beachChunks.draw(canvas, cover, paint);
+    }
   }
 
   /// The water: the voxel water tile, its ripples drifting slowly along the
   /// ground's own diagonal as [t] runs, tinted by depth per vertex.
-  void paintWater(Canvas canvas, double t) {
+  void paintWater(Canvas canvas, double t, [Rect? cover]) {
     final tile =
         data.images.length > _kWaterTile ? data.images[_kWaterTile] : null;
     if (tile == null) return;
-    canvas.drawVertices(
-      data.waterMesh,
-      BlendMode.modulate,
-      Paint()
-        ..isAntiAlias = false
-        ..shader = _tileShader(tile, t * 5.0, t * 2.5),
-    );
+    final paint = Paint()
+      ..isAntiAlias = false
+      ..shader = _tileShader(tile, t * 5.0, t * 2.5);
+    if (cover == null) {
+      canvas.drawVertices(data.waterMesh, BlendMode.modulate, paint);
+    } else {
+      data.waterChunks.draw(canvas, cover, paint);
+    }
   }
 
   static Shader _tileShader(ui.Image tile, double dx, double dy) => ImageShader(
@@ -2688,8 +2925,10 @@ class _TerrainPainter extends CustomPainter {
 class _TerrainLivePainter extends CustomPainter {
   final _TerrainData data;
   final ValueListenable<double> time;
+  final _CullWindow? window;
 
-  _TerrainLivePainter(this.data, this.time) : super(repaint: time);
+  _TerrainLivePainter(this.data, this.time, [this.window])
+    : super(repaint: window == null ? time : Listenable.merge([time, window]));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2699,12 +2938,15 @@ class _TerrainLivePainter extends CustomPainter {
       return; // the static painter drew everything
     }
     final t = time.value;
-    _TerrainPainter(data).paintWater(canvas, t);
+    final cover = window?.take();
+    _TerrainPainter(data).paintWater(canvas, t, cover);
     if (sway.count == 0) return;
+    final posed = sway.posed(t, cover);
+    if (posed.$1.isEmpty) return;
     canvas.drawRawAtlas(
       sheets.props,
-      sway.transforms(t),
-      sway.src,
+      posed.$1,
+      posed.$2,
       null,
       null,
       null,
@@ -2731,7 +2973,78 @@ class _SwayBatch {
   final Float32List _amp;
   final Float32List _phase;
 
-  _SwayBatch._(this.count, this.src, this._geom, this._amp, this._phase);
+  _SwayBatch._(this.count, this.src, this._geom, this._amp, this._phase)
+    : _bounds = _boundsOf(count, _geom);
+
+  /// Per prop: the rect (left, top, right, bottom) it can ever cover, swaying
+  /// included — its picture about the foot, grown by a tenth of its size (the
+  /// strongest sway is 0.05 rad, which moves the crown by 5 % of the height).
+  final Float32List _bounds;
+
+  static Float32List _boundsOf(int count, Float32List geom) {
+    final out = Float32List(count * 4);
+    for (var i = 0; i < count; i++) {
+      final g = i * 5;
+      final s = geom[g], fx = geom[g + 1], fy = geom[g + 2];
+      final halfW = geom[g + 3] * s, h = geom[g + 4] * s;
+      final grow = 0.1 * math.max(halfW, h) + 2;
+      out[i * 4] = fx - halfW - grow;
+      out[i * 4 + 1] = fy - h - grow;
+      out[i * 4 + 2] = fx + halfW + grow;
+      out[i * 4 + 3] = fy + grow;
+    }
+    return out;
+  }
+
+  /// Reused by [posed] when every prop is drawn — it ran at 15 Hz and handed
+  /// a fresh 4 × [count] list to the garbage collector on every call.
+  Float32List? _all;
+
+  /// The props reaching into [cover] (all of them when null), posed at time
+  /// [t]: their RSTransforms and source rects, in the original depth order.
+  (Float32List, Float32List) posed(double t, Rect? cover) {
+    if (cover == null) {
+      return (transforms(t, _all ??= Float32List(count * 4)), src);
+    }
+    final b = _bounds;
+    final keep = Int32List(count);
+    var m = 0;
+    for (var i = 0; i < count; i++) {
+      final o = i * 4;
+      if (b[o + 2] < cover.left ||
+          b[o] > cover.right ||
+          b[o + 3] < cover.top ||
+          b[o + 1] > cover.bottom) {
+        continue;
+      }
+      keep[m++] = i;
+    }
+    final xf = Float32List(m * 4), s = Float32List(m * 4);
+    final gust = 0.7 + 0.3 * math.sin(t * 0.45);
+    for (var j = 0; j < m; j++) {
+      final i = keep[j];
+      _pose(i, t, gust, xf, j * 4);
+      final o = i * 4, p = j * 4;
+      s[p] = src[o];
+      s[p + 1] = src[o + 1];
+      s[p + 2] = src[o + 2];
+      s[p + 3] = src[o + 3];
+    }
+    return (xf, s);
+  }
+
+  /// Writes prop [i]'s RSTransform at time [t] into [out] at [o].
+  void _pose(int i, double t, double gust, Float32List out, int o) {
+    final g = i * 5;
+    final scale = _geom[g];
+    final amp = _amp[i];
+    final a = amp == 0 ? 0.0 : amp * gust * math.sin(t * 1.7 - _phase[i]);
+    final scos = scale * math.cos(a), ssin = scale * math.sin(a);
+    out[o] = scos;
+    out[o + 1] = ssin;
+    out[o + 2] = _geom[g + 1] - scos * _geom[g + 3] + ssin * _geom[g + 4];
+    out[o + 3] = _geom[g + 2] - ssin * _geom[g + 3] - scos * _geom[g + 4];
+  }
 
   /// How far each kind leans in the wind, in radians. Trees barely, grass a
   /// lot — the same ordering as the amplitudes on the buildings' own plants.
@@ -2793,24 +3106,155 @@ class _SwayBatch {
 
   /// The [RSTransform]s (scos, ssin, tx, ty each) at time [t] seconds: every
   /// prop turned about its foot by its own share of the wind.
-  Float32List transforms(double t) {
-    final out = Float32List(count * 4);
+  Float32List transforms(double t, [Float32List? into]) {
+    final out = into ?? Float32List(count * 4);
     final gust = 0.7 + 0.3 * math.sin(t * 0.45);
     for (var i = 0; i < count; i++) {
-      final g = i * 5;
-      final scale = _geom[g];
-      final amp = _amp[i];
-      final a = amp == 0
-          ? 0.0
-          : amp * gust * math.sin(t * 1.7 - _phase[i]);
-      final scos = scale * math.cos(a), ssin = scale * math.sin(a);
-      final o = i * 4;
-      out[o] = scos;
-      out[o + 1] = ssin;
-      out[o + 2] = _geom[g + 1] - scos * _geom[g + 3] + ssin * _geom[g + 4];
-      out[o + 3] = _geom[g + 2] - ssin * _geom[g + 3] - scos * _geom[g + 4];
+      _pose(i, t, gust, out, i * 4);
     }
     return out;
+  }
+}
+
+/// A triangle mesh cut into square tiles of the canvas, each its own
+/// [ui.Vertices], so a camera that shows a corner of the map draws a corner's
+/// worth of triangles. Every triangle goes to the tile of its centre and each
+/// tile keeps the bounds of its own triangles; the triangles do not overlap
+/// (the shore meshes tile the ground), so drawing a subset in any order paints
+/// the same pixels as the whole mesh over the part it covers.
+class _MeshChunks {
+  final ui.Vertices full;
+  final Rect bounds;
+  final List<Rect> tileBounds;
+  final List<ui.Vertices> tiles;
+  final List<int> tileVerts;
+
+  _MeshChunks._(
+    this.full,
+    this.bounds,
+    this.tileBounds,
+    this.tiles,
+    this.tileVerts,
+  );
+
+  /// Side of one tile, in canvas pixels: ~16 × 8 tiles over the map.
+  static const double tileSize = 640;
+
+  static _MeshChunks build(
+    Float32List positions,
+    Int32List colors,
+    ui.Vertices full,
+  ) {
+    final cols = (isoCanvasSize.width / tileSize).ceil();
+    final rows = (isoCanvasSize.height / tileSize).ceil();
+    final pos = List.generate(cols * rows, (_) => <double>[]);
+    final col = List.generate(cols * rows, (_) => <int>[]);
+    final box = List.generate(
+      cols * rows,
+      (_) => Float64List.fromList([
+        double.infinity,
+        double.infinity,
+        double.negativeInfinity,
+        double.negativeInfinity,
+      ]),
+    );
+    var minX = double.infinity, minY = double.infinity;
+    var maxX = double.negativeInfinity, maxY = double.negativeInfinity;
+    final triangles = positions.length ~/ 6;
+    for (var t = 0; t < triangles; t++) {
+      final p = t * 6;
+      final cx = (positions[p] + positions[p + 2] + positions[p + 4]) / 3;
+      final cy = (positions[p + 1] + positions[p + 3] + positions[p + 5]) / 3;
+      final tx = (cx / tileSize).floor().clamp(0, cols - 1);
+      final ty = (cy / tileSize).floor().clamp(0, rows - 1);
+      final k = ty * cols + tx;
+      final b = box[k];
+      for (var v = 0; v < 3; v++) {
+        final x = positions[p + v * 2], y = positions[p + v * 2 + 1];
+        pos[k]
+          ..add(x)
+          ..add(y);
+        col[k].add(colors[t * 3 + v]);
+        if (x < b[0]) b[0] = x;
+        if (y < b[1]) b[1] = y;
+        if (x > b[2]) b[2] = x;
+        if (y > b[3]) b[3] = y;
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    }
+    final tileBounds = <Rect>[];
+    final tiles = <ui.Vertices>[];
+    final tileVerts = <int>[];
+    for (var k = 0; k < cols * rows; k++) {
+      if (pos[k].isEmpty) continue;
+      final b = box[k];
+      tileBounds.add(Rect.fromLTRB(b[0], b[1], b[2], b[3]));
+      tileVerts.add(pos[k].length ~/ 2);
+      tiles.add(
+        ui.Vertices.raw(
+          ui.VertexMode.triangles,
+          Float32List.fromList(pos[k]),
+          colors: Int32List.fromList(col[k]),
+        ),
+      );
+    }
+    return _MeshChunks._(
+      full,
+      triangles == 0
+          ? Rect.zero
+          : Rect.fromLTRB(minX, minY, maxX, maxY),
+      tileBounds,
+      tiles,
+      tileVerts,
+    );
+  }
+
+  /// Draws what reaches into [cover]: the whole mesh in one call when the
+  /// cover holds all of it, otherwise the tiles that touch it.
+  void draw(Canvas canvas, Rect cover, Paint paint) {
+    if (tiles.isEmpty) return;
+    if (cover.left <= bounds.left &&
+        cover.top <= bounds.top &&
+        cover.right >= bounds.right &&
+        cover.bottom >= bounds.bottom) {
+      canvas.drawVertices(full, BlendMode.modulate, paint);
+      return;
+    }
+    for (var k = 0; k < tiles.length; k++) {
+      final b = tileBounds[k];
+      if (b.right < cover.left ||
+          b.left > cover.right ||
+          b.bottom < cover.top ||
+          b.top > cover.bottom) {
+        continue;
+      }
+      canvas.drawVertices(tiles[k], BlendMode.modulate, paint);
+    }
+  }
+
+  /// Vertices [draw] would hand the GPU for [cover] (measurement only).
+  int vertexCountFor(Rect cover, int fullCount) {
+    if (cover.left <= bounds.left &&
+        cover.top <= bounds.top &&
+        cover.right >= bounds.right &&
+        cover.bottom >= bounds.bottom) {
+      return fullCount;
+    }
+    var n = 0;
+    for (var k = 0; k < tiles.length; k++) {
+      final b = tileBounds[k];
+      if (b.right < cover.left ||
+          b.left > cover.right ||
+          b.bottom < cover.top ||
+          b.top > cover.bottom) {
+        continue;
+      }
+      n += tileVerts[k];
+    }
+    return n;
   }
 }
 

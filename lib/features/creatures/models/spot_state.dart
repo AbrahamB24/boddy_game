@@ -4,7 +4,7 @@ import 'area.dart';
 // Per-player depletion state of a single resource spot (row in
 // resource_spot_states). Only the mutable stock + timestamp live here; how much
 // a spot HOLDS and how fast it refills come from the per-resource dials
-// (settlement/data/gather_defs.dart, Dev Mode → Resources). They used to sit on
+// (settlement/data/gather_defs.dart, the content tables). They used to sit on
 // every ResourceSpotDef, i.e. once per spot per area, so "how much wood is in a
 // wood spot" had a dozen different answers.
 //

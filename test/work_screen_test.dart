@@ -49,17 +49,16 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('opens on Work, with a Housing tab beside it', (t) async {
+  testWidgets('opens on Work, with no tabs and no Housing half', (t) async {
     await open(t);
-    expect(find.text('Housing'), findsOneWidget); // the tab
+    expect(find.text('Housing'), findsNothing); // no switchable tab any more
     expect(find.text('housing used'), findsNothing);
     expect(find.textContaining('seats staffed'), findsOneWidget);
   });
 
-  testWidgets('the Housing tab shows the budget and the dwellings', (t) async {
-    await open(t);
-    await t.tap(find.text('Housing'));
-    await t.pumpAndSettle();
+  testWidgets('the Housing page shows the budget and the dwellings', (t) async {
+    await open(t, startOn: WorkTab.housing);
+    expect(find.text('Work'), findsNothing);
     expect(find.text('housing used'), findsOneWidget);
     expect(find.text('free rooms'), findsOneWidget);
     expect(find.text('Build a house'), findsOneWidget);

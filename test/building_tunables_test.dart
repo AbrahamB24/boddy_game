@@ -49,7 +49,7 @@ void main() {
     test('an authored cap ABOVE the default is honoured, not clamped', () {
       // kMaxBuildingLevel is the default for a def that authors nothing — not
       // a ceiling over one that does (user 2026-07-26). Clamping it made the
-      // Dev-Mode form promise levels the game then refused to grant.
+      // authoring form promise levels the game then refused to grant.
       final d = def(maxLevelPerEra: {1: 21});
       expect(maxBuildingLevelFor(d, 1), 21);
       expect(21, greaterThan(kMaxBuildingLevel));
@@ -99,8 +99,9 @@ void main() {
 
     test('timeFactor scales the per-level build time', () {
       final d = def(timeFactor: 3.0, constructionHours: 1); // 3600s base
-      expect(d.constructionSecondsAt(1), 3600);
-      expect(d.constructionSecondsAt(2), closeTo(10800, 1e-6));
+      expect(d.constructionSecondsAt(1), kFirstBuildCapSeconds);
+      expect(d.constructionSecondsAt(2), kSecondLevelCapSeconds);
+      expect(d.constructionSecondsAt(3), closeTo(10800, 1e-6));
     });
 
     test('default factor is the old 1.6', () {
@@ -125,8 +126,10 @@ void main() {
     final row = def().toDefRow()..remove('metadata');
     final restored = BuildingDef.fromDefRow(row);
     expect(restored.maxLevelPerEra, isEmpty);
-    expect(restored.costFactor, 1.6);
-    expect(restored.timeFactor, 1.6);
+    // No authored factor = the global curve (2026-11-28b), not a frozen 1.6.
+    expect(restored.costFactorOverride, isNull);
+    expect(restored.costFactor, kBuildingCostGrowth);
+    expect(restored.timeFactor, kBuildingTimeGrowth);
   });
 
   group('per-era effects', () {

@@ -59,19 +59,15 @@ void main() {
       'overflow', (t) async {
     await open(t, 108);
     expect(find.text('Energy'), findsOneWidget);
-    expect(find.text('ENERGY POOL'), findsOneWidget);
     expect(find.text('108 %'), findsWidgets);
     expect(find.text('100 %'), findsOneWidget);
     expect(find.text('until empty'), findsOneWidget);
-    expect(find.text('production factor'), findsOneWidget);
-    expect(find.text('×1.08'), findsOneWidget);
     // Steps card: what was walked, what is missing, the rules.
     expect(find.text('3 200'), findsOneWidget);
     expect(find.text('steps today'), findsOneWidget);
     expect(find.text('To 100 %'), findsOneWidget);
     expect(find.text('reached'), findsOneWidget);
     expect(find.textContaining('fill it from 0 to 100 %'), findsOneWidget);
-    expect(find.textContaining('lost'), findsWidgets);
     expect(t.takeException(), isNull);
   });
 
@@ -106,7 +102,6 @@ void main() {
   testWidgets('an empty pool stops production but not the clock', (t) async {
     await open(t, 0, steps: 0);
     expect(find.textContaining('Empty. Production is at a standstill'), findsOne);
-    expect(find.text('×0.00'), findsOneWidget);
     expect(find.text('—'), findsOneWidget);
     expect(t.takeException(), isNull);
   });

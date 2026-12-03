@@ -305,6 +305,35 @@ void main() {
       }
     });
 
+    test('the combat budget is weighted per archetype (2026-11-29b)', () {
+      // A spread built on the stats that count less in the damage formula
+      // (DEF, HP) gets more points; the Allrounder anchor stays at 1.
+      double combatSum(CombatArchetype a) {
+        final c = buildArchetypeCurves(
+          combat: a,
+          civil: CivilArchetype.generalist,
+          rarity: CreatureRarity.common,
+        );
+        return CreatureStat.values
+            .where((s) => s.isCombat)
+            .fold(0.0, (t, s) => t + c[s]!.baseAt(0));
+      }
+
+      final base = defaultBudget(rarity: CreatureRarity.common).combatBase;
+      expect(combatSum(CombatArchetype.allrounder), closeTo(base, 1e-6));
+      for (final a in CombatArchetype.values) {
+        expect(
+          combatSum(a),
+          closeTo(base * combatBudgetFactor(a), 1e-6),
+          reason: a.name,
+        );
+      }
+      expect(
+        combatBudgetFactor(CombatArchetype.guardian),
+        greaterThan(combatBudgetFactor(CombatArchetype.skirmisher)),
+      );
+    });
+
     test('a specialist really specialises vs the generalist', () {
       Map<CreatureStat, StatCurve> curves(CivilArchetype c) =>
           buildArchetypeCurves(

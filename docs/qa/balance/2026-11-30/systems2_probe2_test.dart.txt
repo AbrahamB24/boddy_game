@@ -1,0 +1,357 @@
+// TEMPORARY probe (balance-systems run 2 2026-11-30): survival, hunts with
+// catching, PvP fairness, daily-task gold. Delete from test/ after use; a copy
+// is kept in docs/qa/balance/2026-11-30/.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:boddygame/core/tuning/game_tuning.dart';
+import 'package:boddygame/features/creatures/models/ability_def.dart';
+import 'package:boddygame/features/creatures/models/combatant.dart';
+import 'package:boddygame/features/creatures/models/creature_enums.dart';
+import 'package:boddygame/features/creatures/models/creature_instance.dart';
+import 'package:boddygame/features/creatures/models/species_balance.dart';
+import 'package:boddygame/features/creatures/models/species_def.dart';
+import 'package:boddygame/features/creatures/models/xp_balance.dart';
+import 'package:boddygame/features/creatures/services/capture_math.dart';
+import 'package:boddygame/features/creatures/services/combat_engine.dart';
+import 'package:boddygame/features/creatures/services/survival_run.dart';
+import 'package:boddygame/features/settlement/services/daily_tasks.dart';
+
+const dir = 'docs/qa/balance/2026-11-29';
+const out = 'docs/qa/balance/2026-11-30';
+dynamic _j(String f) => jsonDecode(File('$dir/$f').readAsStringSync());
+
+void loadLive() {
+  kSpeciesDefs.clear();
+  for (final r in _j('live_species_defs.json') as List) {
+    final s = SpeciesDef.fromDefRow((r as Map).cast<String, dynamic>());
+    kSpeciesDefs[s.id] = s;
+  }
+  kAbilityDefs.clear();
+  for (final r in _j('live_ability_defs.json') as List) {
+    final a = AbilityDef.fromDefRow((r as Map).cast<String, dynamic>());
+    kAbilityDefs[a.id] = a;
+  }
+  final cfg = _j('live_game_config.json')['rows'] as List;
+  for (final row in cfg) {
+    final key = row['key'] as String;
+    final v = jsonDecode(row['v'] as String) as Map<String, dynamic>;
+    if (key == 'xp_balance') kXpBalance = XpConfig.fromJson(v);
+    if (key == 'species_balance') kSpeciesBalance = SpeciesBalance.fromJson(v);
+    if (key.startsWith('tuning_')) {
+      for (final e in v.entries) {
+        if (e.value is num) GameTuning.i.set(e.key, (e.value as num).toDouble());
+      }
+    }
+  }
+}
+
+int stageFor(SpeciesDef s, int level) =>
+    level >= s.evoLevel2 ? 2 : (level >= s.evoLevel1 ? 1 : 0);
+
+CreatureInstance mon(SpeciesDef s, int level, math.Random rng) {
+  final c = CreatureInstance(
+    id: 'c${rng.nextInt(1 << 30)}',
+    userId: 'u',
+    speciesId: s.id,
+    gender: CreatureGender.male,
+    level: level,
+    stage: stageFor(s, level),
+    statBase: CreatureInstance.rollBaseGenes(s, rng),
+    statSlope: CreatureInstance.rollSlopeGenes(s, rng),
+    learnedAbilityIds: null,
+  )..backfillAbilities();
+  c.hp = c.maxHp;
+  return c;
+}
+
+List<SpeciesDef> ownable() => kSpeciesDefs.values
+    .where((s) => s.rarity != CreatureRarity.legendary && s.tier <= 1)
+    .toList();
+
+/// Auto-fights; [catchP] > 0 turns on the catch policy (player side): a fielded
+/// wild inside its band and 2 AP → one attempt, success by rarity.
+({bool won, int caught, int killed, int actions}) run(
+  List<Combatant> players,
+  List<Combatant> enemies,
+  math.Random rng, {
+  Map<CreatureRarity, double> catchP = const {},
+  int baits = 0,
+  bool humanSoften = false,
+}) {
+  final e = CombatEngine(players: players, enemies: enemies, rng: rng);
+  var caught = 0, actions = 0, guard = 0;
+  final start = enemies.length;
+  var bag = baits;
+  while (e.outcome == null && guard < 1500) {
+    guard++;
+    if (e.needsPlayerSwitch && e.autoSwitchIn()) continue;
+    if (e.isPlayerTurn) {
+      actions++;
+      final actor = e.currentActor;
+      if (catchP.isNotEmpty && bag > 0 && actor.ap >= kCatchApCost) {
+        final band = e.enemyField.whereType<Combatant>().where(
+          (w) => w.alive && w.hp / w.maxHp <= catchHpThreshold(w.rarity),
+        );
+        if (band.isNotEmpty) {
+          final w = band.first;
+          bag--;
+          e.attemptCatch(actor);
+          if (rng.nextDouble() < (catchP[w.rarity] ?? 0.5)) {
+            caught++;
+            e.catchEnemy(w);
+          }
+          continue;
+        }
+        // Human hunter: soften with the WEAKEST hit (Attack) on the healthiest
+        // fielded wild, never the auto-AI's strongest move.
+        if (humanSoften && actor.ap >= kBasicAttackApCost) {
+          final f = e.enemyField.whereType<Combatant>().where((w) => w.alive).toList()
+            ..sort((x, y) => (y.hp / y.maxHp).compareTo(x.hp / x.maxHp));
+          if (f.isNotEmpty) {
+            e.basicAttack(actor, f.first);
+            continue;
+          }
+        }
+      }
+    }
+    e.performAutoAction();
+  }
+  final won = e.outcome == CombatOutcome.victory;
+  final killed = start - caught - e.enemies.where((w) => w.alive).length;
+  e.dispose();
+  return (won: won, caught: caught, killed: killed, actions: actions);
+}
+
+void main() {
+  setUpAll(loadLive);
+
+  test('B: survival floors per party size and level', () {
+    final b = StringBuffer('party,level | floors p25/median/p75 | first-run gold median | boss floors reached\n');
+    final pool = ownable();
+    for (final size in [1, 3, 6]) {
+      for (final lv in [5, 10, 20]) {
+        final floors = <int>[];
+        for (var r = 0; r < 200; r++) {
+          final rng = math.Random(r * 31 + size * 7 + lv);
+          final team = [
+            for (var i = 0; i < size; i++)
+              mon(pool[rng.nextInt(pool.length)], lv, rng),
+          ];
+          final ps = team.map(Combatant.fromInstance).toList();
+          var f = 0;
+          while (f < 80) {
+            final squad = buildFloorSquad(f + 1, rng: rng);
+            final res = run(ps, squad, rng);
+            if (!res.won) break;
+            f++;
+            // HP carries over (no healing between floors); fainted stay out.
+            ps.removeWhere((p) => !p.alive);
+            if (ps.isEmpty) break;
+          }
+          floors.add(f);
+        }
+        floors.sort();
+        final med = floors[floors.length ~/ 2];
+        b.writeln('$size x Lv$lv | ${floors[50]}/$med/${floors[150]} | '
+            '${goldRewardForFloors(med).round()} | max ${floors.last}');
+      }
+    }
+    File('$out/probe_B_survival.txt').writeAsStringSync(b.toString());
+    // ignore: avoid_print
+    print(b);
+  });
+
+  test('C: hunts — fight-only vs. catch policy (finds Lv 5, capture stat mult)', () {
+    final b = StringBuffer(
+      'team,lv vs finds | fight-only win | with catch (baits=finds) win, caught/hunt | with 1 bait caught/hunt\n',
+    );
+    const p = {
+      CreatureRarity.common: 0.88,
+      CreatureRarity.uncommon: 0.75,
+      CreatureRarity.rare: 0.6,
+      CreatureRarity.epic: 0.45,
+    };
+    final pool = ownable();
+    for (final size in [1, 2, 3]) {
+      for (final lv in [1, 3, 5, 8]) {
+        for (final finds in [1, 2, 3, 5]) {
+          var w0 = 0, w1 = 0, c1 = 0, c2 = 0;
+          const n = 250;
+          for (var r = 0; r < n; r++) {
+            for (final mode in [0, 1, 2]) {
+              final rng = math.Random(r * 101 + size * 13 + lv * 7 + finds);
+              final team = [
+                for (var i = 0; i < size; i++)
+                  mon(pool[rng.nextInt(pool.length)], lv, rng),
+              ];
+              final wilds = [
+                for (var i = 0; i < finds; i++)
+                  Combatant.fromSpecies(
+                    rollEncounter(rng, dungeonMaxStage: 1)!,
+                    level: 5,
+                    id: 'w$i',
+                    rng: rng,
+                    statScale: kCaptureWildStatMult,
+                  ),
+              ];
+              final res = run(
+                team.map(Combatant.fromInstance).toList(),
+                wilds,
+                rng,
+                catchP: mode == 0 ? const {} : p,
+                baits: mode == 1 ? finds : 1,
+              );
+              if (mode == 0 && res.won) w0++;
+              if (mode == 1) {
+                if (res.won) w1++;
+                c1 += res.caught;
+              }
+              if (mode == 2) c2 += res.caught;
+            }
+          }
+          b.writeln('${size}x Lv$lv vs $finds | ${(w0 * 100 / n).round()}% | '
+              '${(w1 * 100 / n).round()}%, ${(c1 / n).toStringAsFixed(2)} | '
+              '${(c2 / n).toStringAsFixed(2)}');
+        }
+      }
+    }
+    File('$out/probe_C_hunts_catch.txt').writeAsStringSync(b.toString());
+    // ignore: avoid_print
+    print(b);
+  });
+
+  test('C2: hunts with a human catch policy (soften with Attack, then catch)', () {
+    final b = StringBuffer(
+      'team,lv vs finds | win | caught/hunt (bait per find) | share of finds caught | one-Attack-kills a full-HP find\n',
+    );
+    const p = {
+      CreatureRarity.common: 0.88,
+      CreatureRarity.uncommon: 0.75,
+      CreatureRarity.rare: 0.6,
+      CreatureRarity.epic: 0.45,
+    };
+    final pool = ownable();
+    for (final size in [1, 2, 3]) {
+      for (final lv in [1, 3, 5, 8, 10]) {
+        for (final finds in [1, 3, 5]) {
+          var w = 0, c = 0, oneShot = 0, seen = 0;
+          const n = 250;
+          for (var r = 0; r < n; r++) {
+            final rng = math.Random(r * 101 + size * 13 + lv * 7 + finds);
+            final team = [
+              for (var i = 0; i < size; i++)
+                mon(pool[rng.nextInt(pool.length)], lv, rng),
+            ];
+            final wilds = [
+              for (var i = 0; i < finds; i++)
+                Combatant.fromSpecies(
+                  rollEncounter(rng, dungeonMaxStage: 1)!,
+                  level: 5,
+                  id: 'w$i',
+                  rng: rng,
+                  statScale: kCaptureWildStatMult,
+                ),
+            ];
+            // Rough one-Attack reach of the lead hunter vs each find.
+            final lead = Combatant.fromInstance(team.first);
+            for (final x in wilds) {
+              final atk = lead.effectiveAttack;
+              final d = atk * (atk / (atk + x.effectiveDefense)) * 0.55;
+              seen++;
+              if (d >= x.hp) oneShot++;
+            }
+            final res = run(
+              team.map(Combatant.fromInstance).toList(),
+              wilds,
+              rng,
+              catchP: p,
+              baits: finds,
+              humanSoften: true,
+            );
+            if (res.won) w++;
+            c += res.caught;
+          }
+          b.writeln('${size}x Lv$lv vs $finds | ${(w * 100 / n).round()}% | '
+              '${(c / n).toStringAsFixed(2)} | ${(c * 100 / (n * finds)).round()}% | '
+              '${(oneShot * 100 / seen).round()}%');
+        }
+      }
+    }
+    File('$out/probe_C2_hunts_human_catch.txt').writeAsStringSync(b.toString());
+    // ignore: avoid_print
+    print(b);
+  });
+
+  test('D: PvP fairness — each ownable species 3v3 vs the field, Lv 10', () {
+    final pool = ownable();
+    final wins = <String, int>{}, games = <String, int>{};
+    final rng = math.Random(7);
+    for (var g = 0; g < 4000; g++) {
+      final a = pool[rng.nextInt(pool.length)];
+      final c = pool[rng.nextInt(pool.length)];
+      if (a.id == c.id) continue;
+      final pa = [for (var i = 0; i < 3; i++) Combatant.fromInstance(mon(a, 10, rng))];
+      final pc = [
+        for (var i = 0; i < 3; i++)
+          Combatant.fromInstance(mon(c, 10, rng), isPlayerSide: false),
+      ];
+      final res = run(pa, pc, rng);
+      games[a.id] = (games[a.id] ?? 0) + 1;
+      games[c.id] = (games[c.id] ?? 0) + 1;
+      final winner = res.won ? a.id : c.id;
+      wins[winner] = (wins[winner] ?? 0) + 1;
+    }
+    final rows = [
+      for (final s in pool)
+        if ((games[s.id] ?? 0) > 0)
+          (s, (wins[s.id] ?? 0) / games[s.id]!),
+    ]..sort((x, y) => y.$2.compareTo(x.$2));
+    final b = StringBuffer('species (rarity, element, hp/atk/def/spd base) | win share vs field\n');
+    for (final (s, w) in rows) {
+      final m = mon(s, 10, math.Random(1));
+      b.writeln('${s.id} (${s.rarity.name}, ${s.element.name}, '
+          '${m.statValue(CreatureStat.hp)}/${m.statValue(CreatureStat.attack)}/'
+          '${m.statValue(CreatureStat.defense)}/${m.statValue(CreatureStat.speed)}) | '
+          '${(w * 100).round()}%  (n=${games[s.id]})');
+    }
+    File('$out/probe_D_pvp_species.txt').writeAsStringSync(b.toString());
+    // ignore: avoid_print
+    print(b);
+  });
+
+  test('E: daily-task gold per day by settlement state', () {
+    final b = StringBuffer('state | gold from 3 tasks/day (mean over 365 rolls) | non-gold tasks/day\n');
+    final states = {
+      'Start (Hut, keine Trips)': impossibleDailyTaskKinds(
+          hatchery: false, breedingHut: false, healingHut: true, workshop: true, tripSlots: 0),
+      'Mitte Era I (Scout Post)': impossibleDailyTaskKinds(
+          hatchery: false, breedingHut: false, healingHut: true, workshop: true, tripSlots: 2),
+      'Ende Era I (alles)': impossibleDailyTaskKinds(
+          hatchery: true, breedingHut: true, healingHut: true, workshop: true, tripSlots: 3),
+    };
+    for (final e in states.entries) {
+      var gold = 0.0, other = 0;
+      for (var d = 0; d < 365; d++) {
+        final s = rollDailyTasks(DateTime.utc(2026, 1, 1).add(Duration(days: d)), exclude: e.value);
+        for (final t in s.tasks) {
+          final g = t.reward['gold'] ?? 0;
+          gold += g;
+          if (g == 0) other++;
+        }
+      }
+      b.writeln('${e.key} | ${(gold / 365).toStringAsFixed(1)} | ${(other / 365).toStringAsFixed(2)}');
+    }
+    var chest = 0;
+    for (var d = 1; d <= 7; d++) {
+      chest += chestForStreakDay(d).gold;
+    }
+    b.writeln('chest per day at a kept streak: ${(chest / 7).toStringAsFixed(1)}');
+    File('$out/probe_E_daily_gold.txt').writeAsStringSync(b.toString());
+    // ignore: avoid_print
+    print(b);
+  });
+}

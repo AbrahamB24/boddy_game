@@ -65,7 +65,7 @@ void main() {
     });
 
     test('a POST may read carry and speed, which are not work roles', () {
-      // The list the Dev-Mode editor offers. Wider than kCivilianStats since
+      // The list the authoring editor offers. Wider than kCivilianStats since
       // 2026-07-26 — a scout post reads `speed`, a warehouse reads `carry`.
       expect(kPostableStats, containsAll(kCivilianStats));
       expect(kPostableStats, contains(CreatureStat.carry));
@@ -241,7 +241,7 @@ void main() {
       expect(parsed(WorkshopRole.kExpTravel), isNot(CreatureStat.hp));
       // On any OTHER post the name means the stat again (2026-07-30) — the
       // translation is scoped to the three trips it was written for, or a store
-      // authored in Dev Mode would silently be staffed by carriers.
+      // authored in authoring would silently be staffed by carriers.
       expect(parsed(WorkshopRole.kStorageRoom), CreatureStat.logistics);
     });
 

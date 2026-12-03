@@ -153,7 +153,7 @@ def D(face, along, depth, h):
 
 
 def wall_frame(M, face, fixed, a0, a1, z0, z1, nb, braces=(), t=0.052,
-               mid=False, holes=(), mid_through=False):
+               mid=False, holes=(), mid_through=False, sill_gaps=()):
     """The half-timber: sill, plate, posts and diagonal braces on one wall.
 
     holes = [(a, w)] - openings (windows, doors) on this wall. Posts, braces
@@ -170,10 +170,31 @@ def wall_frame(M, face, fixed, a0, a1, z0, z1, nb, braces=(), t=0.052,
 
     def hit(lo, hi):
         return any(hi > l and lo < h for l, h in spans)
-    beam(P(face, fixed, a0, z0 + t / 2, off),
-         P(face, fixed, a1, z0 + t / 2, off), t, M['timber'])
-    beam(P(face, fixed, a0, z1 - t / 2, off),
-         P(face, fixed, a1, z1 - t / 2, off), t, M['timber'])
+    # the sill, cut where a DOOR stands on it (a door's own case is its frame;
+    # a beam across the doorway blocked it, user 2026-12-02)
+    segs0 = [(a0, a1)]
+    for ga, gw in sill_gaps:
+        rposts = [p for i, p in enumerate(xs)
+                  if not (any(l < p < h for l, h in pspans) and 0 < i < nb)]
+        lo = max([p for p in rposts if p <= ga - gw / 2 - t] or [a0])   # to the nearest posts,
+        hi = min([p for p in rposts if p >= ga + gw / 2 + t] or [a1])   # so no stub is left
+        nxt = []
+        for l, h in segs0:
+            if hi <= l or lo >= h:
+                nxt.append((l, h))
+                continue
+            if lo > l:
+                nxt.append((l, lo))
+            if hi < h:
+                nxt.append((hi, h))
+        segs0 = nxt
+    e = off + t / 2                      # the corner: the other face's beams stand this far out
+    for l, h in segs0:
+        l, h = (l - e if l == a0 else l), (h + e if h == a1 else h)
+        beam(P(face, fixed, l, z0 + t / 2, off), P(face, fixed, h, z0 + t / 2, off),
+             t, M['timber'])
+    beam(P(face, fixed, a0 - e, z1 - t / 2, off),
+         P(face, fixed, a1 + e, z1 - t / 2, off), t, M["timber"])
     if mid:
         zm = (z0 + z1) / 2
         segs = []
@@ -200,8 +221,13 @@ def wall_frame(M, face, fixed, a0, a1, z0, z1, nb, braces=(), t=0.052,
     for i, a in enumerate(xs):
         if any(l < a < h for l, h in pspans) and 0 < i < nb:
             continue
-        beam(P(face, fixed, a, z0 + t / 2, off),
-             P(face, fixed, a, z1 - t / 2, off), t, M['timber'])
+        ae = a + t / 2 if i == 0 else a - t / 2 if i == nb else a   # an end post sits INSIDE the corner
+        beam(P(face, fixed, ae, z0 + t / 2, off),
+             P(face, fixed, ae, z1 - t / 2, off), t, M['timber'])
+        if i in (0, nb):                    # one corner post, same on both faces
+            ao = a - e + t / 2 if i == 0 else a + e - t / 2
+            beam(P(face, fixed, ao, z0 + t / 2, off),
+                 P(face, fixed, ao, z1 - t / 2, off), t, M['timber'])
     for i in braces:
         if hit(xs[i], xs[i + 1]):
             continue

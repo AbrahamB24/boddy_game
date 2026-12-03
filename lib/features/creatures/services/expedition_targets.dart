@@ -77,7 +77,7 @@ Set<String> resourcesProducedBy(Iterable<String> builtTypeIds) => {
 ///
 /// GOLD IS NEVER A SPOT (user 2026-09-12: "Gold soll nicht mehr abbaubar
 /// sein, sondern nur durch Gebäude farmbar") — filtered here rather than left
-/// to whichever areas happen to have a gold [ResourceSpotDef] in Dev Mode, so
+/// to whichever areas happen to have a gold [ResourceSpotDef] in authoring, so
 /// this holds even for area data that already has one, or gets one added
 /// later. The Gold Vault and the era-scoped treasury buildings are the only
 /// source now.

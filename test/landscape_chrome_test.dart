@@ -68,8 +68,9 @@ void main() {
       ),
     );
     await tester.pump();
-    // The heading is in capitals, with the kit's one leaving button at its end.
-    expect(find.text('WOOD'), findsOneWidget);
+    // The heading is the sheet's title (18 px, normal case since the UX pass
+    // 2026-11-25), with the kit's one leaving button at its end.
+    expect(find.text('Wood'), findsOneWidget);
     expect(find.byType(KitCloseButton), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

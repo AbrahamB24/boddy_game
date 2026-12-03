@@ -187,6 +187,49 @@ const Map<CombatArchetype, Map<CreatureStat, double>> kCombatArchetypeWeights =
       },
     };
 
+/// How much of the rarity's COMBAT budget an archetype gets (balance-systems
+/// 2b, user 2026-11-29, docs/balancing.md §3/§4d).
+///
+/// Every stat acts MULTIPLICATIVELY in a fight (turns × damage × staying
+/// power), and the formula values them unequally (at ATK = DEF a point of ATK
+/// is worth ~3× a point of DEF). With one shared budget the balanced and the
+/// fast-attacking spreads therefore always won: archetype round robin (1v1,
+/// Lv 10, 200 fights per pairing) Skirmisher 96 %, Glass Cannon 91 %,
+/// Allrounder 74 %, Tank 18 %, Guardian 7 %. Linear per-stat point prices
+/// cannot fix that (a price scales a stat for EVERYONE alike — measured:
+/// Guardian 6 %, and fights twice as long), so the budget is weighted per
+/// ARCHETYPE instead: a spread built on the stats that count less gets more
+/// points. Fitted on the real CombatEngine (iso-power start with stat weights
+/// HP 1 · ATK 1.5 · DEF 0.5 · SPD 1.3, then three measured corrections):
+/// every archetype now wins 46–62 % of the round robin. Allrounder = 1, so
+/// the calibrated anchors (§4a, built on the Allrounder) do not move.
+const Map<CombatArchetype, double> kCombatArchetypeBudgetFactor = {
+  CombatArchetype.allrounder: 1.00,
+  CombatArchetype.bulwark: 1.21,
+  CombatArchetype.berserker: 1.00,
+  CombatArchetype.guardian: 1.38,
+  CombatArchetype.sprinter: 1.03,
+  CombatArchetype.tank: 1.26,
+  CombatArchetype.bruiser: 1.05,
+  CombatArchetype.glassCannon: 0.91,
+  CombatArchetype.skirmisher: 0.91,
+  CombatArchetype.duelist: 1.10,
+};
+
+double combatBudgetFactor(CombatArchetype a) =>
+    kCombatArchetypeBudgetFactor[a] ?? 1.0;
+
+/// [b] with its combat half scaled for archetype [a] (work half untouched).
+BudgetTargets _forArchetype(BudgetTargets b, CombatArchetype a) {
+  final f = combatBudgetFactor(a);
+  return (
+    combatBase: b.combatBase * f,
+    combatGrowth: b.combatGrowth * f,
+    workBase: b.workBase,
+    workGrowth: b.workGrowth,
+  );
+}
+
 /// Non-combat archetypes: one focus stat takes [kCivilFocusShare] of the
 /// budget, the rest spreads evenly. `generalist` spreads everything evenly.
 enum CivilArchetype {
@@ -340,7 +383,7 @@ Map<CreatureStat, StatCurve> buildArchetypeCurves({
   required CreatureRarity rarity,
   int tier = 1,
 }) {
-  final b = defaultBudget(rarity: rarity, tier: tier);
+  final b = _forArchetype(defaultBudget(rarity: rarity, tier: tier), combat);
   return {
     ..._distribute(
       kCombatArchetypeWeights[combat]!,
@@ -448,8 +491,8 @@ Map<CreatureStat, StatCurve> buildCurves({
 }) => {
   ..._distribute(
     kCombatArchetypeWeights[combat]!,
-    budget.combatBase,
-    budget.combatGrowth,
+    budget.combatBase * combatBudgetFactor(combat),
+    budget.combatGrowth * combatBudgetFactor(combat),
   ),
   ..._distribute(
     workRoleWeights(workPriorities),
@@ -518,8 +561,8 @@ Map<CreatureStat, StatCurve> rollCurves({
     ..._distributeSplit(
       combatBaseW,
       combatGrowthW,
-      budget.combatBase,
-      budget.combatGrowth,
+      budget.combatBase * combatBudgetFactor(combat),
+      budget.combatGrowth * combatBudgetFactor(combat),
     ),
     ..._distributeSplit(
       workBaseW,
@@ -608,7 +651,13 @@ Map<CreatureStat, StatCurve> normalizeStatBudget({
   int tier = 1,
   BudgetTargets? targets,
 }) {
-  final t = targets ?? defaultBudget(rarity: rarity, tier: tier);
+  // The combat half is scaled by the archetype the spread belongs to
+  // (kCombatArchetypeBudgetFactor) — inferred from the stats themselves.
+  final t = targets ??
+      _forArchetype(
+        defaultBudget(rarity: rarity, tier: tier),
+        inferCombatArchetype(stats),
+      );
   final result = <CreatureStat, StatCurve>{};
 
   void scaleGroup(
@@ -695,7 +744,11 @@ StatBudgetReport auditStatBudget({
   int tier = 1,
   BudgetTargets? targets,
 }) {
-  final t = targets ?? defaultBudget(rarity: rarity, tier: tier);
+  final t = targets ??
+      _forArchetype(
+        defaultBudget(rarity: rarity, tier: tier),
+        inferCombatArchetype(stats),
+      );
 
   double baseSum(bool Function(CreatureStat) where, int stage) => CreatureStat
       .values
@@ -746,6 +799,21 @@ double _totalBaseOf(Map<CreatureStat, StatCurve> stats) =>
 double _totalGrowthOf(Map<CreatureStat, StatCurve> stats) =>
     CreatureStat.values.fold(0.0, (s, st) => s + (stats[st]?.growth ?? 0));
 
+/// The TOTAL targets for [stats]: the rarity totals plus the extra (or fewer)
+/// combat points its archetype gets (kCombatArchetypeBudgetFactor).
+(double, double) _totalTargets(
+  Map<CreatureStat, StatCurve> stats,
+  CreatureRarity rarity,
+  int tier,
+) {
+  final d = defaultBudget(rarity: rarity, tier: tier);
+  final extra = combatBudgetFactor(inferCombatArchetype(stats)) - 1;
+  return (
+    budgetBaseTotal(rarity: rarity, tier: tier) + d.combatBase * extra,
+    budgetGrowthTotal(rarity: rarity, tier: tier) + d.combatGrowth * extra,
+  );
+}
+
 /// Whether [stats] spend the full rarity/tier budget in TOTAL (stage-0 base and
 /// growth), regardless of the combat/work split.
 bool isOnTotalBudget({
@@ -756,8 +824,8 @@ bool isOnTotalBudget({
 }) {
   bool ok(double actual, double target) =>
       target == 0 ? actual == 0 : (actual - target).abs() / target <= tolerance;
-  return ok(_totalBaseOf(stats), budgetBaseTotal(rarity: rarity, tier: tier)) &&
-      ok(_totalGrowthOf(stats), budgetGrowthTotal(rarity: rarity, tier: tier));
+  final (baseT, growthT) = _totalTargets(stats, rarity, tier);
+  return ok(_totalBaseOf(stats), baseT) && ok(_totalGrowthOf(stats), growthT);
 }
 
 /// Rescales [stats] so the TOTAL base and growth hit the rarity/tier targets
@@ -771,12 +839,9 @@ Map<CreatureStat, StatCurve> normalizeToTotalBudget({
 }) {
   final baseSum = _totalBaseOf(stats);
   final growthSum = _totalGrowthOf(stats);
-  final baseScale = baseSum > 0
-      ? budgetBaseTotal(rarity: rarity, tier: tier) / baseSum
-      : 1.0;
-  final growthScale = growthSum > 0
-      ? budgetGrowthTotal(rarity: rarity, tier: tier) / growthSum
-      : 1.0;
+  final (baseT, growthT) = _totalTargets(stats, rarity, tier);
+  final baseScale = baseSum > 0 ? baseT / baseSum : 1.0;
+  final growthScale = growthSum > 0 ? growthT / growthSum : 1.0;
   return {
     for (final e in stats.entries)
       e.key: StatCurve(

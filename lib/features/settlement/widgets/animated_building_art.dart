@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../data/building_model.dart';
+import 'ambient_gate.dart';
 import 'day_night.dart';
 import 'building_icon.dart';
 import 'building_life.dart';
@@ -40,6 +41,16 @@ class AnimatedBuildingArt extends StatefulWidget {
   /// multiply so lights shine instead of being darkened with everything else.
   final bool lightsOnly;
 
+  /// Where on the map canvas this art can draw (see [ambientAreaOf]) — with
+  /// an [AmbientView] above it, the clock ticks are skipped while that area
+  /// is far off screen. Null: always ticks.
+  final Rect? ambientArea;
+
+  /// Whether this paints on a layer of its own — see
+  /// [BuildingLife.isolated]; the map passes false and gives the whole tile
+  /// one layer.
+  final bool isolated;
+
   const AnimatedBuildingArt({
     super.key,
     required this.defId,
@@ -47,6 +58,8 @@ class AnimatedBuildingArt extends StatefulWidget {
     required this.width,
     required this.phaseSeed,
     this.lightsOnly = false,
+    this.ambientArea,
+    this.isolated = true,
   });
 
   /// The base picture's provider, at the same decode width the widget uses —
@@ -75,6 +88,24 @@ class _AnimatedBuildingArtState extends State<AnimatedBuildingArt> {
   ui.Image? _base, _atlas;
   bool _retained = false;
 
+  /// The painter's repaint signal: the clock, minus the ticks while this art
+  /// is far off screen (see [AmbientGate]).
+  /// The night-light pass draws nothing by day ([_AnimPainter.paint] returns
+  /// at `nightK() <= 0.02`), so it lets a tick through only while it has
+  /// something to draw — plus the one tick after, which clears the picture.
+  late final AmbientGate _gate = AmbientGate(
+    AmbientClock.instance,
+    when: widget.lightsOnly ? _nightTick : null,
+  );
+  bool _litLastTick = true;
+
+  bool _nightTick() {
+    final lit = nightK() > 0.02;
+    final pass = lit || _litLastTick;
+    _litLastTick = lit;
+    return pass;
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -86,12 +117,16 @@ class _AnimatedBuildingArtState extends State<AnimatedBuildingArt> {
       _retained = false;
       AmbientClock.instance.release();
     }
+    _gate.attach(AmbientView.of(context), widget.ambientArea);
     _resolve();
   }
 
   @override
   void didUpdateWidget(AnimatedBuildingArt old) {
     super.didUpdateWidget(old);
+    if (old.ambientArea != widget.ambientArea) {
+      _gate.attach(AmbientView.of(context), widget.ambientArea);
+    }
     if (old.defId != widget.defId || old.width != widget.width) _resolve();
   }
 
@@ -130,6 +165,7 @@ class _AnimatedBuildingArtState extends State<AnimatedBuildingArt> {
       _retained = false;
       AmbientClock.instance.release();
     }
+    _gate.dispose();
     super.dispose();
   }
 
@@ -138,20 +174,20 @@ class _AnimatedBuildingArtState extends State<AnimatedBuildingArt> {
     final size = Size(widget.width, widget.width * widget.spec.aspect);
     final base = _base;
     if (base == null) return SizedBox.fromSize(size: size);
-    return IgnorePointer(
-      child: RepaintBoundary(
-        child: CustomPaint(
-          size: size,
-          painter: _AnimPainter(
-            clock: AmbientClock.instance,
-            base: base,
-            atlas: _atlas,
-            spec: widget.spec,
-            seed: widget.phaseSeed,
-            lightsOnly: widget.lightsOnly,
-          ),
-        ),
+    final paint = CustomPaint(
+      size: size,
+      painter: _AnimPainter(
+        clock: AmbientClock.instance,
+        repaint: _gate,
+        base: base,
+        atlas: _atlas,
+        spec: widget.spec,
+        seed: widget.phaseSeed,
+        lightsOnly: widget.lightsOnly,
       ),
+    );
+    return IgnorePointer(
+      child: widget.isolated ? RepaintBoundary(child: paint) : paint,
     );
   }
 }
@@ -166,12 +202,13 @@ class _AnimPainter extends CustomPainter {
 
   _AnimPainter({
     required this.clock,
+    Listenable? repaint,
     required this.base,
     required this.atlas,
     required this.spec,
     required this.seed,
     this.lightsOnly = false,
-  }) : super(repaint: clock);
+  }) : super(repaint: repaint ?? clock);
 
   static final Paint _img = Paint()..filterQuality = FilterQuality.medium;
   static final Paint _light = Paint()

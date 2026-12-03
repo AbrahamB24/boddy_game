@@ -46,8 +46,10 @@ import 'services/pvp_combatant_snapshot.dart';
 import 'services/pvp_sync_service.dart';
 import 'widgets/battle_scene.dart';
 import 'widgets/creature_backdrop.dart';
+import 'widgets/level_up_fx.dart';
 import 'widgets/creature_card.dart';
 import 'widgets/creature_family.dart' show CreatureFace, SockelAvatar;
+import 'widgets/fight_cinema.dart';
 import 'widgets/creature_head_tile.dart' show CreatureHeadTile;
 import 'widgets/monster_sheet.dart';
 import 'widgets/creature_sprite.dart' show CreatureSprite, decodeWidthFor;
@@ -356,6 +358,11 @@ class _BattleScreenState extends State<BattleScreen>
   late final AnimationController _entry;
   bool _entering = true;
 
+  /// The cinematic intro (bars, the two lead cards, VS) is playing. The
+  /// fighters only walk on once it is over.
+  bool _intro = false;
+  final Completer<void> _introDone = Completer<void>();
+
   /// Which page of the command deck is open (user 2026-09-20, "Variante 7 — Reiter"):
   /// Items and Change are tabs of the deck now, not bottom sheets. See [_shownTab].
   _DeckTab _deckTab = _DeckTab.attack;
@@ -374,6 +381,38 @@ class _BattleScreenState extends State<BattleScreen>
   // Level-ups captured when the fight resolves, shown in the end overlay with
   // their stat gains (user 2026-07-24).
   List<LevelUpResult> _levelUps = const [];
+
+  /// The level-up scene plays once, AFTER the verdict has turned into view
+  /// (user 2026-12-01, mock-up L11). The outcome and the outro race each other,
+  /// so whichever arrives second starts it.
+  /// Both players' rating for the PvP intro's count-up (user 2026-12-01, mock-up
+  /// V11). Purely cosmetic: a failed load just leaves the intro without them.
+  int? _pvpMineRating;
+  int? _pvpFoeRating;
+  Future<void> _loadPvpRatings() async {
+    try {
+      final myId = supabase.auth.currentUser!.id;
+      final oppId = widget.pvpMatch!.otherUserId(myId);
+      final all = await _pvpService.loadLeaderboard([oppId]);
+      if (!mounted) return;
+      setState(() {
+        for (final s in all) {
+          if (s.userId == myId) _pvpMineRating = s.rating;
+          if (s.userId == oppId) _pvpFoeRating = s.rating;
+        }
+      });
+    } catch (_) {}
+  }
+
+  bool _outroRevealed = false;
+  bool _levelUpFxShown = false;
+  void _maybeLevelUpFx() {
+    if (!_outroRevealed || _levelUpFxShown || _levelUps.isEmpty || !mounted) {
+      return;
+    }
+    _levelUpFxShown = true;
+    showLevelUps(context, _levelUps);
+  }
   // The one-time gold paid for stars reached for the first time (0 on a rematch
   // that did not beat the record) — shown in the victory card.
   int _starGold = 0;
@@ -914,6 +953,7 @@ class _BattleScreenState extends State<BattleScreen>
       // On screen: my own turn coming round is not news to me.
       PvpNotifier.instance.openBattleId = widget.pvpMatch!.id;
       _startPvpSync();
+      unawaited(_loadPvpRatings());
     }
     _fx = AnimationController(
       vsync: this,
@@ -977,10 +1017,17 @@ class _BattleScreenState extends State<BattleScreen>
         ]).timeout(const Duration(milliseconds: 2500));
       } catch (_) {}
       if (mounted) {
-        _entry.forward();
         // The fight opens with a sting, then the lead enemy answers with its voice
         // (a roar for a legendary or a boss, otherwise the voice of its type).
         Feel.sfx(Sfx.battleStart, haptic: FeelHaptic.medium);
+        // Intro cinema (user 2026-11-30, mockups 7 + 8): the fighters walk on
+        // only once it has played. Skipped for a fight with nobody to introduce.
+        if (_engine.players.isNotEmpty && _engine.enemies.isNotEmpty) {
+          setState(() => _intro = true);
+          await _introDone.future;
+          if (!mounted) return;
+        }
+        _entry.forward();
         if (widget.isPvp) Feel.sfx(Sfx.pvpFound, volume: 0.8);
         final lead = _engine.enemies.isEmpty ? null : _engine.enemies.first;
         if (lead != null) {
@@ -1028,6 +1075,11 @@ class _BattleScreenState extends State<BattleScreen>
       for (final c in [..._engine.players, ..._engine.enemies]) {
         for (final url in {c.imageUrl, c.backImageUrl}) {
           if (url == null) continue;
+          // A species with baked sheets never draws this picture (see
+          // MonsterSheets.forUrl) — its sheets are loaded before the fighters
+          // walk on. On web the decode below filed a FULL-size copy of a
+          // picture nothing reads (performance round 2026-12-02).
+          if (MonsterSheets.forUrl(url) != null) continue;
           if (cache == null) {
             precacheImage(NetworkImage(url), context).catchError((_) {});
           } else {
@@ -1324,7 +1376,11 @@ class _BattleScreenState extends State<BattleScreen>
 
   void _onEngineChanged() {
     if (!mounted) return;
-    final myTurn = _engine.isPlayerTurn && _engine.outcome == null && !_autoBattle && !_entering;
+    final myTurn =
+        _engine.isPlayerTurn &&
+        _engine.outcome == null &&
+        !_autoBattle &&
+        !_entering;
     if (myTurn && !_turnBellHeard) Feel.sfx(Sfx.turnStart, volume: 0.8);
     _turnBellHeard = myTurn;
     // Covers the very FIRST decision point too (before any action has been
@@ -1404,7 +1460,8 @@ class _BattleScreenState extends State<BattleScreen>
     _prevPlayerField = List.of(_engine.playerField);
     _prevEnemyField = List.of(_engine.enemyField);
     // The fall, just after the blow that caused it.
-    if (foundNew) Feel.sfxLater(Sfx.faint, const Duration(milliseconds: 320), volume: 0.8);
+    if (foundNew)
+      Feel.sfxLater(Sfx.faint, const Duration(milliseconds: 320), volume: 0.8);
     if (foundNew && !_fxKo.isAnimating) {
       _fxKo.forward(from: 0).whenComplete(() {
         if (mounted) setState(_koPlaying.clear);
@@ -1457,7 +1514,13 @@ class _BattleScreenState extends State<BattleScreen>
     final s = struck ?? first;
     if (s == null) return;
     final isHit = struck != null;
-    _actionSounds(events, isHit, sawBuff: sawBuff, sawDebuff: sawDebuff, sawCharging: sawCharging);
+    _actionSounds(
+      events,
+      isHit,
+      sawBuff: sawBuff,
+      sawDebuff: sawDebuff,
+      sawCharging: sawCharging,
+    );
     // A buff always rides the actor's OWN lunge (a self-buff's "target" IS
     // the actor); a debuff always rides the struck target's react — see
     // [_fxStatusKind]'s doc. If a single action somehow carried both (it
@@ -1531,7 +1594,10 @@ class _BattleScreenState extends State<BattleScreen>
     final lean = _autoBattle;
     final hits = [
       for (final e in events)
-        if (!e.heal && (e.miss || e.amount > 0) && !identical(e.actor, e.target)) e,
+        if (!e.heal &&
+            (e.miss || e.amount > 0) &&
+            !identical(e.actor, e.target))
+          e,
     ];
     final selfHurt = [
       for (final e in events)
@@ -1583,24 +1649,37 @@ class _BattleScreenState extends State<BattleScreen>
       // A debuff with no hit of its own (a power-0 status move).
       later(Sfx.debuff, const Duration(milliseconds: 120), volume: 0.9);
       for (final e in events) {
-        if (e.debuffKind != null) later(e.debuffKind!.sfx, const Duration(milliseconds: 120));
+        if (e.debuffKind != null)
+          later(e.debuffKind!.sfx, const Duration(milliseconds: 120));
       }
     }
 
     if (events.any((e) => e.heal)) {
-      final drained = ability != null && ability.lifestealPct > 0 && hits.isNotEmpty;
-      later(drained ? Sfx.drain : Sfx.heal, drained ? land + const Duration(milliseconds: 160) : const Duration(milliseconds: 120), volume: 0.9);
+      final drained =
+          ability != null && ability.lifestealPct > 0 && hits.isNotEmpty;
+      later(
+        drained ? Sfx.drain : Sfx.heal,
+        drained
+            ? land + const Duration(milliseconds: 160)
+            : const Duration(milliseconds: 120),
+        volume: 0.9,
+      );
     }
     if (sawBuff && ability != null) {
       later(
-        ability.selfBuff?.sfx ?? (ability.regenValue > 0 ? Sfx.regenTick : Sfx.buff),
+        ability.selfBuff?.sfx ??
+            (ability.regenValue > 0 ? Sfx.regenTick : Sfx.buff),
         const Duration(milliseconds: 120),
         volume: 0.9,
       );
     }
     if (selfHurt.isNotEmpty) {
       if (ability != null && ability.recoilValue > 0) {
-        later(Sfx.recoil, land + const Duration(milliseconds: 160), volume: 0.9);
+        later(
+          Sfx.recoil,
+          land + const Duration(milliseconds: 160),
+          volume: 0.9,
+        );
       } else if (ability == null) {
         final status = selfHurt.first.target.mainStatus;
         later(
@@ -1614,7 +1693,8 @@ class _BattleScreenState extends State<BattleScreen>
         );
       }
     }
-    if (!lean && sawCharging) later(Sfx.apCharge, const Duration(milliseconds: 100), volume: 0.8);
+    if (!lean && sawCharging)
+      later(Sfx.apCharge, const Duration(milliseconds: 100), volume: 0.8);
   }
 
   /// Which slot a combatant stands in, as a −1..1 alignment across its half —
@@ -1914,6 +1994,7 @@ class _BattleScreenState extends State<BattleScreen>
         _levelUps = ups;
         _starGold = starGold;
       });
+      _maybeLevelUpFx();
     }
   }
 
@@ -2126,109 +2207,156 @@ class _BattleScreenState extends State<BattleScreen>
 
   @override
   Widget build(BuildContext context) {
-    final body = SafeArea(
-      child: Stack(
-        children: [
-          Column(
+    // The fight itself stands inside the safe area; every DIMMING layer (the
+    // result card, the outro, tutorial scrims, the cinematic intro) is laid
+    // over the WHOLE screen, so the dark reaches the very edge (user
+    // 2026-11-30: "der abgedunkelte Bereich kommt nicht an den Rand").
+    final body = Stack(
+      children: [
+        SafeArea(
+          child: Stack(
             children: [
-              if (widget.isPvp) _pvpConnectionBanner(),
-              // ONE arena and the command deck beside it, both the FULL height
-              // (user 2026-09-21: "das HUD rechts wird bis nach oben erweitert,
-              // gleiches Padding wie unten"): the top bar is gone — the turn order,
-              // the keys and the waiting monsters live on the arena itself (see
-              // [_arena]). LANDSCAPE (2026-09-18): the arena takes the left, the
-              // command deck the right.
-              Expanded(
-                // The field runs the FULL width and the command bar lies along
-                // its bottom edge (user 2026-11-04) — see [_commandLayer].
-                child: Stack(
-                  children: [
-                    Positioned.fill(child: _arena()),
-                    _commandLayer(context),
-                  ],
-                ),
+              Column(
+                children: [
+                  if (widget.isPvp) _pvpConnectionBanner(),
+                  // ONE arena and the command deck beside it, both the FULL height
+                  // (user 2026-09-21: "das HUD rechts wird bis nach oben erweitert,
+                  // gleiches Padding wie unten"): the top bar is gone — the turn order,
+                  // the keys and the waiting monsters live on the arena itself (see
+                  // [_arena]). LANDSCAPE (2026-09-18): the arena takes the left, the
+                  // command deck the right.
+                  Expanded(
+                    // The field runs the FULL width and the command bar lies along
+                    // its bottom edge (user 2026-11-04) — see [_commandLayer].
+                    child: Stack(
+                      children: [
+                        Positioned.fill(child: _arena()),
+                        _commandLayer(context),
+                      ],
+                    ),
+                  ),
+                ],
               ),
+              if (_floats.isNotEmpty) _floatsLayer(),
             ],
           ),
-          if (_floats.isNotEmpty) _floatsLayer(),
-          // Held back while a [_scriptInfoHint] is still showing (user
-          // 2026-09-04: the finisher's crit explainer must not fight the win
-          // screen for the same pixels) — the real engine has usually
-          // already recorded the outcome by this point regardless.
-          if (_engine.outcome != null && _scriptInfoHint == null) _endOverlay(),
-          // Dimmed like every other tutorial step now (user 2026-09-30,
-          // reversing the 2026-09-03 decision that used to live here: "bitte
-          // jeweils ganze Seite ausgrauen" / "alles andere ausgrauen...
-          // Dies bei allen Tutorialschritten während des Kampfes machen") —
-          // watching the fight play out mattered less than the rest of the
-          // guided intro's own rule of dimming everything but the one lit
-          // target.
-          if (_battleCallout != null)
-            IntroSpotlightOverlay(
-              anchorName: _battleCalloutAnchors[_battleCallout!],
-              hint: _battleCalloutHints[_battleCallout!],
-              onScrimTap: _advanceBattleCallout,
-              // The HP ring is round, so its own glow frame should be too
-              // (user 2026-09-04: a facet border around the podium's own
-              // circle read as boxing in far more than just the ring).
-              circular: _battleCalloutAnchors[_battleCallout!] == 'battle-hp',
+        ),
+        // Held back while a [_scriptInfoHint] is still showing (user
+        // 2026-09-04: the finisher's crit explainer must not fight the win
+        // screen for the same pixels) — the real engine has usually
+        // already recorded the outcome by this point regardless.
+        if (_engine.outcome != null && _scriptInfoHint == null)
+          // A won capture hunt pops straight away (see [_endOverlay]) — no
+          // verdict cinema for it. Everything else gets the outro.
+          if (_engine.outcome == CombatOutcome.victory && widget.isCapture)
+            _endOverlay()
+          else
+            Positioned.fill(
+              child: FightOutro(
+                label: switch (_engine.outcome!) {
+                  CombatOutcome.victory => 'VICTORY',
+                  CombatOutcome.defeat => 'DEFEAT',
+                  CombatOutcome.fled => 'FLED',
+                },
+                win: _engine.outcome == CombatOutcome.victory,
+                onRevealed: () {
+                  _outroRevealed = true;
+                  _maybeLevelUpFx();
+                },
+                child: _endOverlay(),
+              ),
             ),
-          // No onScrimTap — unlike the four explanatory callouts above,
-          // each of these three is a real action the player has to actually
-          // perform (user 2026-09-03's "gescriptet"), not a fact to
-          // dismiss. Held back while a [_scriptInfoHint] is showing (the
-          // beat underneath has usually already advanced by then) so the
-          // two don't glow two different controls at once.
-          if (_scriptInfoHint == null && _scriptedBattleAnchor != null)
-            IntroSpotlightOverlay(
-              anchorName: _scriptedBattleAnchor!,
-              hint: _scriptedBattleHint,
-              // The type-chart key is round, like the HP ring the four
-              // opening callouts already special-case — a facet border
-              // would box in far more than just the key.
-              circular: _scriptBeat == _ScriptBeat.typeChartPrompt,
+        // Dimmed like every other tutorial step now (user 2026-09-30,
+        // reversing the 2026-09-03 decision that used to live here: "bitte
+        // jeweils ganze Seite ausgrauen" / "alles andere ausgrauen...
+        // Dies bei allen Tutorialschritten während des Kampfes machen") —
+        // watching the fight play out mattered less than the rest of the
+        // guided intro's own rule of dimming everything but the one lit
+        // target.
+        if (_battleCallout != null)
+          IntroSpotlightOverlay(
+            anchorName: _battleCalloutAnchors[_battleCallout!],
+            hint: _battleCalloutHints[_battleCallout!],
+            onScrimTap: _advanceBattleCallout,
+            // The HP ring is round, so its own glow frame should be too
+            // (user 2026-09-04: a facet border around the podium's own
+            // circle read as boxing in far more than just the ring).
+            circular: _battleCalloutAnchors[_battleCallout!] == 'battle-hp',
+          ),
+        // No onScrimTap — unlike the four explanatory callouts above,
+        // each of these three is a real action the player has to actually
+        // perform (user 2026-09-03's "gescriptet"), not a fact to
+        // dismiss. Held back while a [_scriptInfoHint] is showing (the
+        // beat underneath has usually already advanced by then) so the
+        // two don't glow two different controls at once.
+        if (_scriptInfoHint == null && _scriptedBattleAnchor != null)
+          IntroSpotlightOverlay(
+            anchorName: _scriptedBattleAnchor!,
+            hint: _scriptedBattleHint,
+            // The type-chart key is round, like the HP ring the four
+            // opening callouts already special-case — a facet border
+            // would box in far more than just the key.
+            circular: _scriptBeat == _ScriptBeat.typeChartPrompt,
+          ),
+        // The tutorial's catch fight (pro pass 2026-11-25): it had no guidance
+        // at all — the Catch button just sat greyed out until the wild was
+        // weak enough, and nothing said so. One lit control per moment.
+        if (_captureTutorialStep case final step?)
+          IntroSpotlightOverlay(
+            key: ValueKey(step.$1),
+            anchorName: step.$1,
+            hint: step.$2,
+            hintBeside: step.$1 == 'battle-bait-practice',
+          ),
+        // A window with NOTHING to press — the enemy's own scripted turn
+        // (user 2026-09-30: "während den Attacken soll der ganze Screen
+        // frei sein (nicht abgedunkelt) aber ich kann nichts anwählen,
+        // bis der nächste Tutorialschritt kommt"): left undimmed so the
+        // hit actually plays out on a clear screen, but still fully dead
+        // — nothing here is a control this beat authored.
+        if (_isFirstBattleTutorial &&
+            _battleCallout == null &&
+            _scriptBeat != null &&
+            _scriptInfoHint == null &&
+            _scriptedBattleAnchor == null)
+          const IntroBlockOverlay(),
+        // The scripted fight's own concept explainers — effectiveness,
+        // miss, buffs, "not very effective", crit (user 2026-09-04) — one
+        // beat's worth of narration, dismissed by tap like the four
+        // opening callouts. Anchored to the HP ring for lack of a more
+        // specific target; what matters is the text, not the hole.
+        if (_scriptInfoHint != null)
+          IntroSpotlightOverlay(
+            anchorName: 'battle-hp',
+            hint: _scriptInfoHint,
+            onScrimTap: _dismissScriptInfo,
+            // Miss gets neither (user 2026-09-30: "nur der Text ist
+            // gehighlighted, sonst nichts") — there is nothing relevant to
+            // ring, and darkening the screen for one floating line has
+            // nothing else to justify it either; see [showRing]'s own doc.
+            showRing: !_scriptInfoNoRing,
+            dim: !_scriptInfoNoRing,
+          ),
+        // On top of everything, tutorial callouts included: they come up
+        // underneath and are simply revealed once the intro has left.
+        if (_intro && _engine.players.isNotEmpty && _engine.enemies.isNotEmpty)
+          Positioned.fill(
+            child: FightIntro(
+              mine: _engine.players.first,
+              foe: _engine.enemies.first,
+              wild: widget.isCapture,
+              mineRating: _pvpMineRating,
+              mineTeam: widget.isPvp ? _engine.players.take(3).toList() : const [],
+              foeTeam: widget.isPvp ? _engine.enemies.take(3).toList() : const [],
+              foeRating: _pvpFoeRating,
+              onDone: () {
+                if (!mounted) return;
+                setState(() => _intro = false);
+                if (!_introDone.isCompleted) _introDone.complete();
+              },
             ),
-          // The tutorial's catch fight (pro pass 2026-11-25): it had no guidance
-          // at all — the Catch button just sat greyed out until the wild was
-          // weak enough, and nothing said so. One lit control per moment.
-          if (_captureTutorialStep case final step?)
-            IntroSpotlightOverlay(
-              key: ValueKey(step.$1),
-              anchorName: step.$1,
-              hint: step.$2,
-              hintBeside: step.$1 == 'battle-bait-practice',
-            ),
-          // A window with NOTHING to press — the enemy's own scripted turn
-          // (user 2026-09-30: "während den Attacken soll der ganze Screen
-          // frei sein (nicht abgedunkelt) aber ich kann nichts anwählen,
-          // bis der nächste Tutorialschritt kommt"): left undimmed so the
-          // hit actually plays out on a clear screen, but still fully dead
-          // — nothing here is a control this beat authored.
-          if (_isFirstBattleTutorial &&
-              _battleCallout == null &&
-              _scriptBeat != null &&
-              _scriptInfoHint == null &&
-              _scriptedBattleAnchor == null)
-            const IntroBlockOverlay(),
-          // The scripted fight's own concept explainers — effectiveness,
-          // miss, buffs, "not very effective", crit (user 2026-09-04) — one
-          // beat's worth of narration, dismissed by tap like the four
-          // opening callouts. Anchored to the HP ring for lack of a more
-          // specific target; what matters is the text, not the hole.
-          if (_scriptInfoHint != null)
-            IntroSpotlightOverlay(
-              anchorName: 'battle-hp',
-              hint: _scriptInfoHint,
-              onScrimTap: _dismissScriptInfo,
-              // Miss gets neither (user 2026-09-30: "nur der Text ist
-              // gehighlighted, sonst nichts") — there is nothing relevant to
-              // ring, and darkening the screen for one floating line has
-              // nothing else to justify it either; see [showRing]'s own doc.
-              showRing: !_scriptInfoNoRing,
-              dim: !_scriptInfoNoRing,
-            ),
-        ],
-      ),
+          ),
+      ],
     );
     return PopScope(
       canPop: _engine.outcome != null,
@@ -2559,6 +2687,14 @@ class _BattleScreenState extends State<BattleScreen>
           final ph = (box.maxHeight - _kBarH - 64).clamp(160.0, 320.0);
           return Stack(
             children: [
+              // A tap anywhere beside the ability info closes it (user 2026-11-30).
+              if (popupH != null)
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(() => _infoAbilityId = null),
+                  ),
+                ),
               if (popup != null)
                 Positioned(
                   left: 0,
@@ -3571,7 +3707,7 @@ class _BattleScreenState extends State<BattleScreen>
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  'Tap the (i) on a move, or hold it, to read about it.',
+                  'Hold a move to read about it.',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -5332,7 +5468,8 @@ class _BattleScreenState extends State<BattleScreen>
         onTap: enabled ? onTap : null,
         // Long press PICKS the tile for the deck's info box (it used to open a
         // sheet over the fight).
-        onLongPress: ability == null
+        // Off in the tutorial's scripted fight (user 2026-11-30).
+        onLongPress: ability == null || _isFirstBattleTutorial
             ? null
             : () => setState(() => _infoAbilityId = ability.id),
         child: Stack(
@@ -5387,27 +5524,6 @@ class _BattleScreenState extends State<BattleScreen>
                 child: CustomPaint(
                   size: const Size(14, 14),
                   painter: _EffectivenessArrow(color: effColor, up: mult > 1.0),
-                ),
-              ),
-            // THE WAY TO THE DESCRIPTION, VISIBLE: a small (i) in the tile's
-            // corner. One tap on the tile still USES the move; a tap on the (i)
-            // only reads about it, and works when the tile is greyed too.
-            // (Holding the tile does the same, but nothing said so.)
-            if (ability != null)
-              Positioned(
-                bottom: 0,
-                left: 0,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() => _infoAbilityId = ability.id),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(5, 6, 8, 4),
-                    child: PixelIcon(
-                      Icons.info_outline,
-                      size: 14,
-                      color: fg.withValues(alpha: 0.9),
-                    ),
-                  ),
                 ),
               ),
           ],

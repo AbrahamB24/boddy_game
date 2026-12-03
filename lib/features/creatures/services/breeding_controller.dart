@@ -1,3 +1,4 @@
+import '../../../core/ui/friendly_error.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -324,7 +325,7 @@ class BreedingController extends ChangeNotifier {
       // The supplies were already spent — give them back, or a failed insert
       // costs the pair's bill for nothing.
       if (cost.isNotEmpty) await settlement.grantResources(cost, refund: true);
-      return 'Breeding failed: $e';
+      return friendlyError(e, where: 'BreedingController', action: 'Breeding');
     }
   }
 
@@ -429,7 +430,7 @@ class BreedingController extends ChangeNotifier {
       return null;
     } catch (e) {
       await settlement.grantResources(cost, refund: true);
-      return 'Breeding failed: $e';
+      return friendlyError(e, where: 'BreedingController', action: 'Breeding');
     }
   }
 
@@ -686,16 +687,6 @@ class BreedingController extends ChangeNotifier {
     } catch (e) {
       debugPrint('[BreedingController] hatch failed: $e');
       return null;
-    }
-  }
-
-  /// Dev-mode shortcut: skip the timer.
-  Future<void> devFinishNow(BreedingJob job) async {
-    try {
-      await _svc.finishNow(job.id);
-      await load(force: true);
-    } catch (e) {
-      debugPrint('[BreedingController] devFinishNow failed: $e');
     }
   }
 }

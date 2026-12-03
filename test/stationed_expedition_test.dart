@@ -65,7 +65,7 @@ void main() {
   // regions, per-resource gather dials, "region 1 has a stone spot") all
   // asserted properties of the bundled kFallbackAreaDefs content. That list
   // is deliberately empty now (user 2026-09-08: the placeholder regions are
-  // gone; a fresh install has no region until Dev Mode/DB defines one) — the
+  // gone; a fresh install has no region until authoring/DB defines one) — the
   // invariants they guarded are the DB content's responsibility, not
   // something a unit test can see.
 }

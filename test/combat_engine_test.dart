@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:boddygame/features/creatures/models/ability_def.dart';
 import 'package:boddygame/features/creatures/models/combatant.dart';
 import 'package:boddygame/features/creatures/models/creature_enums.dart';
+import 'package:boddygame/features/creatures/models/creature_instance.dart';
 import 'package:boddygame/features/creatures/models/species_def.dart';
 import 'package:boddygame/features/creatures/models/status_effects.dart';
 import 'package:boddygame/core/tuning/game_tuning.dart';
@@ -701,6 +702,51 @@ void main() {
       expect(a.ap, 0);
     });
 
+    test('the AI does not bank when an affordable hit finishes the target', () {
+      // Regression (live QA 2026-11-29): a starter kept saving for Splash
+      // while a faster wild knocked it out — one Attack would have won.
+      final attack = AbilityDef(
+        id: 'attack',
+        name: 'Attack',
+        element: CreatureElement.neutral,
+        kind: AbilityKind.damage,
+        target: AbilityTarget.enemy,
+        power: 40,
+        apCost: 2,
+      );
+      final big = AbilityDef(
+        id: 'big',
+        name: 'Big',
+        element: CreatureElement.fire,
+        kind: AbilityKind.damage,
+        target: AbilityTarget.enemy,
+        power: 150,
+        apCost: 4,
+      );
+      CombatEngine duel(int foeHp) {
+        final a = make(id: 'a', speed: 200, abilities: [attack, big]);
+        final b = make(id: 'b', player: false, speed: 10, hp: foeHp);
+        final engine = CombatEngine(
+          players: [a],
+          enemies: [b],
+          rng: math.Random(2),
+        );
+        a.ap = 3; // the attack is affordable, Big is not
+        return engine;
+      }
+
+      final weak = duel(5);
+      expect(weak.isPlayerTurn, isTrue);
+      weak.performAutoAction();
+      expect(weak.lastAction, isNot(contains('builds AP')));
+      expect(weak.enemies.single.alive, isFalse);
+
+      // A target the attack cannot drop: banking for Big still happens.
+      final tough = duel(5000);
+      tough.performAutoAction();
+      expect(tough.lastAction, contains('builds AP'));
+    });
+
     test('buffs and debuffs are cheap — play them alongside an attack', () {
       // User 2026-07-17: buffs/debuffs should be worth playing, so they cost
       // little — a buff + an attack fits inside one turn (2 + 3 = 5).
@@ -923,14 +969,102 @@ void main() {
       AbilityDef nukeOf(Combatant c) =>
           c.abilities.firstWhere((a) => a.id == 'nuke');
 
+      // The cap is for a move a PLAYER trained (balance run 2026-11-29: a wild
+      // only fields what its stage pays at full price — see the next test).
+      CreatureInstance trained(int level, int stage) => CreatureInstance(
+        id: 'i$level',
+        userId: 'u',
+        speciesId: 'sp',
+        gender: CreatureGender.male,
+        level: level,
+        stage: stage,
+        statBase: {for (final s in CreatureStat.values) s: 20.0},
+        statSlope: {for (final s in CreatureStat.values) s: 1.0},
+        equippedAbilityIds: const ['attack', 'nuke'],
+      );
+
       // Base form (stage 0 → 4 AP): the power-200 starting move is capped to 4.
-      final base = Combatant.fromSpecies(species, level: 1, id: 'c');
+      final base = Combatant.fromInstance(trained(1, 0));
       expect(nukeOf(base).resolvedApCost, 4);
 
       // Even on the final evolution the SAME starting move stays capped at its
       // unlock stage's 4 AP.
-      final evolved = Combatant.fromSpecies(species, level: 99, id: 'c');
+      final evolved = Combatant.fromInstance(trained(99, 2));
       expect(nukeOf(evolved).resolvedApCost, 4);
+      expect(species.id, 'sp');
+    });
+
+    test('a wild never fields a move its stage cannot pay in full', () {
+      // Regression (balance run 2026-11-29): "strongest first" + the stage cap
+      // gave every Lv-1 wild a power-100 move for 4 AP.
+      kAbilityDefs['nuke'] = const AbilityDef(
+        id: 'nuke',
+        name: 'Nuke',
+        element: CreatureElement.shadow,
+        kind: AbilityKind.damage,
+        target: AbilityTarget.enemy,
+        power: 200, // auto-derives 7+ AP
+      );
+      kAbilityDefs['jab'] = const AbilityDef(
+        id: 'jab',
+        name: 'Jab',
+        element: CreatureElement.shadow,
+        kind: AbilityKind.damage,
+        target: AbilityTarget.enemy,
+        power: 26, // 2 AP
+      );
+      addTearDown(() => kAbilityDefs
+        ..remove('nuke')
+        ..remove('jab'));
+      const species = SpeciesDef(
+        id: 'sp',
+        name: 'Sp',
+        element: CreatureElement.shadow,
+        rarity: CreatureRarity.common,
+        stats: {},
+        stages: [
+          SpeciesStage(name: 'a'),
+          SpeciesStage(name: 'b'),
+          SpeciesStage(name: 'c'),
+        ],
+        evoLevel1: 10,
+        evoLevel2: 20,
+      );
+      final young = Combatant.fromSpecies(species, level: 1, id: 'w');
+      expect(young.abilities.map((a) => a.id), isNot(contains('nuke')));
+      expect(young.abilities.map((a) => a.id), contains('jab'));
+      // The final form's 8-AP pool pays for it — the strong wild keeps it.
+      final adult = Combatant.fromSpecies(species, level: 30, id: 'w');
+      expect(adult.abilities.map((a) => a.id), contains('nuke'));
+    });
+
+    test('a wild legendary fights at its own level, not the lair curve', () {
+      // Regression (balance run 2026-11-29): the Lv-20 region boss read the
+      // owned-legendary asymptote and fought like a Lv-61 monster.
+      const legend = SpeciesDef(
+        id: 'legend',
+        name: 'Legend',
+        element: CreatureElement.light,
+        rarity: CreatureRarity.legendary,
+        stats: {
+          CreatureStat.hp: StatCurve(stageBase: [50, 50, 50], growth: 1),
+          CreatureStat.attack: StatCurve(stageBase: [50, 50, 50], growth: 1),
+        },
+        stages: [
+          SpeciesStage(name: 'a'),
+          SpeciesStage(name: 'b'),
+          SpeciesStage(name: 'c'),
+        ],
+      );
+      final boss = Combatant.fromSpecies(
+        legend,
+        level: 20,
+        id: 'b',
+        isBoss: true,
+      );
+      // Legendaries roll no spread: 50 + 1 × 19 = 69, × the boss's 1.2.
+      expect(boss.stat(CreatureStat.hp), (69 * 1.2).round());
+      expect(boss.stat(CreatureStat.attack), (69 * 1.2).round());
     });
   });
 

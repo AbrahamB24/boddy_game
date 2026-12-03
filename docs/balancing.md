@@ -27,10 +27,49 @@ Evolution existieren nicht mehr (`kFallbackTechDefs`, `kEvolutionBaseCostBp`,
 Level. Das ganze BP-Tagesziel, das hier stand, ist damit gegenstandslos; es blieb
 als Rechnung stehen, die niemand mehr nachrechnen kann.
 
-**Holz/Stein.** Gesamtausgaben Era I (Gebäude + Era-Aufstieg 1000/800) ≈
-~5 000 Holz / ~4 000 Stein → **~850 Holz/Tag, ~700 Stein/Tag**, davon:
-- passiv: ~340 Holz/Tag (**≈14/h**), ~280 Stein/Tag (**≈12/h**)
-- aktiv: ~510 Holz/Tag ≈ **2–3 Gather-Trips à ~150–250**
+**Holz/Stein — neu abgeleitet am Schrittmodell (Balance-Lauf Aufbau 2026-11-28).**
+Die alte Rechnung (Gebäude + Ära-Aufstieg 1000/800 ≈ 5 000/4 000 → 14 Holz/h
+passiv) ist an drei Stellen überholt: der Ära-Aufstieg kostet seit 2026-09-05
+nichts mehr (der Bosssieg auf Knoten 20 hebt die Region), die Burg produziert
+selbst 20 Holz + 20 Stein/h, und jede Produktion läuft über den
+**Energie-Pool** (Schritte). Was jetzt gilt:
+
+- **Ausgaben Ära I** (Live-Roster, „voll ausgebaute" Ära-I-Siedlung: alle
+  Einzelbauten auf Ära-Kappe 3, 2 Holzfäller + 2 Steinbrüche auf L5, je ein
+  grosser auf L3, 6 Hütten, 2 Lager L3) ≈ **10 500 Holz / 7 300 Stein**, Bauzeit
+  zusammen nur ~12 h. Über 6 Tage ≈ **1 750 Holz / 1 220 Stein pro Tag**.
+- **Energie bestimmt den passiven Anteil.** Multiplikator = Poolstand/100,
+  Abfluss 100 %/24 h, Boden 0 → ein Tag aus einem vollen Pool liefert nur
+  ~12–13 effektive Stunden. Gemessen (Sim, Schritte bei 4 Check-ins
+  gutgeschrieben): **6 000 Schritte/Tag ≈ Ø 82 %**, 10 000 ≈ 93 %,
+  **3 000 ≈ 5 %** (kleine Gutschriften laufen fast sofort leer — die Kurve ist
+  quadratisch, nicht linear). Ohne Schritte steht die Siedlung nach 24 h.
+- **Anker Städteausbau:** die volle Ära-I-Siedlung soll für einen aktiven
+  Spieler (6 000 Schritte, 20–30 min/Tag) erst **gegen Tag 5–7** bezahlbar
+  sein, nicht vorher — sonst gibt es ab der Ära-Mitte nichts mehr zu wollen.
+- **Pro Arbeiter:** ein stationiertes Monster darf pro Stunde **nicht mehr**
+  bringen als dasselbe Monster auf einem Sammel-Trip (~1,2 Holz/h je
+  Gathering-Punkt, Ø-Monster ≈ 20–25 Holz/h), sonst ist Sammeln sinnlos.
+  Daraus: **Produktions-mult 0,5** (Ø-Monster mit Produktion ~20–35 → 10–18/h
+  nominal, ×0,82 Energie). **Überholt 2026-11-28b:** jedes Gebäude hat jetzt
+  eine energiefreie Grundrate, der Arbeiter ist mit mult **0,2** der Bonus
+  obendrauf — siehe §11.
+- **Split 40/60 ist mit dem Schrittmodell nicht erreichbar.** Ein Sammel-Spot
+  erscheint erst, wenn ein fertiges Gebäude dieselbe Ressource produziert
+  (`resourcesProducedBy`) — Stein also erst nach dem ersten Steinbruch. Werte
+  kommen aus `gather_defs` (Holz 1 200 / Regen 120 h⁻¹, Stein 1 000 / 100 h⁻¹),
+  nicht aus den `area_defs`-Spots. Es gibt einen Expeditions-Slot; Arbeiter
+  wachsen dagegen linear mit der Sammlung (5–8 Fänge/Tag × je ein Posten).
+  Ergebnis: passiv ~73 % auch mit mult 0,5 (s. §10 Offene Folgen).
+
+| Mess-Stand (Sim, 6 000 Schritte, 3 Kämpfe/Tag, 5 Seeds) | mult 2 (bis 2026-11-28) | **mult 0,5** |
+|---|---|---|
+| Passiv Holz / Stein pro Tag (Ø Tag 1–6) | 6 160 / 4 570 | **1 880 / 1 400** |
+| Aktiv Holz / Stein pro Tag | ~1 050 / ~190 | ~880 / ~350 |
+| Passiv-Anteil | 90 % | 73 % |
+| Überlauf an der Lagerkappe pro Tag | ~7 800 | ~1 300 |
+| Volle Ära-I-Siedlung bezahlbar ab | **Tag 4–5** | **Tag 6** |
+| 1 Starter (Prod. 36) im L1-Holzfäller | 72/h nominal (live gemessen: HUD 21 → 96/h) | 18/h nominal |
 
 **Fänge.** 5–8 Commons/Tag = ~2 Jagden à 3 Funde (je ~72 min + Reise) bei
 ~85–90 % QTE-Erfolg für Commons. Konsequenz: Basis-Slots (2) sind knapp → Slots
@@ -98,6 +137,11 @@ Mischformen, User 2026-07-17):
 | Skirmisher (schneller Angreifer) | 45 | 55 | 25 | 55 |
 | Duelist (DEF+SPD) | 45 | 30 | 60 | 45 |
 
+> **Seit 2026-11-29b bekommt jeder Archetyp einen eigenen Kampfbudget-Faktor**
+> (Guardian 1,38 … Skirmisher 0,91, Allrounder 1,00) — „gleiche Summe" machte
+> die Wand-Archetypen chancenlos (Guardian 7 % im Rundlauf). Tabelle und
+> Herleitung §4d. Die Gewichte oben bestimmen weiter nur die *Form*.
+
 **Zivile Archetypen** (10, `CivilArchetype`): Generalist, Träger, Sammler,
 Produzent, Handwerker, Baumeister, Züchter, Mediziner, Händler, Quartiermeister.
 Der Fokus-Stat bekommt `kCivilFocusShare` = **40 %** des 190er-Budgets, der Rest
@@ -111,8 +155,9 @@ gewählt (der „Fänger" ist eine Work-Priorität, kein Kampf-Archetyp mehr).
 (`auditStatBudget`) und Bauer (`buildArchetypeCurves`) lesen dieselben
 Pro-Rarität-Totals (`budgetBaseTotal`/`budgetGrowthTotal`), können also nicht
 auseinanderdriften. Der Spezies-Editor wendet Archetypen per Knopf an; ein Test
-prüft alle Kombinationen auf exaktes Budget. **Archetypen verteilen nur um —
-niemand wird stärker.** Nur die Rarität ändert die Summe (Tier-2-Skalierung TBD).
+prüft alle Kombinationen auf exaktes Budget. **Archetypen verteilen um und
+bekommen ihren Budgetfaktor (§4d) — damit wird keiner stärker, sondern alle
+gleich stark.** Nur die Rarität ändert die Summe (Tier-2-Skalierung TBD).
 
 **Seltenheit als Power-Achse** (User 2026-07-17): Base 270→390 (Legendary ≈
 1,44× Common), Ratio wie die alte +0/8/18/30/45 %-Kurve, aber jetzt absolute
@@ -124,7 +169,9 @@ unschaffbar wird. Ein Test wacht darüber.
 
 | Dial | Datei | Ist | Status |
 |---|---|---|---|
-| WorkshopRole.mult (Ressourcen) | building_definitions | 0.3–0.7 | gegen 14 Holz/h-Ziel prüfen |
+| Grundproduktion leerer Gebäude (`idleBasePoints` / `idleBaseGrowth`) | Dials (Settlement → Grundproduktion), `BuildingDef.idleProductionAt` | **20 Punkte / +30 %/Level** (neu 2026-11-28b) | Jeder Posten, der eine Lagerware macht, arbeitet auch LEER: pro Level-1-Platz wie ein Monster mit 20 Punkten × Posten-mult, in Handelswert (Fisch 1/3,5). Läuft in Echtzeit, **nicht energiegebunden**, auch bei K.O.-Crew. Monster sind der Bonus obendrauf (× Energie). Herleitung §11 |
+| WorkshopRole.mult (Holz/Stein-Posten) | building_effects (+ Live `building_defs.effects`) | **0.2** (war 2, 2026-11-28: 0.5, 2026-11-28b: 0.2) | Small/Large Wood Camp, Small Quarry, Large Quarry. Bei 2 brachte EIN Starter im L1-Holzfäller 72 Holz/h — 3,6× die ganze Burg und mehr als derselbe Starter auf einem Sammel-Trip; die volle Ära-I-Siedlung war ab Tag 4 bezahlbar. Live-Wert per `supabase/balance_aufbau_2026-11.sql`. Herleitung §2 |
+| WorkshopRole.mult (Fisch/Fell-Posten) | building_effects | 0.5 | unverändert |
 | WorkshopRole.mult (research/crafting) | building_definitions | 30–40 | Skala dokumentieren |
 | kBuildPointsForHalfTime | building_definitions | 140 (war 100) | **Bauzeit-Kurve (2026-07-26 umgebaut, K 2026-09-28 angehoben).** Bau-Punkte sind keine Sekunden-Währung mehr, sondern kaufen **% Kürzung** auf die angeschriebene Bauzeit: `cut = P / (P + 140)`. 0 Punkte = −0 %, d. h. die eingetragene Zeit ist die echte Zeit und eine unbesetzte Baustelle steht **nicht** mehr still. 140 P = −50 %, 560 P = −80 %, 1260 P = −90 % — abflachend, aber **ohne Deckel** (gleiche Begründung wie beim Breeding-Cap: sonst wird Aufstufen ab einem Punkt wertlos). K war 100, bis ein Bericht (User 2026-09-28: Stat 114 im Breeding schon −66 %) zeigte, dass ein einzelner starker Arbeiter zu dominant war; siehe kBreedingK unten für dieselbe Rechnung am schlimmeren Fall. `kBuildSecondsPerPoint` / `kHallBuildPointsPerLevel` und der 20-Punkte-Eichwert sind ersatzlos weg. |
 | Bau-Punkte (Arbeiter + passiv) | building_definitions / settlement_controller | Builder Camp mult 0.5 | Jeder Punkt zählt 1:1, egal woher. Arbeiter: Stat × mult × Stufenfaktor — das mult ist der Dial „Bau-Punkte pro Statpunkt" (10 = 1 Statpunkt → 10 Punkte). Passiv: ein `production`-Effekt mit Schlüssel `construction` landet roh als Punkte im selben Topf. Gegen die Kurve oben prüfen: mit mult 0.5 macht ein Bauarbeiter mit Stat 114 57 Punkte → −29 % (K=140). |
@@ -143,8 +190,10 @@ unschaffbar wird. Ein Test wacht darüber.
 | CombatTuning.defenseWeight | combat_tuning | 1.0 | atk/(atk+def·w): >1 Def zählt mehr, <1 Angriff dominiert; Live-Dial ⚗️ Lab |
 | kMaxHitHpFraction (Oneshot-Sperre) | combat_engine | 0.5 | HARTE Garantie (kein Dial): ein Treffer nie >50% max-HP → Oneshot aus Vollleben unmöglich. Normale Treffer ~20%, greift nur bei STAB×Typ×Crit-Stacks (User 2026-07-17) |
 | ⚔️ KAMPFMODELL: Feld + Bank | combat_engine | `fieldSlots` = 3 | **Seit 2026-07-27 kämpfen bis zu 3 Monster pro Seite GLEICHZEITIG** (User: "wie in einem jrpg … sie tauchen in der Rundenleiste auf"), der Rest wartet auf der Bank und rückt bei K.O. nach (Gegner auto, Spieler per Picker). Ersetzt das 1v1-Reservemodell von 2026-07-17, in dem eine Vierergruppe vier aufeinanderfolgende Duelle war. Freiwilliger Switch kostet keine RUNDE, nur AP. ⚠️ Die alten symmetrischen 3v3-Anker sind gelöscht — via ⚗️ Combat Lab neu einstellen |
+| Wilde Movesets: nur „ehrlich bezahlbare" Moves | combatant.dart `_wildMoveset` | Moves mit echtem AP-Preis ≤ AP-Vorrat der **aktuellen** Stufe | **2026-11-29 (Balance-Lauf Systeme).** Wilde nahmen die 3 STÄRKSTEN lernbaren Moves, und die Stufen-Kappung (`_capToStage`) drückte jeden Start-Move auf 4 AP — live haben alle 51 Moves `unlock_stage` 0 (`supabase/set_ability_unlock_stages.sql` nie angewendet). Ergebnis: jedes Lv-1-Wild trug Power-95–115-Moves (Inferno, Gaia's Wrath, Blitzschlag, Aderlass …) für 4 AP; 15–35 % aller Treffer aus Vollleben lagen ≥ 45 % max-HP (Sperre 50 %). Jetzt fieldet ein Wilder nur, was seine Stufe zum vollen Preis zahlen kann; die Kappung bleibt für **trainierte** Spieler-Moves (User 2026-07-19). Messung Knoten 1/2: Sieg 61→85 % / 72→90 %, grosse Treffer 15→9 % / 33→12 % |
+| KI: nicht sparen, wenn der Treffer jetzt reicht | combat_engine.dart `performAutoAction` 3b | — | **2026-11-29 (Live-Test).** Die Auto-KI spart AP für einen klar stärkeren Move („builds AP…"), auch wenn ein bezahlbarer Treffer das Ziel JETZT umwirft. Kampf 3 live auf Auto: Tidelord Lv 5 sparte Zug um Zug für Splash, die doppelt so schnelle Shadowmouse (Lv 3) traf ihn K.O. — 0 eigene Treffer; derselbe Kampf manuell: **ein** Attack, Sieg, ★★★, 74 % HP. Jetzt: erreicht der beste bezahlbare Move (mind. Attack) die Rest-HP des Ziels, wird nicht gespart. **Zweite Hälfte 2026-11-30:** unter 45 % HP mit einer Heilung im Kit spart die KI nicht mehr (die gesparten AP flossen jeden Zug in die Heilung, dann wurde wieder gespart: Heilen/Sparen/K.O. ohne Treffer in 32–37 % der Kämpfe), und ein Treffer, der das Ziel jetzt umwirft, geht vor Notheilung und Buff. Live-Tidelord (echte Gene) gegen Knoten 3, Auto, 500 Kämpfe: Start 100 % HP Sieg 89→**97 %**, 74 % HP 67→**94 %**, 50 % HP 59→**77 %**. Test `auto_ai_heal_bank_test.dart` |
 | Fähigkeits-EFFEKTE (Dauer + Wert) | ability_defs-Zeile (Dev: Fähigkeit → Effects) | 0 = Katalog-Default | **Pro Fähigkeit einstellbar seit 2026-07-30 (User).** Die Zahlen lagen als globale Konstanten in `status_effects.dart` — jeder Burn im Spiel war derselbe Burn. Jetzt trägt jeder Effekt seine eigene **Dauer** und seinen eigenen **Wert**; `0` heisst weiterhin Katalogwert, darum hat sich an keiner bestehenden Fähigkeit etwas geändert. Der Wert ist immer ein **positiver Bruchteil** („wieviel"): Schaden/Zug bei Burn+Poison, verlorene Speed bei Frost, Zugausfall-Chance bei Fear, verlorene Treffsicherheit bei Blind, gewonnener Stat beim Buff. Ein Effekt pro Familie (Status/Debuff/Buff/Heal/Lifesteal/Selbstkosten) — mehr könnte die Engine nicht anwenden. **Nicht** authorbar bleiben: Burns −20 % ATK, Frosts 10 % Zugausfall, Poisons +2 pp/Zug-Steigerung; die Form sagt sie aber explizit an |
-| Power → AP Umrechnung | Dials (Monster → AP · Kosten) | Power pro AP 13, Boden 1, Buff-Boden 1, Prio 15 | **Alles Dials seit 2026-07-30** (vorher: `13` und `15` als Literale in der Formel, also genau die Zahlen, die jeden Preis bestimmen, unerreichbar für Dev Mode). Kosten = (totalPower + Prio × PrioPower) ÷ PowerProAP, geklammert auf [Boden, AP-Vorrat der Endform]. Der **Buff-Dial ist ein BODEN**, kein Festpreis mehr — sonst war er für jeden Buff mit Effekt wirkungslos. Beide Böden 2026-09-08 auf **1** gesenkt (User: „damit es einige [Buffs/Debuffs] mit nur 1 AP gibt") — ändert nichts an bereits teureren Moves, senkt nur die Untergrenze für wirklich schwache. ⚠️ Über `kMaxPricedPower` (= 8 AP × 13 = **104 Power**) ist der Preis am Anschlag und jede weitere Stärke gratis; `AbilityDef.isOverPricedOut` meldet das, und die Form sagt um wieviel. Gleiches gilt für die Stufen-Kappung: ein zu starker Move als **Startfähigkeit** kostet nur 4 AP — die Form warnt jetzt auch hier |
+| Power → AP Umrechnung | Dials (Monster → AP · Kosten) | Power pro AP 13, Boden 1, Buff-Boden 1, Prio 15 | **Alles Dials seit 2026-07-30** (vorher: `13` und `15` als Literale in der Formel, also genau die Zahlen, die jeden Preis bestimmen, nicht von aussen veränderbar). Kosten = (totalPower + Prio × PrioPower) ÷ PowerProAP, geklammert auf [Boden, AP-Vorrat der Endform]. Der **Buff-Dial ist ein BODEN**, kein Festpreis mehr — sonst war er für jeden Buff mit Effekt wirkungslos. Beide Böden 2026-09-08 auf **1** gesenkt (User: „damit es einige [Buffs/Debuffs] mit nur 1 AP gibt") — ändert nichts an bereits teureren Moves, senkt nur die Untergrenze für wirklich schwache. ⚠️ Über `kMaxPricedPower` (= 8 AP × 13 = **104 Power**) ist der Preis am Anschlag und jede weitere Stärke gratis; `AbilityDef.isOverPricedOut` meldet das, und die Form sagt um wieviel. Gleiches gilt für die Stufen-Kappung: ein zu starker Move als **Startfähigkeit** kostet nur 4 AP — die Form warnt jetzt auch hier |
 | Effekt-POWER (→ AP) | ability_effects.dart `powerCoefficient` | 200 / 40 / 70 | **Jeder Effekt hat einen Powerwert (User 2026-07-30: „damit es vergleichbar wird mit den AP").** Power = Wert × Dauer × Chance × Koeffizient, negativ bei Selbstkosten. Drei Koeffizienten: **200** = bewegte HP (Anteil einer Lebensleiste), **40** = ein gebogener Zug (Speed/Treffer/ATK/DEF/Zugausfall), **70** = ein Anteil DIESES Treffers (Lifesteal/Rückstoss). Anker (bis 2026-09-08): Power 40 = Standardangriff = 3 AP — seit dem **PIN** unten gilt der Anker nur noch für generische Moves, nicht mehr für Attack selbst. Ersetzt die alten Pauschalen (+8 Status, +8 Debuff, +20 Lifesteal) **und den 4-AP-Deckel für Statusmoves** — der machte längere/stärkere Effekte gratis. Ein Standard-Status bei 30 % Chance ≈ 9 Power, also fast wie früher; ein 9-Züge-Burn mit 25 %/Zug kostet jetzt 8 AP. `AbilityDef.totalPower` ist die Summe, die Dev-Form zeigt sie pro Effekt und als Rechnung |
 | Standardangriff: 2 AP (fest) | Dials.basicAttackApCost, combatant.dart/combat_engine.dart | 2 (war 3) | **2026-09-08 (User: „attack soll so balanciert werden, dass es nur 2 AP kostet").** Bis dahin war Attacks Preis eine REINE KALIBRIERUNGS-KOINZIDENZ: `apCost` stand auf 0 (auto), und `kBasicAttackPower` (40, fixe Konstante) war so gewählt, dass 40÷13≈3 exakt den Dial traf. Ein Dial-Wechsel allein hätte das auseinanderlaufen lassen — jetzt trägt Attack (die echte DB-Zeile UND beide Code-Fallbacks) einen EXPLIZITEN `apCost: kBasicAttackApCost`, unabhängig von Power/PowerProAP. Schaden/Power von Attack (40) bleibt unverändert — nur der Preis sank. Ein generischer Power-40-Move preist weiterhin über die normale Formel (≈3 AP), NICHT über diesen Pin |
 | Neue billige Support-Moves | `supabase/add_cheap_support_moves.sql` | 5 neue, je 1 AP | **2026-09-08, gleicher User-Wunsch.** 3 schwache Selbst-Buffs (spurt/deckung/anheizen: 20 %, 1 Zug — bewusst schwächer als die bestehenden kampfrausch/zeitdruck/panzerung, die bei ihrer 2026-09-08 angehobenen Stärke weiter 3 AP kosten) und 2 „Growl"-artige 0-Schaden-Debuff-Moves (einschuechterung/stolperfalle: 60 % Chance, 20 %, 2 Züge). Alle NEUTRAL (jedes Monster lernbar), alle ERGÄNZEND — nichts an den bestehenden, stärkeren Buffs/Debuffs wurde verändert |
@@ -153,8 +202,8 @@ unschaffbar wird. Ein Test wacht darüber.
 | Mehrfachtreffer (Cleave/Serienangriff) | ability_defs.extra_hit_chance/extra_hit_same_target, Migration 0043 | 0 = einfacher Treffer, max. 3 Treffer | **2026-09-08 (User: „nicht nur 1 gegner treffen sondern 2 oder 3… mit jedem Treffer sinkt die Chance").** Nach dem 1. Treffer wird `extraHitChance` bis zu 2× gewürfelt — Treffer 3 braucht also `extraHitChance²`, sinkt also automatisch. `extraHitSameTarget=false` = **Cleave** (ein weiterer LEBENDER Gegner, tut allein nichts extra), `true` = **Serienangriff** (dasselbe Ziel erneut). Bepreisung folgt demselben Power-Modell: `totalPower += power×Chance + power×Chance²` — kein neuer Umrechnungs-Dial nötig. `CombatEngine._resolveOneHit` ist der EINE Treffer-Resolver, den sowohl der Haupttreffer als auch jeder Extra-Treffer aufrufen |
 | ⚡ AP AKTIONSPUNKTE (statt Energie) | creature_enums + Dials (Monster → AP) | Vorrat 4/6/8, Regen 3/4/5 | **Vorrat pro EVOLUTIONSSTUFE, Rest bleibt liegen** (User 2026-07-20; nicht level-abhängig): zu Beginn jedes eigenen Zuges kommen die Regen-AP dazu, gedeckelt auf den Vorrat — kein Vollauffüllen, alles darüber verfällt. Start: wer zuerst dran ist 2 AP, alle anderen 3. Angriff 3 AP, Switch 2 AP (zahlt das ABGEHENDE Monster, das eintretende regeneriert nicht), Buff 2 AP, sonstige Fähigkeit 2–8 AP aus `AbilityDef.resolvedApCost`. Ein Zug endet erst, wenn die günstigste Aktion nicht mehr bezahlbar ist — oder per «End Turn», was den Rest anspart. Das `energyCost`-Feld ist gelöscht, Fähigkeiten kosten nur AP |
 | catchRate (Fang) | capture_math | — | NUR noch Fenster-Breite (kQteMaxWidthBonus +120%, kQteWindowCatchK 100), NICHT Ring-Tempo. Zählt das AKTIVE Monster beim Fang, nicht die Gruppe → Catcher einwechseln (User 2026-07-17) |
-| kWildStatMult (nicht-Boss-Wilde) | combatant.dart | 0.85 | Nur Battle-Stats; gefangene behalten volle Gene. 3v1-Fangkampf gleiches Lv ≈ 100 % / ~17 % HP (nach Budget-Umstellung 2026-07-17) |
-| kCaptureWildStatMult (nur Fang-Kämpfe) | capture_math | 0.75 | ×0.85 Wild-Malus ≈ 0.64 gesamt. Fangen ist QTE-Skill-Check, der Kampf davor nur der Hebel (User-Report 2026-07-17: Oneshots durch STAB×Typ×Crit-Stack bis 4,5×). Achtung: Stack kann Oneshots bei Off-Budget-Spezies weiterhin erlauben — Budgets via Dev Mode ⚖️ fixen |
+| kWildStatMult (nicht-Boss-Wilde) | combatant.dart | 0.95 (war 0.85, User 2026-11-30: etwas härter) | Nur Battle-Stats; gefangene behalten volle Gene. 3v1-Fangkampf gleiches Lv ≈ 100 % / ~17 % HP (nach Budget-Umstellung 2026-07-17) |
+| kCaptureWildStatMult (nur Fang-Kämpfe) | capture_math | 0.75 | ×0.85 Wild-Malus ≈ 0.64 gesamt. Fangen ist QTE-Skill-Check, der Kampf davor nur der Hebel (User-Report 2026-07-17: Oneshots durch STAB×Typ×Crit-Stack bis 4,5×). Achtung: Stack kann Oneshots bei Off-Budget-Spezies weiterhin erlauben — Budgets via authoring ⚖️ fixen |
 | xpToNextLevel (Faktor·L^Exponent) | xp_balance (Dev: ⚖️ → XP) | 6 · L^2.5 | Level-Tempo an Stage-Tempo koppeln. Seit 2026-07-26 dev-authorbar statt konstant — der Reiter zeigt zu jeder Kurve die XP UND die Stunden pro Level |
 | Kill-XP (Faktor·Stufe^Exponent) | xp_balance (Dev: ⚖️ → XP) | 9 · L^1.8, Boss ×3 (war 1.3 seit 2026-07-29, angehoben 2026-11-02; Live-Wert per `supabase/balance_kill_xp_1_8.sql`) | **Kampagnen-Probe 2026-11-02**: jeder Pfadkampf einmal, XP auf die Gruppe verteilt, Ø ×1.25 Sterne. Bei 1.3 lag das Team bei Kampf 30 auf Lv 9 gegen Lv-15-Gegner, bei Kampf 57 auf Lv 14 gegen Lv 32 (60–85 % HP-Verlust pro Kampf, Auto-Kampf verliert). Bei 1.8: Kampf 1–10 identisch, Kampf 30 Lv 13/15, Kampf 57 Lv 21/32 — der Rest kommt aus Jagden und Training. Kills pro Level wachsen weiter mit L^0.7, also kein Schneeball. |
 | ~~Kill-XP alt~~ | — | 9 · L^2.3, Boss ×6 | Was ein besiegtes Monster NACH SEINER STUFE zahlt, summiert über das Gegnerteam und auf die eigene Gruppe aufgeteilt. Seit 2026-07-26 authorbar — DIE Schraube fürs Level-Tempo, weil Kämpfen der Hauptweg ist. Der Reiter zeigt dazu „Siege bis zum Level-Up" |
@@ -162,11 +211,13 @@ unschaffbar wird. Ein Test wacht darüber.
 | workPerHour / workLevelGrowth (Arbeit) | xp_balance (Dev: ⚖️ → XP) | 10 XP/h, ×1,05 pro Gebäudestufe | EIN Wert für JEDES Gebäude mit Monster-Slots (User 2026-07-30: „Jedes Gebäude, welches Monster anstellt soll EP geben. Jedes Gebäude gibt genau gleich viel EP"). Wachstum bewusst schwach („nicht sehr stark"): ×1,6 auf Stufe 10, ×2,9 auf Stufe 24 — primäre EP-Quelle bleibt Kampf/Training. Ersetzt den per-Gebäude-`xp`-Effekt, der auf 11 Ära-I-Gebäuden lag und auf ~40 späteren mit Arbeitsplätzen NICHT |
 | ~~per-Gebäude `xp`-Effekt~~ | — | GELÖSCHT 2026-07-30 | War pro Gebäude einstellbar und darum pro Gebäude anders — Lehmgruben, Raffinerien und Spezialgebäude ab Ära II zahlten gar nichts. Regel jetzt in `CreaturesController.xpRatePerHour`, Zahl in `XpConfig.workPerHour`; DB-Zeilen mit `xp` werden beim Laden verworfen |
 | ~~kPassiveXpPerHour~~ / ~~eraXpMultiplier~~ | — | GELÖSCHT 2026-07-26 | Der pauschale Arbeits-Floor und der Ära-Aufholfaktor sind weg (User: „das braucht es nicht"). Seit 2026-07-30 zahlt jeder Arbeitsplatz wieder etwas — aber als EINE settlement-weite Rate, nicht als Floor pro Gebäude; eine spätere Ära zahlt mehr, weil ihre Monster höherstufig sind, nicht wegen eines Multiplikators |
-| breedHours / hatchHours (pro Seltenheit) | species_balance (Dev: ⚖️ → Breeding) | 4/6/8/16 h | ZWEI getrennte Uhren seit 2026-07-26 (Paarung im Breeding Hut, Ausbrüten in der Hatchery), gleich vorbelegt. Der Reiter rechnet Wunschdauer → nötige Power |
+| breedHours / hatchHours (pro Seltenheit) | species_balance (Dev: ⚖️ → Breeding) | **16/32/64/128 h** (Code = live seit 2026-07-29; die alte Zeile sagte 4/6/8/16) | ZWEI getrennte Uhren seit 2026-07-26 (Paarung im Breeding Hut, Ausbrüten in der Hatchery), gleich vorbelegt. Der Reiter rechnet Wunschdauer → nötige Power |
 | kBreedingK (Halbwertspunkt) | creature_enums | 260 (war 60) | Arbeiter-Beschleunigung: Power = Σ(breeding-Stat × Rollen-mult × Stufenfaktor); Ersparnis = P/(P+260). KEIN Deckel mehr (2026-07-26, vorher −50 %) — nur abflachend: Power 260 = −50 %, 1040 = −80 %, 2340 = −90 %; Dauer geht gegen 0, wird aber nie 0. Der Deckel machte Gebäudestufen ab dem zweiten Brüter wertlos. **K angehoben 2026-09-28** (User-Report: ein einzelner Brüter mit Stat 114 war bei K=60 schon −66 %, und die Rolle hat mult 1 — Power IST der Stat — sodass über 10 Brüter die Dauer fast auf 0 drückten; bei K=260 macht derselbe Stat-114-Brüter ≈−30 %, zehn davon ≈−81 %). |
 | Gebäude-/Era-Kosten, researchSeconds (=bpCost×72) | building/tech/era defs | — | gegen 5–7-Tage-Anker |
 | buildingYieldFactor (Gebäude-Level) | building_definitions | 1+0.5·(L−1) | Ertrag/Boni pro Level: L5 = ×3. Skaliert workshopPower, Housing, buildSpeed/queue-Boni |
-| buildingCostFactor / buildingTimeFactor | building_definitions | 1.6^(L−1) | Upgrade-Kosten & -Zeit: L5 = ×6.55. Kosten wachsen schneller als Ertrag → Upgrade ist Platz/Bequemlichkeit-Trade |
+| buildingCostGrowth / buildingTimeGrowth (globale Kurve) | Dials (Code-Default), `BuildingDef.costFactor`/`timeFactor` | **×1,5 / ×2,0 pro Level** (2026-11-28b; vorher pro Gebäude 1,3 bzw. 1,3/1,55 in `metadata`) | Jedes Gebäude ohne eigenen Faktor folgt der Kurve — neue/umbenannte Gebäude automatisch. Ein im Gebäude-Datensatz bewusst gesetzter Faktor gilt weiter (und nur der wird gespeichert). Herleitung §11 |
+| baseQueueSlots / Builder Camp `buildSlots` | Dials / building_effects | **1** (war 0) / **+1 ab L1** (war L3) | 2026-11-28b: 1 Slot zu Beginn, 2 mit dem Builder Camp (Kampf 4), eine vorbezahlte Baustelle in der Warteschlange. §11 |
+| Scout Post `expeditionSlots` | building_effects | **2 auf L1** (war 1), +1 auf L3/9/15/21 | 2026-11-28b, Split Richtung 40/60. Basis-Pool bleibt 0 (User 2026-07-29: Scout Post ist die ganze Quelle; live steht er auf 1) |
 | kFreeBuildingLevelCap / kMaxBuildingLevel | building_definitions | 5 / 10 | Level 1–5 ohne Forschung. kMaxBuildingLevel ist seit 2026-07-26 nur noch der DEFAULT für Defs ohne eigene `maxLevelPerEra` — eine authorierte Stufenzahl (z. B. 21) gilt wirklich, und alle per-Level-Effekte inkl. `slotSteps` skalieren mit hoch |
 
 ### Kampf-Kalibrierung (2026-07-16, per Monte-Carlo abgeschlossen)
@@ -181,7 +232,7 @@ alles (3v1 trivial selbst bei −8; 3v3 = 80–89 % HP-Verlust bei 73–83 %).
 - Neue Basis `(Power/40)·ATK·(ATK/(ATK+DEF))·damageScale + 2` — ATK trägt
   den Growth (Kampflänge level-stabil), DEF = %-Mitigation, Gaps wirken in
   beide Richtungen. Dial: `CombatEngine.damageScale = 0.55`.
-- Wilde (nicht-Boss) kämpfen mit `kWildStatMult = 0.85` (combatant.dart) —
+- Wilde (nicht-Boss) kämpfen mit `kWildStatMult = 0.95` (combatant.dart) —
   nur Battle-Stats, gefangene behalten volle Gene. Boss bleibt ×1,2.
 
 > **3v3-Anker GELÖSCHT (User 2026-07-17):** die alten symmetrischen
@@ -274,9 +325,114 @@ Der Region-Boss verlangt also ein **gelevelltes 3er-Team (~Lv20)** — korrekt
 für ein Ära-Gate. In der Praxis leichter, da die Simulation **Evolution nicht
 abbildet** (Evolution I liegt in Era I und ist ein echter Power-Sprung).
 
+> **Bug 2026-11-29 (behoben): wilde Legendäre kämpften auf der Lair-Kurve.**
+> Seit 2026-11-07 nähert sich ein *eigenes* Legendäres asymptotisch einem
+> Maximum (`LegendaryMath.equivalentLevel`: Lv 20 ≙ Lv 61). `Combatant.fromSpecies`
+> rechnete die Stats eines **wilden** Bosses über dieselbe Instanz-Formel — der
+> Lv-20-Solarion auf Knoten 20 kämpfte also mit Lv-61-Werten ×1,2 (HP 138,
+> ATK 166, SPD 179). Gemessen (Live-Knoten, 200 Kämpfe): Viererteam Lv 16 → 0 %,
+> Lv 28 → 0 % (nur Boss: 2 % / 21 %). Jetzt: ein **Wilder auf Level L kämpft auf
+> Level L** (lineare Formel); die Lair-Kurve gilt nur für eigene Legendäre.
+
 **Daraus folgt zwingend:** `team_size_3` musste von Era II nach **Era I**
 wandern — ein 2er-Team schlägt den Boss bei *keinem* Level, und Era II liegt
 hinter genau diesem Boss (sonst: Deadlock).
+
+### 4d. Stat-Profile & Starter-Fairness (Balance-Lauf Systeme 2, 2026-11-29b)
+
+Rohdaten + Probe: `docs/qa/balance/2026-11-29b/` (`probe2_test.dart.txt`,
+Live-Dumps aus `2026-11-29/`, echte CombatEngine). Drei Messungen: **R1** jede
+Live-Art mit ihrem echten HP/ATK/DEF/SPD-*Profil* auf das gleiche Budget gesetzt
+(1v1 Rundlauf, nur Attack — misst nur die Verteilung), **R2** die echten Arten
+mit Genen/Moves/Typ, **G** die Archetyp-Tabelle aus §3.
+
+**Warum Spezialisten verlieren (Ursache, nicht Dial):** jeder Stat wirkt
+*multiplikativ* (Züge × Schaden × Ausdauer), und bei gleicher Summe ist ein
+Produkt am grössten, wenn es ausgeglichen ist — Allrounder/leicht gemischte
+Profile gewinnen strukturell. Dazu zählen die Stats ungleich viel (Elastizität
+bei ATK = DEF): **ATK 1,5 · HP 1 · SPD 1 · DEF 0,5** — ATK steckt doppelt im
+Schaden (`ATK·ATK/(ATK+DEF)`), DEF halb. Live-Profile: HP-/DEF-lastige Arten mit
+ATK < 15 % (Nightblade, Sparkit, Cinderhawk, Thornwood, Snowmote) gewinnen
+0–12 %, Korrelation Anteil→Sieg HP −0,66, DEF −0,68, ATK +0,47, SPD +0,57.
+
+**Geprüfte Formel-Dials** (beide neu, Dial-Defaults in `combat_tuning.dart`, **ausgeliefert
+neutral** — identische Ergebnisse wie vorher, Test `combat_formula_dials_test.dart`):
+`ctbSpeedExponent` (Züge ∝ Tempo^e) und `defenseRefBlend` (Mitigation misst
+gegen einen Level-Referenzwert statt den eigenen Angriff → ATK zählt linear).
+
+| Option (e · Blend · defenseWeight) | R1 Streuung (sd) | R1 im Band 35–65 % | G Guardian / Tank / Skirmisher | Boss Knoten 20 (Lv 12 vs 4× Lv 10) |
+|---|---|---|---|---|
+| 1 · 0 · 1 (**Ist**) | 27,6 | 8/30 | 7 / 18 / 96 % | 53 % |
+| 0,7 · 0 · 1 | 26,8 | 11/30 | 7 / 18 / 92 % | 69 % |
+| 0,5 · 0 · 1 | 26,9 | 10/30 | 8 / 27 / 85 % | 77 % |
+| 0,7 · 1 · 1 | 24,8 | 9/30 | 8 / 22 / 85 % | 92 % |
+| 0,5 · 1 · 1 | 23,9 | 9/30 | 9 / 34 / 78 % | 96 % |
+| 0,7 · 1 · 2 (Schaden ×1,5 ausgeglichen) | 24,3 | 8/30 | 8 / 25 / 83 % | — |
+
+**Ergebnis:** kein Dial bringt die Archetypen ins Band 35–65 % (Guardian bleibt
+7–9 %, weil 90 DEF bei Elastizität ≤ 0,75 nie 25 ATK + 20 SPD aufwiegen). Der
+Referenz-Blend halbiert zudem den Wild-Malus ×0,85 und den Boss-Bonus ×1,2 auf
+der Angriffsseite (Boss 53 → 92–96 %) — er bräuchte eine Neukalibrierung von
+`wildStatMult`/`bossStatMult`. **Darum bleiben beide Dials neutral.**
+
+**Umgesetzt (User-Freigabe 2026-11-29): Kampfbudget pro ARCHETYP gewichtet.**
+Erster Versuch — lineare Punktpreise pro Stat (HP 0,8 · ATK 1,2 · DEF 0,6 ·
+SPD 1,0 Budgetpunkte pro Statpunkt, so freigegeben) — gemessen und **verworfen**:
+ein Preis skaliert einen Stat für ALLE Monster gleich, also bleibt das
+Verhältnis Guardian : Allrounder (90 : 40 DEF) dasselbe. Ergebnis Guardian 6 %,
+Skirmisher 95 %, und jeder Kampf doppelt so lang (3v1 Lv 5: 5 → 10 Aktionen),
+weil alle mehr DEF und weniger ATK hatten. Mathematisch: bei multiplikativen
+Stats hängt der Grenznutzen eines Budgetpunkts nicht vom Preis ab, nur von der
+Elastizität. Was wirkt, ist ein **Budgetfaktor je Archetyp**
+(`kCombatArchetypeBudgetFactor`, `stat_budget.dart`): eine Verteilung auf den
+schwächer zählenden Stats bekommt mehr Punkte. Startwert aus der Iso-Power-
+Bedingung Π Anteil^w gleich für alle (Stat-Gewichte w: HP 1 · ATK 1,5 · DEF 0,5
+· SPD 1,3 — mit den freigegebenen Gewichten 0,8/1,2/0,6/1,0 als w: Guardian 26 %,
+Sprinter 82 %), dann drei gemessene Korrekturen:
+
+| Archetyp | Faktor | Rundlauf Lv 10 vorher → nachher | Lv 3 / Lv 20 nachher |
+|---|---|---|---|
+| Allrounder | 1,00 | 74 → 54 % | 59 / 55 % |
+| Bulwark | 1,21 | 28 → 58 % | 47 / 50 % |
+| Berserker | 1,00 | 62 → 46 % | 59 / 59 % |
+| Guardian | 1,38 | 7 → 54 % | 46 / 62 % |
+| Sprinter | 1,03 | 67 → 53 % | 61 / 51 % |
+| Tank | 1,26 | 18 → 61 % | 59 / 55 % |
+| Bruiser | 1,05 | 53 → 50 % | 51 / 55 % |
+| Glaskanone | 0,91 | 91 → 65 % | 54 / 68 % |
+| Skirmisher | 0,91 | 96 → 58 % | 59 / 57 % |
+| Duelist | 1,10 | 43 → 53 % | 61 / 43 % |
+
+Allrounder = 1 → die Anker (§4a, Allrounder-basiert) bleiben: 3v1 Lv 5 5 Akt.
+4 % HP, Wild +8 7 Akt., Boss Lv 11 9 Akt. Würfeln (`rollCurves`,
+`buildCurves`, `buildArchetypeCurves`), Budget-Prüfung und die
+„Fix"-Normalisierer rechnen den Faktor mit (Archetyp aus der Verteilung
+abgeleitet). Wer den Faktor ändert, muss die Arten neu würfeln.
+
+**Alle Arten neu gewürfelt** (`supabase/balance_alles_2026-11-29.sql`):
+jede Art behält Rolle (Archetyp, Prios, Früh-/Spätstarter) und Arbeits-Stats,
+nur die Kampf-Stats sind neu (jitter 0,35, Seed 20261129; Starter exakt ohne
+Zufall). Übersicht `docs/qa/balance/2026-11-29b/rerolled_overview_*.txt`.
+
+| Messung (echte Arten, Gene, Moves) | vorher | nachher |
+|---|---|---|
+| Starter-Spiegel Lv 1/5/10 Infernoclaw | 38/41/42 % | 46/48/49 % |
+| … Tidelord / Vineguard | 52/52/51 · 61/59/61 % | 50/50/50 · 55/52/52 % |
+| Infernoclaw gegen 10 Commons Lv 10 (Sieg / HP-Verlust) | 71 % / 60 % | 91 % / 35 % |
+| Epic-Schnitt im Arten-Rundlauf Lv 10 (Min–Max) | 68 % (35–83) | 55 % (47–73) |
+| Pfadknoten 1–19 (mit Pfad-SQL) | 95–100 % | 98–100 % |
+| Boss Knoten 20 allein Lv 12 | 53 % | 99 % → **Boss + 1 Begleiter: 73 %, 15 Akt., 55 % HP** (Pfad-SQL angepasst) |
+| 1v1 Common Lv 5 gegen Wild +8 | 39 % | 28 % |
+
+Die verworfene Einzel-Korrektur (Infernoclaw ATK↔DEF tauschen, Spiegel 43–49 %)
+ist im Neuwürfeln aufgegangen; ihre SQL-Datei wurde gelöscht (nie angewendet).
+
+**Evolution an die Ära-Kappe (User-Freigabe 2026-11-29):** Stufe 2 lag bei
+Uncommon/Rare/Epic auf Lv 21–30 (Ära III), nur Commons entwickelten sich vorher.
+Jetzt Stufe 2 in Ära II: Epic 18–20 (Infernoclaw/Vineguard 18, Tidelord 20),
+Rare 16–20, Uncommon 14–15; Stufe 3 behält den Abstand von 25 Level (Lv 39–45,
+Ära IV–V). Commons (7–15 / 25–36) und Legendäre (Level = Gebäude) unverändert.
+Gleiche SQL.
 
 ## 5. Werkzeuge & Vorgehen
 
@@ -478,6 +634,22 @@ zusammen max. −90 %).
   auf Load und im Tick — wie Expeditionen und Zucht. Nicht energie-gekoppelt:
   ein Monster heilt, ob du gelaufen bist oder nicht.
 - Mit **Gold abkürzbar** wie jeder andere Timer (§9), nach Restzeit bepreist.
+- **Notfall-Regel (2026-11-29, Softlock-Fix).** Sind **alle** Monster K.O. und
+  keines in Behandlung, kostet die **nächste** Behandlung höchstens, was im
+  Lager liegt (bei 0 Fisch: gratis). Die **Zeit** bleibt voll. Gilt nur für die
+  erste Behandlung — danach liegt jemand in der Hütte, der Zustand ist vorbei,
+  ein ganzes K.O.-Team heilt also nicht gratis: ein Monster kommt zurück,
+  verdient, und zahlt den Rest. Anlass: Epic-Starter K.O. kostet live
+  56 HP × 0,35 × 2 ≈ **40–44 Fisch**, das Startgeschenk ist **20**, und ohne
+  stehendes Monster gibt es keine Jagd, keinen Sammel-Trip, keinen Kampf, und
+  der Markt liegt hinter einer Prüfung — das Konto war endgültig blockiert.
+  Code: `isStrandedRoster` + `healCost(stranded:)` in `healing_cost.dart`, die
+  Hütte zeigt „Emergency care". **Zweite Hälfte (Live-Test 2026-11-29):** eine
+  unbesetzte Hütte heilt niemanden (User 2026-08-24), und ein K.O.-Monster ist
+  „Unfit" und lässt sich nicht stationieren — ein einzelnes K.O.-Monster war
+  also auch MIT Fisch unheilbar (Hospital „0/0 treating"). Im Notfall gilt
+  darum auch die Platz-Kappe nicht (`CreaturesController.treatmentCapacity`),
+  wie schon im Tutorial. Test: `test/emergency_heal_test.dart`.
 
 **Skalierung (User-Anforderung: „muss skalierbar sein, da in einer neuen Ära
 neue Ressourcen dazukommen").** Nichts, was Goods ausgibt, nennt `fish` oder
@@ -543,7 +715,8 @@ alles — Verkauf und alle drei Skip-Knöpfe lesen dieselben Raten):
 | `kBasicSellRate` | 0.1 | Handelswert: 10 Holz/Stein ≙ 🪙 1 (Tausch und Shop rechnen damit) |
 | `kGoodsSellRate` | 0.35 | Handelswert: ~3 Fisch/Fell ≙ 🪙 1 |
 | `kSellPayoutFactor` | 0.001 | **Ein Verkauf zahlt nur ein Tausendstel**: 10 000 Holz/Stein → 🪙 1, ~2 900 Waren → 🪙 1 |
-| `kSecondsPerGold` | 6 | **🪙 1 ≈ 6 Sekunden: 1 Minute = 🪙 10, 1 Stunde = 🪙 600** |
+| `kSecondsPerGold` | 6 | **🪙 1 ≈ 6 Sekunden: die erste Minute = 🪙 10** |
+| `kSkipTimeExponent` | 0.75 | **seit 2026-11-28b konkav** (CoC-Gem-Kurve): 🪙 = 10 × Minuten^0,75 → 10 min 57, 1 h 216, 4 h 610, 1 Tag 2 338 (vorher linear 600/h, 14 400/Tag). §11 |
 
 **Änderung 2026-09-22 (User: „Gold muss wirklich wertvoll sein“).** Gold wird nicht
 mehr aus Überschuss gemacht, sondern **verdient**: Daily Tasks samt Tages-Truhe
@@ -601,8 +774,265 @@ Tag Holz am Markt (Aufschlag 2,5). Gold zwingt damit zur Wahl — genau das
 Ziel. Erst-Sterne einer Region (bis 🪙 1140) sind der grosse Batzen und
 belohnen gutes Spielen statt Wiederholung.
 
+**Nachmessung 2026-11-30 (Tagessimulation `docs/qa/balance/2026-11-30/goldsim.js`,
+5 Seeds, aktiv, 3 Kämpfe/Tag, Live-Werte nach den offenen SQL-Dateien):**
+die passive Hälfte oben gibt es in Ära I **nicht** — live produziert nur das
+Haus Gold (0,25 🪙/h, klein und gross), keine Burg/Kirche/Marktplatz. Der
+Schnitt landet trotzdem im Ziel, aber aus einer anderen Quelle:
+
+| Quelle (Ø Tag 1–7) | 🪙/Tag |
+|---|---|
+| Erst-Sterne (60 je Knoten mit ★★★) | ~136 (Tag 1–5 ~190, danach 0) |
+| Tagesaufgaben (3 Aufgaben, Ø 41–45) + Truhe | ~37 + ~22 (Truhe ~50 bei gehaltener Serie) |
+| Häuser | 2 → 36 (mit der Zahl der Häuser) |
+| Gold-Trip (Tragkraft ≈ 8) | ~8 |
+| Boss Region 1 | 60 einmal |
+| **Summe** | **~232** (Tag 6–7, Pfad durch: **~110**) |
+
+Senken in Ära I: nur der **Skip** (Markt und Item-Shop hängen am Handelsposten,
+der auf keinem Knoten liegt). Bei 10 × Min^0,75 kauft ein Tag ~44 min (linear
+600/h: ~23 min). **Gold-Lager:** jede Gold-Belohnung wird an der Kappe
+abgeschnitten (Basis 100, +100 Vault L1); wer spart, verliert ~200 🪙/Tag,
+Survival-Erstläufe (675 / 2 175) gehen zu 75–90 % verloren.
+
 ## 10. Offene Folgen
+- **Live-Durchlauf nach balance_alles (2026-11-30, Wegwerf-Account,
+  Rohdaten/Screens `docs/qa/balance/2026-11-29b/live/`):**
+  - **Softlock behoben: Tutorial-Jagd ohne Expeditions-Slot.** Schritt „Catch a
+    second monster" verlangt eine Jagd, der Basis-Pool ist 0 und der Scout Post
+    kommt erst mit Knoten 2 → Knopf „No expedition slots — build a Scout Post",
+    das Tutorial hing fest (jeder neue Account). Jetzt hat die geführte Jagd
+    (IntroStep.firstCapture) immer einen Platz (`expeditionSlotsFor`), sonst
+    bleibt der Scout Post die ganze Quelle. Test `expedition_slots_test.dart`.
+  - Tutorial-Heilung: Infernoclaw hat jetzt 83 HP (vorher ~50) → Heilung aus
+    1 HP kostet 29 Fisch, Startvorrat 20 → wird auf 20 gedeckelt, der Spieler
+    steht danach mit 0 Fisch da (Fish Shop kommt mit Knoten 2).
+- **Balance-Lauf Systeme 2b 2026-11-29 (Rohdaten `docs/qa/balance/2026-11-29b/`):**
+  - **Archetyp-/Tempo-Schieflage — behoben:** Formel-Dials wirkungslos
+    (neutral ausgeliefert), lineare Stat-Preise wirkungslos; umgesetzt ist ein
+    Kampfbudget-Faktor pro Archetyp, alle Arten neu gewürfelt (§4d,
+    `supabase/balance_alles_2026-11-29.sql`). Archetypen 46–65 %.
+  - **Starter:** im Neuwürfeln enthalten (Spiegel 46–55 %). Die Gene ALLER
+    bestehenden Monster werden mitskaliert (User 2026-11-29, Spiel unreleased;
+    Gen ÷ Art-Wert bleibt, idempotent). Alle offenen Balance-SQL liegen jetzt
+    in EINER Datei: `supabase/balance_alles_2026-11-29.sql`.
+  - **Bug behoben: Heil-Item belebte K.O.-Monster.** Die Monster-Detailseite bot
+    einem K.O.-Monster die Heiltränke an, `useItemOn` nahm sie: ein Minor Potion
+    (2 Fisch) holte einen Epic-Starter mit 40 HP zurück — billiger als der Revive
+    Charm (4 Fleisch) und vorbei am K.O.-Aufschlag der Hütte (Lv 5 Epic ≈ 40
+    Fisch + 1,7 h). Jetzt: Heil-Items nie auf K.O. (`canUseOn(isKo:)`,
+    Controller + Detailseite; die Tasche filterte schon). Test `crafting_test.dart`.
+  - **Feinschliff (gemeldet):** Minor Potion heilt 20 HP/Fisch, die Hütte 5
+    (Common) bzw. 2,9 (Epic) HP/Fisch — Bremse ist allein die Werkbank-Zeit
+    (Thinker Circle, Forschung teilt sich die Slots). Bewusst so lassen, solange
+    Tränke Belohnung/Werkbank-Zeit kosten.
+  - **Evolution — angepasst:** Stufe 2 von Uncommon/Rare/Epic jetzt in Ära II
+    (14–20, Starter 18–20) statt Ära III (§4d, gleiche SQL).
+- **Balance-Lauf Systeme 2 2026-11-30 (Rohdaten `docs/qa/balance/2026-11-30/`):**
+  - **Bug behoben: `battles_cleared` blieb nach einem Sieg stehen.** `_persist`
+    löschte `_progressDirty` NACH den Schreibvorgängen; lief gerade ein
+    Tick-Persist, wurde die neue Zahl nie geschrieben (Wegwerf-Account: Sterne
+    für Knoten 3 gespeichert, `battles_cleared` 2). Flags werden jetzt vor dem
+    Schreiben übernommen und bei Fehler zurückgesetzt, ein Aufruf während
+    eines Laufs schreibt danach nach. Test `persist_race_test.dart`.
+  - **Bug behoben: Auto-KI Heilen/Sparen-Schleife** (Zeile „KI" in §4).
+  - **Tagesaufgaben:** Sammel-/Fang-/Holz-Aufgaben wurden auch ohne
+    Expeditions-Slot (vor dem Scout Post) gewürfelt, „Eier ausbrüten" schon mit
+    der Brutstätte allein — jede kostete Truhe und Serie. Jetzt ausgeschlossen
+    (`impossibleDailyTaskKinds`, Test `daily_tasks_reachable_test.dart`).
+  - **Survival-Rekord live nie gespeichert** (Spalte aus Migration 0042 fehlt)
+    → jeder erste Lauf einer Sitzung zahlt die volle Dreieckszahl;
+    `supabase/balance_alles_2026-11-29.sql` legt sie an. Floorkurve
+    (200 Läufe/Zelle, ohne Heilung): 1 Monster Lv 5 Median 3 Etagen, 3er Lv 5 9,
+    3er Lv 10 11, 6er Lv 10 19, 6er Lv 20 25 — Teamgrösse wirkt stark, kein Dial-Bedarf.
+  - **Zucht:** live `breedingK` 60 statt der entschiedenen 260 → gleiche SQL.
+    Zuchthütte + Brutstätte erst auf Knoten 14: Zucht ist in Ära I praktisch
+    Ära-II-Inhalt (gewöhnliches Paar 32 h Basis, mit einem Ø-Brüter 27 h).
+  - **Fang:** Köder sind die Grenze, nicht der Kampf. Jeder Fangversuch kostet
+    einen Köder (Fish Bait: 2 Fisch + 15 min Werkbank, d. h. ~1,5–1,8 h mit
+    einem Crafting-15-Monster), Belohnungen geben in Ära I nur 2 (Knoten 7/16)
+    plus die Truhe. Und 20–30 % aller Funde fallen schon durch EINEN Attack aus
+    Vollleben → nie fangbar (es gibt keinen schwächeren Move). Messung
+    (`probe_C2_*`, Mensch-Strategie „mit Attack anschlagen, dann fangen"):
+    gefangen 53–69 % der Funde; 1 Monster gegen 3 Funde gewinnt nur 26–53 %,
+    gegen 1–2 Funde 95–100 %. 5–8 Fänge/Tag gehen erst mit 2+ Monstern,
+    kurzen Jagden (500/1 000 Schritte: die ertragreichsten pro Schritt) und
+    einem Crafter, der ~10 Köder/Tag macht.
+  - **Tote Belohnung:** Knoten 5/15 vergeben `pack_fur_10`, Fell ist kein Gut
+    mehr → gleiche SQL tauscht auf Fisch.
+  - **PvP:** nur Freundes-Herausforderungen, ±15 Wertung, keine Belohnung,
+    kein Level-Ausgleich. Arten-Rundlauf 3v3 Lv 10 (4 000 Kämpfe): Siegquote
+    5 % (Glacielle) bis 88 % (Shadowmouse) — derselbe Tempo/DEF-Befund wie
+    beim Archetyp-Rundlauf; ohne Belohnung kein Blocker.
+- **Balance-Lauf Systeme 2026-11-29 (Rohdaten `docs/qa/balance/2026-11-29/`):**
+  - **Messmethode:** der stilisierte Monte-Carlo (Allrounder ohne Moves) sagt
+    „alles im Anker" — erst mit den LIVE-Daten (Spezies, Moves, Pfadknoten)
+    in der echten Engine zeigt sich die Lage (`systems_probe_test.dart.txt`).
+  - **Lange Kämpfe 3v2 … 5v4 (10–27 Aktionen) sind gewollt:** es sind ~5
+    Team-Aktionen **pro Gegner** (= der Anker „4–6", der für EIN Wild gilt)
+    bzw. 3–4 Runden. Kein Dial-Bedarf.
+  - **Pfad Ära I** brach die Regel „Gegner ≤ Party − 1" (2v3, 2v4) und die
+    Level-Kappe 10 (Gegner bis Lv 30, Boss Lv 20 + 3 Begleiter) →
+    `supabase/balance_alles_2026-11-29.sql` (nicht angewendet). Danach Knoten
+    4–19 95–100 % Sieg, 5–28 % HP; Boss Lv 12 allein ≈ 58 % gegen ein
+    Viererteam Lv 10 (Auto).
+  - **Scout Post erst auf Knoten 8** bei Basis-Pool 0 → nach dem Tutorial
+    keine Jagd/kein Sammeln bis Knoten 8. Gleiche SQL legt ihn zusätzlich auf
+    Knoten 2.
+  - **Offen (Formel, User-Entscheid):** Tempo zählt linear in die
+    Zugfrequenz, Schaden ~ATK²/(ATK+DEF): im Archetyp-Rundlauf (1v1, Lv 10)
+    gewinnt Skirmisher 96 %, Glaskanone 91 %, Guardian 7 %, Tank 18 %,
+    Bulwark 28 %. Weder `defenseWeight` 2 noch Tempo^0,5 hebt Guardian/Tank
+    über 30 %. Folge: der Feuer-Starter (Infernoclaw, DEF-Bau) ist der
+    schwächste Starter (Lv 1 gegen die 10 Commons Ø ~45 % statt ~90 %).
+- **Aufbau-Lauf 2026-11-28 (Rohdaten `docs/qa/balance/2026-11-28/`):**
+  - Softlock: Starter (Epic) K.O. mit nur einem Monster kostet 44 Fisch, das
+    Startgeschenk sind 20 — kein freies Monster für Jagd/Sammeln/Fish Shop,
+    kein Markt. Braucht eine Notfall-Regel (User-Entscheid). **Teil gelöst
+    2026-11-28b:** Produktion steht bei K.O. nicht mehr still (Grundrate, §11),
+    ein leerer Fish Shop macht ~1,4 Fisch/h (L1). Die Heilkosten selbst bleiben
+    offen.
+  - ~~Arbeiter-Output wächst linear mit der Sammlung, Sammeln hat einen Slot →
+    passiv bleibt ~73 % statt 40 %.~~ 2026-11-28b: 50 % (§11).
+  - ~~Bauzeiten Ära I sind Minuten~~ 2026-11-28b: Bauzeit ×2/Level (§11).
+  - Pfad-Knoten 7/9 vergaben umbenannte ids (Fix in
+    `supabase/balance_aufbau_kurven_2026-11.sql`), Knoten 18 vergibt nicht
+    existierende Gebäude; Trade Center/Training Grounds/Caravanserai/Butcher
+    Shop sind auf keinem Knoten → nie baubar.
+  - `kJumpstartTimeScale` ist im Code **0.02** (×50), §6 sagt 0.2 — daher der
+    1-Gold-Skip im Tutorial. Nach dem Intro ist jeder Skip einheitlich
+    600 🪙/h (Bau, Heilung, Training; Jagd über 100 Schritte/min).
 - Release-/Verwertungs-Mechanik (Fang-Tempo 5–8/Tag).
 - Era II+: Kosten so staffeln, dass spätere Eras länger dauern dürfen.
 - Energie-Pool (5000 Schritte = 100 % = 24 h, 10 000 = 125 % = 30 h, Überschuss verfällt) bewusst beibehalten — einzige
   Fitness-Kopplung.
+
+## 11. Aufbau-Kurven: Grundproduktion, Level-Kurven, Slots (2026-11-28b)
+
+User 2026-11-28: „Produktion läuft immer weiter, auch wenn kein Monster im
+Gebäude ist oder alle zugewiesenen Monster K.O. sind“ — und Kosten, Bauzeiten
+und Produktion so abstimmen, dass es sich anfühlt wie vergleichbare Spiele;
+alles datengetrieben (Kurven statt Einzelwerte), weil das Gebäude-Roster sich
+parallel ändert. Rohdaten, Simulator und Tabellen: `docs/qa/balance/2026-11-28b/`.
+
+### 11.1 Benchmarks (Recherche 2026-11-28)
+
+| Benchmark | Wert | Quelle |
+|---|---|---|
+| Clash of Clans, Goldmine L1→L8 | Kosten 150 → 300 → 700 → 1 400 → 3 000 → 7 000 → 14 000 → 28 000 (≈ ×2/Level); Bauzeit 1 min → 5 min → 15 min → 1 h → 2 h → 6 h → 12 h → 1 d; Ertrag 200 → 400 → … → 1 900/h (+200–300/h je Level, also ×1,2–1,3 ab L3); Füllzeit L1 ≈ 2,5 h | [Pocket Gamer: Gold Mine breakdown](https://www.pocketgamer.com/clash-of-clans/gold-mine-breakdown/) |
+| CoC Skip-Preis (Gems) | 1 min ≈ 1, 1 h ≈ 20, 1 Tag ≈ 260, 1 Woche ≈ 1 000 — stückweise linear, pro Stunde fallend (sublinear) | [Game Developer: Clash of Clans time monetization formulas](https://gamedeveloper.com/business/clash-of-clans-time-monetization-formulas-demistifyed) |
+| CoC Baumeister | 2. Baumeister im Tutorial (250 Gems), dann 500 / 1 000 / 2 000 | [Clash.Ninja: Builders](https://Clash.Ninja/guides/how-to-unlock-5-builders-for-free) |
+| Idle-Games: Kosten pro Stufe | ×1,07 (AdVenture Capitalist, pro Exemplar) bis ×1,15 pro Upgrade-Level, Ertrag ×1,1 pro Level — Kosten wachsen schneller als Ertrag, Amortisation wird länger | [Game Developer: The Math of Idle Games I](https://gamedeveloper.com/design/the-math-of-idle-games-part-i), [Eric Guan: Idle Game Design Principles](https://ericguan.substack.com/p/idle-game-design-principles) |
+| Amortisation als Tuning-Metrik | Upgradekosten ÷ zusätzlicher Ertrag; Verdopplungszeit < 10 min wirkt „kaputt“ | [West Games: Idle growth rate calculator](https://west-games.com/?p=31458) |
+
+Daraus die Zielregeln für Boddy (Ära I = eine Woche, nicht Monate wie CoC):
+Bauzeit **Minuten auf L1, ~1–2 h auf L5, Tage ab L9**, also ×1,5–2 pro Level;
+Kosten **×1,4–1,8**; Ertrag **deutlich flacher (×1,2–1,3)**; Amortisation
+**~1 Tag für ein neues Gebäude**, länger für Upgrades; Lager reicht
+**8–12 h**; **1 Bauslot zu Beginn, 2 früh**; Skip-Preis **sublinear**.
+
+### 11.2 Modell (Code)
+
+- **Zwei Ströme** (`GameEngine.tick`): `basePower` = was die GEBÄUDE selbst
+  machen — Grundrate jedes Produzenten (`BuildingDef.idleProductionAt`) plus
+  authored `production`-Effekte auf Lagerwaren (Burg 20/20, Hausgold) — läuft
+  in **Echtzeit, unabhängig von Energie und Crew**. `workshopPower` = Bonus der
+  Monster, **× Energie** wie bisher. Live-Tick und Offline-Nachrechnung sind
+  derselbe Aufruf (Test: ein 20-h-Tick = 240 Fünf-Minuten-Ticks).
+- **Grundrate (Formel, kein Einzelwert):** pro Level-1-Platz eines Postens,
+  der eine Lagerware macht, wie ein Monster mit **`idleBasePoints` = 20**
+  Punkten × Posten-mult, **× (1 + `idleBaseGrowth` 0,3)^(L−1)**, in
+  Handelswert (Ware mit 3,5× Holzwert → 1/3,5 Einheiten). Service-Posten
+  (Heilen, Bauen, Trips, Lager) haben keine — deren Timer laufen ohnehin.
+  Kleiner Holzfäller L1: 4 Holz/h leer; grosser: 8/h; Fish Shop: 1,4 Fisch/h.
+- **Arbeiter-Bonus:** Holz/Stein-Posten mult **0,2** (Ø-Monster ≈ 4/h ×
+  Energie, so viel wie der leere L1-Holzfäller).
+- **Globale Level-Kurven:** Kosten **×`buildingCostGrowth` 1,5**, Bauzeit
+  **×`buildingTimeGrowth` 2,0** pro Level für jedes Gebäude ohne eigenen
+  Faktor; die Level-1-Werte (Kosten, Minuten) bleiben pro Gebäude in der DB.
+- **Slots:** 1 Bauslot, **+1 mit dem Builder Camp L1** (Kampf 4), **1
+  Warteschlangen-Platz** (`baseQueueSlots`); Scout Post **2 Trip-Slots auf L1**.
+- **Skip:** 🪙 = 10 × Minuten^0,75 (§9).
+
+### 11.3 Leiter pro Level (Kleiner Holzfäller, L1 120 H / 80 S, 6 min; ein Ø-Arbeiter Prod. 20, Energie 82 %)
+
+| Lv | Kosten vorher (H+S) | nachher | Bauzeit vorher | nachher | Output vorher (voll besetzt) | nachher leer / 1 Arbeiter / voll | Amortisation des Upgrades vorher | nachher |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 200 | 200 | 6 min | 6 min | 8,2/h | 4,0 / 7,3 / 7,3 | 24 h | 27 h |
+| 2 | 260 | 300 | 9 min | 12 min | 17,2/h | 5,2 / 8,6 / 12,1 | 29 h | 62 h |
+| 3 | 338 | 450 | 14 min | 24 min | 27,1/h | 6,8 / 10,4 / 17,6 | 34 h | 82 h |
+| 5 | 571 | 1 013 | 35 min | 1,6 h | 49,8/h | 11,4 / 15,4 / 31,4 | 48 h | 137 h |
+| 7 | 965 | 2 278 | 1,4 h | 6,4 h | 76,9/h | 19,3 / 23,7 / 50,1 | 68 h | 225 h |
+| 10 | 2 121 | 7 689 | 5,2 h | 2,1 d | 127/h | 42 / 48 / 93 | 117 h | 451 h |
+
+Ein neues Gebäude amortisiert sich in ~1 Tag, ein Upgrade ab L3 in 3–6 Tagen
+— Upgrades sind eine Entscheidung (Platz + Bauslot gegen Rendite), kein
+Selbstläufer. Lv 6–10 sind Investitionen über Ära I hinaus.
+
+### 11.4 Messung (sim2.js, 5 Seeds, volle Ära-I-Siedlung = 62 Gebäudelevel, ~23 000 H+S)
+
+Spielstile: **aktiv** 6 000 Schritte, 4 Check-ins à 6 min, 3 Kämpfe/Tag ·
+**passiv** 2 000 Schritte, 2 Check-ins · **Pause** aktiv, aber Tag 3–4 nichts ·
+**3 000 Schritte** aktiv mit halber Bewegung.
+
+| Stil | Tag volle Siedlung vorher → nachher | Passiv-Anteil vorher → nachher | Überlauf/Tag | Lager voll h/Tag |
+|---|---|---|---|---|
+| aktiv | 8,0 → **6,6** | 69 % → **50 %** | 1 917 → 817 | 5,6 → 3,0 |
+| passiv (2 000 Schritte) | nie (>14) → **10,0** | 21 % → 66 % | 868 → 811 | 5,7 → 2,2 |
+| Pause Tag 3–4 | 9,9 → **8,3** | 53 % → 58 % | 789 → 394 | 2,4 → 2,2 |
+| 3 000 Schritte | 8,3 → **6,6** | 14 % → 43 % | 640 → 496 | 0,9 → 2,8 |
+| aktiv + Gold-Skip | 8,0 → 6,5 | — | — | Skip: 1 105 🪙 für 1,8 h → 841 🪙 für 3,0 h |
+| live heute (mult 2) aktiv | 7,9 | 90 % | 6 259 | 13,2 |
+
+Ein Dial pro Schritt, kumulativ (aktiv, 5 Seeds; `ablation.js`):
+
+| Schritt | Tag voll | Passiv | Überlauf/Tag | passiver Stil |
+|---|---|---|---|---|
+| Code-Stand nach Lauf 1 | 8,0 | 69 % | 1 917 | >14 |
+| + Grundrate (20 P, +30 %/Lv, energiefrei) | 8,0 | 83 % | 3 537 | 13,0 |
+| + Posten-mult 0,5 → 0,2 | 7,9 | 68 % | 1 819 | 13,0 |
+| + Kurven ×1,5 / ×2,0 | 8,1 | 64 % | 1 390 | 14,1 |
+| + Builder Camp 2. Slot ab L1 | 7,7 | 64 % | 1 367 | 13,6 |
+| + Warteschlange 1 | **6,5** | 54 % | 972 | 10,2 |
+| + Scout Post 2 Slots | **6,6** | **50 %** | 817 | 10,2 |
+
+**Befunde, die die Entscheidungen tragen:**
+- Der eigentliche Engpass war **nicht Holz, sondern Bau-Aktionen**: 1 Slot,
+  keine Warteschlange, Bauzeiten von Minuten → ein Spieler mit 4 Check-ins
+  startet ~4 Bauten/Tag, während das Lager vollläuft (vorher 5,6 h/Tag voll).
+  Die Warteschlange ist der grösste Einzelhebel (−1,2 Tage).
+- Grundrate allein treibt den Passiv-Anteil auf 83 % → **Arbeiter-Bonus
+  kleiner** (mult 0,2) statt Grundrate klein: sonst wäre die Grundrate „nicht
+  0, aber bedeutungslos“. Zusammen mit 2 Trip-Slots ab Scout Post landet der
+  Split bei 50/50 (Ziel 40/60 — Rest-Abstand: Trips sind durch Spot-Regeneration
+  und Tragkraft gedeckelt, siehe §2).
+- Die **Energie-Klippe** (3 000 Schritte ≈ 5 % Output) betrifft jetzt nur den
+  Arbeiter-Bonus; der 3 000-Schritte-Spieler ist so schnell wie der aktive.
+- Pause 2 Tage kostet ~1,7 Tage — kein Hartverlust, nur die Lager-Kappe.
+
+**Bewusst NICHT geändert:** Lager-Grössen (Füllzeit gemessen 8–30 h je nach
+Ausbau), Burg-Ertrag 20/20, Energie-Regeln (User-Entscheid), Basis-Trip-Pool 0
+(User 2026-07-29 — live steht er auf 1).
+
+## 12. Zeit-Boden und unbegrenzte Spots (2026-11-30)
+
+- **`kMaxTimeCut` = 0,9** (`creature_enums.dart`): Bauzeit, Zucht und Reisezeit
+  verlieren höchstens 90 % ihrer Zeit, Heilen ebenfalls (`healMaxCut` 0,9).
+  Auch mit voll ausgebauter Siedlung und perfekten Monstern bleibt jeder Vorgang
+  bei mindestens einem Zehntel. Expeditionen dauern mindestens 60 s (vor dem
+  Tutorial-Zeitfaktor).
+- **Expeditions-Spots sind unbegrenzt**: `availableStock` liefert immer einen
+  Riesenwert, ein Trip baut immer bis zur Tragkraft ab. „Haul" und „Carry cap"
+  sind dadurch dieselbe Zahl und heissen im Planer jetzt **Load**.
+- Test `level_growth_audit_test.dart`: jeder Posten (Produktion und Lager) wächst
+  von Level zu Level.
+- **Expeditions-Werte (2026-11-30):** Rechnung bei unbegrenzten Spots —
+  Dauer = Tragkraft ÷ Rate = `carry × unitsPerCarry × spu / (gather × 3600)`.
+  Mit `unitsPerCarry` 20 brauchte ein Ø-Trio (je ~14 Punkte) 17 h für Holz;
+  jetzt **Holz/Stein 10 pro Carry-Punkt**: Ø-Trio ~8 h, ein Team aus einem
+  Sammler (Gathering ~76) plus zwei Trägern (Carry ~76) 2–4 h. Der Durchsatz
+  bleibt `1,2 × Gathering/h` (≈ die alte Regenerationsgrenze). Carry und
+  Gathering wachsen beide linear mit dem Level, das Verhältnis bleibt stabil.
+  Live-Werte: `supabase/balance_expedition_2026-11-30.sql`.
+- **Stat-Reroll:** nicht erneut gewürfelt — Budgets und Archetypen haben sich
+  nicht geändert (zuletzt 2026-11-29b), ein neuer Wurf wäre nur Zufall.

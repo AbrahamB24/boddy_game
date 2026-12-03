@@ -27,7 +27,7 @@ class XpConfig {
   /// ONE number for every building, deliberately: it used to be a per-building
   /// `xp` effect, which meant ~40 of the ~50 buildings with work posts simply
   /// never paid anything (the effect was authored on eleven era-I buildings and
-  /// nowhere else), and the eleven that did could drift apart in Dev Mode. A
+  /// nowhere else), and the eleven that did could drift apart in authoring. A
   /// single rate cannot do either.
   ///
   /// Work is NOT the primary way to level (user 2026-07-30: "Primäre EP Quelle

@@ -468,7 +468,7 @@ class _MarketScreenState extends State<MarketScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                SizedBox(width: 168, child: _getPill(all)),
+                _getPill(all),
               ],
               const Spacer(),
               Flexible(

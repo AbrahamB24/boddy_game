@@ -62,10 +62,10 @@ void main() {
       expect(breedingHours(10, 0), closeTo(10, 1e-9));
       expect(breedingHours(10, kBreedingK), closeTo(5, 1e-9));
       final some = breedingHours(10, 40);
-      final lots = breedingHours(10, 100000);
+      final lots = breedingHours(10, 1e7);
       expect(some, lessThan(10));
       expect(some, greaterThan(5));
-      expect(lots, lessThan(0.1));
+      expect(lots, closeTo(1.0, 1e-9)); // the 10 % floor (kMaxTimeCut)
       expect(lots, greaterThan(0));
     });
 
@@ -176,7 +176,8 @@ void main() {
       expect(buildingTimeFactor(1), 1.0);
       final def = kFallbackBuildingDefs['small_wood_camp']!;
       expect(def.resourceCostAt(1), def.resourceCost);
-      expect(def.constructionSecondsAt(1), def.constructionSeconds);
+      expect(def.constructionSecondsAt(1),
+          math.min(def.constructionSeconds, kFirstBuildCapSeconds));
     });
 
     test('yield grows linearly, cost/time grow faster (a real trade)', () {

@@ -147,7 +147,7 @@ class AbilityDef {
   /// dealt. 0 = none. Not timed — it happens with the hit.
   final double recoilValue;
 
-  /// Author-set AP cost (Dev Mode, user request). 0 = AUTO: derive it from
+  /// Author-set AP cost (authoring, user request). 0 = AUTO: derive it from
   /// power/effects (the original rule, see [_derivedApCost]). >0 = use this
   /// exact value (clamped 1..[kMaxActionPoints]). Either way it is capped per
   /// [unlockStage] so a move stays affordable the moment it's learnable —
@@ -336,7 +336,7 @@ class AbilityDef {
   /// in one unit (user 2026-07-30: "gib den einzelnen Effekten je nach
   /// stärkegrad auch einen powerwert, damit es vergleichbar wird mit den AP").
   ///
-  /// This is the number [_derivedApCost] prices, and the number the Dev-Mode form
+  /// This is the number [_derivedApCost] prices, and the number the authoring form
   /// shows per effect and as a total. A self-cost counts NEGATIVE — see
   /// [AbilityEffect.power].
   double get totalPower {
@@ -373,7 +373,7 @@ class AbilityDef {
     final strength = totalPower + kPriorityPower * priority;
     // ONE exchange rate for every ability (a dial since 2026-07-30 — it used to
     // be a bare 13 in here, which made the number governing every cost in the
-    // game the one number Dev Mode could not turn).
+    // game the one number authoring could not turn).
     final raw = (strength / kPowerPerAp).round();
     // A buff's FLOOR is its own dial (user 2026-07-17: buffs should be something
     // you want to play). It used to be its fixed PRICE, which quietly made the
@@ -559,7 +559,7 @@ List<AbilityDef> learnableAbilitiesFor(CreatureElement element, int stage) =>
 
 // ── What the PLAYER reads about a move (user 2026-09-28) ─────────────────────
 // "Angriffsbeschreibungen vereinfachen und kürzen." The long, rule-by-rule
-// sentences ([describeAbilityEffect]) stay for Dev Mode, where an author needs
+// sentences ([describeAbilityEffect]) stay for authoring, where an author needs
 // every rule; a player in a fight needs one short line per thing the move does.
 
 /// One short line per extra thing [a] does: a second hit, each effect (through

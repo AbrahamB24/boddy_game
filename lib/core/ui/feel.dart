@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/creatures/models/creature_enums.dart';
 import '../../features/creatures/models/status_effects.dart';
 import 'ambience_director.dart';
+import 'audio_player_pool.dart';
 import 'music_director.dart';
 import 'sfx_gate.dart';
 import 'sfx.g.dart';
@@ -107,6 +108,9 @@ class Feel {
   /// the same clip re-triggering restarts cleanly. Created lazily: a session that
   /// never makes a sound never opens an audio channel.
   static final Map<String, AudioPlayer> _voicePlayers = {};
+
+  /// Upper bound on live clip players (least recently used is disposed first).
+  static const int _kMaxVoicePlayers = 14;
 
   /// Which cues may sound at once, and how often (see [SfxGate]).
   static final SfxGate _gate = SfxGate();
@@ -366,6 +370,10 @@ class Feel {
         // its own attack clip yet) cannot fail the rest.
         AudioCache.instance.load(clip).then<void>((_) {}, onError: (Object _) {}),
     ]);
+    // Web: open every audio context the game will use NOW, behind the loading
+    // bar — the voices' players plus a few for the music's cross-fades and the
+    // ambience loops (see AudioPlayerPool).
+    await AudioPlayerPool.warm(_kMaxVoicePlayers + 6, _takes(FeelEvent.tap).first);
   }
 
   /// THE one place a clip is started. Picks a take (never the same one twice in a
@@ -405,8 +413,24 @@ class Feel {
       if (p != null) _fireAndForget(p.stop(), 'evict');
     }
     try {
+      // Android can only hold so many native players/SoundPools: with one per
+      // clip (100+) the pool eventually refuses every new one and ALL sound
+      // dies, music included (user 2026-11-30). Keep the most recent few and
+      // dispose the least recently used.
+      final existing = _voicePlayers.remove(asset);
+      if (existing != null) _voicePlayers[asset] = existing; // mark most recent
+      while (_voicePlayers.length >= _kMaxVoicePlayers && existing == null) {
+        final oldest = _voicePlayers.keys.first;
+        final old = _voicePlayers.remove(oldest);
+        _lastTake.remove(oldest);
+        if (old != null) {
+          // Parked for reuse on the web (its audio context is expensive to
+          // open again), disposed elsewhere — see AudioPlayerPool.
+          _fireAndForget(AudioPlayerPool.give(old), 'dispose');
+        }
+      }
       final player = _voicePlayers.putIfAbsent(asset, () {
-        final p = AudioPlayer();
+        final p = AudioPlayerPool.take();
         // LOW LATENCY is the mode for short cues (SoundPool on Android,
         // AVAudioPlayer preloaded on iOS). The default mediaPlayer mode spins up
         // a full media pipeline per play: on a 130 ms click that is audible as a

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -471,6 +472,64 @@ abstract final class MonsterSheets {
     for (var s = 0; s < 3; s++) _gfWalkSets(s),
   ];
 
+  // ── Turtle line (tool/blender/turtle_anim.py) ──
+  // The user's shell-turtle sheet: Stufe 1 green sea turtle hatchling, Stufe 2
+  // mossy sea turtle, Stufe 3 olive tortoise with ferns and bark. ONE idle per
+  // stage: s0 pulls its head into the shell and paddles, s1 looks left and
+  // right and waves a flipper, s2 lifts its head and snorts. Wired to the
+  // water species 'tidewhisker'; supabase/tidewhisker_turtle_art.sql sets the
+  // stage names + image URLs. Folders: assets/images/monsters/turtle_s<stage>/.
+  static const String _turtleId = 'tidewhisker';
+  static const List<int> _tuIdleFrames = [40, 36, 40];
+  static const List<double> _tuBattleScale = [1.0, 1.1, 1.3];
+  static const List<double> _tuMapScale = [1.0, 1.1, 1.3];
+
+  static MonsterSheetSet _tuView(int stage, bool back) {
+    final d = 'assets/images/monsters/turtle_s$stage';
+    final v = back ? 'back' : 'front';
+    return MonsterSheetSet(
+      frameW: 560,
+      frameH: 448,
+      decodeScale: _battleDecode,
+      scale: _tuBattleScale[stage],
+      anims: {
+        'idle': SheetAnim('$d/${v}_idle.webp', _tuIdleFrames[stage], 12),
+        if (!back) ...{
+          'attack': SheetAnim('$d/front_attack.webp', 20, 16, loop: false),
+          'hurt': SheetAnim('$d/front_hurt.webp', 10, 14, loop: false),
+        },
+      },
+    );
+  }
+
+  static final List<MonsterSheetSet> _tuFront = [
+    for (var s = 0; s < 3; s++) _tuView(s, false),
+  ];
+  static final List<MonsterSheetSet> _tuBack = [
+    for (var s = 0; s < 3; s++) _tuView(s, true),
+  ];
+
+  static Map<String, MonsterSheetSet> _tuWalkSets(int stage) {
+    final d = 'assets/images/monsters/turtle_s$stage';
+    return {
+      for (final h in const ['se', 'ne', 'nw', 'sw'])
+        h: MonsterSheetSet(
+          frameW: stage == 1 ? 543 : 544,
+          frameH: stage == 1 ? 434 : 435,
+          decodeScale: 0.5,
+          scale: _tuMapScale[stage],
+          anims: {
+            'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
+            'idle': SheetAnim('$d/${h}_idle.webp', _tuIdleFrames[stage], 12),
+          },
+        ),
+    };
+  }
+
+  static final List<Map<String, MonsterSheetSet>> _tuMap = [
+    for (var s = 0; s < 3; s++) _tuWalkSets(s),
+  ];
+
   // ── Shadow cat line (tool/blender/shadowcat_anim.py) ──
   // The user's Nightblade sheet: Stufe 1 kitten, Stufe 2 lynx with violet
   // back/tail flames, Stufe 3 lion with violet mane and a big tail flame.
@@ -642,6 +701,65 @@ abstract final class MonsterSheets {
   static final List<Map<String, MonsterSheetSet>> _pgMap = [
     for (var s = 0; s < 3; s++) _pgWalkSets(s),
   ];
+
+  // ── Blossom deer line (tool/blender/deer_anim.py) ──
+  // Stufe 1 fawn with antler stumps, Stufe 2 young deer with slim antlers and
+  // a leaf vine, Stufe 3 stag with wide antlers and a flower wreath. ONE idle
+  // per stage (60 frames): songbirds fly in from outside the frame, land on
+  // the antlers and fly out again. Wired to the plant species 'sprout';
+  // supabase/sprout_blossom_deer_art.sql renames it. Folders:
+  // assets/images/monsters/deer_s<stage>/. Map frames are baked at half size
+  // (272x217), so they decode at 1.0.
+  static const String _deerId = 'sprout';
+  static const List<int> _dvIdleFrames = [60, 60, 60];
+  static const List<double> _dvBattleScale = [1.0, 1.1, 1.25];
+  static const List<double> _dvMapScale = [1.0, 1.1, 1.25];
+
+  static MonsterSheetSet _dvView(int stage, bool back) {
+    final d = 'assets/images/monsters/deer_s$stage';
+    final v = back ? 'back' : 'front';
+    return MonsterSheetSet(
+      frameW: 560,
+      frameH: 448,
+      decodeScale: _battleDecode,
+      scale: _dvBattleScale[stage],
+      anims: {
+        'idle': SheetAnim('$d/${v}_idle.webp', _dvIdleFrames[stage], 12),
+        if (!back) ...{
+          'attack': SheetAnim('$d/front_attack.webp', 20, 16, loop: false),
+          'hurt': SheetAnim('$d/front_hurt.webp', 10, 14, loop: false),
+        },
+      },
+    );
+  }
+
+  static final List<MonsterSheetSet> _dvFront = [
+    for (var s = 0; s < 3; s++) _dvView(s, false),
+  ];
+  static final List<MonsterSheetSet> _dvBack = [
+    for (var s = 0; s < 3; s++) _dvView(s, true),
+  ];
+
+  static Map<String, MonsterSheetSet> _dvWalkSets(int stage) {
+    final d = 'assets/images/monsters/deer_s$stage';
+    return {
+      for (final h in const ['se', 'ne', 'nw', 'sw'])
+        h: MonsterSheetSet(
+          frameW: 272,
+          frameH: 217,
+          decodeScale: 1.0,
+          scale: _dvMapScale[stage],
+          anims: {
+            'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
+            'idle': SheetAnim('$d/${h}_idle.webp', _dvIdleFrames[stage], 12),
+          },
+        ),
+    };
+  }
+
+  static final List<Map<String, MonsterSheetSet>> _dvMap = [
+    for (var s = 0; s < 3; s++) _dvWalkSets(s),
+  ];
   /// Species that have baked, animated art (battle, lists, map).
   static bool hasBaked(String? speciesId) =>
       speciesId == 'tidelord' ||
@@ -651,8 +769,10 @@ abstract final class MonsterSheets {
       speciesId == _duckId ||
       speciesId == _owlId ||
       speciesId == _griffinId ||
+      speciesId == _turtleId ||
       speciesId == _shadowcatId ||
       speciesId == _leafId ||
+      speciesId == _deerId ||
       speciesId == _penguinId;
 
   /// The map headings, named by the screen direction of the world axis they
@@ -718,6 +838,9 @@ abstract final class MonsterSheets {
     if (speciesId == _shadowcatId && stage >= 0 && stage < 3) {
       return (back ? _scBack : _scFront)[stage];
     }
+    if (speciesId == _turtleId && stage >= 0 && stage < 3) {
+      return (back ? _tuBack : _tuFront)[stage];
+    }
     if (speciesId == _griffinId && stage >= 0 && stage < 3) {
       return (back ? _gfBack : _gfFront)[stage];
     }
@@ -726,6 +849,9 @@ abstract final class MonsterSheets {
     }
     if (speciesId == _penguinId && stage >= 0 && stage < 3) {
       return (back ? _pgBack : _pgFront)[stage];
+    }
+    if (speciesId == _deerId && stage >= 0 && stage < 3) {
+      return (back ? _dvBack : _dvFront)[stage];
     }
     return null;
   }
@@ -791,6 +917,12 @@ abstract final class MonsterSheets {
       if (url.contains('creature-images/${_shadowcatId}_$s.png')) {
         return (set: _scFront[s], back: false);
       }
+      if (url.contains('creature-images/${_turtleId}_${s}_back.png')) {
+        return (set: _tuBack[s], back: true);
+      }
+      if (url.contains('creature-images/${_turtleId}_$s.png')) {
+        return (set: _tuFront[s], back: false);
+      }
       if (url.contains('creature-images/${_griffinId}_${s}_back.png')) {
         return (set: _gfBack[s], back: true);
       }
@@ -808,6 +940,12 @@ abstract final class MonsterSheets {
       }
       if (url.contains('creature-images/${_penguinId}_$s.png')) {
         return (set: _pgFront[s], back: false);
+      }
+      if (url.contains('creature-images/${_deerId}_${s}_back.png')) {
+        return (set: _dvBack[s], back: true);
+      }
+      if (url.contains('creature-images/${_deerId}_$s.png')) {
+        return (set: _dvFront[s], back: false);
       }
     }
     return null;
@@ -837,6 +975,9 @@ abstract final class MonsterSheets {
     if (speciesId == _shadowcatId && stage >= 0 && stage < _scMap.length) {
       return _scMap[stage][heading];
     }
+    if (speciesId == _turtleId && stage >= 0 && stage < _tuMap.length) {
+      return _tuMap[stage][heading];
+    }
     if (speciesId == _griffinId && stage >= 0 && stage < _gfMap.length) {
       return _gfMap[stage][heading];
     }
@@ -845,6 +986,9 @@ abstract final class MonsterSheets {
     }
     if (speciesId == _penguinId && stage >= 0 && stage < _pgMap.length) {
       return _pgMap[stage][heading];
+    }
+    if (speciesId == _deerId && stage >= 0 && stage < _dvMap.length) {
+      return _dvMap[stage][heading];
     }
     return null;
   }
@@ -879,14 +1023,146 @@ Future<Rect> _opaqueBounds(ui.Image img, MonsterSheetSet set) async {
   return Rect.fromLTRB(x0 / cw, y0 / ch, (x1 + 1) / cw, (y1 + 1) / ch);
 }
 
+/// Works out a sheet's opaque first-frame bounds ahead of time — what every
+/// monster card ([MonsterSheetPlayer.tight]) crops to.
+///
+/// FIRST OPEN OF A SCREEN (performance round 3, 2026-12-03): the card used to
+/// do this itself on its first build — `toByteData` reads the WHOLE decoded
+/// sheet (10 MB for the big lines) back from the GPU, a synchronous GPU stall
+/// on the web, then scans a frame in Dart. That was part of the 1.2–1.7 s
+/// hitch when the Monsters screen first opened. Done here, behind the loading
+/// bar, the card finds the crop in [_cropCache] and draws at once.
+Future<void> _warmCrop(ui.Image img, MonsterSheetSet set, String asset) async {
+  final key = '$asset@${img.width}';
+  if (_cropCache.containsKey(key)) return;
+  _cropCache[key] = await _opaqueBounds(img, set);
+}
+
+@visibleForTesting
+bool debugCropKnown(String asset) =>
+    _cropCache.keys.any((k) => k.startsWith('$asset@'));
+
 /// The same sheets once decoded, for a synchronous look-up.
 final Map<String, ui.Image> _sheetDone = {};
+
+String _sheetKey(String asset, int? width) =>
+    width == null ? asset : '$asset@$width';
+
+// ── A BUDGET FOR THE SHEETS (performance round 2, 2026-12-03) ──
+// The decoded sheets used to stay for the life of the app. One species stage
+// of the big lines is ~63 MB at half size, and every new opponent in a fight
+// added its arena sheets (~19 MB) for good — a long session in a browser tab
+// grew towards a crash. Now the cache holds at most [sheetCacheBudgetBytes];
+// past that the least recently used sheets go, EXCEPT:
+//  * pinned ones — the player's own monsters (see [precacheMonsterSheets]):
+//    they walk the map and fill every list, so they always stay;
+//  * ones a [MonsterSheetPlayer] is drawing right now (the fight on screen);
+//  * ones asked for within the last [_kSheetGrace] — a battle loads its
+//    combatants' sheets before the fighters walk on, and those must still be
+//    there when they do.
+// Dropping an entry only forgets it; whoever still holds the image keeps
+// drawing it, and the next request decodes it again.
+
+/// The cap on decoded sheet bytes before unpinned, unused sheets are dropped.
+/// A browser tab gets more than a phone: its texture heap is the limit there,
+/// and the web build is what the player actually plays.
+int sheetCacheBudgetBytes = kIsWeb ? 256 << 20 : 160 << 20;
+
+const Duration _kSheetGrace = Duration(seconds: 60);
+
+@visibleForTesting
+Duration debugSheetGrace = _kSheetGrace;
+
+class _SheetMeta {
+  int bytes = 0;
+  int users = 0;
+  final Stopwatch since = Stopwatch()..start();
+  void touch() => since
+    ..reset()
+    ..start();
+}
+
+final Map<String, _SheetMeta> _sheetMeta = {};
+Set<String> _pinnedSheets = const {};
+
+/// Decoded bytes currently held by the sheet cache.
+int get sheetCacheBytes =>
+    _sheetMeta.values.fold(0, (sum, m) => sum + m.bytes);
+
+@visibleForTesting
+Set<String> get debugSheetKeys => _sheetDone.keys.toSet();
+
+void _acquireSheet(String key) => (_sheetMeta[key] ??= _SheetMeta()
+      ..touch())
+    .users++;
+
+void _releaseSheet(String key) {
+  final m = _sheetMeta[key];
+  if (m == null) return;
+  if (m.users > 0) m.users--;
+  m.touch();
+  _trimSheets();
+}
+
+void _trimSheets() {
+  var total = sheetCacheBytes;
+  if (total <= sheetCacheBudgetBytes) return;
+  // Oldest first: the longest unused.
+  final candidates = [
+    for (final e in _sheetMeta.entries)
+      if (e.value.users == 0 &&
+          e.value.bytes > 0 &&
+          !_pinnedSheets.contains(e.key) &&
+          e.value.since.elapsed >= debugSheetGrace)
+        e,
+  ]..sort((a, b) => b.value.since.elapsed.compareTo(a.value.since.elapsed));
+  for (final e in candidates) {
+    if (total <= sheetCacheBudgetBytes) break;
+    total -= e.value.bytes;
+    _sheetMeta.remove(e.key);
+    _sheetImages.remove(e.key);
+    _sheetDone.remove(e.key);
+  }
+}
+
+/// Every sheet [speciesId] at [stage] uses: battle front/back, map walkers
+/// (which the isometric arena shares), at the widths they decode at.
+Iterable<String> _sheetKeysOf(String speciesId, int stage) sync* {
+  for (final back in const [false, true]) {
+    final set = MonsterSheets.battle(speciesId, stage, back: back);
+    if (set == null) continue;
+    for (final a in set.anims.values) {
+      yield _sheetKey(a.asset, _decodeWidthOf(set));
+    }
+  }
+  for (final heading in const ['se', 'ne', 'nw', 'sw']) {
+    final set = MonsterSheets.map(speciesId, stage, heading);
+    if (set == null) continue;
+    for (final a in set.anims.values) {
+      yield _sheetKey(a.asset, _decodeWidthOf(set));
+    }
+  }
+}
+
+/// The player's own monsters never leave the sheet cache (see
+/// [sheetCacheBudgetBytes]). Replaces the pinned set: call it with the whole
+/// collection whenever it changes — a monster caught, hatched or evolved
+/// mid-session is pinned at once, not only on the next launch. Loads nothing.
+void pinMonsterSheets(Iterable<({String speciesId, int stage})> creatures) {
+  _pinnedSheets = {
+    for (final c in creatures) ..._sheetKeysOf(c.speciesId, c.stage),
+  };
+}
+
+@visibleForTesting
+bool debugSheetPinned(String key) => _pinnedSheets.contains(key);
 
 /// [width] is the decoded width wanted (null = the file's own); the height
 /// follows the aspect. Keyed by it, so a full-size and a reduced decode of
 /// one file never stand in for each other.
 Future<ui.Image> _loadSheet(String asset, {int? width}) {
-  final key = width == null ? asset : '$asset@$width';
+  final key = _sheetKey(asset, width);
+  (_sheetMeta[key] ??= _SheetMeta()).touch();
   return _sheetImages.putIfAbsent(key, () async {
     final data = await rootBundle.load(asset);
     // instantiateImageCodec's targetWidth, not ImageDescriptor: the latter is
@@ -898,8 +1174,31 @@ Future<ui.Image> _loadSheet(String asset, {int? width}) {
     );
     final frame = await codec.getNextFrame();
     codec.dispose();
-    return _sheetDone[key] = frame.image;
+    final image = frame.image;
+    final meta = _sheetMeta[key] ??= _SheetMeta();
+    meta
+      ..bytes = image.width * image.height * 4
+      ..touch();
+    _sheetDone[key] = image;
+    _trimSheets();
+    return image;
   });
+}
+
+/// The first idle frame of the baked sheet standing in for [url], with the
+/// pixel rect of that cell in the decoded image — or null when [url] has no
+/// baked art. What the voxel effects sample their colours from.
+Future<({ui.Image image, Rect cell})?> monsterFrameZero(String url) async {
+  final baked = MonsterSheets.forUrl(url);
+  if (baked == null) return null;
+  final set = baked.set;
+  final anim = set.anims['idle'] ?? set.anims.values.first;
+  final img = await _loadSheet(anim.asset, width: _decodeWidthOf(set));
+  final k = img.width / (set.cols * set.frameW);
+  return (
+    image: img,
+    cell: Rect.fromLTWH(0, 0, (set.frameW * k).floorToDouble(), (set.frameH * k).floorToDouble()),
+  );
 }
 
 /// The decode width [set] asks for, or null for the file's own.
@@ -937,6 +1236,7 @@ Future<void> precacheMonsterSheets(
   final seen = <String>{};
   final jobs = <Future<void>>[];
   final background = <({String speciesId, int stage})>[];
+  pinMonsterSheets(creatures);
   for (final c in creatures) {
     if (!seen.add('${c.speciesId}#${c.stage}')) continue;
     for (final back in const [false, true]) {
@@ -944,10 +1244,9 @@ Future<void> precacheMonsterSheets(
       final idle = set?.anims['idle'];
       if (set != null && idle != null) {
         jobs.add(
-          _loadSheet(idle.asset, width: _decodeWidthOf(set)).then<void>(
-            (_) {},
-            onError: (Object _) {},
-          ),
+          _loadSheet(idle.asset, width: _decodeWidthOf(set))
+              .then<void>((img) => _warmCrop(img, set, idle.asset))
+              .then<void>((_) {}, onError: (Object _) {}),
         );
       }
     }
@@ -1077,11 +1376,24 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     }
   }
 
+  /// The sheet this player holds in the cache (see [_acquireSheet]): one in
+  /// use is never dropped by the budget.
+  String? _held;
+
+  void _hold(String? key) {
+    if (key == _held) return;
+    final old = _held;
+    _held = key;
+    if (key != null) _acquireSheet(key);
+    if (old != null) _releaseSheet(old);
+  }
+
   void _ensureImage() {
     final asset = _anim.asset;
     if (_loading == asset) return;
     _loading = asset;
     final width = _decodeWidthOf(widget.set);
+    _hold(_sheetKey(asset, width));
     // Already decoded: switch in THIS frame. Waiting a microtask for the
     // future drew the new animation's frame numbers on the old sheet for a
     // frame — a visible flicker each time a walker turns a corner.
@@ -1195,6 +1507,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
 
   @override
   void dispose() {
+    _hold(null);
     _ticker.dispose();
     _frame.dispose();
     _breath.dispose();

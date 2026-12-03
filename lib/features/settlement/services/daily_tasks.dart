@@ -227,6 +227,32 @@ String dateKeyFor(DateTime day) =>
   ),
 };
 
+/// The task kinds a settlement cannot make progress on — fed to
+/// [rollDailyTasks]' `exclude`. A task that can only fail costs the whole day's
+/// chest AND the streak.
+///
+/// Trip kinds (Balance-Lauf Systeme 2026-11-30): gather trips, catches and
+/// hauled wood all need a free expedition slot, and the base pool is 0 — the
+/// Scout Post is the only source (user 2026-07-29). Before it stands, those
+/// three were dealt anyway. Eggs need a mating first, so the Hatchery alone is
+/// not enough: it also takes the Breeding Hut.
+Set<DailyTaskKind> impossibleDailyTaskKinds({
+  required bool hatchery,
+  required bool breedingHut,
+  required bool healingHut,
+  required bool workshop,
+  required int tripSlots,
+}) => {
+  if (!hatchery || !breedingHut) DailyTaskKind.hatchEggs,
+  if (!healingHut) DailyTaskKind.healMonsters,
+  if (!workshop) DailyTaskKind.craftItems,
+  if (tripSlots <= 0) ...[
+    DailyTaskKind.gatherTrips,
+    DailyTaskKind.catchMonsters,
+    DailyTaskKind.haulWood,
+  ],
+};
+
 /// Three distinct tasks for [day], deterministic — every device rolls the same
 /// set for the same date, so an offline/online pair can't disagree.
 ///

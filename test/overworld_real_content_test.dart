@@ -12,7 +12,7 @@ import 'package:boddygame/features/creatures/services/region_dungeon.dart';
 void main() {
   // kFallbackAreaDefs is empty (user 2026-09-08: the placeholder regions are
   // gone), so the bundled fallback path's nodes carry no areaId at all now —
-  // that association only exists once Dev Mode/DB defines an area at a
+  // that association only exists once authoring/DB defines an area at a
   // region's battleStage. A fresh kAreaDefs (no local seeding needed) matches
   // that bare state.
 
@@ -74,6 +74,6 @@ void main() {
     expect(spawnPathBattle(area, 1), isNull);
     // And the party-size the battle would field follows the line position.
     expect(partySizeForBattle(1), 1);
-    expect(partySizeForBattle(6), 2);
+    expect(partySizeForBattle(7), 2);
   });
 }

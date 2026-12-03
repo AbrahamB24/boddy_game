@@ -6,7 +6,7 @@ import 'package:boddygame/features/settlement/data/workshop_role_effects.dart';
 import 'package:boddygame/features/settlement/services/trade_center.dart';
 
 // The shared "what does this post actually do" vocabulary (user 2026-07-26).
-// Four screens read it — build menu, upgrade sheet, building dialog, Dev-Mode
+// Four screens read it — build menu, upgrade sheet, building dialog, authoring
 // preview — so its job is to be the ONLY place that turns a role's power into
 // words, with the same ceilings the runtime applies.
 void main() {
@@ -44,13 +44,16 @@ void main() {
     expect(workshopRoleEffect(WorkshopRole.kBreeding, kBreedingK), '−50 %');
     // No ceiling since 2026-07-26 — it keeps climbing toward, but never to, 100%.
     expect(workshopRoleEffect(WorkshopRole.kBreeding, kBreedingK * 9), '−90 %');
-    expect(workshopRoleEffect(WorkshopRole.kBreeding, 1e9), '−100 %');
+    // …up to the 90 % floor (kMaxTimeCut, 2026-11-30): a job keeps a tenth.
+    expect(workshopRoleEffect(WorkshopRole.kBreeding, 1e9), '−90 %');
   });
 
   test('each percentage role honours its own ceiling', () {
-    expect(workshopRoleEffect(WorkshopRole.kHealSpeed, 5.0), '−90 %');
+    // Soft-capped (softCut, 2026-11-30): near 1:1 when small, never past the cap.
+    expect(workshopRoleEffect(WorkshopRole.kHealSpeed, 5.0), '−76 %');
+    expect(workshopRoleEffect(WorkshopRole.kHealSpeed, 1e9), '−90 %');
     expect(
-      workshopRoleEffect(WorkshopRole.kTradeRate, 5.0),
+      workshopRoleEffect(WorkshopRole.kTradeRate, 1e9),
       '−${(kMaxTradeDiscount * 100).round()} %',
     );
     // Travel has NO ceiling since 2026-07-29 (user: "expeditions soll kein cap
@@ -59,7 +62,7 @@ void main() {
     // not a clamp.
     expect(workshopRoleEffect(WorkshopRole.kExpTravel, 1.5), '−60 %');
     expect(workshopRoleEffect(WorkshopRole.kExpTravel, 5.0), '−83 %');
-    expect(workshopRoleEffect(WorkshopRole.kCarTravel, 1e9), '−100 %');
+    expect(workshopRoleEffect(WorkshopRole.kCarTravel, 1e9), '−90 %');
     // The two amplifiers are uncapped — they really do keep growing.
     expect(workshopRoleEffect(WorkshopRole.kExpCarry, 1.5), '+150 %');
     expect(workshopRoleEffect(WorkshopRole.kExpGoods, 0.24), '+24 %');
@@ -126,25 +129,26 @@ void main() {
     test('an effect worth nothing yet says WHEN, instead of vanishing', () {
       // THE bug: the Builder Camp's two grants both start at 0 and arrive at a
       // level, so its Effects card was empty until Lv 3 while the Upgrade panel
-      // right below it already promised them.
+      // right below it already promised them. (Its build slot arrives at Lv 1
+      // since 2026-11-28b; the queue slot still waits for Lv 8.)
       final camp = kFallbackBuildingDefs['builder_camp']!;
       final atOne = {
         for (final r in buildingEffectCardRows(camp, 1, 1)) r.label: r,
       };
-      final sites = atOne[buildingEffectLabel('buildSlots')]!;
+      final sites = atOne[buildingEffectLabel('queueSlots')]!;
       expect(sites.pending, isTrue);
       expect(sites.value, startsWith('from Lv '));
       expect(
         sites.value,
-        contains('${firstLevelWithEffect(camp, 'buildSlots', '', 1)}'),
+        contains('${firstLevelWithEffect(camp, 'queueSlots', '', 1)}'),
       );
       // …and once it HAS arrived the row states the number, not the level.
       final arrived = {
         for (final r in buildingEffectCardRows(camp, 1, 24)) r.label: r,
       };
-      expect(arrived[buildingEffectLabel('buildSlots')]!.pending, isFalse);
+      expect(arrived[buildingEffectLabel('queueSlots')]!.pending, isFalse);
       expect(
-        arrived[buildingEffectLabel('buildSlots')]!.value,
+        arrived[buildingEffectLabel('queueSlots')]!.value,
         isNot(contains('from Lv')),
       );
     });
@@ -161,7 +165,7 @@ void main() {
     });
 
     test('every type the EDITOR can author would be printed', () {
-      // Stronger than "every type currently authored": a type the Dev-Mode form
+      // Stronger than "every type currently authored": a type the authoring form
       // offers but no card prints is invisible the moment it is first used —
       // which is exactly how the Scout Post's expedition slots stayed silent.
       const shownElsewhere = {'production', 'housing'};
@@ -178,8 +182,9 @@ void main() {
     expect(def.effectKeys('expeditionSlots'), contains(''));
     expect(kEffectRowTypes, contains('expeditionSlots'));
     // Level 1 grants the settlement's ONLY slot (the base pool is 0), and
-    // levelling adds more. The exact rungs are tuned in Dev Mode.
-    expect(buildingEffectValueAt(def, 'expeditionSlots', '', 1, 1), 1);
+    // levelling adds more. The exact rungs are tuned in authoring.
+    // Two since 2026-11-28b (docs/balancing.md §11).
+    expect(buildingEffectValueAt(def, 'expeditionSlots', '', 1, 1), 2);
     expect(
       buildingEffectValueAt(def, 'expeditionSlots', '', 1, 99),
       greaterThan(buildingEffectValueAt(def, 'expeditionSlots', '', 1, 1)),

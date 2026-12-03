@@ -7,7 +7,7 @@ import 'data/building_definitions.dart';
 import 'models/energy_model.dart';
 import 'services/step_tracker_service.dart';
 import 'settlement_controller.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, Voxel;
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
@@ -133,24 +133,14 @@ class _PoolCard extends StatelessWidget {
               : 'Empty. Production still runs, just at '
                     '${(kEnergyFloorMultiplier * 100).round()} % — building, '
                     'breeding and trips run on the clock. Walk to fill it.'
-        : 'Every step you take adds to it right away.';
+        : 'Every step you take adds to it.';
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'ENERGY POOL',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w400,
-              letterSpacing: 1.1,
-              color: UiPalette.accent,
-            ),
-          ),
-          const SizedBox(height: 6),
           EnergyBattery(percent: pct),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -180,14 +170,6 @@ class _PoolCard extends StatelessWidget {
                   empty ? '—' : hoursWords(energy.hoursLeft),
                   'until empty',
                   color: empty ? UiPalette.warn : null,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _tile(
-                  '×${energy.multiplier.toStringAsFixed(2)}',
-                  'production factor',
-                  color: pct > 100 ? _cyanInk : null,
                 ),
               ),
               const SizedBox(width: 10),
@@ -257,13 +239,13 @@ class EnergyBattery extends StatelessWidget {
     super.key,
     required this.percent,
     this.cells = 25,
-    this.height = 80,
-    this.radius = 14,
-    this.cellPadding = 5,
-    this.contactWidth = 11,
-    this.contactHeight = 34,
-    this.borderColor = UiPalette.text,
-    this.borderWidth = 3.5,
+    this.height = 56,
+    this.radius = 6,
+    this.cellPadding = 4,
+    this.contactWidth = 8,
+    this.contactHeight = 26,
+    this.borderColor = Voxel.outline,
+    this.borderWidth = 3,
     this.showLabels = true,
     this.showContact = true,
   });
@@ -471,11 +453,6 @@ class _StepsCard extends StatelessWidget {
                     'Every 1 000 after that add '
                     '${(kEnergyBoostPerThousandSteps * 100).round()} %, up to $maxPct % '
                     '(${_group(maxSteps.round())} steps).',
-              ),
-              _rule(
-                '🗑',
-                'Steps at the top are lost. They count again as soon as it has '
-                    'dropped a little.',
               ),
               _rule(
                 '⏳',

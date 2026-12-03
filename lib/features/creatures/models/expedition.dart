@@ -32,16 +32,25 @@ import '../../../core/tuning/game_tuning.dart';
 // system: a settlement with no Scout Post could still send parties out, so the
 // building the whole system is supposed to hang off (user 2026-07-26:
 // "Expeditionen werden an scout geknüpft") was optional in practice, and no
-// number in Dev Mode could take those two seats away.
+// number in authoring could take those two seats away.
 //
 // The Scout Post's per-level `expeditionSlots` effect is now the WHOLE supply —
 // summed by SettlementController.buildingExpeditionSlots. Kept as a named
 // constant rather than deleted so the seat count still has one place to be
-// read from, and so the Dev-Mode "on top of the settlement's own N" note keeps
+// read from, and so the authoring "on top of the settlement's own N" note keeps
 // telling the truth on its own.
 // A DIAL since 2026-07-29 (Settlement → Slots ohne Gebäude): 0 is the decision,
 // not the mechanism, and the decision is the author's to revisit.
 int get kBaseExpeditionSlots => GameTuning.i.count(Dials.baseExpeditionSlots);
+
+/// Expedition seats from the base pool plus buildings ([built]) — but the
+/// tutorial's guided hunt ([tutorialHunt], IntroStep.firstCapture) always gets
+/// one. The base pool is 0 (user 2026-07-29) and the Scout Post only arrives
+/// with path node 2, so a fresh account was told to "Send them out!" with no
+/// slot at all: a soft lock found by live play (balance-systems 2b,
+/// 2026-11-30, docs/balancing.md §10).
+int expeditionSlotsFor({required int built, required bool tutorialHunt}) =>
+    built <= 0 && tutorialHunt ? 1 : built;
 
 /// How many trade CARAVANS can be on the road at once, before buildings.
 ///

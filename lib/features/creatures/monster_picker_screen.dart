@@ -104,16 +104,13 @@ class _MonsterPickerScreenState extends State<MonsterPickerScreen> {
           emptyText: widget.emptyText,
           controls: Row(
             children: [
-              Expanded(
-                flex: 3,
-                child: SearchPill(
+              SearchPill(
                   controller: _search,
                   palette: PillPalette.cream,
                   onChanged: (v) => setState(() => _query = v),
                 ),
-              ),
               const SizedBox(width: 8),
-              Expanded(flex: 2, child: _sortPill()),
+              _sortPill(),
             ],
           ),
           tiles: [for (final m in list) _tile(m)],

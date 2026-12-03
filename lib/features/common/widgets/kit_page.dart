@@ -10,8 +10,7 @@ import '../../settlement/widgets/sheet_paper.dart'
         kPageShadow,
         kSheetDeep,
         kSheetInk,
-        kSheetLight,
-        kSheetMid;
+        kSheetLight;
 import 'app_back_button.dart';
 import '../../../core/ui/game_text.dart';
 
@@ -329,6 +328,7 @@ class KitDialog extends StatelessWidget {
                 // The kit's ONE leaving button, at the right end of the heading
                 // (user 2026-09-22: "Zurück und Schliessenbutton vereinheitlichen").
                 child: UiHeading(
+                  large: true,
                   title: title,
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -384,9 +384,6 @@ class _BackArrow extends StatelessWidget {
   const _BackArrow({required this.onTap});
 
   @override
-  Widget build(BuildContext context) => AppBackButton(
-    onTap: onTap,
-    color: KitHeader.engravedInk,
-    shadows: KitHeader.engraved(depth: 1.2),
-  );
+  Widget build(BuildContext context) =>
+      KitCloseButton(back: true, onTap: onTap);
 }

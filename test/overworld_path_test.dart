@@ -4,17 +4,17 @@ import 'package:boddygame/features/creatures/services/overworld_path.dart';
 
 void main() {
   group('party size on the linear path', () {
-    test('the first five battles are always 1v1', () {
-      for (var n = 1; n <= 5; n++) {
+    test('the first six battles are always 1v1', () {
+      for (var n = 1; n <= 6; n++) {
         expect(partySizeForBattle(n), 1, reason: 'battle $n');
       }
     });
 
     test("the user's Era-I anchors: +1 at battle 6, +1 at battle 15", () {
-      expect(partySizeForBattle(5), 1);
-      expect(partySizeForBattle(6), 2);
-      expect(partySizeForBattle(14), 2);
-      expect(partySizeForBattle(15), 3);
+      expect(partySizeForBattle(6), 1);
+      expect(partySizeForBattle(7), 2);
+      expect(partySizeForBattle(15), 2);
+      expect(partySizeForBattle(16), 3);
     });
 
     test('the cap climbs to 6 within region II and never past it', () {
@@ -35,8 +35,8 @@ void main() {
 
     test('unlockedPartySize mirrors the furthest battle reached', () {
       expect(unlockedPartySize(1), 1);
-      expect(unlockedPartySize(6), 2);
-      expect(unlockedPartySize(15), 3);
+      expect(unlockedPartySize(7), 2);
+      expect(unlockedPartySize(16), 3);
     });
   });
 
@@ -87,14 +87,14 @@ void main() {
 
     test('you always outnumber once you can bring more than one', () {
       // party 2 (battle 6) → still one foe; a second foe waits until party 3.
-      expect(enemyCountForBattle(6), 1);
-      expect(partySizeForBattle(6), 2);
-      expect(enemyCountForBattle(15), 2);
-      expect(partySizeForBattle(15), 3);
+      expect(enemyCountForBattle(7), 1);
+      expect(partySizeForBattle(7), 2);
+      expect(enemyCountForBattle(16), 2);
+      expect(partySizeForBattle(16), 3);
     });
 
     test('the first five battles are 1v1', () {
-      for (var n = 1; n <= 5; n++) {
+      for (var n = 1; n <= 6; n++) {
         expect(enemyCountForBattle(n), 1, reason: 'battle $n');
       }
     });

@@ -42,8 +42,8 @@ class Strategy {
   /// A locked/disabled fill — distinct from every action colour so a
   /// disabled chunky button reads as "can't", not as a dimmed version of
   /// whatever it would otherwise do.
-  static const Color locked = Color(0xFF44686F);
-  static const Color lockedDeep = Color(0xFF274A4F);
+  static const Color locked = Color(0xFF704D43);
+  static const Color lockedDeep = Color(0xFF503026);
 
   /// Card surfaces — [Ui.cream]/[Ui.tan], unchanged (the light card every
   /// resource/creature tile sits on against the navy chrome).
@@ -176,41 +176,6 @@ class ChunkyButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _RibbonClipper extends CustomClipper<Path> {
-  /// Fraction of WIDTH the flat top/bottom edges are inset from each side
-  /// before the shape points to the true edge at mid-height.
-  final double pointInset;
-
-  /// Fraction of HEIGHT the top/bottom edges are inset from the full box —
-  /// 0 for the outer trim (spans the full height), >0 for the inner fill
-  /// (leaves the trim visible as a ring).
-  final double verticalInset;
-
-  const _RibbonClipper({required this.pointInset}) : verticalInset = 0;
-
-  @override
-  Path getClip(Size size) {
-    final left = size.width * pointInset;
-    final right = size.width * (1 - pointInset);
-    final top = size.height * verticalInset;
-    final bottom = size.height * (1 - verticalInset);
-    final midY = (top + bottom) / 2;
-    return Path()
-      ..moveTo(left, top)
-      ..lineTo(right, top)
-      ..lineTo(size.width, midY)
-      ..lineTo(right, bottom)
-      ..lineTo(left, bottom)
-      ..lineTo(0, midY)
-      ..close();
-  }
-
-  @override
-  bool shouldReclip(covariant _RibbonClipper oldClipper) =>
-      oldClipper.pointInset != pointInset ||
-      oldClipper.verticalInset != verticalInset;
 }
 
 /// A small filled pill for a count or a countdown — the slot readout, a

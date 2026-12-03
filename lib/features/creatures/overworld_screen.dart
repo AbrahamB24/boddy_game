@@ -243,12 +243,18 @@ class _OverworldScreenState extends State<OverworldScreen> {
     final current = node.state == OverworldNodeState.current;
     final locked = node.state == OverworldNodeState.locked;
     final stars = _settlement.starsFor(node.battleNumber);
+    // A cleared battle is a DARK block now (user 2026-11-30: gold stars were
+    // almost invisible on the gold box), so the gold stars stand out on it.
     final Color fill = done
-        ? UiPalette.gold
+        ? const Color(0xFF3A2620)
         : current
         ? const Color(0xFFF6EFE0)
         : UiPalette.lockedTop;
-    final Color ink = done || current ? UiPalette.ink : UiPalette.textFaint;
+    final Color ink = done
+        ? const Color(0xFFF5F0EB)
+        : current
+        ? UiPalette.ink
+        : UiPalette.textFaint;
     final chip = Pressable(
       key: ValueKey('battle-chip-${node.battleNumber}'),
       behavior: HitTestBehavior.opaque,
@@ -258,7 +264,7 @@ class _OverworldScreenState extends State<OverworldScreen> {
         height: _kStripH,
         decoration: voxelBlock(
           color: fill,
-          shadow: done ? UiPalette.tanShadow : UiPalette.lockedShadow,
+          shadow: done ? const Color(0xFF22140F) : UiPalette.lockedShadow,
           edge: picked
               ? Colors.white
               : current || node.isBoss

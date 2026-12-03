@@ -10,7 +10,7 @@ import 'package:boddygame/features/settlement/data/workshop_role_effects.dart';
 // Effekte in den Code zu den Gebäuden, ich muss nicht neue Effekte hinzufügen
 // können, diese nur einstellen"), seeded from the author's live database.
 //
-// So the Dev-Mode form can no longer add, delete or retype an effect — which
+// So the authoring form can no longer add, delete or retype an effect — which
 // means a shape lost HERE is lost everywhere, with no way to put it back from
 // inside the game. These are the shapes that carry rules; the numbers are the
 // author's business and deliberately not pinned.

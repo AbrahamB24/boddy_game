@@ -1,0 +1,356 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart' hide Text;
+
+import '../../core/theme/kit_buttons.dart';
+import '../../core/theme/ui_kit.dart';
+import '../../core/theme/ui_theme.dart';
+import '../../core/ui/fx_kit.dart';
+import '../../core/ui/game_text.dart';
+import '../creatures/models/breeding_job.dart';
+import '../creatures/models/combatant.dart';
+import '../creatures/models/creature_enums.dart';
+import '../creatures/models/creature_instance.dart';
+import '../creatures/models/species_def.dart';
+import '../creatures/services/breeding_controller.dart';
+import '../creatures/services/creatures_controller.dart' show LevelUpResult;
+import '../creatures/widgets/catch_success_fx.dart';
+import '../creatures/widgets/creature_sprite.dart';
+import '../creatures/widgets/evolution_fx.dart';
+import '../creatures/widgets/fight_cinema.dart';
+import '../creatures/widgets/hatch_reveal.dart';
+import '../creatures/widgets/level_up_fx.dart';
+import '../creatures/widgets/monster_voxels.dart';
+import '../settlement/widgets/build_pop_fx.dart';
+import '../settlement/widgets/building_icon.dart';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ANIMATION LAB (user 2026-12-01: "eine Seite, bei der ich alles testen kann
+// mit echter Grafik")
+//
+// Every big animation, playable on demand with a REAL species from the game's
+// own data — no fight, egg, catch or building needed. Pick a monster and a
+// stage on the left, tap an effect on the right. Nothing here touches game
+// state: the scenes are the same overlays the game uses, fed with throwaway
+// objects that are never saved.
+// ─────────────────────────────────────────────────────────────────────────────
+
+class FxLabScreen extends StatefulWidget {
+  const FxLabScreen({super.key});
+
+  @override
+  State<FxLabScreen> createState() => _FxLabScreenState();
+}
+
+class _FxLabScreenState extends State<FxLabScreen> {
+  late final List<SpeciesDef> _species =
+      (kSpeciesDefs.values.where((s) => s.stages.isNotEmpty).toList()
+        ..sort((a, b) => a.name.compareTo(b.name)));
+  int _i = 0;
+  int _stage = 0;
+  bool _buildingDone = false;
+  int _buildingKey = 0;
+
+  SpeciesDef? get _sp => _species.isEmpty ? null : _species[_i % _species.length];
+
+  void _step(int d) => setState(() {
+    _i = (_i + d) % _species.length;
+    if (_i < 0) _i += _species.length;
+    _stage = _stage.clamp(0, _sp!.stages.length - 1);
+  });
+
+  String? _url(SpeciesDef s, int stage) => s.stageAt(stage).imageUrl;
+
+  int _levelFor(SpeciesDef s, int stage) =>
+      stage <= 0 ? 1 : (stage == 1 ? s.evoLevel1 : s.evoLevel2);
+
+  Combatant _fighter(SpeciesDef s, String id) =>
+      Combatant.fromSpecies(s, level: _levelFor(s, _stage) + 4, id: id);
+
+  // ── the effects ───────────────────────────────────────────────────────────
+
+  /// The egg being incubated right now (user 2026-12-01: "nimm das Ei,
+  /// welches aktuell produziert wird"); with none, an egg of the chosen species.
+  BreedingJob _eggInProduction() {
+    final b = BreedingController();
+    final live = b.hatchingJobs.isNotEmpty
+        ? b.hatchingJobs.first
+        : (b.eggs.isNotEmpty ? b.eggs.first : null);
+    return live ??
+        BreedingJob(
+          id: 'lab',
+          userId: 'lab',
+          parentAId: 'a',
+          parentBId: 'b',
+          speciesId: _sp!.id,
+          startedAt: DateTime.now(),
+          readyAt: DateTime.now(),
+        );
+  }
+
+  Future<void> _hatch() {
+    final job = _eggInProduction();
+    final s = kSpeciesDefs[job.speciesId] ?? _sp!;
+    final baby = CreatureInstance(
+      id: 'lab',
+      userId: 'lab',
+      speciesId: s.id,
+      gender: CreatureGender.male,
+      level: 1,
+      stage: 0,
+      statBase: CreatureInstance.rollBaseGenes(s, _rng),
+      statSlope: CreatureInstance.rollSlopeGenes(s, _rng),
+    )..backfillAbilities();
+    return showHatchReveal(context, job: job, baby: baby);
+  }
+
+  static final _rng = math.Random();
+
+  Future<void> _evolve() {
+    final s = _sp!;
+    final from = _stage.clamp(0, s.stages.length - 1);
+    final to = (from + 1).clamp(0, s.stages.length - 1);
+    return showEvolution(
+      context,
+      fromUrl: _url(s, from),
+      toUrl: _url(s, to),
+      toName: s.name,
+    );
+  }
+
+  Future<void> _levelUp() => showLevelUps(context, [
+    LevelUpResult(
+      creatureId: 'lab',
+      name: _sp!.name,
+      imageUrl: _url(_sp!, _stage),
+      fromLevel: 6,
+      toLevel: 7,
+      statGains: const {
+        CreatureStat.hp: 4,
+        CreatureStat.attack: 3,
+        CreatureStat.defense: 2,
+        CreatureStat.speed: 2,
+      },
+    ),
+  ]);
+
+  Future<void> _catch(bool isNew) async {
+    final wild = _fighter(_sp!, 'lab-wild');
+    final pal = await loadMonsterPalette(wild.imageUrl, wild.element.color);
+    if (!mounted) return;
+    return showFx(
+      context,
+      duration: const Duration(milliseconds: 6600),
+      hold: const Duration(milliseconds: 1600),
+      builder: (context, t, size) => catchSceneFor(t, size, wild, isNew, palette: pal),
+    );
+  }
+
+  Future<void> _pvpIntro() {
+    // the three each side starts with
+    final mineTeam = [
+      for (var i = 0; i < 3; i++)
+        _fighter(_species[(_i + i) % _species.length], 'lab-mine$i'),
+    ];
+    final foeTeam = [
+      for (var i = 0; i < 3; i++)
+        _fighter(_species[(_i + 3 + i) % _species.length], 'lab-foe$i'),
+    ];
+    final mine = mineTeam.first;
+    final foe = foeTeam.first;
+    return showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black54,
+      transitionDuration: Duration.zero,
+      pageBuilder: (ctx, _, _) => Material(
+        type: MaterialType.transparency,
+        child: FightIntro(
+          mine: mine,
+          foe: foe,
+          mineRating: 1240,
+          foeRating: 1185,
+          mineTeam: mineTeam,
+          foeTeam: foeTeam,
+          onDone: () => Navigator.of(ctx).pop(),
+        ),
+      ),
+    );
+  }
+
+  void _pageTurn() => Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => const _LabPageB()),
+  );
+
+  // ── layout ────────────────────────────────────────────────────────────────
+
+  @override
+  Widget build(BuildContext context) => MenuScaffold(
+    title: 'Animation Lab',
+    child: _species.isEmpty
+        ? Center(
+            child: Text(
+              'No species loaded yet — open the game once online.',
+              style: Ui.dim(size: 13),
+            ),
+          )
+        : Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(width: 210, child: _picker()),
+                const SizedBox(width: 12),
+                Expanded(child: _buttons()),
+              ],
+            ),
+          ),
+  );
+
+  Widget _picker() {
+    final s = _sp!;
+    final url = _url(s, _stage);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: Container(
+            decoration: BoxDecoration(
+              color: UiPalette.well,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            padding: const EdgeInsets.all(8),
+            child: url == null
+                ? const SizedBox.shrink()
+                : CreatureSprite(url: url),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          s.name,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Ui.title(size: 15).copyWith(color: UiPalette.text),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(child: TileButton('◀', height: 32, onTap: () => _step(-1))),
+            const SizedBox(width: 6),
+            Expanded(child: TileButton('▶', height: 32, onTap: () => _step(1))),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            for (var i = 0; i < s.stages.length; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Expanded(
+                child: TileButton(
+                  _stage == i ? '● ${i + 1}' : '${i + 1}',
+                  height: 32,
+                  onTap: () => setState(() => _stage = i),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buttons() {
+    Widget b(String label, VoidCallback onTap) => SizedBox(
+      width: 200,
+      child: GoldButton(label, height: 38, onTap: onTap),
+    );
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              b('Egg hatches (egg in production)', _hatch),
+              b('Evolution', _evolve),
+              b('Level-up', _levelUp),
+              b('Catch · new species', () => _catch(true)),
+              b('Catch · known species', () => _catch(false)),
+              b('PvP intro (ratings)', _pvpIntro),
+              b('Page turn', _pageTurn),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Building finished',
+            style: Ui.title(size: 13).copyWith(color: UiPalette.text),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              SizedBox(
+                width: 150,
+                height: 120,
+                child: BuildPopFx(
+                  key: ValueKey(_buildingKey),
+                  done: _buildingDone,
+                  child: const Center(
+                    child: BuildingIcon(defId: 'castle', emoji: '🏰', size: 96),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Column(
+                children: [
+                  SizedBox(
+                    width: 160,
+                    child: GoldButton(
+                      'Finish it',
+                      height: 34,
+                      onTap: () => setState(() => _buildingDone = true),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: 160,
+                    child: TileButton(
+                      'Reset',
+                      height: 34,
+                      onTap: () => setState(() {
+                        _buildingDone = false;
+                        _buildingKey++;
+                      }),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Tap any scene to skip it. Nothing here is saved.',
+            style: Ui.dim(size: 11),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LabPageB extends StatelessWidget {
+  const _LabPageB();
+
+  @override
+  Widget build(BuildContext context) => MenuScaffold(
+    title: 'Page B',
+    child: Center(
+      child: Text(
+        'This is the next screen.\nGo back to see the page turn in reverse.',
+        textAlign: TextAlign.center,
+        style: Ui.dim(size: 14),
+      ),
+    ),
+  );
+}

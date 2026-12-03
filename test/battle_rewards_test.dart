@@ -54,6 +54,6 @@ void main() {
     );
     addTearDown(() => kPathNodes['node_2'] = kFallbackPathNodes['node_2']!);
     final r = battleRewardsFor(2);
-    expect(r.any((l) => l.text == 'Minor Potion ×2'), isTrue);
+    expect(r.any((l) => l.text == '2× Minor Potion'), isTrue);
   });
 }

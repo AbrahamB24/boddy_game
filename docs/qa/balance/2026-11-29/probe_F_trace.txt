@@ -1,0 +1,7 @@
+moves (attack:2:damage, spritzer:4:damage, flutwelle:4:damage, regeneration:4:heal)
+Shadowmouse ap2 -> Shadowmouse: Attack — 8 damage to Tidelord | T 50/58 W 25/25
+Tidelord ap3 -> Tidelord builds AP… | T 50/58 W 25/25
+Shadowmouse ap2 -> Shadowmouse: Attack — 7 damage to Tidelord | T 43/58 W 25/25
+Shadowmouse ap2 -> Shadowmouse: Attack — 7 damage to Tidelord | T 36/58 W 25/25
+Tidelord ap4 -> Tidelord: Splash — 63 damage to Shadowmouse (K.O.)
+🏆 Victory! | T 36/58 W 0/25

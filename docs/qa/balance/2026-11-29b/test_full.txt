@@ -1,0 +1,6 @@
+00:46 +1532 -2: c:/Users/hirschi/Documents/GitHub/boddy_game/test/work_screen_test.dart: Build a house asks the map for the Housing category
+00:47 +1533 -2: Some tests failed.
+
+Failing tests:
+  c:/Users/hirschi/Documents/GitHub/boddy_game/test/versus_screens_test.dart: Battle Prep: the enemy above, your team below, a bar between
+  c:/Users/hirschi/Documents/GitHub/boddy_game/test/versus_screens_test.dart: Battle Prep: the rewards button lists everything

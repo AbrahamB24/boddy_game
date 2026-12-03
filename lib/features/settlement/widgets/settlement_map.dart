@@ -25,7 +25,9 @@ import '../models/placed_building.dart';
 import '../settlement_controller.dart';
 import '../../social/social_actions.dart' show confirmDialog;
 import 'building_carousel.dart' show buildingCarouselHeight;
+import 'ambient_gate.dart';
 import 'animated_building_art.dart';
+import 'build_pop_fx.dart';
 import 'building_icon.dart';
 import 'building_life.dart';
 import 'building_occluder.dart';
@@ -306,6 +308,20 @@ class SettlementMapState extends State<SettlementMap>
   /// The last viewport the map was laid out in — the focus maths needs it, and
   /// only [build] knows it.
   Size? _viewport;
+
+  /// What the camera shows, in map-canvas pixels — kept in step with every
+  /// write to [_txCtrl] and every viewport change, so the terrain only hands
+  /// the GPU the props and water near it (see [TerrainLayer.visible]).
+  final ValueNotifier<Rect> _visible = ValueNotifier(Rect.largest);
+
+  void _syncVisible() {
+    final view = _viewport;
+    if (view == null || view.isEmpty) return;
+    _visible.value = MatrixUtils.inverseTransformRect(
+      _txCtrl.value,
+      Offset.zero & view,
+    );
+  }
 
   /// The camera's starting pose: fully zoomed out, looking at the STARTING PLOT.
   ///
@@ -597,6 +613,7 @@ class SettlementMapState extends State<SettlementMap>
     _glide.dispose();
     _panCtrl.dispose();
     _txCtrl.dispose();
+    _visible.dispose();
     _walkTicker.dispose();
     _walkers.dispose();
     super.dispose();
@@ -614,6 +631,8 @@ class SettlementMapState extends State<SettlementMap>
     // Every write to the transform is checked, whoever made it.
     _txCtrl.addListener(_enforceBounds);
     _txCtrl.addListener(() => _txChanges++);
+    // After the bounds check, so it sees the matrix that will be drawn.
+    _txCtrl.addListener(_syncVisible);
   }
 
   // ── Opening and closing a session ─────────────────────────
@@ -1828,6 +1847,7 @@ class SettlementMapState extends State<SettlementMap>
         final view = Size(constraints.maxWidth, constraints.maxHeight);
         final resized = _viewport != null && _viewport != view;
         _viewport = view;
+        _syncVisible();
 
         if (!_txInitialized) {
           _txInitialized = true;
@@ -1886,7 +1906,17 @@ class SettlementMapState extends State<SettlementMap>
                   child: GestureDetector(
                     onTapUp: (d) => _handleTap(d.localPosition),
                     onLongPressStart: (d) => _handleLongPress(d.localPosition),
-                    child: SizedBox(
+                    // The camera's rect, for the smoke, lights and swaying
+                    // parts: far off screen they skip the clock ticks.
+                    child: AmbientView(
+                    visible: _visible,
+                    // ITS OWN LAYER (performance round 2026-12-02): a pan or
+                    // pinch only changes the InteractiveViewer's matrix, but
+                    // without a boundary here every frame of it re-painted
+                    // this whole Stack — hundreds of tiles' wrappers — into
+                    // the transform's layer. Now the frame re-uses the layer
+                    // and only the matrix changes.
+                    child: RepaintBoundary(child: SizedBox(
                       width: mapW,
                       height: mapH,
                       child: Stack(
@@ -1905,6 +1935,7 @@ class SettlementMapState extends State<SettlementMap>
                             child: RepaintBoundary(
                               child: TerrainLayer(
                                 buildableRegion: widget.ctrl.buildableRegion,
+                                visible: _visible,
                               ),
                             ),
                           ),
@@ -1949,12 +1980,26 @@ class SettlementMapState extends State<SettlementMap>
                           // So roads are a LAYER, not a competitor: they are
                           // ground, and nothing that lies on the ground may cover
                           // something standing on it.
-                          ..._layer(
-                            roads: true,
-                            ghostDef: ghostDef,
-                            gx: gx,
-                            gy: gy,
-                            faded: faded,
+                          // ALL ROADS IN ONE LAYER (performance round
+                          // 2026-12-02). Each road tile used to be its own
+                          // repaint boundary — ~640 picture layers in a big
+                          // town, which the web engine measures and composites
+                          // on every frame of every pan and animation. Roads
+                          // are flat pictures that change only when a road
+                          // does, so one shared layer draws the same pixels.
+                          Positioned.fill(
+                            child: RepaintBoundary(
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: _layer(
+                                  roads: true,
+                                  ghostDef: ghostDef,
+                                  gx: gx,
+                                  gy: gy,
+                                  faded: faded,
+                                ),
+                              ),
+                            ),
                           ),
                           // BACK TO FRONT among themselves — and the monsters
                           // walking the roads among them (user 2026-11-03), so a
@@ -2012,6 +2057,7 @@ class SettlementMapState extends State<SettlementMap>
                                                 def: d,
                                                 spec: spec,
                                                 seed: b.id.hashCode,
+                                                area: ambientAreaOf(iso),
                                               ),
                                             ),
                             ],
@@ -2044,6 +2090,7 @@ class SettlementMapState extends State<SettlementMap>
                           if (_pulse case final p?) _placePulse(p),
                         ],
                       ),
+                    )),
                     ),
                   ),
                 ),
@@ -2189,26 +2236,39 @@ class SettlementMapState extends State<SettlementMap>
     final content = Stack(
       clipBehavior: Clip.none,
       children: [
-        // Isolated raster: the whole buildings layer rebuilds on every 5s
-        // tick, but a tile's art only changes when the building does, so a
-        // RepaintBoundary keeps the tick from repainting all ~200 tiles.
-        // Doubles as the guided tutorial's spotlight anchor for this ONE
-        // building during assignHealer (user 2026-09-06: "lass mich das
-        // Gebäude anklicken") — see SettlementScreen._soloQuickPadAnchor.
-        RepaintBoundary(
-          key: isHealAnchor
-              ? IntroSpotlightAnchors.of('map-healing-hut')
-              : null,
-          child: _BuildingTile(
+        // A road has no boundary of its own: all roads share one layer (see
+        // [build]), and a layer per tile was ~640 layers to composite.
+        if (def.isRoad)
+          _BuildingTile(
             def: def,
             building: b,
-            // Which junction this road is. Computed by the map rather than
-            // the tile because only the map can see the neighbours, and it
-            // has the controller's cached cell set to see them cheaply.
             roadMask: roadMask,
             isDisconnected: isDisconnected,
+          )
+        else
+          // Isolated raster: the controller's 5 s tick rebuilds the buildings
+          // layer, but a tile's art only changes when the building does. The
+          // key is the guided tutorial's spotlight anchor for this ONE
+          // building during assignHealer (user 2026-09-06: "lass mich das
+          // Gebäude anklicken") — see SettlementScreen._soloQuickPadAnchor.
+          RepaintBoundary(
+            key: isHealAnchor
+                ? IntroSpotlightAnchors.of('map-healing-hut')
+                : null,
+            // The finish pop (user 2026-12-01, mock-up B1) — plays only on
+            // the transition, see [BuildPopFx]. Plots have nothing to pop.
+            child: BuildPopFx(
+              done: b.isComplete && !def.isRoad && !def.isBuildPlot,
+              child: _BuildingTile(
+                def: def,
+                building: b,
+                // Which junction this road is. Computed by the map rather
+                // than the tile because only the map can see the neighbours.
+                roadMask: roadMask,
+                isDisconnected: isDisconnected,
+              ),
+            ),
           ),
-        ),
         // WHERE ITS ROAD HAS TO GO — only while it is cut off; see
         // [_buildingTile].
         if (isDisconnected)
@@ -2236,7 +2296,13 @@ class SettlementMapState extends State<SettlementMap>
         // overlay says, and the player would believe the smoke.
         if (b.isComplete && !b.isPaused && !def.isRoad && !def.isBuildPlot)
           Positioned.fill(
-            child: _LifeOverlay(def: def, seed: b.id.hashCode),
+            child: _LifeOverlay(
+              def: def,
+              seed: b.id.hashCode,
+              area: ambientAreaOf(iso),
+              // Into the tile's own layer, see [tile] below.
+              isolated: isDisconnected,
+            ),
           ),
         // DISCONNECTED (user 2026-09-30: "sieht man dies noch nicht gut"):
         // the ground-footprint wash this used to be dropped — now that the
@@ -2280,6 +2346,21 @@ class SettlementMapState extends State<SettlementMap>
           ),
       ],
     );
+    // SMOKE AND LAMPLIGHT IN THE TILE'S LAYER (performance rounds 2+3,
+    // 2026-12-03): they used to have a layer of their own beside the art's.
+    // Now they paint into this one, which holds nothing else that a tick would
+    // have to re-record — the art keeps its own layer above (merging that too
+    // re-recorded the static parts of every tile eleven times a second and
+    // made the start-zoom idle frame slower, measured), so a building is two
+    // layers instead of three. Roads share a layer of their own.
+    //
+    // NOT for a cut-off building: its tile also carries the static road
+    // markers and the crossed-road badge (a shadowed box and a glyph), which
+    // would then be re-recorded on every tick; there the smoke keeps its own
+    // layer, as before.
+    final tile = def.isRoad || isDisconnected
+        ? content
+        : RepaintBoundary(child: content);
     return Positioned(
       left: iso.left,
       top: iso.top,
@@ -2298,9 +2379,9 @@ class SettlementMapState extends State<SettlementMap>
               duration: const Duration(milliseconds: 180),
               curve: Curves.easeOut,
               builder: (context, o, c) => Opacity(opacity: o, child: c),
-              child: content,
+              child: tile,
             )
-          : content,
+          : tile,
     );
   }
 
@@ -2573,7 +2654,7 @@ class SettlementMapState extends State<SettlementMap>
     Color? ink,
   }) {
     final enabled = onTap != null;
-    const size = 40.0;
+    const size = 34.0; // was 40 (user 2026-11-30: box a bit too big, icons smaller)
     return Semantics(
       label: label,
       button: true,
@@ -2584,12 +2665,15 @@ class SettlementMapState extends State<SettlementMap>
           width: size,
           height: size,
           decoration: ShapeDecoration(
-            color: primary && enabled
-                ? UiPalette.gold
-                : enabled
+            // The ✓ is a tile like the others with a gold rim, not a flat
+            // gold slab (user 2026-11-30: it looked odd and not really golden).
+            color: enabled
                 ? UiPalette.tileBottom
                 : UiPalette.lockedBottom,
-            shape: const VoxelShape(notch: 2, light: VoxelHud.rim),
+            shape: VoxelShape(
+              notch: 2,
+              light: primary && enabled ? UiPalette.gold : VoxelHud.rim,
+            ),
             shadows: voxelDrop(
               depth: 2,
               color: !enabled
@@ -2599,10 +2683,10 @@ class SettlementMapState extends State<SettlementMap>
           ),
           child: PixelIcon(
             icon,
-            size: 22,
+            size: 18,
             color: !enabled
                 ? UiPalette.ink.withValues(alpha: 0.4)
-                : (ink ?? (primary ? UiPalette.ink : UiPalette.text)),
+                : (ink ?? (primary ? UiPalette.gold : UiPalette.text)),
           ),
         ),
       ),
@@ -2676,9 +2760,9 @@ class SettlementMapState extends State<SettlementMap>
     double gap = 14,
   }) {
     final view = _viewport ?? const Size(400, 800);
-    final w = math.min(344.0, view.width - 16);
+    final w = math.min(312.0, view.width - 16);
     // Shorter when there is no status line to show.
-    final h = status == null ? 64.0 : 84.0;
+    final h = status == null ? 54.0 : 72.0;
     final left = (anchor.center.dx - w / 2)
         .clamp(8.0, math.max(8.0, view.width - w - 8))
         .toDouble();
@@ -2707,8 +2791,8 @@ class SettlementMapState extends State<SettlementMap>
                 height: 16,
                 decoration: BoxDecoration(
                   color: above
-                      ? const Color(0xFF1D3F46)
-                      : const Color(0xFF427983),
+                      ? const Color(0xFF46261D)
+                      : const Color(0xFF855040),
                   boxShadow: [
                     BoxShadow(
                       color: UiPalette.tanShadow,
@@ -2732,7 +2816,7 @@ class SettlementMapState extends State<SettlementMap>
                 shadows: voxelDrop(depth: 3),
               ),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+                padding: const EdgeInsets.fromLTRB(12, 5, 8, 5),
                 child: Row(
                   children: [
                     Expanded(
@@ -2872,7 +2956,7 @@ class SettlementMapState extends State<SettlementMap>
         return (text: 'Missing ${missing.join('  ')}', ok: false);
       }
       final queueFull =
-          def.constructionSeconds > 0 &&
+          def.constructionSecondsAt(1) > 0 &&
           widget.ctrl.activeConstructionCount >= widget.ctrl.maxBuildSlots &&
           widget.ctrl.queuedConstructionCount >= widget.ctrl.maxQueueSlots;
       if (queueFull) return (text: 'The build queue is full', ok: false);
@@ -2925,8 +3009,8 @@ class SettlementMapState extends State<SettlementMap>
           if (moving)
             _tagFact(Icons.open_with, 'Moving')
           else ...[
-            if (def.constructionSeconds > 0)
-              _tagFact(Icons.schedule, fmtDuration(def.constructionSeconds)),
+            if (def.constructionSecondsAt(1) > 0)
+              _tagFact(Icons.schedule, fmtDuration(def.constructionSecondsAt(1))),
             if (def.resourceCost.isEmpty)
               _tagFact(Icons.sell_outlined, 'Free')
             else
@@ -3203,6 +3287,7 @@ class SettlementMapState extends State<SettlementMap>
   );
 }
 
+
 // ── Building tile widget ──────────────────────────────────
 class _BuildingTile extends StatelessWidget {
   final BuildingDef def;
@@ -3238,6 +3323,9 @@ class _BuildingTile extends StatelessWidget {
         spec: spec,
         width: width,
         phaseSeed: building.id.hashCode,
+        ambientArea: ambientAreaOf(
+          isoBounds(building.gridX, building.gridY, def.gridW, def.gridH),
+        ),
       );
     }
     return BuildingIcon(
@@ -3618,9 +3706,10 @@ class _NightLightsState extends State<_NightLights> {
   @override
   Widget build(BuildContext context) {
     if (nightK() <= 0.02) return const SizedBox.shrink();
+    final lights = Stack(clipBehavior: Clip.none, children: widget.build());
     return Positioned.fill(
       child: IgnorePointer(
-        child: Stack(clipBehavior: Clip.none, children: widget.build()),
+        child: lights,
       ),
     );
   }
@@ -3632,10 +3721,14 @@ class _NightLightsOf extends StatelessWidget {
   final BuildingAnimSpec spec;
   final int seed;
 
+  /// See [AnimatedBuildingArt.ambientArea].
+  final Rect? area;
+
   const _NightLightsOf({
     required this.def,
     required this.spec,
     required this.seed,
+    this.area,
   });
 
   @override
@@ -3661,6 +3754,7 @@ class _NightLightsOf extends StatelessWidget {
             width: art.width,
             phaseSeed: seed,
             lightsOnly: true,
+            ambientArea: area,
           ),
         ),
       ],
@@ -3681,7 +3775,18 @@ class _LifeOverlay extends StatelessWidget {
   final BuildingDef def;
   final int seed;
 
-  const _LifeOverlay({required this.def, required this.seed});
+  /// See [BuildingLife.ambientArea].
+  final Rect? area;
+
+  /// See [BuildingLife.isolated].
+  final bool isolated;
+
+  const _LifeOverlay({
+    required this.def,
+    required this.seed,
+    this.area,
+    this.isolated = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -3710,7 +3815,12 @@ class _LifeOverlay extends StatelessWidget {
           // ONE widget, not a Stack of two (2026-09-21): the glow and the
           // smoke share this box and the same clock, so they share a painter
           // and a repaint layer — see [BuildingLife].
-          child: BuildingLife(chimney: chimney, phaseSeed: seed),
+          child: BuildingLife(
+            chimney: chimney,
+            phaseSeed: seed,
+            ambientArea: area,
+            isolated: isolated,
+          ),
         ),
       ],
     );

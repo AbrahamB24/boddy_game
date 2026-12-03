@@ -38,17 +38,17 @@ import '../ui/game_text.dart';
 /// the dark of a roof tile, and the ground is a timber beam in shade. Gold
 /// stays — it is the lit windows and the ridge finial.
 abstract final class UiPalette {
-  static const Color paperTop = Color(0xFF244B52);
-  static const Color paperBottom = Color(0xFF1F434B);
+  static const Color paperTop = Color(0xFF532E23);
+  static const Color paperBottom = Color(0xFF4B291F);
 
   /// Lines, dashed seats — light timber.
-  static const Color tan = Color(0xFF5F9AA3);
+  static const Color tan = Color(0xFFA56E5D);
 
   /// The hard shadow under a card or tile — timber in shade.
   static const Color tanShadow = Color(0xFF0B252A);
 
   /// Headings on a card — a shaded roof tile.
-  static const Color accent = Color(0xFFA9C9CC);
+  static const Color accent = Color(0xFFCDBCA8);
   static const Color ink = Color(0xFF0D292F);
 
   /// The one button colour (a lit window), and the shade its hard shadow
@@ -61,21 +61,21 @@ abstract final class UiPalette {
   static const Color goldInk = Color(0xFFF0D08A);
 
   /// A raised tile standing on a card — fresh plaster.
-  static const Color tileTop = Color(0xFF35656E);
-  static const Color tileBottom = Color(0xFF2E5B63);
+  static const Color tileTop = Color(0xFF6F4234);
+  static const Color tileBottom = Color(0xFF643A2D);
 
   /// The menu ground and the tint dimming the map behind a dialog.
-  static const Color groundTop = Color(0xFF3A6A73);
+  static const Color groundTop = Color(0xFF744739);
   static const Color groundBottom = Color(0xFF0B252A);
   static const Color dim = Color(0x9E0B252A);
 
   /// A locked seat.
-  static const Color lockedTop = Color(0xFF395B5F);
-  static const Color lockedBottom = Color(0xFF305056);
-  static const Color lockedShadow = Color(0xFF1F383D);
+  static const Color lockedTop = Color(0xFF604138);
+  static const Color lockedBottom = Color(0xFF57382F);
+  static const Color lockedShadow = Color(0xFF3E261E);
 
   /// The dark recessed well behind a bar or readout.
-  static const Color well = Color(0xFF18383E);
+  static const Color well = Color(0xFF3D2119);
 
   /// "Gets better" — the upgrade deltas. The lawn's shaded green.
   static const Color better = Color(0xFF4AE08F);
@@ -87,12 +87,12 @@ abstract final class UiPalette {
 
   /// Text ON the dark cards, in three weights (a pixel face has thin strokes, so
   /// these are bright: they read at 11-12 px).
-  static const Color text = Color(0xFFEBF5F5);
-  static const Color textSoft = Color(0xEBEBF5F5);
-  static const Color textFaint = Color(0xB8EBF5F5);
+  static const Color text = Color(0xFFF5F0EB);
+  static const Color textSoft = Color(0xEBF5F0EB);
+  static const Color textFaint = Color(0xB8F5F0EB);
 
   /// A one-pixel line on a dark card.
-  static const Color hairline = Color(0x33EBF5F5);
+  static const Color hairline = Color(0x33F5F0EB);
 }
 
 /// Ink on the cards, in three weights, plus a deep brown for headings
@@ -470,7 +470,19 @@ ShapeDecoration raisedTile({
   double radius = 12,
   Color? edge,
   double lines = 1,
-}) => ShapeDecoration(
+  // Softly rounded corners instead of the stair cut (user 2026-11-30, the
+  // resource and building boxes).
+  bool rounded = false,
+}) => rounded
+    ? ShapeDecoration(
+        color: locked ? UiPalette.lockedTop : UiPalette.tileTop,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+          side: BorderSide(color: edge ?? Voxel.outline, width: lines),
+        ),
+        shadows: voxelDrop(depth: 3, color: UiPalette.tanShadow),
+      )
+    : ShapeDecoration(
   // One shaded tone, a stair-cut pixel outline and a hard slab of shadow: a
   // block standing on the card, the same finish as every other tile. [edge] /
   // [lines] recolour and thicken the outline (a selected or flagged tile).
@@ -497,6 +509,31 @@ Decoration goldButton({bool active = true}) =>
 /// The quiet button next to a [goldButton]: the main menu's blue plate.
 Decoration menuButton({bool locked = false}) =>
     voxelButtonDecoration(fill: locked ? Strategy.locked : null);
+
+/// The CHOSEN tab / toggle (UX pass 2026-11-26, user decision): the quiet blue
+/// plate with a gold outline, so gold FILL stays reserved for the one primary
+/// action of a view. Write on it in [selectedTabInk].
+Decoration selectedTab() => ShapeDecoration(
+  gradient: LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [
+      Color.lerp(UiPalette.tileTop, Colors.white, 0.08)!,
+      UiPalette.tileBottom,
+    ],
+  ),
+  shape: VoxelShape(
+    notch: 2,
+    edge: UiPalette.gold,
+    lines: 2,
+    light: Voxel.rim,
+    shade: true,
+  ),
+  shadows: voxelDrop(depth: 2, color: UiPalette.goldDeep),
+);
+
+/// Ink on a [selectedTab]: the light gold of gold-as-writing.
+const Color selectedTabInk = UiPalette.goldInk;
 
 Color goldButtonInk({bool active = true}) =>
     active ? UiPalette.ink : UiPalette.text.withValues(alpha: 0.6);
@@ -819,37 +856,44 @@ class KitCloseButton extends StatelessWidget {
   const KitCloseButton({super.key, this.onTap, this.back = false, this.color});
 
   /// Its size, for a layout that has to leave room for it.
-  static const double size = 34;
+  static const double size = 38; // touch target (UX pass 2026-11-26, was 34)
 
   @override
-  Widget build(BuildContext context) {
-    final fill = color ?? UiPalette.gold;
-    return Semantics(
-      label: back ? 'Back' : 'Close',
-      button: true,
-      child: Pressable(
-        onTap: onTap ?? () => Navigator.of(context).maybePop(),
-        child: Container(
-          width: size,
-          height: size,
-          alignment: Alignment.center,
-          decoration: ShapeDecoration(
-            color: fill,
-            shape: const VoxelShape(notch: 2),
-            shadows: voxelDrop(
-              depth: 2,
-              // Dark, never gold: a gold slab outside the outline reads as
-              // colour spilling over the edge (user 2026-11-11).
-              color: color == null
-                  ? UiPalette.tanShadow
-                  : Color.lerp(fill, Colors.black, 0.35)!,
-            ),
-          ),
-          child: GameIcon(back ? 'arrowLeft' : 'x', size: 24),
-        ),
+  Widget build(BuildContext context) => Semantics(
+    label: back ? 'Back' : 'Close',
+    button: true,
+    child: Pressable(
+      onTap: onTap ?? () => Navigator.of(context).maybePop(),
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        // The same plate as every other button (no gold fill: user 2026-11-30);
+        // [color] only tints its outline.
+        decoration: color == null
+            ? menuButton()
+            : ShapeDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color.lerp(UiPalette.tileTop, Colors.white, 0.08)!,
+                    UiPalette.tileBottom,
+                  ],
+                ),
+                shape: VoxelShape(
+                  notch: 2,
+                  edge: color,
+                  lines: 2,
+                  light: Voxel.rim,
+                  shade: true,
+                ),
+                shadows: voxelDrop(depth: 2),
+              ),
+        child: GameIcon(back ? 'arrowLeft' : 'x', size: 24),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// A cream SURFACE for a sheet or a page body: the same paper, iso grid and glow
@@ -881,11 +925,17 @@ class UiHeading extends StatelessWidget {
   final IconData? icon;
   final Widget? trailing;
 
+  /// The TITLE of a dialog or sheet (UX pass 2026-11-25): 18 px in full text
+  /// colour and normal case, a step down from a menu page's 21-px title.
+  /// Without it this is a section heading inside content (small caps label).
+  final bool large;
+
   const UiHeading({
     super.key,
     required this.title,
     this.icon,
     this.trailing,
+    this.large = false,
   });
 
   @override
@@ -905,14 +955,14 @@ class UiHeading extends StatelessWidget {
           // a short title pushed everything on the right towards the middle.
           Expanded(
             child: Text(
-              title.toUpperCase(),
+              large ? title : title.toUpperCase(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: large ? 18 : 13,
                 fontWeight: FontWeight.w400,
-                letterSpacing: 1.1,
-                color: UiPalette.accent,
+                letterSpacing: large ? 0.3 : 1.1,
+                color: large ? UiPalette.text : UiPalette.accent,
               ),
             ),
           ),
@@ -990,7 +1040,8 @@ class EmptySeat extends StatelessWidget {
               size: 28,
               color: UiPalette.ink,
             ),
-            if (label != null) ...[
+            // "Add" is never written under the plus (user 2026-12-01).
+            if (label != null && label != 'Add') ...[
               const SizedBox(height: 5),
               Text(
                 label!,

@@ -1,0 +1,66 @@
+
+## aktiv, gibt aus (Skip 0,75)
+Tag | verdient | verloren (Kappe) | ausgegeben | Skip-Min | Aufgaben/Truhe/Sterne/Boss/Häuser/Trips/Survival
+1 | 238 | 1 | 236 | 44 | 37/15/176/0/2/8/0
+2 | 239 | 1 | 238 | 44 | 30/15/180/0/6/8/0
+3 | 282 | 0 | 281 | 54 | 35/18/204/0/17/8/0
+4 | 290 | 0 | 291 | 56 | 38/20/200/0/24/8/0
+5 | 351 | 0 | 351 | 72 | 38/23/192/60/30/8/0
+6 | 105 | 0 | 103 | 17 | 38/23/0/0/36/8/0
+7 | 120 | 0 | 121 | 20 | 41/35/0/0/36/8/0
+Ø/Tag: verdient 232, verloren 0, Skip 44 min
+
+## aktiv, hortet (Kappe 100/200)
+Tag | verdient | verloren (Kappe) | ausgegeben | Skip-Min | Aufgaben/Truhe/Sterne/Boss/Häuser/Trips/Survival
+1 | 238 | 138 | 0 | 0 | 37/15/176/0/2/8/0
+2 | 239 | 239 | 0 | 0 | 30/15/180/0/6/8/0
+3 | 282 | 182 | 0 | 0 | 35/18/204/0/17/8/0
+4 | 290 | 290 | 0 | 0 | 38/20/200/0/24/8/0
+5 | 351 | 351 | 0 | 0 | 38/23/192/60/30/8/0
+6 | 105 | 105 | 0 | 0 | 38/23/0/0/36/8/0
+7 | 120 | 120 | 0 | 0 | 41/35/0/0/36/8/0
+Ø/Tag: verdient 232, verloren 203, Skip 0 min
+
+## aktiv, hortet, Vault mit Lager-Arbeiter (Kappe 520)
+Tag | verdient | verloren (Kappe) | ausgegeben | Skip-Min | Aufgaben/Truhe/Sterne/Boss/Häuser/Trips/Survival
+1 | 238 | 138 | 0 | 0 | 37/15/176/0/2/8/0
+2 | 239 | 239 | 0 | 0 | 30/15/180/0/6/8/0
+3 | 282 | 0 | 0 | 0 | 35/18/204/0/17/8/0
+4 | 290 | 152 | 0 | 0 | 38/20/200/0/24/8/0
+5 | 351 | 351 | 0 | 0 | 38/23/192/60/30/8/0
+6 | 105 | 105 | 0 | 0 | 38/23/0/0/36/8/0
+7 | 120 | 120 | 0 | 0 | 41/35/0/0/36/8/0
+Ø/Tag: verdient 232, verloren 158, Skip 0 min
+
+## aktiv + Survival-Rekordläufe, gibt aus
+Tag | verdient | verloren (Kappe) | ausgegeben | Skip-Min | Aufgaben/Truhe/Sterne/Boss/Häuser/Trips/Survival
+1 | 238 | 1 | 236 | 44 | 37/15/176/0/2/8/0
+2 | 239 | 1 | 238 | 44 | 30/15/180/0/6/8/0
+3 | 957 | 494 | 463 | 105 | 35/18/204/0/17/8/675
+4 | 290 | 0 | 290 | 56 | 38/20/200/0/24/8/0
+5 | 351 | 0 | 351 | 72 | 38/23/192/60/30/8/0
+6 | 2280 | 2007 | 273 | 66 | 38/23/0/0/36/8/2175
+7 | 120 | 0 | 120 | 20 | 41/35/0/0/36/8/0
+Ø/Tag: verdient 639, verloren 358, Skip 58 min
+
+## aktiv + Survival, hortet
+Tag | verdient | verloren (Kappe) | ausgegeben | Skip-Min | Aufgaben/Truhe/Sterne/Boss/Häuser/Trips/Survival
+1 | 238 | 138 | 0 | 0 | 37/15/176/0/2/8/0
+2 | 239 | 239 | 0 | 0 | 30/15/180/0/6/8/0
+3 | 957 | 857 | 0 | 0 | 35/18/204/0/17/8/675
+4 | 290 | 290 | 0 | 0 | 38/20/200/0/24/8/0
+5 | 351 | 351 | 0 | 0 | 38/23/192/60/30/8/0
+6 | 2280 | 2280 | 0 | 0 | 38/23/0/0/36/8/2175
+7 | 120 | 120 | 0 | 0 | 41/35/0/0/36/8/0
+Ø/Tag: verdient 639, verloren 610, Skip 0 min
+
+## Skip linear (k=1, alt 600/h), gibt aus
+Tag | verdient | verloren (Kappe) | ausgegeben | Skip-Min | Aufgaben/Truhe/Sterne/Boss/Häuser/Trips/Survival
+1 | 238 | 1 | 236 | 24 | 37/15/176/0/2/8/0
+2 | 239 | 1 | 238 | 24 | 30/15/180/0/6/8/0
+3 | 282 | 0 | 281 | 28 | 35/18/204/0/17/8/0
+4 | 290 | 0 | 291 | 29 | 38/20/200/0/24/8/0
+5 | 351 | 0 | 351 | 35 | 38/23/192/60/30/8/0
+6 | 105 | 0 | 103 | 10 | 38/23/0/0/36/8/0
+7 | 120 | 0 | 121 | 12 | 41/35/0/0/36/8/0
+Ø/Tag: verdient 232, verloren 0, Skip 23 min

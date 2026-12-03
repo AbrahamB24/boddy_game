@@ -1,0 +1,10 @@
+boss Lv11 vs 3x Lv10: 46% med 8 act hp 71%
+boss Lv11 vs 4x Lv10: 63% med 10 act hp 57%
+boss Lv12 vs 3x Lv10: 42% med 7 act hp 72%
+boss Lv12 vs 4x Lv10: 58% med 10 act hp 60%
+boss Lv13 vs 3x Lv10: 39% med 7 act hp 74%
+boss Lv13 vs 4x Lv10: 56% med 9 act hp 63%
+boss Lv14 vs 3x Lv10: 35% med 6 act hp 76%
+boss Lv14 vs 4x Lv10: 50% med 8 act hp 67%
+boss Lv15 vs 3x Lv10: 33% med 6 act hp 78%
+boss Lv15 vs 4x Lv10: 46% med 8 act hp 71%

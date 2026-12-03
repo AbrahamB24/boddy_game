@@ -1,0 +1,51 @@
+start 100% HP: win 97%  losses without own hit 1%
+first loss trace:
+P hp 62/62 atk 68.0 def 28.0 spd {CreatureStat.hp: 62, CreatureStat.attack: 68, CreatureStat.defense: 28, CreatureStat.speed: 16, CreatureStat.catchRate: 14, CreatureStat.gathering: 14, CreatureStat.production: 36, CreatureStat.construction: 7, CreatureStat.crafting: 15, CreatureStat.breeding: 51, CreatureStat.medicine: 36, CreatureStat.trade: 7, CreatureStat.logistics: 6, CreatureStat.carry: 8}
+W hp 31/31 atk 29.0 def 21.0
+moves attack:2:damage:40, spritzer:4:damage:100, flutwelle:4:damage:77, regeneration:4:heal:0
+Shadowmouse ap2 -> Shadowmouse: Attack — 14 damage to Tidelord | P 48 W 31
+Shadowmouse ap2 -> Shadowmouse: Attack — 9 damage to Tidelord | P 39 W 31
+Tidelord ap3 -> Tidelord builds AP… | P 39 W 31
+Shadowmouse ap2 -> Shadowmouse: Attack — misses Tidelord | P 39 W 31
+Shadowmouse ap2 -> Shadowmouse: Attack — 9 damage to Tidelord | P 30 W 31
+Tidelord ap4 -> Tidelord: Splash — misses Shadowmouse | P 30 W 31
+Shadowmouse ap2 -> Shadowmouse: Attack — 9 damage to Tidelord | P 21 W 31
+Shadowmouse ap2 -> Shadowmouse: Attack — 9 damage to Tidelord | P 12 W 31
+Shadowmouse ap2 -> Shadowmouse: Attack — 9 damage to Tidelord | P 3 W 31
+Tidelord ap2 -> Tidelord: Attack — 29 damage to Shadowmouse | P 3 W 2
+Shadowmouse ap2 -> Shadowmouse: Attack — 9 damage to Tidelord (K.O.)
+💀 Defeat… | P 0 W 2
+
+start 74% HP: win 94%  losses without own hit 4%
+first loss trace:
+P hp 46/62 atk 68.0 def 28.0 spd {CreatureStat.hp: 62, CreatureStat.attack: 68, CreatureStat.defense: 28, CreatureStat.speed: 16, CreatureStat.catchRate: 14, CreatureStat.gathering: 14, CreatureStat.production: 36, CreatureStat.construction: 7, CreatureStat.crafting: 15, CreatureStat.breeding: 51, CreatureStat.medicine: 36, CreatureStat.trade: 7, CreatureStat.logistics: 6, CreatureStat.carry: 8}
+W hp 27/27 atk 28.0 def 25.0
+moves attack:2:damage:40, spritzer:4:damage:100, flutwelle:4:damage:77, regeneration:4:heal:0
+Shadowmouse ap2 -> Shadowmouse: Attack — 8 damage to Tidelord | P 38 W 27
+Shadowmouse ap2 -> Shadowmouse: Attack — 8 damage to Tidelord | P 30 W 27
+Tidelord ap3 -> Tidelord: Attack — misses Shadowmouse | P 30 W 27
+Tidelord ap1 -> Tidelord builds AP… | P 30 W 27
+Shadowmouse ap2 -> Shadowmouse: Attack — 8 damage to Tidelord | P 22 W 27
+Shadowmouse ap2 -> Shadowmouse: Attack — 8 damage to Tidelord | P 14 W 27
+Tidelord ap3 -> Tidelord: Attack — 26 damage to Shadowmouse | P 14 W 1
+Tidelord ap1 -> Tidelord builds AP… | P 14 W 1
+Shadowmouse ap2 -> Shadowmouse: Attack — 8 damage to Tidelord | P 6 W 1
+Shadowmouse ap2 -> Shadowmouse: Attack — 9 damage to Tidelord (K.O.)
+💀 Defeat… | P 0 W 1
+
+start 50% HP: win 77%  losses without own hit 4%
+first loss trace:
+P hp 31/62 atk 68.0 def 28.0 spd {CreatureStat.hp: 62, CreatureStat.attack: 68, CreatureStat.defense: 28, CreatureStat.speed: 16, CreatureStat.catchRate: 14, CreatureStat.gathering: 14, CreatureStat.production: 36, CreatureStat.construction: 7, CreatureStat.crafting: 15, CreatureStat.breeding: 51, CreatureStat.medicine: 36, CreatureStat.trade: 7, CreatureStat.logistics: 6, CreatureStat.carry: 8}
+W hp 31/31 atk 26.0 def 22.0
+moves attack:2:damage:40, spritzer:4:damage:100, flutwelle:4:damage:77, regeneration:4:heal:0
+Shadowmouse ap2 -> Shadowmouse: Attack — 8 damage to Tidelord | P 23 W 31
+Shadowmouse ap2 -> Shadowmouse: Attack — 8 damage to Tidelord | P 15 W 31
+Tidelord ap3 -> Tidelord: Attack — misses Shadowmouse | P 15 W 31
+Tidelord ap1 -> Tidelord builds AP… | P 15 W 31
+Shadowmouse ap2 -> Shadowmouse: Attack — misses Tidelord | P 15 W 31
+Shadowmouse ap2 -> Shadowmouse: Attack — 8 damage to Tidelord | P 7 W 31
+Tidelord ap3 -> Tidelord: Attack — 26 damage to Shadowmouse | P 7 W 5
+Tidelord ap1 -> Tidelord builds AP… | P 7 W 5
+Shadowmouse ap2 -> Shadowmouse: Attack — 8 damage to Tidelord (K.O.)
+💀 Defeat… | P 0 W 5
+

@@ -182,6 +182,7 @@ class IntroCardPanel extends StatelessWidget {
             'expeditions and building, and weakened enemies. This cannot be '
             'undone.',
         confirmLabel: 'Skip',
+        danger: true,
         cancelLabel: 'Keep it',
       );
       if (ok) await ctrl.skipIntro();

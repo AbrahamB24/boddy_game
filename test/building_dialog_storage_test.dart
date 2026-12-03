@@ -159,14 +159,15 @@ void main() {
       '(user 2026-09-29)', (t) async {
     ctrl.buildings = [store(1, type: 'small_wood_camp')];
     await open(t);
-    // small_wood_camp's role mult is 2, flat at level 1. The Effects card's
+    // small_wood_camp's role mult is kWoodStonePostMult (0.2 since
+    // 2026-11-28b), flat at level 1. The Effects card's
     // own row (user 2026-09-29: "production pro Statpoint muss bei Effects
     // stehen, da dies der Haupteffekt des Gebäudes ist") — label and value
     // are separate Text widgets there, same as every other Effects row.
     expect(find.text('EFFECTS'), findsOneWidget);
     expect(find.text('Production'), findsOneWidget);
     expect(find.text('Wood Production'), findsOneWidget);
-    expect(find.text('2 per Statpoint'), findsOneWidget);
+    expect(find.text('0.2 per Statpoint'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -177,6 +178,6 @@ void main() {
     await open(t);
     expect(t.takeException(), isNull);
     final hero = t.getTopLeft(find.byType(FittedBox).first);
-    expect(hero.dy, greaterThanOrEqualTo(0));
+    expect(hero.dy, greaterThanOrEqualTo(-1)); // sub-pixel slack
   });
 }

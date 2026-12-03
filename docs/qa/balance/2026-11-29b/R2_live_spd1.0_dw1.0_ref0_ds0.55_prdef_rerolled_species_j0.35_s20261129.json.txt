@@ -1,0 +1,67 @@
+R2 spd1.0_dw1.0_ref0_ds0.55_prdef_rerolled_species_j0.35_s20261129.json
+-- Lv5
+vineguard     epic       85%  hp 26 at 15 de 46 sp 12
+prismalynx    rare       75%  hp 21 at 35 de 12 sp 31
+tidewhisker   rare       75%  hp 19 at 45 de  7 sp 28
+umbros        uncommon   74%  hp 29 at 20 de  9 sp 42
+tidelord      epic       74%  hp 37 at 37 de 16 sp 11
+nightblade    rare       69%  hp 49 at 14 de 26 sp 11
+infernoclaw   epic       67%  hp 43 at 13 de 34 sp 10
+thunderwake   epic       66%  hp 35 at 21 de 24 sp 21
+monolith      epic       65%  hp 16 at 52 de 16 sp 16
+permafrost    epic       59%  hp 38 at 37 de 15 sp 10
+mossgator     uncommon   59%  hp 25 at 14 de 30 sp 31
+shadowmouse   common     58%  hp 18 at 21 de  8 sp 52
+voltglider    rare       57%  hp 25 at 38 de 11 sp 25
+waveshark     uncommon   54%  hp 36 at 17 de 37 sp 10
+cragmole      uncommon   52%  hp 26 at 27 de 23 sp 24
+cinderhawk    rare       50%  hp 59 at 15 de 15 sp 11
+glimmergnaw   common     45%  hp 27 at 30 de 16 sp 26
+blazeling     uncommon   43%  hp 31 at 14 de 29 sp 26
+thornwood     rare       43%  hp 41 at 16 de 33 sp 11
+droplet       common     40%  hp 41 at 32 de 14 sp 13
+glacielle     uncommon   37%  hp 20 at 17 de 53 sp 10
+snowmote      common     36%  hp 37 at 15 de 38 sp 10
+emberkit      common     31%  hp 16 at 39 de 10 sp 35
+frostpup      common     24%  hp 27 at 12 de 12 sp 49
+sprout        common     24%  hp 23 at 50 de 16 sp 11
+zappuppy      common     22%  hp 21 at 51 de 16 sp 12
+pebblet       common     21%  hp 32 at 23 de 24 sp 21
+sparkit       common      7%  hp 55 at 11 de 25 sp 10
+rarity common avg 31% min 7% max 58%
+rarity uncommon avg 53% min 37% max 74%
+rarity rare avg 61% min 43% max 75%
+rarity epic avg 69% min 59% max 85%
+-- Lv10
+shadowmouse   common     96%  hp 19 at 21 de  8 sp 53
+snowmote      common     79%  hp 36 at 15 de 40 sp 10
+vineguard     epic       73%  hp 26 at 15 de 47 sp 12
+droplet       common     68%  hp 40 at 33 de 14 sp 13
+umbros        uncommon   66%  hp 27 at 19 de 10 sp 44
+frostpup      common     63%  hp 26 at 12 de 12 sp 50
+tidewhisker   rare       62%  hp 19 at 45 de  8 sp 28
+emberkit      common     61%  hp 16 at 39 de 10 sp 35
+tidelord      epic       58%  hp 36 at 36 de 16 sp 11
+prismalynx    rare       57%  hp 20 at 36 de 13 sp 31
+monolith      epic       55%  hp 17 at 52 de 15 sp 15
+nightblade    rare       54%  hp 49 at 14 de 26 sp 12
+pebblet       common     53%  hp 32 at 23 de 25 sp 20
+mossgator     uncommon   50%  hp 25 at 15 de 30 sp 29
+zappuppy      common     50%  hp 21 at 52 de 15 sp 12
+thunderwake   epic       50%  hp 35 at 20 de 25 sp 20
+infernoclaw   epic       49%  hp 43 at 13 de 33 sp 11
+permafrost    epic       47%  hp 37 at 37 de 15 sp 11
+voltglider    rare       42%  hp 25 at 37 de 11 sp 27
+sparkit       common     41%  hp 53 at 11 de 26 sp 10
+waveshark     uncommon   40%  hp 37 at 16 de 36 sp 11
+cragmole      uncommon   36%  hp 27 at 26 de 23 sp 24
+thornwood     rare       35%  hp 41 at 16 de 32 sp 11
+cinderhawk    rare       32%  hp 58 at 16 de 15 sp 11
+blazeling     uncommon   27%  hp 31 at 14 de 29 sp 26
+glimmergnaw   common     24%  hp 26 at 30 de 16 sp 28
+sprout        common     19%  hp 23 at 48 de 16 sp 13
+glacielle     uncommon   17%  hp 21 at 16 de 54 sp  9
+rarity common avg 55% min 19% max 96%
+rarity uncommon avg 39% min 17% max 66%
+rarity rare avg 47% min 32% max 62%
+rarity epic avg 55% min 47% max 73%

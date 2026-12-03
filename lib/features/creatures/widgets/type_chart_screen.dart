@@ -88,7 +88,7 @@ class _TypeChartScreenState extends State<TypeChartScreen> {
   Widget build(BuildContext context) => MenuScaffold(
     title: 'Type chart',
     trailing: Text(
-      'tap a type · green hits, red is hit',
+      'tap a type',
       style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
     ),
     // The ring is a different Gebiet from the words explaining the type it
@@ -159,20 +159,13 @@ String _word(double v) => switch (v) {
 
 /// The element's round badge — its colour, the same dark rim the type icon and
 /// the monster shadows use, and the emoji.
-Widget _badge(CreatureElement e, double size) => Container(
+// Just the icon, no coloured plate behind it (user 2026-11-30).
+Widget _badge(CreatureElement e, double size) => SizedBox(
   width: size,
   height: size,
-  alignment: Alignment.center,
-  decoration: BoxDecoration(
-    shape: BoxShape.rectangle,
-    gradient: LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [Color.lerp(e.color, Colors.white, 0.28)!, e.color],
-    ),
-    boxShadow: [BoxShadow(color: e.shadowColor, offset: const Offset(0, 2))],
+  child: Center(
+    child: Text(e.emoji, style: TextStyle(fontSize: size * 0.8, height: 1)),
   ),
-  child: Text(e.emoji, style: TextStyle(fontSize: size * 0.56, height: 1)),
 );
 
 // ── The ring ─────────────────────────────────────────────────────────────────
@@ -229,24 +222,30 @@ class _Ring extends StatelessWidget {
       height: d,
       child: Pressable(
         onTap: () => onPick(e),
+        // The picked type: a soft gold glow ring instead of a yellow box.
         child: Container(
           alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.rectangle,
-            color: on ? UiPalette.gold : null,
-          ),
+          decoration: on
+              ? BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: UiPalette.gold.withValues(alpha: 0.18),
+                  border: Border.all(color: UiPalette.gold, width: 2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: UiPalette.gold.withValues(alpha: 0.55),
+                      blurRadius: 10,
+                      spreadRadius: 1,
+                    ),
+                  ],
+                )
+              : null,
           child: Container(
             width: r * 2,
             height: r * 2,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.rectangle,
-              color: e.color,
-              border: Border.all(color: e.shadowColor, width: 2.5),
-            ),
             child: Text(
               e.emoji,
-              style: TextStyle(fontSize: r < 20 ? 16 : 19, height: 1),
+              style: TextStyle(fontSize: r < 20 ? 24 : 28, height: 1),
             ),
           ),
         ),
@@ -363,10 +362,6 @@ class _InfoCard extends StatelessWidget {
                       type.label,
                       style: Ui.value(size: 22).copyWith(color: UiPalette.text),
                     ),
-                    Text(
-                      'tap a type in the ring',
-                      style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
-                    ),
                   ],
                 ),
               ),
@@ -374,29 +369,22 @@ class _InfoCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _section(
-            'Hits hard',
+            'Strong against',
             _kGreen,
             typesHitHard(type),
             (o) => type.multiplierVs(o),
           ),
           _section(
-            'Hits weak',
+            'Weak against',
             const Color(0xFFEBA55A),
             typesHitWeak(type),
             (o) => type.multiplierVs(o),
           ),
           _section(
-            'Is hit hard by',
+            'Beaten by',
             _kRed,
             typesHittingHard(type),
             (o) => o.multiplierVs(type),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'Green arrow: ${type.label} → target. Red arrow: attacker → '
-            '${type.label}. Thick = ×1.5, thin = ×1.25. Everything not listed '
-            'is ×1.',
-            style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft, height: 1.3),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -459,14 +447,14 @@ class _InfoCard extends StatelessWidget {
   Widget _pill(CreatureElement e, double v) {
     final (bg, fg) = _multColors(v);
     return Container(
-      padding: const EdgeInsets.fromLTRB(4, 3, 8, 3),
+      padding: const EdgeInsets.fromLTRB(5, 4, 9, 4),
       decoration: raisedTile(radius: 14),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _badge(e, 20),
-          const SizedBox(width: 5),
-          Text(e.label, style: Ui.label(size: 12).copyWith(color: UiPalette.text)),
+          _badge(e, 24),
+          const SizedBox(width: 6),
+          Text(e.label, style: Ui.label(size: 13).copyWith(color: UiPalette.text)),
           const SizedBox(width: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),

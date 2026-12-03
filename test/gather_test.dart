@@ -27,7 +27,7 @@ CreatureInstance _mob({int gathering = 0, int carry = 0}) => CreatureInstance(
 const _spot = ResourceSpotDef(id: 'sp', resource: 'wood');
 
 /// The wood dials every expectation below is derived from, so a balance tweak
-/// in Dev Mode retunes the game without breaking the tests.
+/// in authoring retunes the game without breaking the tests.
 final _wood = gatherDefFor('wood');
 
 const _area = AreaDef(

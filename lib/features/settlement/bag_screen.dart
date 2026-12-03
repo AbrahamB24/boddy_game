@@ -20,6 +20,7 @@ import '../creatures/widgets/egg_card.dart';
 import '../common/widgets/monster_tile_grid.dart' show kMonsterTileAspect;
 import 'data/item_definitions.dart';
 import 'data/resource_icons.dart';
+import 'resources_screen.dart' show ResourceShelves;
 import 'services/new_items.dart';
 import 'settlement_controller.dart';
 import '../../core/theme/voxel_kit.dart' show vr;
@@ -63,7 +64,8 @@ Future<void> openBag(BuildContext context) =>
 enum _BagTab {
   items('Items'),
   eggs('Eggs'),
-  packs('Resource packs');
+  packs('Resource packs'),
+  resources('Resources');
 
   final String label;
   const _BagTab(this.label);
@@ -155,7 +157,7 @@ class _BagScreenState extends State<BagScreen>
   @override
   Widget build(BuildContext context) {
     final bag = _ctrl.items;
-    // Unknown ids (an item deleted in Dev Mode while still in a bag) are shown
+    // Unknown ids (an item deleted in authoring while still in a bag) are shown
     // raw rather than dropped — silently swallowing a possession is worse.
     // A pack IS an item (see item_definitions), so the two drawers split one
     // bag rather than reading two.
@@ -202,6 +204,7 @@ class _BagScreenState extends State<BagScreen>
                     _BagTab.items: itemCount,
                     _BagTab.eggs: eggs.length,
                     _BagTab.packs: packCount,
+                    _BagTab.resources: 0,
                   }),
                   Container(
                     height: 1,
@@ -224,24 +227,34 @@ class _BagScreenState extends State<BagScreen>
                         'No resource packs.\n\nThey are won on the map — every '
                         'battle pays one — and open into your stores from here.',
                       ),
+                      // All stores at a glance (user 2026-11-30: moved here
+                      // from the chest button on the map).
+                      _BagTab.resources => const Padding(
+                        padding: EdgeInsets.fromLTRB(2, 12, 2, 0),
+                        child: ResourceShelves(),
+                      ),
                     },
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 14),
-            // RIGHT: the chosen one, in full.
-            Expanded(
-              flex: 11,
-              child: zoneBox(
-                padding: EdgeInsets.zero,
-                child: switch (_tab) {
-                  _BagTab.items => _itemDetail(_chosen(entries, _selItem)),
-                  _BagTab.eggs => _eggDetail(_chosenEgg(eggs)),
-                  _BagTab.packs => _itemDetail(_chosen(packs, _selPack)),
-                },
+            // RIGHT: the chosen one, in full (the resources tab uses the
+            // whole width instead).
+            if (_tab != _BagTab.resources) ...[
+              const SizedBox(width: 14),
+              Expanded(
+                flex: 11,
+                child: zoneBox(
+                  padding: EdgeInsets.zero,
+                  child: switch (_tab) {
+                    _BagTab.items => _itemDetail(_chosen(entries, _selItem)),
+                    _BagTab.eggs => _eggDetail(_chosenEgg(eggs)),
+                    _BagTab.packs => _itemDetail(_chosen(packs, _selPack)),
+                    _BagTab.resources => const SizedBox.shrink(),
+                  },
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),

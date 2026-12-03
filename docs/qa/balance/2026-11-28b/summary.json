@@ -1,0 +1,302 @@
+{
+ "live/active": {
+  "fullDay": 7.88,
+  "affordDay": 5.15,
+  "passiveAll": 0.9,
+  "passiveTrips": 0.95,
+  "passivePerDay": 6617,
+  "tripsPerDay": 305.4,
+  "lostPerDay": 6259.4,
+  "fullHperDay": 13.18,
+  "idleDays": 0,
+  "goldSkip": 0,
+  "skipH": 0,
+  "goldEnd": 2221,
+  "fishBasePerDay": 0,
+  "targetCost": {
+   "wood": 10538,
+   "stone": 7331,
+   "h": 11.950752499999998
+  }
+ },
+ "live/passive": {
+  "fullDay": 15,
+  "affordDay": 15,
+  "passiveAll": 0.21,
+  "passiveTrips": 0.33,
+  "passivePerDay": 135,
+  "tripsPerDay": 271.8,
+  "lostPerDay": 868,
+  "fullHperDay": 5.7,
+  "idleDays": 2,
+  "goldSkip": 0,
+  "skipH": 0,
+  "goldEnd": 1235.8,
+  "fishBasePerDay": 0,
+  "targetCost": {
+   "wood": 10538,
+   "stone": 7331,
+   "h": 11.950752499999998
+  }
+ },
+ "live/pause": {
+  "fullDay": 9.85,
+  "affordDay": 7.68,
+  "passiveAll": 0.8,
+  "passiveTrips": 0.87,
+  "passivePerDay": 2714,
+  "tripsPerDay": 398.6,
+  "lostPerDay": 2390.6,
+  "fullHperDay": 8.24,
+  "idleDays": 0,
+  "goldSkip": 0,
+  "skipH": 0,
+  "goldEnd": 1936.6,
+  "fishBasePerDay": 0,
+  "targetCost": {
+   "wood": 10538,
+   "stone": 7331,
+   "h": 11.950752499999998
+  }
+ },
+ "live/steps3000": {
+  "fullDay": 8.23,
+  "affordDay": 7.79,
+  "passiveAll": 0.29,
+  "passiveTrips": 0.35,
+  "passivePerDay": 734.8,
+  "tripsPerDay": 1364.2,
+  "lostPerDay": 859,
+  "fullHperDay": 1.3,
+  "idleDays": 0,
+  "goldSkip": 0,
+  "skipH": 0,
+  "goldEnd": 1654,
+  "fishBasePerDay": 0,
+  "targetCost": {
+   "wood": 10538,
+   "stone": 7331,
+   "h": 11.950752499999998
+  }
+ },
+ "live/skip": {
+  "fullDay": 7.88,
+  "affordDay": 5.15,
+  "passiveAll": 0.9,
+  "passiveTrips": 0.96,
+  "passivePerDay": 6646.2,
+  "tripsPerDay": 305.4,
+  "lostPerDay": 6288.4,
+  "fullHperDay": 13.24,
+  "idleDays": 0,
+  "goldSkip": 1104.6,
+  "skipH": 1.84,
+  "goldEnd": 1116.4,
+  "fishBasePerDay": 0,
+  "targetCost": {
+   "wood": 10538,
+   "stone": 7331,
+   "h": 11.950752499999998
+  }
+ },
+ "before/active": {
+  "fullDay": 8,
+  "affordDay": 6.97,
+  "passiveAll": 0.69,
+  "passiveTrips": 0.8,
+  "passivePerDay": 2205.6,
+  "tripsPerDay": 549,
+  "lostPerDay": 1916.8,
+  "fullHperDay": 5.62,
+  "idleDays": 0,
+  "goldSkip": 0,
+  "skipH": 0,
+  "goldEnd": 2220.8,
+  "fishBasePerDay": 0,
+  "targetCost": {
+   "wood": 10538,
+   "stone": 7331,
+   "h": 11.950752499999998
+  }
+ },
+ "before/passive": {
+  "fullDay": 15,
+  "affordDay": 15,
+  "passiveAll": 0.21,
+  "passiveTrips": 0.33,
+  "passivePerDay": 135,
+  "tripsPerDay": 271.8,
+  "lostPerDay": 868,
+  "fullHperDay": 5.7,
+  "idleDays": 2,
+  "goldSkip": 0,
+  "skipH": 0,
+  "goldEnd": 1235.8,
+  "fishBasePerDay": 0,
+  "targetCost": {
+   "wood": 10538,
+   "stone": 7331,
+   "h": 11.950752499999998
+  }
+ },
+ "before/pause": {
+  "fullDay": 9.93,
+  "affordDay": 8.97,
+  "passiveAll": 0.53,
+  "passiveTrips": 0.62,
+  "passivePerDay": 1039.2,
+  "tripsPerDay": 634.2,
+  "lostPerDay": 789.4,
+  "fullHperDay": 2.38,
+  "idleDays": 0,
+  "goldSkip": 0,
+  "skipH": 0,
+  "goldEnd": 1936.6,
+  "fishBasePerDay": 0,
+  "targetCost": {
+   "wood": 10538,
+   "stone": 7331,
+   "h": 11.950752499999998
+  }
+ },
+ "before/steps3000": {
+  "fullDay": 8.25,
+  "affordDay": 7.89,
+  "passiveAll": 0.14,
+  "passiveTrips": 0.18,
+  "passivePerDay": 349.2,
+  "tripsPerDay": 1631.2,
+  "lostPerDay": 639.8,
+  "fullHperDay": 0.94,
+  "idleDays": 0,
+  "goldSkip": 0,
+  "skipH": 0,
+  "goldEnd": 1653.8,
+  "fishBasePerDay": 0,
+  "targetCost": {
+   "wood": 10538,
+   "stone": 7331,
+   "h": 11.950752499999998
+  }
+ },
+ "before/skip": {
+  "fullDay": 8,
+  "affordDay": 6.96,
+  "passiveAll": 0.69,
+  "passiveTrips": 0.8,
+  "passivePerDay": 2212.8,
+  "tripsPerDay": 547.6,
+  "lostPerDay": 1922.4,
+  "fullHperDay": 5.68,
+  "idleDays": 0,
+  "goldSkip": 1104.6,
+  "skipH": 1.84,
+  "goldEnd": 1116.2,
+  "fishBasePerDay": 0,
+  "targetCost": {
+   "wood": 10538,
+   "stone": 7331,
+   "h": 11.950752499999998
+  }
+ },
+ "after/active": {
+  "fullDay": 6.56,
+  "affordDay": 6.4,
+  "passiveAll": 0.5,
+  "passiveTrips": 0.56,
+  "passivePerDay": 2215,
+  "tripsPerDay": 1748,
+  "lostPerDay": 817.4,
+  "fullHperDay": 3.02,
+  "idleDays": 0,
+  "goldSkip": 0,
+  "skipH": 0,
+  "goldEnd": 2374.2,
+  "fishBasePerDay": 105.8,
+  "targetCost": {
+   "wood": 13610,
+   "stone": 9440,
+   "h": 21.83666666666667
+  }
+ },
+ "after/passive": {
+  "fullDay": 10.03,
+  "affordDay": 9.9,
+  "passiveAll": 0.66,
+  "passiveTrips": 0.75,
+  "passivePerDay": 1475.8,
+  "tripsPerDay": 508.2,
+  "lostPerDay": 811,
+  "fullHperDay": 2.16,
+  "idleDays": 0,
+  "goldSkip": 0,
+  "skipH": 0,
+  "goldEnd": 1997,
+  "fishBasePerDay": 101.2,
+  "targetCost": {
+   "wood": 13610,
+   "stone": 9440,
+   "h": 21.83666666666667
+  }
+ },
+ "after/pause": {
+  "fullDay": 8.34,
+  "affordDay": 8.19,
+  "passiveAll": 0.58,
+  "passiveTrips": 0.65,
+  "passivePerDay": 1677.6,
+  "tripsPerDay": 939.6,
+  "lostPerDay": 393.6,
+  "fullHperDay": 2.24,
+  "idleDays": 0,
+  "goldSkip": 0,
+  "skipH": 0,
+  "goldEnd": 2230.2,
+  "fishBasePerDay": 100,
+  "targetCost": {
+   "wood": 13610,
+   "stone": 9440,
+   "h": 21.83666666666667
+  }
+ },
+ "after/steps3000": {
+  "fullDay": 6.59,
+  "affordDay": 6.48,
+  "passiveAll": 0.43,
+  "passiveTrips": 0.49,
+  "passivePerDay": 1844.4,
+  "tripsPerDay": 1969.2,
+  "lostPerDay": 495.6,
+  "fullHperDay": 2.78,
+  "idleDays": 0,
+  "goldSkip": 0,
+  "skipH": 0,
+  "goldEnd": 2374.2,
+  "fishBasePerDay": 106,
+  "targetCost": {
+   "wood": 13610,
+   "stone": 9440,
+   "h": 21.83666666666667
+  }
+ },
+ "after/skip": {
+  "fullDay": 6.54,
+  "affordDay": 6.35,
+  "passiveAll": 0.49,
+  "passiveTrips": 0.56,
+  "passivePerDay": 2187.6,
+  "tripsPerDay": 1774.8,
+  "lostPerDay": 855.8,
+  "fullHperDay": 3.18,
+  "idleDays": 0,
+  "goldSkip": 840.6,
+  "skipH": 3.02,
+  "goldEnd": 1533.6,
+  "fishBasePerDay": 106,
+  "targetCost": {
+   "wood": 13610,
+   "stone": 9440,
+   "h": 21.83666666666667
+  }
+ }
+}

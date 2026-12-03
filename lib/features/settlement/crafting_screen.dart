@@ -229,7 +229,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                   }),
                   child: Container(
                     height: 56,
-                    decoration: g == current ? goldButton() : menuButton(),
+                    decoration: g == current ? selectedTab() : menuButton(),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -374,9 +374,9 @@ class _CraftingScreenState extends State<CraftingScreen> {
               child: Text(
                 '$owned',
                 style: const TextStyle(
-                  fontSize: 9,
+                  fontSize: 11,
                   fontWeight: FontWeight.w400,
-                  color: Colors.white,
+                  color: UiPalette.ink,
                 ),
               ),
             ),
@@ -490,7 +490,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                   Row(
                     children: [
                       _stepper(qty, room),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           total.isEmpty
@@ -508,7 +508,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                             : (qty > 1 ? 'Craft ×$qty' : 'Craft'),
                         height: 38,
                         fontSize: 14,
-                        padding: const EdgeInsets.symmetric(horizontal: 26),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
                         onTap: room < 1 || _busy
                             ? null
                             : () => _craft(def, qty),
@@ -614,8 +614,8 @@ class _CraftingScreenState extends State<CraftingScreen> {
       child: Opacity(
         opacity: onTap == null ? 0.4 : 1,
         child: Container(
-          width: 28,
-          height: 28,
+          width: 32,
+          height: 32,
           decoration: raisedTile(radius: 9),
           child: PixelIcon(icon, size: 16, color: _ink),
         ),
@@ -629,7 +629,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
           qty > 1 ? () => setState(() => _qty = qty - 1) : null,
         ),
         SizedBox(
-          width: 34,
+          width: 30,
           child: Text(
             '$qty',
             textAlign: TextAlign.center,

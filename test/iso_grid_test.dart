@@ -269,7 +269,7 @@ void main() {
     });
 
     test('a nonsense base width does not divide by zero', () {
-      // Dev Mode clamps to 0.05, but a hand-written row can say anything.
+      // authoring clamps to 0.05, but a hand-written row can say anything.
       expect(artPlacement(bounds, baseWidth: 0).width, bounds.width);
       expect(artPlacement(bounds, baseWidth: -1).width, bounds.width);
     });

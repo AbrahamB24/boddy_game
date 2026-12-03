@@ -2,7 +2,7 @@ part of 'game_tuning.dart';
 
 // Every tunable number in the game, declared once (user 2026-07-29). The game
 // reads each through the getter that used to be its `const` — so no call site
-// changed — and Dev Mode renders THIS list, so a dial can never exist in one
+// changed — and authoring renders THIS list, so a dial can never exist in one
 // place and not the other.
 //
 // Adding a dial is three lines: an id below, an entry in [kDials], and turning
@@ -17,6 +17,10 @@ abstract final class Dials {
   static const baseBuildSlots = 'baseBuildSlots';
   static const baseQueueSlots = 'baseQueueSlots';
   static const buildingLevelGrowth = 'buildingLevelGrowth';
+  static const buildingCostGrowth = 'buildingCostGrowth';
+  static const buildingTimeGrowth = 'buildingTimeGrowth';
+  static const idleBasePoints = 'idleBasePoints';
+  static const idleBaseGrowth = 'idleBaseGrowth';
   static const buildPointsForHalfTime = 'buildPointsForHalfTime';
   static const breedingK = 'breedingK';
   static const energyFullSteps = 'energyFullSteps';
@@ -70,6 +74,8 @@ abstract final class Dials {
   static const baseAccuracy = 'baseAccuracy';
   static const critBase = 'critBase';
   static const critSpeedDivisor = 'critSpeedDivisor';
+  static const ctbSpeedExponent = 'ctbSpeedExponent';
+  static const defenseRefBlend = 'defenseRefBlend';
   static const critMax = 'critMax';
   static const critMultiplier = 'critMultiplier';
   static const maxHitHpFraction = 'maxHitHpFraction';
@@ -177,7 +183,11 @@ final List<Dial> kDials = [
     help:
         'Wie viele Bauten vorgemerkt werden können, bevor ein Gebäude '
         'weitere freischaltet.',
-    def: 0,
+    // 0 → 1 (2026-11-28b): with one build slot and no queue a player who checks
+    // in four times a day starts at most four builds — the full era-I town took
+    // ~8 days although the wood was there by day 6. One pre-paid build in line
+    // keeps the site busy between check-ins (sim: day 8.0 → 6.3).
+    def: 1,
     kind: DialKind.count,
   ),
   Dial(
@@ -194,6 +204,69 @@ final List<Dial> kDials = [
         'Level 1 ×1 · Level 5 ×${_n(1 + v * 4)} · '
         'Level 10 ×${_n(1 + v * 9)}',
   ),
+  // ── The global level curves (balance pass 2026-11-28b, docs/balancing.md
+  // §11). Every building follows them unless its row authors its own factor,
+  // so a new or renamed building needs no numbers of its own. Benchmarks:
+  // cost ×1.4–1.8/level, build time ×1.5–2/level (Clash of Clans, idle games).
+  Dial(
+    id: Dials.buildingCostGrowth,
+    group: TuningGroup.settlement,
+    section: 'Gebäude-Level',
+    label: 'Kosten × pro Level',
+    help:
+        'Um welchen Faktor die Bau-/Upgradekosten je Level wachsen — für jedes '
+        'Gebäude ohne eigenen Kostenfaktor.',
+    def: 1.5,
+    min: 1,
+    felt: (v) =>
+        'L2 ×${_n(v)} · L5 ×${_n(math.pow(v, 4).toDouble())} · '
+        'L10 ×${_n(math.pow(v, 9).toDouble())}',
+  ),
+  Dial(
+    id: Dials.buildingTimeGrowth,
+    group: TuningGroup.settlement,
+    section: 'Gebäude-Level',
+    label: 'Bauzeit × pro Level',
+    help:
+        'Um welchen Faktor die Bauzeit je Level wächst — für jedes Gebäude '
+        'ohne eigenen Zeitfaktor.',
+    def: 2.0,
+    min: 1,
+    felt: (v) =>
+        '6 min auf L1 → L3 ${_n(6 * v * v)} min · '
+        'L5 ${_n(6 * math.pow(v, 4) / 60)} h · '
+        'L10 ${_n(6 * math.pow(v, 9) / 60)} h',
+  ),
+  // ── Production without workers (user 2026-11-28b: "Produktion läuft immer
+  // weiter, auch wenn kein Monster im Gebäude ist oder alle zugewiesenen
+  // Monster K.O. sind") ──
+  Dial(
+    id: Dials.idleBasePoints,
+    group: TuningGroup.settlement,
+    section: 'Grundproduktion',
+    label: 'Leeres Gebäude wie Monster mit … Punkten',
+    help:
+        'Ein Produktionsgebäude arbeitet auch leer: jeder Grundplatz (Level 1) '
+        'leistet so viel wie ein Monster mit diesem Wert — läuft unabhängig '
+        'von Energie und Arbeitern. Monster kommen obendrauf.',
+    def: 20,
+    min: 0,
+    felt: (v) =>
+        'Kleiner Holzfäller leer: ${_n(v * 0.2)} Holz/h auf L1 '
+        '(bei Posten-mult 0,2).',
+  ),
+  Dial(
+    id: Dials.idleBaseGrowth,
+    group: TuningGroup.settlement,
+    section: 'Grundproduktion',
+    label: 'Grundproduktion + pro Level',
+    help: 'Wie stark die Grundproduktion je Gebäudelevel wächst (Zinseszins).',
+    def: 0.3,
+    kind: DialKind.percent,
+    felt: (v) =>
+        'L5 ×${_n(math.pow(1 + v, 4).toDouble())} · '
+        'L10 ×${_n(math.pow(1 + v, 9).toDouble())}',
+  ),
   Dial(
     id: Dials.buildPointsForHalfTime,
     group: TuningGroup.settlement,
@@ -207,7 +280,7 @@ final List<Dial> kDials = [
     // mult; raised here too so a single elite builder lands near the same
     // ~30 %, not ~35-40 %). At mult 0.5 a stat-114 worker makes 57 points;
     // 140 puts that at ≈29 %, and ten of them at ≈80 %, never free.
-    def: 140,
+    def: 17500, // was 140; 2026-11-30: a top monster at the max level ≈ 4.5 %, 20 of them ≈ 65 %
     min: 1,
     felt: _halfAtK,
   ),
@@ -225,7 +298,7 @@ final List<Dial> kDials = [
     // thirds of the way to a free mating, and ten of them left almost
     // nothing of the timer. 260 puts one stat-114 breeder at ≈30 % and ten of
     // them at ≈81 %: a full Breeding Hut is dramatic, not instant.
-    def: 260,
+    def: 35000, // was 260; 2026-11-30: see buildPointsForHalfTime
     min: 1,
     felt: _halfAtK,
   ),
@@ -489,7 +562,7 @@ final List<Dial> kDials = [
     section: 'Gruppengrösse',
     label: '4 Monster ab Kampf',
     help: 'Ab dieser Kampfnummer darf ein Monster mehr mit.',
-    def: 20,
+    def: 19, // reward of the region-I boss -> 4 seats from region II battle 1
     kind: DialKind.count,
     min: 1,
   ),
@@ -790,6 +863,36 @@ final List<Dial> kDials = [
         v <= 0 ? '—' : 'Tempo 200 gibt +${_n(200 / v * 100)} Prozentpunkte.',
   ),
   Dial(
+    id: Dials.ctbSpeedExponent,
+    group: TuningGroup.monster,
+    section: 'Kampf',
+    label: 'Tempo → Zugfrequenz (Exponent)',
+    help:
+        'Wie stark Tempo die Zahl der Züge bestimmt: Züge ∝ Tempo^Exponent. '
+        '1 = doppeltes Tempo, doppelt so viele Züge; kleiner = Tempo zählt '
+        'weniger. Reihenfolge bleibt: schneller ist immer zuerst.',
+    def: 1.0,
+    min: 0.1,
+    felt: (v) =>
+        'Doppeltes Tempo = ×${_n(math.pow(2, v).toDouble())} Züge · '
+        'dreifaches = ×${_n(math.pow(3, v).toDouble())}',
+  ),
+  Dial(
+    id: Dials.defenseRefBlend,
+    group: TuningGroup.monster,
+    section: 'Kampf',
+    label: 'Verteidigung misst gegen Level statt Angriff',
+    help:
+        'Schaden = ATK × M/(M + DEF). 0 = M ist der eigene Angriff (Schaden '
+        'wächst mit ATK², schwache Angreifer prallen doppelt ab). 1 = M ist ein '
+        'Durchschnittswert für das Level des Angreifers (jeder Stat zählt etwa '
+        'gleich viel). Beim Standard-Budget ändert sich kein Treffer.',
+    def: 0.0,
+    kind: DialKind.percent,
+    felt: (v) =>
+        'ATK zählt ×${_n(1 + (1 - v) * 0.5)} · DEF ×0.5 · HP ×1 (bei Gleichstand)',
+  ),
+  Dial(
     id: Dials.critMax,
     group: TuningGroup.monster,
     section: 'Kampf',
@@ -828,7 +931,7 @@ final List<Dial> kDials = [
     section: 'Kampf',
     label: 'Wildes Monster',
     help: 'Womit die Werte eines wilden Gegners multipliziert werden.',
-    def: 0.85,
+    def: 0.95, // was 0.85; user 2026-11-30: "Schwierigkeit ein bisschen anheben"
     kind: DialKind.percent,
   ),
   Dial(

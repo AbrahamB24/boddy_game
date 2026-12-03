@@ -1,0 +1,67 @@
+R1 spd1_dw1_ref1
+-- Lv5
+prismalynx     87%  hp 27 at 23 de 14 sp 36
+thunderwake    86%  hp 39 at 17 de 13 sp 31
+shadowmouse    86%  hp 24 at 24 de 19 sp 33
+glimmergnaw    85%  hp 18 at 29 de 14 sp 40
+frostpup       84%  hp 20 at 20 de 13 sp 47
+mossgator      81%  hp 30 at 15 de 19 sp 37
+solarion       80%  hp 30 at 30 de 21 sp 20
+emberkit       78%  hp 23 at 16 de  8 sp 52
+voltglider     72%  hp 26 at 42 de 13 sp 19
+tidewhisker    66%  hp 11 at 37 de 12 sp 40
+cragmole       65%  hp 25 at 41 de 15 sp 18
+vineguard      64%  hp 40 at 13 de 25 sp 22
+umbros         60%  hp 16 at 14 de 15 sp 56
+blazeling      56%  hp 39 at 18 de 27 sp 16
+zappuppy       55%  hp 23 at 55 de  7 sp 15
+permafrost     53%  hp 22 at 54 de  8 sp 16
+pebblet        53%  hp 36 at 26 de 25 sp 13
+terraking      40%  hp 32 at  8 de 33 sp 28
+tidelord       40%  hp 36 at 39 de 16 sp 10
+infernoclaw    38%  hp 39 at 17 de 32 sp 12
+droplet        38%  hp 38 at 32 de 20 sp  9
+monolith       29%  hp 15 at 52 de 21 sp 12
+sprout         28%  hp 15 at 62 de 10 sp 12
+glacielle      26%  hp 28 at 15 de 43 sp 14
+waveshark      16%  hp 44 at 13 de 34 sp 10
+thornwood      15%  hp 43 at 12 de 35 sp 10
+snowmote       14%  hp 36 at 16 de 39 sp  9
+sparkit        11%  hp 44 at  9 de 35 sp 11
+cinderhawk      7%  hp 69 at 12 de 11 sp  8
+nightblade      1%  hp 54 at  7 de 29 sp 10
+spread min 1% max 87% sd 27.0 in35-65 10/30
+corr(hp) -0.55  corr(attack) 0.16  corr(defense) -0.57  corr(speed) 0.73  
+-- Lv10
+glimmergnaw    86%  hp 19 at 28 de 14 sp 39
+prismalynx     85%  hp 27 at 23 de 16 sp 34
+frostpup       84%  hp 20 at 20 de 13 sp 47
+thunderwake    84%  hp 38 at 18 de 15 sp 29
+solarion       83%  hp 28 at 30 de 20 sp 22
+shadowmouse    81%  hp 23 at 23 de 19 sp 35
+emberkit       81%  hp 23 at 17 de  9 sp 51
+voltglider     80%  hp 28 at 39 de 14 sp 20
+mossgator      74%  hp 29 at 14 de 21 sp 36
+cragmole       72%  hp 28 at 38 de 16 sp 18
+tidewhisker    69%  hp 11 at 39 de 11 sp 40
+permafrost     62%  hp 23 at 52 de  9 sp 16
+vineguard      59%  hp 38 at 13 de 27 sp 21
+pebblet        57%  hp 34 at 26 de 25 sp 14
+zappuppy       55%  hp 23 at 54 de  7 sp 15
+umbros         54%  hp 17 at 13 de 14 sp 57
+blazeling      51%  hp 39 at 17 de 29 sp 16
+tidelord       40%  hp 36 at 39 de 15 sp 10
+terraking      38%  hp 32 at  8 de 34 sp 26
+droplet        36%  hp 39 at 32 de 20 sp  9
+monolith       33%  hp 16 at 51 de 20 sp 13
+infernoclaw    31%  hp 40 at 16 de 33 sp 12
+sprout         29%  hp 17 at 61 de 10 sp 12
+glacielle      23%  hp 29 at 16 de 42 sp 13
+waveshark      17%  hp 44 at 15 de 31 sp 10
+thornwood      16%  hp 44 at 12 de 33 sp 11
+sparkit        11%  hp 45 at 10 de 33 sp 11
+cinderhawk     11%  hp 65 at 13 de 12 sp 10
+snowmote        9%  hp 34 at 16 de 41 sp  9
+nightblade      0%  hp 54 at  8 de 29 sp  9
+spread min 0% max 86% sd 27.2 in35-65 9/30
+corr(hp) -0.59  corr(attack) 0.23  corr(defense) -0.60  corr(speed) 0.70  

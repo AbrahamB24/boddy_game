@@ -1,0 +1,279 @@
+# Performance-Regeln
+
+Ziel: Spielen fühlt sich butterweich an (60 fps bzw. Bildrate des Geräts), keine
+Ruckler beim Pan/Zoom der Karte, beim ersten Öffnen eines Screens, im Kampf und
+bei Effekten. **Die Startzeit ist egal**: was vor dem ersten Spielframe passieren
+kann, passiert im Ladescreen (`settlement_screen.dart` `_bootstrap`).
+Gegenpol: **Speicher**. Ein Tab-Absturz ist schlimmer als ein Ruckler.
+
+## Budgets
+
+| Grösse | Budget | Stand (2026-12-02) |
+|---|---|---|
+| Frame (60 Hz) | Build < 6 ms, Raster < 8 ms, total < 16 ms | siehe Messrezept |
+| ImageCache (`main.dart`) | `maximumSizeBytes` 200 MB, `maximumSize` 3000 | 96–99 MB / 126–132 Bilder nach dem Laden (volles Dorf, Web) — keine Verdrängung |
+| Monster-Sheets (`_sheetImages`, ausserhalb des ImageCache) | `sheetCacheBudgetBytes`: Web 256 MB, nativ 160 MB (LRU) | 13–63 MB je Art+Stufe; eigene Monster gepinnt, siehe unten |
+| Terrain (eigene `ui.Image`s) | — | ~32 MB Einzelbilder + ~20 MB Prop-Sheet + Schatten-Sheet |
+| Dekodierte Bilder gesamt (Web) | < ~400 MB | ImageCache + Sheets + Terrain |
+| Karte: GPU-Last je Frame (Terrain) | nur was Kamera + ½ Sicht zeigt | Zoom 1: 1 026 Props / 697 Schatten / 24 k Wasser-Ecken (vorher 20 454 / 13 900 / 296 k) |
+| Ambient-Repaints (Rauch, Licht, Wiegen) | nur nahe der Sicht | `AmbientGate` |
+
+Speicher eines dekodierten Bildes = Breite × Höhe × 4 Byte.
+
+## Die Karte (`lib/features/settlement/widgets/`)
+
+- **Terrain** (`terrain_layer.dart`): Leinwand 10 240 × 5 120 px, 20 454 Props
+  (Bäume, Büsche, Steine …), 13 900 Prop-Schatten, Wasser-Mesh ~296 000 Ecken,
+  Strand ~29 500. Zwei Ebenen: still (`_TerrainPainter`: Gras-Shader ×3,
+  Strand, Schatten-Atlas) und bewegt (`_TerrainLivePainter`, 15 Hz: Wasser +
+  Prop-Atlas mit Wind).
+- **Viewport-Culling des Terrains** (`TerrainLayer.visible`, `_CullWindow`,
+  `_MeshChunks`): Beide Ebenen tragen nur die Props/Schatten/Mesh-Kacheln, die
+  in „Sicht + ½ Sicht je Seite" reichen. Verlässt die Kamera diesen Bereich,
+  meldet `_CullWindow` das noch **im selben Frame** (vor dem Paint) und die
+  Ebene wird neu aufgezeichnet — es kann also nie ein Prop fehlen. Gepinnt
+  durch `test/terrain_cull_test.dart` (Pixelgleichheit mit dem ungeschnittenen
+  Bild, auch nach einem Sprung aus dem gedeckten Bereich).
+- Wind/Wasser-Uhr des Terrains ist ein `Timer` (33/66 ms), kein `Ticker`:
+  ein Ticker erzwang 60 Frames/s für ein 15-Hz-Bild. Pausiert unter
+  `TickerMode` und im Hintergrund.
+- Gebäude/Strassen: `_tileCache` (identische Widgets über Ticks),
+  `RepaintBoundary` je Gebäude; **alle Strassen teilen sich EINE
+  `RepaintBoundary`** (vorher eine je Strassenkachel, ~640 Layer).
+- **Die ganze Karte liegt in einer `RepaintBoundary`** unter dem
+  `InteractiveViewer`: ein Pan/Zoom ändert nur die Matrix, statt jeden Frame
+  alle Kachel-Wrapper neu zu malen.
+- **Ambient-Gate** (`ambient_gate.dart`): `AmbientView` reicht das Kamera-
+  Rechteck an `AnimatedBuildingArt`, `BuildingLife` und die Nachtlichter; sie
+  lassen Uhr-Ticks aus, solange `ambientAreaOf(iso)` ausserhalb Sicht + ½ Sicht
+  liegt, und malen beim Eintreten sofort neu. Nachtlichter lassen Ticks bei
+  Tag aus (sie malen dann nichts). Gepinnt: `test/ambient_gate_test.dart`.
+- **Ebenen je Gebäude** (Runde 2 → in Runde 3 korrigiert): Rauch und
+  Lampenlicht (`BuildingLife`, `isolated: false`) malen in die
+  `RepaintBoundary` der Kachel; das Bild (`AnimatedBuildingArt`) behält seine
+  eigene Ebene. 2 statt 3 Ebenen je Gebäude. Die Runde-2-Variante (auch das
+  Bild und alle Nachtlichter in eine Ebene) zeichnete pro Tick die statischen
+  Teile jeder Kachel mit auf und machte den Leerlauf beim Start-Zoom langsamer
+  (Build p50 16–17 → 34–43 ms in 2 von 3 Paaren, verbundenes Dorf) — verworfen.
+  Rote (abgeschnittene) Gebäude: Rauch behält seine Ebene (Badge/Marken sonst
+  bei jedem Tick neu). Pixelgleichheit: `test/tile_one_layer_test.dart` (Uhr
+  eingefroren über `AmbientClock.debugSeconds`).
+- **Kein Culling der Gebäude-/Strassen-Widgets selbst** (bewusst offen, hohes
+  Risiko — siehe „Offene Hebel").
+- Alles, was die Painter sonst beim ersten Paint lazy bauen (Atlas-Batches,
+  Mesh-Kacheln), wird in `_TerrainData.warm()` während des Ladescreens gebaut.
+
+## Bilder: die ImageCache-Key-Regel
+
+Flutter schlüsselt den ImageCache am `ImageProvider`. `cacheWidth` /
+`memCacheWidth` wickeln den Provider in `ResizeImage`, dessen Key die Breite
+enthält. **Ein Precache muss exakt denselben Provider benutzen wie das Widget**,
+sonst: eine volle Dekodierung, die niemand liest, plus eine zweite beim Zeichnen,
+plus Verdrängung der richtigen Einträge.
+
+- Gebäude: `BuildingIcon.providerFor` / `decodeWidthFor` (Gerätepixel × 2, max 2048).
+- Strassen: `ResizeImage(AssetImage(roadAsset(m)), width: kRoadDecodeWidth)`.
+- Animierte Gebäude: `AnimatedBuildingArt.baseProvider` / `atlasProvider`.
+- Monster-Sheets: eigener Cache `_loadSheet` (Key = Datei@Breite), nicht der
+  ImageCache. Dekodiert mit `instantiateImageCodec(targetWidth:)`
+  (`ImageDescriptor` fehlt im Web).
+- Netzbilder (native): nur Bytes in `DefaultCacheManager` vorwärmen, nicht dekodieren.
+- Kampf (Web): Arten mit gebackenen Sheets werden nicht mehr als `NetworkImage`
+  vordekodiert (der Sprite zeichnet das Bild nie).
+
+## Grösste Bilder (dekodiert in voller Grösse)
+
+~990 Bilder (Stand Runde 1: 1 023, vor dem Löschen der UI-Altlasten), in voller Grösse dekodiert zusammen ~6 GB — deshalb wird nie
+voll dekodiert. Die grössten Klassen und was die App wirklich hält:
+
+| Datei (Beispiel) | Quelle | voll MB | dekodiert als | MB im Speicher | Weg |
+|---|---|---|---|---|---|
+| monsters/{griffin,turtle,shadowcat,leafwing,penguin}_s*/front\|back_idle | 4480×2240 | 38,3 | 2240×1120 | 9,6 | `_loadSheet` 0.5 |
+| dieselben, {ne,nw,se,sw}_{idle,walk} | 4352×2175 | 36,1 | 2176×1088 | 9,0 | `_loadSheet` 0.5 |
+| dieselben, front_attack / front_hurt | 4480×1344 / ×896 | 23 / 15 | halbe Grösse | 5,7 / 3,8 | bei Bedarf |
+| buildings/castle*.webp (8 Dateien) | 2048×1950 | 15,2 | Gerätepx × 2, max 2048 | je nach Zoom | `BuildingIcon` |
+| buildings/castle_r*_anim.webp | ~1150×2150 | 8–9,4 | voll (Atlas) | 8–9,4 | `AnimatedBuildingArt.atlasProvider` |
+| monsters/owl_s*/back_idle, *_idle | 2240×1120 | 9,6 | 1120×560 | 2,4 | `_loadSheet` 0.5 |
+| monsters/{phoenix,dragon,duck}_s*/back_idle | 2240×896 | 7,7 | 1120×448 | 1,9 | `_loadSheet` 0.5 |
+| terrain/grass_tile.webp | 2002×1000 | 7,6 | 500×250 (÷4 gemittelt) | 0,5 | `_levelled` |
+| terrain/sand_tile, water_tile | 2002×1000 | 7,6 | voll | 7,6 | Terrain |
+| buildings/hatchery*.webp | 935×1130 | 4,0 | Gerätepx × 2 | je nach Zoom | `BuildingIcon` |
+
+**Monster-Sheets je besessener Art+Stufe** (Ruheposen + 4 Lauf-/Idle-Richtungen,
+halbe Grösse, im Ladescreen bzw. danach im Hintergrund): griffin/turtle/
+shadowcat/leafwing/penguin **~63 MB**, owl ~16 MB, phoenix/dragon/duck ~13 MB,
+tidelord/glimmergnaw ~6 MB. Alle 36 Stufen besessen: ~1,1 GB.
+
+**Sheet-Budget (seit Runde 2):** Jeder neue Gegner im Kampf legte ~19 MB
+(Arena-Sheets einer Seite) für immer dazu. Jetzt hält `_sheetImages` höchstens
+`sheetCacheBudgetBytes` (Web 256 MB, nativ 160 MB); darüber fliegen die am
+längsten unbenutzten Sheets raus — **nie** gepinnte (die eigenen Monster,
+gesetzt in `precacheMonsterSheets`), **nie** solche, die ein
+`MonsterSheetPlayer` gerade zeichnet (Referenzzähler), und **nie** solche, die
+in den letzten 60 s angefragt wurden (der Kampf lädt seine Kämpfer vor dem
+Einmarsch). Rausfliegen heisst nur Vergessen; wer das Bild hält, zeichnet
+weiter. Gepinnt kann das Budget überschreiten (eigene Monster gehen vor).
+Test: `test/sheet_cache_budget_test.dart`.
+
+## Vorlade-Reihenfolge (Ladescreen)
+
+1. Daten (`_ctrl.load()`), dann parallel mit je 15 s Kappe:
+   Gebäudebilder der Karte (exakte Provider), Schatten, Strassen,
+   Terrain (`TerrainLayer.preload` inkl. `warm()`), Ruheposen der eigenen
+   Monster, Sounds, Kampfboden, Kartenszene.
+2. Im Hintergrund (nicht abgewartet): Lauf- und Arena-Sheets der eigenen Monster.
+3. Drei unsichtbare Frames der echten Karte (`_warmPaintPipeline`) — Shader und
+   Texturen werden beim ersten echten Zeichnen erzeugt, nicht beim Dekodieren.
+
+**Web-Typfalle:** `Future.wait(...)` ist zur Laufzeit `Future<List<…>>`;
+`.timeout(onTimeout: () {})` darauf wirft im Web → immer erst `.then<void>((_) {})`.
+
+## Messrezepte
+
+1. **Zähler (deterministisch, immer zuerst):** `TerrainLayer.debugFrameLoad(region, view)`
+   liefert, was die Terrain-Ebenen der GPU je Frame geben; `debugPose` die
+   CPU-Arbeit des Windes. ImageCache: `currentSizeBytes`, `currentSize`,
+   `liveImageCount`.
+2. **Web, A/B im selben Lauf:** `flutter build web --release`, statisch
+   servieren, Playwright **headed** mit `--use-angle=d3d11`
+   `--disable-background-timer-throttling --disable-renderer-backgrounding
+   --disable-backgrounding-occluded-windows` (sonst drosselt Chrome das Fenster
+   und die Zahlen sind Rauschen). Temporärer Probe: `addTimingsCallback`
+   (Build/Raster getrennt) + rAF-Intervalle. Varianten über einen
+   Query-Parameter umschalten, abwechselnd A/B/A/B, Median + p95.
+   **Probe danach wieder entfernen.**
+3. Headless-Chromium (SwiftShader) nur für Funktionschecks — ~5 fps überall.
+4. Login ohne UI: Supabase-REST-Token des Wegwerf-Accounts in
+   `localStorage['sb-<ref>-auth-token']`. Das Messdorf (100 Zusatzhäuser) wurde
+   nach Runde 2 wieder entfernt; für Lastmessungen per REST neu anlegen, am
+   besten mit Strassen, damit die Häuser verbunden sind. Volles Dorf = Last-Fixture (leere
+   Fixtures zeigen nichts).
+
+5. **CPU-Zuordnung:** `flutter build web --profile` (Namen nicht minifiziert),
+   per Playwright-CDP `Profiler.start/stop`, Selbst-/Inklusivzeit nach
+   Funktion. `main.dart.js:<Zeile>` → Klasse: rückwärts nach
+   `A.<Klasse>.prototype = {` suchen.
+6. **Vorher Last prüfen:** `Get-Process chrome-headless-shell` — ein verwaister
+   Headless-Chrome (SwiftShader) hat einmal tagelang ~6 Kerne gefressen; die
+   absoluten Zeiten sind dann wertlos, nur abwechselnde A/B-Läufe zählen.
+
+## Messung 2026-12-02 (Web-Release, volles Dorf: 117 Gebäude + 637 Strassen)
+
+Headed Chromium, Intel iGPU, Rechner durch fremden Prozess ~97 % ausgelastet →
+absolute Werte langsam, Verhältnis zählt. A = alle neuen Pfade aus
+(Terrain-Culling, Ambient-Gate, Strassen-Layer, Karten-Boundary), B = an.
+Timer statt Ticker und Wash-Skip waren in beiden aktiv. A = Median aus 3
+Läufen, B = 1 sauberer Lauf (ein zweiter B-Lauf wurde verworfen: der
+„Welcome back"-Dialog lag über der Karte und schluckte Pan/Zoom).
+
+| Szenario | Build p50 A → B (ms) | Raster p50 A → B (ms) | rAF-Intervall p50 A → B (ms) |
+|---|---|---|---|
+| S1 Idle, Start-Zoom | 116 → 41 | 47 → 29 | 200 → 100 |
+| S2 Pan, Start-Zoom | 113 → 47 | 47 → 32 | 183 → 100 |
+| S3 Wheel-Zoom rein/raus | 118 → 22 | 44 → 14 | 200 → 50 |
+| S2b Pan, nah (Zoom ~2,5) | 109 → 19 | 15 → 9 | 150 → 33 |
+| S1b Idle, nah | 82 → 20 | 13 → 10 | 100 → 33 |
+
+Falle beim Messen: nach > ~15 min Abwesenheit öffnet die App „Welcome back"
+— vor jeder Messung Startbild prüfen (Screenshot) und den Dialog schliessen.
+
+Zähler (deterministisch): Terrain je Frame bei Zoom 1 −95 % Props/Schatten,
+−92 % Wasser-Ecken; Terrain-Frames im Idle ohne andere Animation 60 → ~15/s;
+Strassen-Layer ~640 → 1.
+
+## Messung Runde 2, 2026-12-03 (eine Ebene pro Gebäude)
+
+A = getrennte Ebenen, B = eine Ebene pro Kachel (damals noch auch für rote
+Gebäude), je 3 Läufe abwechselnd, Median. Messdorf: 100 der 117 Gebäude rot.
+
+| Szenario | Build p50 A → B | Build p95 A → B | Raster p50 A → B | Raster p95 A → B |
+|---|---|---|---|---|
+| S1 Idle, Start-Zoom | 59 → 68 | 103 → 123 | 36 → 29 | 77 → 65 |
+| S2 Pan, Start-Zoom | 45 → 59 | 100 → 116 | 41 → 36 | 81 → 76 |
+| S3 Zoom | 26 → 27 | 113 → 120 | 31 → 24 | 124 → 114 |
+| S2b Pan nah | 17,6 → 14,7 | 50 → 42 | 8,6 → 8,2 | 35 → 26 |
+| S1b Idle nah | 13,7 → 10,6 | 43 → 31 | 8,3 → 8,1 | 30 → 23 |
+
+Raster überall besser, nah auch Build. Beim Start-Zoom kostete das Neu-
+Aufzeichnen der statischen Badges/Marken der 100 roten Häuser mehr Build-Zeit
+→ rote Gebäude behalten ihre getrennten Ebenen (für sie gilt wieder A). Für
+**verbundene** Gebäude war die Runde-2-Variante beim Start-Zoom schlechter
+und wurde in Runde 3 durch die konservative ersetzt (Zahlen unten).
+
+**Screen-Wechsel (S5), Monsters-Screen, Web-Release:** erstes Öffnen
+grösster Frame 1,2–1,7 s (Build max 250–280 ms, Raster max 250–280 ms),
+zweites Öffnen grösster Frame 433 ms (Build max 199 ms). Noch nicht behoben.
+
+## Runde 3, 2026-12-03: erstes Öffnen von Screens
+
+Zerlegt per CPU-Profil (CDP) beim ersten Öffnen von Monsters (Web-Release):
+
+| Ursache | Anteil im ersten Öffnen | Fix |
+|---|---|---|
+| `AudioContext`-Erzeugung im Hauptthread: jeder neue `AudioPlayer` (audioplayers_web) öffnet beim ersten `setSource` einen eigenen Context | 1,2–1,9 s Main-Thread im Profil | `core/ui/audio_player_pool.dart`: Player werden im Web geparkt statt verworfen und neu vergeben; `Feel.preloadClips` öffnet 20 Contexts im Ladescreen. Profil danach: 0 ms `AudioContext` beim Öffnen |
+| Shader-Kompilierung (WebGL `getProgramParameter`) für die Karte unter **Perspektiv-Matrix** — der Seitenübergang (SubtleTurnTransitionsBuilder) kippt die Karte in 3-D | 0,5–1,0 s Raster in einem Frame | `_warmPaintPipeline`: zwei Frames der versteckten Karte mit derselben Kippung unter dem Ladescreen (`_warmTurn`) |
+| Kartenbilder/Shader der Monster-Karten unter Überblendung | Teil des Rasters | `_WarmUpStage`: die eigenen Karten (max. 12) halb transparent unter dem Ladescreen gezeichnet |
+| `toByteData` des ganzen Sheets (GPU-Readback) für den Karten-Zuschnitt | Teil des Builds | `_warmCrop` in `precacheMonsterSheets` |
+
+Messung (Monsters erstes Öffnen, grösster Frame, ms; je Lauf eigener
+Browser, also kalte Shader): A = ohne Warm-up-Bühne/Kippung, B = mit;
+beide mit Audio-Pool.
+
+| | Lauf 1 | Lauf 2 | (Raster max) |
+|---|---|---|---|
+| A ohne Warm-up | 1033 | 933 | 863 / 787 |
+| B mit Warm-up | 100 | 233 | 55 / 71 |
+
+Zweites Öffnen (warm): B 100–133 ms grösster Frame (Build 28–95 ms).
+Bestiary, Team-Editor und Build-Menü (nach Monsters geöffnet): 17–167 ms —
+kein eigener Hänger, der Kaltstart-Anteil ist global (Audio, Shader). Der
+Ladescreen dauert dadurch nicht messbar länger (Karte nach ≤ 30 s sichtbar,
+mit und ohne Warm-up, Screenshots alle 10 s). Collection = Monsters-Screen;
+Bag, Research und Social sind nicht einzeln gemessen.
+
+**Karte mit verbundenem Dorf (100 Häuser + 210 Strassen, Web-Release,
+`WAIT=100000`, 1 Paar — das zweite Paar lief ins Zeitlimit):** konservative
+Ebenen (Runde 3) gegen den Stand vor Runde 2 (alle Ebenen getrennt).
+
+| Szenario | Build p50/p95 ms | Raster p50/p95 ms | rAF p50 ms |
+|---|---|---|---|
+| S1 Idle, Start-Zoom | 40 / 57 → 16 / 69 | 36 / 45 → 35 / 61 | 83 → 83 |
+| S2 Pan, Start-Zoom | 40 / 82 → 14 / 52 | 31 / 59 → 23 / 33 | 83 → 50 |
+| S3 Zoom | 15 / 62 → 13 / 50 | 13 / 47 → 9 / 40 | 50 → 33 |
+| S2b Pan nah | 13 / 18 → 12 / 16 | 9 / 11 → 8 / 9 | 33 → 17 |
+| S1b Idle nah | 13 / 17 → 12 / 16 | 9 / 11 → 7 / 8 | 33 → 17 |
+
+Mediane überall gleich oder besser → Start-Zoom ist nicht schlechter als vor
+Runde 2. S1-Ausreisser (Build p95, Raster p95) in diesem einen Paar höher —
+bei 1 Paar unbelegt.
+
+## Offene Hebel (nach erwartetem Gewinn)
+
+1. Monsters-Screen: das Bauen selbst kostet beim Öffnen noch 45–160 ms Build
+   (warm wie kalt). Kandidat: Grid/Filter-Leiste zerlegen.
+2. Gebäude-Ambient bei Start-Zoom bleibt der grösste Kartenposten (fast alle
+   Häuser in Sicht, 11 Hz).
+3. Widget-Culling der Gebäude/Strassen (Hit-Test unberührt) — hohes Risiko.
+4. Kampf-Precache (Web) für Arten ohne Sheets nutzt `NetworkImage` ohne
+   `cacheWidth` → Key-Mismatch; Zielbreite ist dort unbekannt.
+5. **Supabase-Zeilenlimit:** `SettlementService.loadBuildings` lädt
+   `placed_buildings` ohne Paginierung; die REST-Antwort ist auf 1000 Zeilen
+   begrenzt (Strassen zählen mit). Ein Dorf mit > 1000 platzierten Teilen
+   verliert beim Laden still Gebäude. (Kein Performance-Thema, beim Messdorf
+   aufgefallen.)
+
+Erledigt in Runde 3: neu gefangene/geschlüpfte/entwickelte Monster werden
+sofort im Sheet-Cache gepinnt (`pinMonsterSheets` über einen Listener auf
+`CreaturesController` in `settlement_screen.dart`).
+
+Erledigt in Runde 2: Sheet-LRU; 36 unbenutzte Dateien in `assets/images/ui/`
+gelöscht (nur `menu_ground.png` wird benutzt).
+
+## Fallen
+
+- `Path.combine(difference…)` scheitert im Web still → `saveLayer` + `BlendMode.clear`.
+- Mehrzeilige Edits nie per `perl -i`/`sed -i` (hat eine Datei geleert).
+- Ein laufender `Ticker` erzwingt einen Frame je VSync, auch wenn sich nur
+  alle 66 ms etwas ändert; ein `Timer` erzeugt nur Frames, wenn er etwas ändert.
+- Was ein Painter „lazy" beim ersten Paint baut, kostet im ersten Spielframe —
+  im Ladescreen vorbauen.

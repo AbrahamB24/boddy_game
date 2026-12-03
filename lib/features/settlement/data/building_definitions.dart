@@ -3,12 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/tuning/game_tuning.dart';
-import '../../creatures/models/creature_enums.dart' show CreatureStat;
+import '../../creatures/models/creature_enums.dart' show CreatureStat, kMaxTimeCut;
 import 'building_effects.dart';
 import 'building_model.dart' show kModelFootprint;
 import '../models/placed_building.dart' show PlacedBuilding;
 import '../../creatures/models/path_node.dart' show pathBuildingUnlockBattle;
 import 'goods_definitions.dart';
+import '../services/gold_economy.dart' show kBasicSellRate, sellRate;
 
 /// Parses the region order out of a region-id string (still `'era_N'` —
 /// renaming the id itself would mean a data migration, so it stays an
@@ -37,7 +38,7 @@ const int kFreeBuildingLevelCap = 5;
 /// levels and the next era brings a SUCCESSOR rather than a higher cap — but
 /// this is a default now, NOT an enforced ceiling (user 2026-07-26): a def that
 /// authors 21 levels really gets 21, and every per-level effect scales all the
-/// way up with it. Clamping the authored number silently made the Dev-Mode
+/// way up with it. Clamping the authored number silently made the authoring
 /// form and the game disagree.
 const int kMaxBuildingLevel = 10;
 
@@ -46,7 +47,7 @@ const int kMaxBuildingLevel = 10;
 /// linear yield curve, region N+1 level 1 stays below a maxed region-N
 /// building, and the crossover lands at level 6 — exactly the "old L10
 /// beats new L1, new wins from L5/6" the user asked for. A GUIDE for
-/// authoring content (dev mode / fallback defs), not something read at
+/// authoring content (authoring / fallback defs), not something read at
 /// runtime.
 double regionProductionMult(int regionOrder) =>
     math.pow(1.6, regionOrder.clamp(1, 99) - 1).toDouble();
@@ -81,13 +82,44 @@ int effectiveSlots(WorkshopRole role, int level) {
 double buildingYieldFactor(int level) =>
     1 + GameTuning.i.raw(Dials.buildingLevelGrowth) * (level - 1);
 
-/// Resource-cost multiplier to build/upgrade TO [level]: geometric ×1.6/level.
-/// L1 ×1.0, L2 ×1.6, L3 ×2.56, L4 ×4.1, L5 ×6.55. Costs outrun yield so
-/// upgrading is a deliberate trade (space + convenience), not free scaling.
-double buildingCostFactor(int level) => math.pow(1.6, level - 1).toDouble();
+/// THE cost curve every building follows unless its row authors its own
+/// factor (docs/balancing.md §11, 2026-11-28b): ×[kBuildingCostGrowth] per
+/// level, compounding. A DIAL (Settlement → Gebäude-Level), not a number per
+/// building, so a new or renamed building falls onto the curve by itself.
+double get kBuildingCostGrowth => GameTuning.i.raw(Dials.buildingCostGrowth);
 
-/// Build-time multiplier to build/upgrade TO [level]: same shape as cost.
-double buildingTimeFactor(int level) => math.pow(1.6, level - 1).toDouble();
+/// THE build-time curve, same rule: ×[kBuildingTimeGrowth] per level.
+double get kBuildingTimeGrowth => GameTuning.i.raw(Dials.buildingTimeGrowth);
+
+/// Build-progress seconds a first build may take at most (÷0.4 → 60 s real).
+const double kFirstBuildCapSeconds = 24;
+
+/// Same for the level-1 → 2 upgrade (≈ 4 min real).
+const double kSecondLevelCapSeconds = 96;
+
+/// The stat value an EMPTY production building works with per level-1 seat
+/// (BuildingDef.idleProductionAt). 0 switches the idle base off.
+double get kIdleBasePoints => GameTuning.i.raw(Dials.idleBasePoints);
+
+/// How much the idle base grows per building level, compounding.
+double get kIdleBaseGrowth => GameTuning.i.raw(Dials.idleBaseGrowth);
+
+/// Whether [id] is something that sits in a store — wood, stone, coin or a
+/// good — as opposed to a pseudo-output (build points, heal speed, trip
+/// amplifiers) a post can also feed.
+bool isStockResource(String id) =>
+    id == 'wood' || id == 'stone' || id == 'gold' || kGoodsDefs.containsKey(id);
+
+/// Resource-cost multiplier to build/upgrade TO [level] on the global curve:
+/// at ×1.5 L1 ×1.0, L2 ×1.5, L3 ×2.25, L5 ×5.1, L10 ×38. Costs outrun yield
+/// (idle base +30 %/level plus a seat per level), so an upgrade is a decision.
+double buildingCostFactor(int level) =>
+    math.pow(kBuildingCostGrowth, level - 1).toDouble();
+
+/// Build-time multiplier to build/upgrade TO [level] on the global curve: at
+/// ×2 a 6-minute level 1 is 24 min at L3, 1.6 h at L5 and 2 days at L10.
+double buildingTimeFactor(int level) =>
+    math.pow(kBuildingTimeGrowth, level - 1).toDouble();
 
 /// The highest level [def] may reach while the settlement has reached region
 /// [regionOrder]. Reads the def's per-region caps
@@ -98,7 +130,7 @@ double buildingTimeFactor(int level) => math.pow(1.6, level - 1).toDouble();
 /// earliest cap.
 ///
 /// The AUTHORED number wins (user 2026-07-26). This used to clamp it to
-/// [kMaxBuildingLevel], so a def edited to 21 levels in Dev Mode still stopped
+/// [kMaxBuildingLevel], so a def edited to 21 levels in authoring still stopped
 /// at 10 in play, with no hint anywhere that the extra levels were being
 /// thrown away.
 int maxBuildingLevelFor(BuildingDef def, int regionOrder) {
@@ -125,7 +157,7 @@ int maxBuildingLevelFor(BuildingDef def, int regionOrder) {
 // has never been given a category, so the 80-odd bundled buildings keep the
 // drawer they were already in until somebody moves them on purpose.
 // Labels are ENGLISH because these are the Build menu's tabs — the player
-// surface — even though the Dev-Mode form that sets them is German, like every
+// surface — even though the authoring form that sets them is German, like every
 // other dev screen. Order is the order the tabs appear in, and follows what a
 // growing settlement reaches for first.
 enum BuildingCategory {
@@ -167,7 +199,7 @@ enum BuildingCategory {
 ///
 /// The fallback is what keeps this change free of a data migration — an
 /// un-authored def lands exactly where it has always been, and saving it once
-/// in Dev Mode pins it.
+/// in authoring pins it.
 ///
 /// [isRoad] / [isBuildPlot] / [isMainBuilding] OVERRULE the authored category,
 /// and that is not a style rule. Those three do not place like a building:
@@ -268,7 +300,7 @@ class WorkshopRole {
   ///
   /// Scoped to those three resources since 2026-07-30, when `logistics` came
   /// back as the STORES' stat: on any other post the name now means the real
-  /// stat again, so a store authored in Dev Mode reads what it says it reads.
+  /// stat again, so a store authored in authoring reads what it says it reads.
   /// The three trip posts keep the translation — their code shape says
   /// speed/carry/gathering anyway (reconcileEffects takes `stat` from the code),
   /// so this only still matters for hand-written rows.
@@ -283,7 +315,7 @@ class WorkshopRole {
   }
 
   /// Parses one `workshop` entry of the `effects` jsonb. Shared by
-  /// [BuildingDef.fromDefRow] and the Dev-Mode per-level preview so both read a
+  /// [BuildingDef.fromDefRow] and the authoring per-level preview so both read a
   /// role exactly the same way.
   factory WorkshopRole.fromJson(Map<String, dynamic> e) => WorkshopRole(
     stat: _statFor(e['stat'] as String?, e['resource'] as String? ?? 'wood'),
@@ -376,7 +408,7 @@ class WorkshopRole {
   /// The COMBINED posts (user 2026-07-29, extended 2026-07-30: "karawansarei
   /// gleich wie scout post"). ONE post: one seat count, one hire list, one row
   /// in the building dialog — and every amplifier that building grants at
-  /// once, each with its own dial in Dev Mode.
+  /// once, each with its own dial in authoring.
   ///
   /// The single-purpose roles above stay exactly as they are: a warehouse still
   /// only widens the load and a smokehouse still only raises the yield. These
@@ -601,15 +633,6 @@ double energyAfterSteps(double percent, int steps) {
 /// Max simultaneous active construction sites, before any building adds more.
 int get kBaseBuildSlots => GameTuning.i.count(Dials.baseBuildSlots);
 
-/// DEV ONLY — how much the isDev grant button hands out, and the floor a DEV
-/// reset restores the yard to (user 2026-07-26: "wenn ich auf plus
-/// Gold/holz/stein drücke, will ich, dass dies bleibt").
-///
-/// One constant for both so they can't drift: a reset never leaves a dev
-/// account with less than one press of the button. It touches nothing a real
-/// player sees — SettlementService.resetSettlement only applies it when
-/// `devFloat` is set, and only ever RAISES the starting bill.
-const double kDevResetFloat = 1000.0;
 
 // ── Construction points (user 2026-07-24, reworked 2026-07-26) ─────────────
 // Build speed is measured in plain CONSTRUCTION POINTS, all equal. Every source
@@ -636,8 +659,9 @@ double get kBuildPointsForHalfTime =>
 
 /// Fraction of a building's authored construction time that [points] remove.
 /// 0 with nobody building, rising toward 1 with diminishing returns.
-double buildTimeCut(double points) =>
-    points <= 0 ? 0 : points / (points + kBuildPointsForHalfTime);
+double buildTimeCut(double points) => points <= 0
+    ? 0
+    : math.min(kMaxTimeCut, points / (points + kBuildPointsForHalfTime));
 
 /// [points] as the player actually cares about them: how much build time they
 /// take off ("−23 % time"), not the abstract points behind it (user
@@ -657,15 +681,16 @@ String buildPointsLabel(double points) {
 /// inverse of what's left of the authored time. 1.0 (authored time) at zero
 /// points; each point adds a flat 1/[kBuildPointsForHalfTime] on top, which is
 /// exactly what makes the CUT above flatten out.
-double buildSpeedFromPoints(double points) =>
-    points <= 0 ? 1.0 : 1 + points / kBuildPointsForHalfTime;
+double buildSpeedFromPoints(double points) => points <= 0
+    ? 1.0
+    : math.min(1 / (1 - kMaxTimeCut), 1 + points / kBuildPointsForHalfTime);
 
 /// Points needed to bring an authored build time down to [cut] (0…1) — the
 /// inverse of [buildTimeCut], for "I want −80 %, what do I need?" questions.
 /// null for a cut of 1 or more, which no finite number of points expresses.
 double? buildPointsForCut(double cut) {
   if (cut <= 0) return 0;
-  if (cut >= 1) return null;
+  if (cut > kMaxTimeCut) return null;
   return kBuildPointsForHalfTime * cut / (1 - cut);
 }
 
@@ -768,7 +793,7 @@ int get kTutorialHealingHutY => kTutorialRoadY + 1;
 /// (3,0) facing north, exactly onto [kTutorialRoadX]/[kTutorialRoadY].
 const int kTutorialHealingHutRotation = 2;
 
-// ── Building effect (dev-mode authorable, per era) ─────────
+// ── Building effect (authoring authorable, per era) ─────────
 // The rich, per-era effect palette that lives in the `effects` jsonb alongside
 // workshops and the legacy buildSpeed/population/queueSlots bonuses. Each entry
 // is active once the settlement reaches era [era] (1 = from the start); for a
@@ -816,7 +841,7 @@ class BuildingEffect {
   /// Parses one entry of the `effects` jsonb. `key` names the resource/target;
   /// `target` and `resource` are accepted as aliases for hand-written rows.
   ///
-  /// Shared by [BuildingDef.fromDefRow] and the Dev-Mode effects editor's
+  /// Shared by [BuildingDef.fromDefRow] and the authoring effects editor's
   /// per-level preview, so the preview can never disagree with what the app
   /// actually loads.
   factory BuildingEffect.fromJson(Map<String, dynamic> e) => BuildingEffect(
@@ -907,7 +932,7 @@ class BuildingEffect {
 class BuildingDef {
   final String id;
   final String name;
-  // Public URL of a Dev-Mode-uploaded PNG (Supabase Storage bucket
+  // Public URL of a authoring-uploaded PNG (Supabase Storage bucket
   // 'building-images', see widgets/building_icon.dart for rendering with a
   // placeholder fallback when null — buildings have no emoji anymore).
   final String? imageUrl;
@@ -1005,7 +1030,7 @@ class BuildingDef {
   /// building falls out of the menu entirely.
   final BuildingCategory? category;
 
-  // ── Per-era / scaling tunables (dev-mode authored via the `metadata` jsonb
+  // ── Per-era / scaling tunables (authoring authored via the `metadata` jsonb
   //    column, migration 0017) ──
   // Max UPGRADE level reachable, keyed by era ORDER: {1: 3, 3: 5, 8: 10} caps
   // the building at level 3 until era III, 5 until era VIII, 10 from VIII on.
@@ -1014,11 +1039,22 @@ class BuildingDef {
   // settlement ascends, instead of being replaced by a successor. See
   // maxBuildingLevelFor.
   final Map<int, int> maxLevelPerEra;
-  // Per-level cost/time growth (default 1.6 = the old global factor). Cost/time
-  // to build/upgrade TO level L = base × factor^(L−1). See resourceCostAt /
-  // constructionSecondsAt.
-  final double costFactor;
-  final double timeFactor;
+  // Per-level cost/time growth. Cost/time to build/upgrade TO level L =
+  // base × factor^(L−1). See resourceCostAt / constructionSecondsAt.
+  //
+  // NULL = FOLLOW THE GLOBAL CURVE (2026-11-28b, user: "Kurven/Formeln …
+  // nicht Einzelwerte pro Gebäude"): [costFactor] / [timeFactor] then read
+  // the dials kBuildingCostGrowth / kBuildingTimeGrowth, so a building that is
+  // added or renamed lands on the curve with no number of its own. A row's
+  // explicit metadata factor still wins — that is a deliberate tuning.
+  final double? costFactorOverride;
+  final double? timeFactorOverride;
+
+  /// The factor this building's costs grow by per level.
+  double get costFactor => costFactorOverride ?? kBuildingCostGrowth;
+
+  /// The factor this building's build time grows by per level.
+  double get timeFactor => timeFactorOverride ?? kBuildingTimeGrowth;
   // Per-ERA build resources (user 2026-07-24): {1: {'wood': 100}, 2: {'frame':
   // 40, 'clay': 16}, …}. Each era key names the resources an upgrade costs while
   // the building is IN that era's level band (see maxLevelPerEra), and the
@@ -1029,7 +1065,7 @@ class BuildingDef {
   final Map<int, Map<String, double>> costPerEra;
   // The rich per-era effect palette (production/resource/expedition/heal/…).
   // The legacy buildSpeed/population/queueSlots bonuses stay in their own scalar
-  // fields above; everything else the dev-mode editor writes lands here.
+  // fields above; everything else the authoring editor writes lands here.
   final List<BuildingEffect> effects;
 
   /// Quarter turns this def is turned by (user 2026-11-03: "Gebäude um 90°
@@ -1065,12 +1101,13 @@ class BuildingDef {
     this.maxCount = 1,
     this.category,
     this.maxLevelPerEra = const {},
-    this.costFactor = 1.6,
-    this.timeFactor = 1.6,
+    double? costFactor,
+    double? timeFactor,
     this.costPerEra = const {},
     this.effects = const [],
     this.rotation = 0,
-  });
+  }) : costFactorOverride = costFactor,
+       timeFactorOverride = timeFactor;
 
   /// The same building with the numbers the RENDERER measured — footprint and
   /// where the picture's base sits in it — and nothing else changed.
@@ -1078,7 +1115,7 @@ class BuildingDef {
   /// Named, narrow and deliberate, exactly like [withEffects] and for the same
   /// reason: a general copyWith is a second way to rewrite a def, and a second
   /// way is a second chance for two of them to disagree. This one exists for
-  /// Dev Mode's "Vom Modell übernehmen", which has to touch five fields on a
+  /// the authoring "Vom Modell übernehmen", which has to touch five fields on a
   /// LIVE row and must not touch the forty it did not measure.
   ///
   /// image_url goes to null on purpose: a bundled picture already beats it
@@ -1116,8 +1153,8 @@ class BuildingDef {
     maxCount: maxCount,
     category: category,
     maxLevelPerEra: maxLevelPerEra,
-    costFactor: costFactor,
-    timeFactor: timeFactor,
+    costFactor: costFactorOverride,
+    timeFactor: timeFactorOverride,
     costPerEra: costPerEra,
     effects: effects,
   );
@@ -1126,7 +1163,7 @@ class BuildingDef {
   ///
   /// The one use is [_buildRoster] stamping each def with its authored entry
   /// from kBuildingEffects (user 2026-07-29: the effect SHAPE belongs in the
-  /// repo, the numbers in Dev Mode). Deliberately not a general copyWith: a
+  /// repo, the numbers in authoring). Deliberately not a general copyWith: a
   /// second way to rewrite a def is a second way for two of them to disagree.
   BuildingDef withEffects(BuildingEffects e) => BuildingDef(
     id: id,
@@ -1154,8 +1191,8 @@ class BuildingDef {
     maxCount: maxCount,
     category: category,
     maxLevelPerEra: maxLevelPerEra,
-    costFactor: costFactor,
-    timeFactor: timeFactor,
+    costFactor: costFactorOverride,
+    timeFactor: timeFactorOverride,
     costPerEra: costPerEra,
     effects: e.effects,
   );
@@ -1201,8 +1238,8 @@ class BuildingDef {
       maxCount: maxCount,
       category: category,
       maxLevelPerEra: maxLevelPerEra,
-      costFactor: costFactor,
-      timeFactor: timeFactor,
+      costFactor: costFactorOverride,
+      timeFactor: timeFactorOverride,
       costPerEra: costPerEra,
       effects: effects,
       rotation: r,
@@ -1351,6 +1388,53 @@ class BuildingDef {
       if (e.type == type) e.key,
   };
 
+  /// What this building makes per hour at [level] with NOBODY posted — the
+  /// IDLE BASE (user 2026-11-28b: "Ohne Arbeiter produziert ein Gebäude eine
+  /// Basisrate … Monster geben darauf einen Bonus").
+  ///
+  /// A FORMULA, not a number per building, so a new or renamed producer gets
+  /// its base the day it exists: every post that makes a stock resource
+  /// (wood, stone, a good) works as if each of its level-1 seats held a
+  /// monster with [kIdleBasePoints] in the post's stat, growing
+  /// (1 + [kIdleBaseGrowth]) per level, compounding. The post's own `mult`
+  /// carries the era scale (a clay pit's 0.8, an aether works' 21.5), and the
+  /// result is priced in TRADE VALUE: a good worth 3.5× a log makes 1/3.5 as
+  /// many units, so a Fish Shop's free trickle is worth what a Lumber Camp's
+  /// is, not 3.5× as much.
+  ///
+  /// Service posts (heal speed, build points, trips, stores) have no base —
+  /// they shorten timers that already run without staff.
+  Map<String, double> idleProductionAt(int level) {
+    final out = <String, double>{};
+    final points = kIdleBasePoints;
+    if (points <= 0 || isMainBuilding) return out;
+    final growth = math.pow(1 + kIdleBaseGrowth, level - 1).toDouble();
+    for (final r in workshops) {
+      if (r.isCombined || !isStockResource(r.resource)) continue;
+      final value = sellRate(r.resource);
+      if (value <= 0) continue; // gold: no idle mint
+      out[r.resource] =
+          (out[r.resource] ?? 0) +
+          points * r.mult * r.slots * growth * (kBasicSellRate / value);
+    }
+    return out;
+  }
+
+  /// EVERYTHING this building makes without workers at [level] in [era]: its
+  /// authored `production` effects on stock resources (the Castle's wood and
+  /// stone, a house's coin) plus the [idleProductionAt] base. This is the part
+  /// of the economy that runs in REAL time, whatever the energy — see
+  /// GameEngine.tick's `basePower`.
+  Map<String, double> passiveProductionAt(int era, int level) {
+    final out = idleProductionAt(level);
+    for (final res in effectKeys('production')) {
+      if (!isStockResource(res)) continue;
+      final v = effectAt('production', res, era, level: level);
+      if (v != 0) out[res] = (out[res] ?? 0) + v;
+    }
+    return out;
+  }
+
   /// Resource cost to build/upgrade this building TO [level]. When [costPerEra]
   /// is authored, the level's region band (see [regionOrderForLevel]) names the
   /// resources and their base amounts, and [costFactor] scales them from that
@@ -1376,8 +1460,20 @@ class BuildingDef {
   }
 
   /// Build time (seconds) to build/upgrade TO [level], scaled by [timeFactor].
-  double constructionSecondsAt(int level) =>
-      constructionSeconds * math.pow(timeFactor, level - 1).toDouble();
+  ///
+  /// Start-friendly ramp (user 2026-11-30: "ein Gebäude zum ersten Mal bauen
+  /// sollte fast sofort sein, max. 1 Min; die zweite Stufe auch noch nicht so
+  /// lange"). Progress is credited at 2.5 real seconds per second, so L1 is
+  /// capped at [kFirstBuildCapSeconds] (= 60 s real) and L2 at
+  /// [kSecondLevelCapSeconds] (= 4 min real); from L3 on the old curve
+  /// applies shifted one level (L3 = base × factor).
+  double constructionSecondsAt(int level) {
+    if (level <= 1) return math.min(constructionSeconds, kFirstBuildCapSeconds);
+    if (level == 2) {
+      return math.min(constructionSeconds, kSecondLevelCapSeconds);
+    }
+    return constructionSeconds * math.pow(timeFactor, level - 2).toDouble();
+  }
 
   bool canAfford(Map<String, double> stockpile) => canAffordAt(1, stockpile);
 
@@ -1389,8 +1485,8 @@ class BuildingDef {
     return true;
   }
 
-  // ── Dev Mode: DB row <-> BuildingDef ────────────────────────
-  // Parses the generic `effects` JSONB list (dev-mode's tunable vocabulary)
+  // ── authoring: DB row <-> BuildingDef ────────────────────────
+  // Parses the generic `effects` JSONB list (the authoring tunable vocabulary)
   // back into these same typed fields, so GameEngine and every UI display
   // never need to know defs came from a database instead of a Dart const.
   // See lib/features/settlement/services/game_defs_controller.dart.
@@ -1418,7 +1514,7 @@ class BuildingDef {
           queueSlotsBonus += value.toInt();
         }
       } else if (BuildingEffect.paletteTypes.contains(type)) {
-        // The rich per-era palette — one list, shared with the Dev-Mode editor,
+        // The rich per-era palette — one list, shared with the authoring editor,
         // so adding a type can't silently drop it on load again.
         parsedEffects.add(BuildingEffect.fromJson(e));
       }
@@ -1480,7 +1576,7 @@ class BuildingDef {
       // The main hall NEVER has worker slots (user 2026-07-22: fully passive,
       // no crafting). Enforced at PARSE time because DB-authored defs override
       // the bundled fallback — the user's live castle row (created by a
-      // dev-mode PNG upload) still carried the old construction/crafting
+      // authoring PNG upload) still carried the old construction/crafting
       // workshops, which is exactly how they came back after the fallback
       // was cleaned. A rule, not content: no row can reintroduce them.
       workshops: (row['is_main_building'] as bool? ?? false)
@@ -1494,8 +1590,9 @@ class BuildingDef {
       // field existed must not land in some arbitrary drawer.
       category: BuildingCategory.fromId(metadata['category'] as String?),
       maxLevelPerEra: maxLevelPerEra,
-      costFactor: (metadata['costFactor'] as num?)?.toDouble() ?? 1.6,
-      timeFactor: (metadata['timeFactor'] as num?)?.toDouble() ?? 1.6,
+      // Absent = on the global curve (see costFactorOverride).
+      costFactor: (metadata['costFactor'] as num?)?.toDouble(),
+      timeFactor: (metadata['timeFactor'] as num?)?.toDouble(),
       costPerEra: costPerEra,
       effects: reconciled.effects,
     );
@@ -1586,8 +1683,8 @@ class BuildingDef {
           'costPerEra': {
             for (final e in costPerEra.entries) '${e.key}': e.value,
           },
-        'costFactor': costFactor,
-        'timeFactor': timeFactor,
+        if (costFactorOverride != null) 'costFactor': costFactorOverride,
+        if (timeFactorOverride != null) 'timeFactor': timeFactorOverride,
       },
     };
   }
@@ -1611,7 +1708,7 @@ class BuildingDef {
 // the app never boots into a blank/crashing state.
 //
 // It is also the BASE the DB is layered onto: GameDefsController rebuilds the
-// live map as this content + dev-mode rows on top, per id. Public (not
+// live map as this content + authoring rows on top, per id. Public (not
 // `_`-prefixed) so it can read this exact bundled roster rather than whatever
 // the live map currently holds.
 // ── FOOTPRINT LADDER ─────────────────────────────────────────
@@ -1637,7 +1734,7 @@ class BuildingDef {
 // ── No code-side bonuses live here any more (user 2026-07-25) ──
 // A base-production table (kBaseProductionByType), an expedition-amplifier
 // table (kExpeditionBonusByType) and a passive house-gold curve used to add
-// yields that the Dev-Mode effects editor never showed: two sources of truth,
+// yields that the authoring effects editor never showed: two sources of truth,
 // one of them invisible. Both tables are DELETED. A building produces, boosts
 // or shelters exactly what its `effects` list declares — nothing more.
 
@@ -1649,7 +1746,7 @@ class BuildingDef {
 // Grand Works / Treasury pairs were removed 2026-11-04; something new replaces
 // them.) Civic buildings (Builder Camp,
 // Healing/Breeding Hut, Workshop, Scout, Training, Warehouse, Smokehouse) plus
-// the always-available castle/road/building_plot. All numbers tune in Dev Mode.
+// the always-available castle/road/building_plot. All numbers tune in authoring.
 // ═══════════════════════════════════════════════════════════════════════════
 // ── Era I carries none (user 2026-08-12) ──
 // Every other entry names the MATERIAL the era builds in, which is a fact
@@ -1920,8 +2017,6 @@ List<BuildingDef> _buildRoster() {
             maxCount: 0,
             maxLevelPerEra: matCap,
             costPerEra: _rosterCostPerEra(matCap, k),
-            costFactor: 1.3,
-            timeFactor: 1.3,
           ),
         );
       }
@@ -1941,8 +2036,6 @@ List<BuildingDef> _buildRoster() {
           maxCount: 0,
           maxLevelPerEra: matCap,
           costPerEra: _rosterCostPerEra(matCap, 1.4),
-          costFactor: 1.3,
-          timeFactor: 1.3,
         ),
       );
     }
@@ -1985,8 +2078,6 @@ List<BuildingDef> _buildRoster() {
           maxCount: 0,
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, h.$5),
-          costFactor: 1.3,
-          timeFactor: 1.3,
           population: h.$6,
         ),
       );
@@ -2016,8 +2107,6 @@ List<BuildingDef> _buildRoster() {
           maxCount: 0,
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 0.9),
-          costFactor: 1.3,
-          timeFactor: 1.3,
         ),
       );
     }
@@ -2038,8 +2127,6 @@ List<BuildingDef> _buildRoster() {
           maxCount: 0,
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 1.2),
-          costFactor: 1.3,
-          timeFactor: 1.3,
         ),
       );
       defs.add(
@@ -2061,8 +2148,6 @@ List<BuildingDef> _buildRoster() {
           eraIds: const ['era_1'],
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 0.6),
-          costFactor: 1.3,
-          timeFactor: 1.3,
         ),
       );
       // Combat School (user 2026-09-05) — evolution no longer grants a move
@@ -2086,8 +2171,6 @@ List<BuildingDef> _buildRoster() {
           eraIds: const ['era_1'],
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 0.6),
-          costFactor: 1.3,
-          timeFactor: 1.3,
         ),
       );
       // Trade Center (user 2026-07-25, item Phase 3) — the market's home and
@@ -2109,8 +2192,6 @@ List<BuildingDef> _buildRoster() {
           maxCount: 1, // one market per settlement — a second adds nothing
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 1.0),
-          costFactor: 1.3,
-          timeFactor: 1.3,
         ),
       );
       defs.add(
@@ -2131,8 +2212,6 @@ List<BuildingDef> _buildRoster() {
           eraIds: const ['era_1'],
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 0.9),
-          costFactor: 1.3,
-          timeFactor: 1.3,
         ),
       );
       // Hatchery — hatches the eggs the Breeding Hut lays; unlocked together
@@ -2152,8 +2231,6 @@ List<BuildingDef> _buildRoster() {
           eraIds: const ['era_1'],
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 0.9),
-          costFactor: 1.3,
-          timeFactor: 1.3,
         ),
       );
       // ── Scout Post ──
@@ -2176,8 +2253,6 @@ List<BuildingDef> _buildRoster() {
           maxCount: 2,
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 0.7),
-          costFactor: 1.3,
-          timeFactor: 1.3,
         ),
       );
       // ── Caravanserai (user 2026-07-29) ──
@@ -2205,8 +2280,6 @@ List<BuildingDef> _buildRoster() {
           maxCount: 2,
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 0.8),
-          costFactor: 1.3,
-          timeFactor: 1.3,
         ),
       );
       // ── The two STORES (user 2026-07-30) ──
@@ -2237,8 +2310,6 @@ List<BuildingDef> _buildRoster() {
           maxCount: 4,
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 0.9),
-          costFactor: 1.3,
-          timeFactor: 1.3,
         ),
       );
       defs.add(
@@ -2257,8 +2328,6 @@ List<BuildingDef> _buildRoster() {
           maxCount: 2,
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 0.7),
-          costFactor: 1.3,
-          timeFactor: 1.3,
         ),
       );
     } else if (era == 2) {
@@ -2275,8 +2344,6 @@ List<BuildingDef> _buildRoster() {
           maxCount: 0,
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 1.2),
-          costFactor: 1.3,
-          timeFactor: 1.3,
         ),
       );
     } else if (era == 3) {
@@ -2293,8 +2360,6 @@ List<BuildingDef> _buildRoster() {
           maxCount: 1,
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 1.0),
-          costFactor: 1.3,
-          timeFactor: 1.3,
         ),
       );
       defs.add(
@@ -2310,8 +2375,6 @@ List<BuildingDef> _buildRoster() {
           maxCount: 3,
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 0.8),
-          costFactor: 1.3,
-          timeFactor: 1.3,
         ),
       );
       defs.add(
@@ -2327,8 +2390,6 @@ List<BuildingDef> _buildRoster() {
           maxCount: 2,
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 0.9),
-          costFactor: 1.3,
-          timeFactor: 1.3,
         ),
       );
     }
@@ -2337,7 +2398,7 @@ List<BuildingDef> _buildRoster() {
   // EFFECTS COME FROM ONE TABLE (user 2026-07-29). Whatever a def literal above
   // says about its own effects is replaced here by its entry in
   // kBuildingEffects — that table is the single authored source, so "which
-  // effects does this building have" has exactly one answer and the Dev-Mode
+  // effects does this building have" has exactly one answer and the authoring
   // form can stop offering to invent new ones.
   return [
     for (final d in defs)
@@ -2346,13 +2407,13 @@ List<BuildingDef> _buildRoster() {
 }
 
 /// The bundled building roster (identical to building_roster.sql). GameDefs
-/// controller layers Dev-Mode DB rows onto this per id.
+/// controller layers authoring DB rows onto this per id.
 final Map<String, BuildingDef> kFallbackBuildingDefs = {
   for (final d in _buildRoster()) d.id: d,
 };
 
 // Live, mutable roster — GameDefsController replaces its contents in place
-// once DB-backed defs load or a dev-mode edit arrives (`.clear()` + `.addAll(...)`).
+// once DB-backed defs load or a authoring edit arrives (`.clear()` + `.addAll(...)`).
 // Every other file references this exact map object, so nothing else needs
 // to change for def edits to propagate.
 final Map<String, BuildingDef> kBuildingDefs = Map.of(kFallbackBuildingDefs);
@@ -2366,7 +2427,7 @@ final Map<String, BuildingDef> kBuildingDefs = Map.of(kFallbackBuildingDefs);
 // ⚠ THIS IS A SEED, NOT A LIVE TABLE (user 2026-07-26).
 // Nothing reads it while the game runs. Its only job is to give
 // _buildFallbackPath the era-I reward layout a fresh database starts with, so
-// the bundled path is playable and — crucially — VISIBLE in Dev Mode → Path,
+// the bundled path is playable and — crucially — VISIBLE in the content tables,
 // where it can be changed. What a building actually costs in battles comes from
 // the authored node rewards alone (see pathBuildingUnlockBattle); editing this
 // map changes what a NEW save is seeded with, never what an existing path does.
@@ -2381,7 +2442,7 @@ final Map<String, BuildingDef> kBuildingDefs = Map.of(kFallbackBuildingDefs);
 /// A LOOKUP rather than two more BuildingDef fields, deliberately. These are
 /// properties of one PNG, they only exist for the handful of buildings that
 /// have a chimney, and every field added to BuildingDef has to be threaded
-/// through the constructor, withEffects, both DB translations and the Dev-Mode
+/// through the constructor, withEffects, both DB translations and the authoring
 /// form — four places to keep in step for a number that describes a picture.
 /// A building not listed here simply does not smoke.
 ///
@@ -2440,17 +2501,14 @@ const Map<String, (double, double)> kChimneyAnchor = {
   'hatchery_r1': (0.657, 0.452),
   'hatchery_r2': (0.452, 0.496),
   'hatchery_r3': (0.343, 0.414),
-  'castle': (0.531, 0.485),
   'small_wood_camp': (0.538, 0.468),
   'small_wood_camp_r1': (0.715, 0.569),
   'small_wood_camp_r2': (0.462, 0.640),
   'small_wood_camp_r3': (0.285, 0.539),
   'large_wood_camp': (0.203, 0.591),
-  'castle_r1': (0.748, 0.597),
   'large_wood_camp_r1': (0.548, 0.491),
   'large_wood_camp_r2': (0.797, 0.630),
   'large_wood_camp_r3': (0.452, 0.729),
-  'castle_r2': (0.469, 0.684),
   'castle_r3': (0.252, 0.572),
   'fish_shop': (0.549, 0.440),
   'fish_shop_r1': (0.735, 0.553),
@@ -2476,6 +2534,9 @@ const Map<String, (double, double)> kChimneyAnchor = {
   'healing_hut_r1': (0.771, 0.597),
   'healing_hut_r2': (0.540, 0.733),
   'healing_hut_r3': (0.229, 0.627),
+  'castle': (0.527, 0.487),
+  'castle_r1': (0.746, 0.597),
+  'castle_r2': (0.473, 0.684),
 };
 
 const Map<String, int> kBuildingUnlockBattle = {

@@ -1,0 +1,16 @@
+{
+  "monster": "deer",
+  "stage": 1,
+  "view": "front",
+  "frame_w": 280,
+  "frame_h": 224,
+  "cols": 8,
+  "anims": {
+    "idle": {
+      "sheet": "front_idle.webp",
+      "frames": 60,
+      "fps": 12,
+      "loop": true
+    }
+  }
+}

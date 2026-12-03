@@ -10,7 +10,7 @@
 /// model that produced it.
 ///
 /// image_url stays exactly as it was for everything NOT listed here — the
-/// upload path in Dev Mode is untouched and still the only way to get a
+/// upload path in authoring is untouched and still the only way to get a
 /// picture onto a building this file does not cover.
 ///
 /// ── A bundled picture WINS over image_url ──
@@ -140,7 +140,7 @@ const Set<String> kBundledBuildingArt = {
 /// data/iso_grid.dart.
 ///
 /// A def's own artBaseWidth/artAnchorX/artLift still apply to everything not
-/// bundled — the Dev Mode upload path is untouched.
+/// bundled — the authoring upload path is untouched.
 ({double baseWidth, double anchorX, double lift}) artBoxOf(BuildingDef def) {
   final b = kBundledArtBox[def.artId];
   return b == null

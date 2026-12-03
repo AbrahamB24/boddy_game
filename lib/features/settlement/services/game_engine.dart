@@ -67,8 +67,17 @@ class GameTickResult {
 }
 
 // ── Creature-worker economy ───────────────────────────────────────────────────
-// Buildings no longer produce anything on their own. Every workshop's output is
-// entirely the sum of its stationed creatures' relevant civilian stat (see
+// TWO STREAMS since 2026-11-28b (user: "Produktion läuft immer weiter, auch
+// wenn kein Monster im Gebäude ist oder alle zugewiesenen Monster K.O. sind"):
+//   * `basePower` — what the BUILDINGS make on their own: every producer's
+//     idle base (BuildingDef.idleProductionAt) plus authored `production`
+//     effects on stock resources (the Castle). Runs in REAL time, whatever the
+//     energy, so a settlement with an empty pool or a knocked-out crew still
+//     ticks over.
+//   * `workshopPower` — the MONSTERS' bonus on top, energy-gated as before.
+// Live tick and offline catch-up are the same call, so they cannot disagree.
+//
+// The worker stream is the sum of its stationed creatures' relevant civilian stat (see
 // WorkshopRole / SettlementController.workshopPower, which does the summing and
 // hands tick() a ready-made `workshopPower` map keyed by resource, plus the
 // pseudo-outputs 'construction' and 'research'). tick() therefore never touches
@@ -226,7 +235,7 @@ class GameEngine {
   // Camp) — added on top of kBaseQueueSlots/tech-granted slots. Two sources,
   // summed: the legacy flat [queueSlotsBonus] scalar (globally level-scaled),
   // and the per-level `queueSlots` effect (user 2026-07-25) authored with
-  // explicit per-level steps in Dev Mode. Pass the settlement's [eraOrder] so a
+  // explicit per-level steps in authoring. Pass the settlement's [eraOrder] so a
   // per-era queueSlots entry only counts once its era is reached.
   static int buildingsQueueSlotsBonusTotal(
     List<PlacedBuilding> buildings, {
@@ -345,6 +354,8 @@ class GameEngine {
     List<PlacedBuilding> buildings,
     DateTime now, {
     required Map<String, double> workshopPower,
+    // What the buildings make on their own — REAL hours, never energy-gated.
+    Map<String, double> basePower = const {},
     int creatureCount = 0,
     double techWood = 0,
     double techStone = 0,
@@ -397,15 +408,15 @@ class GameEngine {
     woodBonusPct += techWood + techAll;
     stoneBonusPct += techStone + techAll;
 
-    final woodPower = workshopPower['wood'] ?? 0;
-    final stonePower = workshopPower['stone'] ?? 0;
-    final goldPower = workshopPower['gold'] ?? 0;
+    // Units made this tick, before the tech bonus: the monsters' share over
+    // the energy-gated hours, the buildings' own over the real ones.
+    double made(String id) =>
+        (workshopPower[id] ?? 0) * effectiveHours +
+        (basePower[id] ?? 0) * hoursDelta;
 
-    final newWood =
-        resources.wood + woodPower * (1 + woodBonusPct) * effectiveHours;
-    final newStone =
-        resources.stone + stonePower * (1 + stoneBonusPct) * effectiveHours;
-    final newGold = resources.gold + goldPower * effectiveHours;
+    final newWood = resources.wood + made('wood') * (1 + woodBonusPct);
+    final newStone = resources.stone + made('stone') * (1 + stoneBonusPct);
+    final newGold = resources.gold + made('gold');
 
     // Construction: workshopPower['construction'] is a count of BUILD POINTS
     // (stationed builders + passive effects, 1:1), and points buy a percent off
@@ -468,7 +479,7 @@ class GameEngine {
     // produced alongside it.
     final goodsTick = _tickGoods(
       resources.goods,
-      workshopPower,
+      {for (final g in kGoodsDefs.keys) g: made(g)},
       creatureCount,
       effectiveHours,
       techGoods,
@@ -507,9 +518,11 @@ class GameEngine {
   /// no planks, it doesn't mint them from nothing. Materials are processed in
   /// era order so a chain (planks → steel) can spend what the same tick just
   /// refined.
+  /// [made] is each good's output THIS tick in units (both streams, before
+  /// the tech bonus); [hours] only times what the creatures eat.
   static ({Map<String, double> goods, Map<String, double> rawSpent}) _tickGoods(
     Map<String, double> currentGoods,
-    Map<String, double> workshopPower,
+    Map<String, double> made,
     int creatureCount,
     double hours,
     double techGoods, {
@@ -526,8 +539,7 @@ class GameEngine {
       });
 
     for (final gDef in ordered) {
-      final rate = (workshopPower[gDef.id] ?? 0) * (1 + techGoods);
-      var produced = rate * hours;
+      var produced = (made[gDef.id] ?? 0) * (1 + techGoods);
       if (produced > 0 && gDef.isElement) {
         // Cap by the scarcest input, then charge every input for what was
         // really made.
@@ -657,6 +669,7 @@ class GameEngine {
   static Map<String, double> hourlyRates(
     EnergyModel energy,
     Map<String, double> workshopPower, {
+    Map<String, double> basePower = const {},
     double techWood = 0,
     double techStone = 0,
     double techGoods = 0,
@@ -666,13 +679,17 @@ class GameEngine {
     final stoneBonusPct = techStone + techAll;
 
     final active = energy.multiplier;
+    // The monsters' share scales with energy, the buildings' own does not —
+    // exactly the split tick() applies.
+    double rate(String id) =>
+        (workshopPower[id] ?? 0) * active + (basePower[id] ?? 0);
     final rates = <String, double>{
-      'wood': (workshopPower['wood'] ?? 0) * (1 + woodBonusPct) * active,
-      'stone': (workshopPower['stone'] ?? 0) * (1 + stoneBonusPct) * active,
-      'gold': (workshopPower['gold'] ?? 0) * active,
+      'wood': rate('wood') * (1 + woodBonusPct),
+      'stone': rate('stone') * (1 + stoneBonusPct),
+      'gold': rate('gold'),
     };
     for (final gDef in kGoodsDefs.values) {
-      rates[gDef.id] = (workshopPower[gDef.id] ?? 0) * (1 + techGoods) * active;
+      rates[gDef.id] = rate(gDef.id) * (1 + techGoods);
     }
     // A refinery's INPUT is a real drain on the rate the player reads: a
     // sawmill running at 5 planks/h is quietly eating 10 wood/h, and a top bar

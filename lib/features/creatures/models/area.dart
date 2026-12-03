@@ -13,7 +13,7 @@ import '../../settlement/data/goods_definitions.dart';
 // (DungeonMapScreen → unlockDungeonStage), so it also unlocks the next area.
 //
 // Content-side (spots/pool/boss/balance) is bundled fallback for now; a
-// Dev-Mode editor + DB table come in a later phase, mirroring building/tech/
+// authoring editor + DB table come in a later phase, mirroring building/tech/
 // era/species defs.
 
 /// The gatherable resources and their icons. Every key matches a
@@ -43,7 +43,7 @@ const Map<String, String> kResourceEmoji = {
 /// It carries no numbers any more (user 2026-07-25). Capacity, regeneration and
 /// mining speed used to sit on every single spot, so "how much wood does a wood
 /// spot hold" had to be answered once per area and drifted between them. Those
-/// dials live once per resource in Dev Mode → Resources now
+/// dials live once per resource in the content tables now
 /// (settlement/data/gather_defs.dart); a spot only says which resource is here.
 ///
 /// Legacy `yield_per_hour` / `capacity` / `regen_per_hour` keys in stored JSON
@@ -77,7 +77,7 @@ class AreaDef {
   /// 2026-07-31). Null falls back to the era's painted gradient, so a region
   /// with no artwork still looks like a place rather than an empty box.
   ///
-  /// Uploaded from Dev Mode ▸ Areas into the same public bucket the buildings
+  /// Uploaded from the content tables into the same public bucket the buildings
   /// use, under `area_<id>.png`.
   final String? imageUrl;
 
@@ -92,7 +92,7 @@ class AreaDef {
   final List<ResourceSpotDef> spots;
 
   /// Species ids catchable here (may reference species not yet defined in
-  /// Dev Mode — callers guard on kSpeciesDefs lookups).
+  /// authoring — callers guard on kSpeciesDefs lookups).
   final List<String> speciesPoolIds;
 
   /// The area boss' species id (null = use the dungeon's rolled boss).
@@ -147,18 +147,18 @@ class AreaDef {
   };
 }
 
-/// Bundled fallback areas — the starting overworld before any Dev-Mode content
+/// Bundled fallback areas — the starting overworld before any authoring content
 /// exists (mirrors kFallbackBuildingDefs etc.). Emptied out (user 2026-09-08:
 /// "verdant hallow etc kann gelöscht werden" — the three placeholder regions,
 /// Verdant Hollow / Stone Reach / Emberwastes, all confirmed for removal). A
-/// fresh install now has NO region until Dev Mode ▸ Areas (or its DB rows)
+/// fresh install now has NO region until the content tables (or its DB rows)
 /// defines one — [_buildFallbackPath] and everything downstream already
 /// handles an empty area list (a `for` over nothing), and the Expeditions hub
 /// already has its own "No region is open yet" copy for that state.
 const List<AreaDef> kFallbackAreaDefs = [];
 
 /// Live, mutable roster (keyed by id) — same in-place pattern as kBuildingDefs.
-/// Seeded from the bundled fallback; a Dev-Mode/DB source can overwrite later.
+/// Seeded from the bundled fallback; a authoring/DB source can overwrite later.
 final Map<String, AreaDef> kAreaDefs = {
   for (final a in kFallbackAreaDefs) a.id: a,
 };

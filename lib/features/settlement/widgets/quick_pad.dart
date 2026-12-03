@@ -195,6 +195,7 @@ class _QuickDockState extends State<QuickDock> {
         children: [
           Positioned.fill(
             child: VoxelCell(
+              tile: true,
               onTap: () => setState(() => _open = !_open),
               color: _open ? UiPalette.goldDeep : null,
               padding: EdgeInsets.zero,
@@ -215,28 +216,22 @@ class _QuickDockState extends State<QuickDock> {
   );
 }
 
+/// The count tag: the same square voxel tag as the bell's and the tasks' (user
+/// 2026-11-30: the round, cream-rimmed one did not fit the UI).
 Widget _badge(int count) => Container(
-  constraints: const BoxConstraints(minWidth: 19),
-  height: 19,
-  padding: const EdgeInsets.symmetric(horizontal: 5),
+  constraints: const BoxConstraints(minWidth: 18),
+  height: 18,
+  padding: const EdgeInsets.symmetric(horizontal: 4),
   alignment: Alignment.center,
-  decoration: BoxDecoration(
+  decoration: ShapeDecoration(
     color: UiPalette.warn,
-    borderRadius: vr(10),
-    border: Border.all(color: UiPalette.paperTop, width: 2),
+    shape: const VoxelShape(notch: 1),
   ),
   child: Text(
     count > 99 ? '99+' : '$count',
-    style: const TextStyle(
-      color: UiPalette.ink,
-      fontWeight: FontWeight.w400,
-      fontSize: 11,
-    ),
+    style: Voxel.text(size: 13, color: UiPalette.ink),
   ),
 );
-
-Color _lighten(Color c, double t) => Color.lerp(c, Colors.white, t)!;
-Color _darken(Color c, double t) => Color.lerp(c, Colors.black, t)!;
 
 /// A ROUND GEM BUTTON: the accent colour lit from the top left, a cream rim, a
 /// glossy highlight across the top and a hard shadow underneath, the glyph big and
@@ -273,6 +268,7 @@ class _QuickTile extends StatelessWidget {
                 // VOXEL BLOCK (user 2026-11-08): a stepped plate, amber while it
                 // is the place you are in, the pixel glyph over its label.
                 child: VoxelCell(
+                  tile: true,
                   onTap: item.onTap,
                   color: lit ? UiPalette.goldDeep : null,
                   // Room for the plate's lit rim at the sides and its dark foot

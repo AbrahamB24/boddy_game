@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
@@ -325,9 +324,9 @@ class SettlementService {
           'building_type_id': typeId,
           'grid_x': x,
           'grid_y': y,
-          'construction_seconds_required': def.constructionSeconds,
+          'construction_seconds_required': def.constructionSecondsAt(1),
           'construction_seconds_built': 0,
-          'is_complete': def.constructionSeconds == 0,
+          'is_complete': def.constructionSecondsAt(1) == 0,
           'is_queued': isQueued,
         })
         .select()
@@ -351,21 +350,11 @@ class SettlementService {
   ///
   /// Kept in sync with [getOrCreate] by hand: any change to what a new account
   /// starts with must be mirrored in both.
-  ///
-  /// [devFloat] keeps a DEV account stocked across a reset (user 2026-07-26:
-  /// "wenn ich auf plus Gold/holz/stein drücke, will ich, dass dies bleibt").
-  /// Resetting is something a dev does constantly while testing, and having to
-  /// re-press the grant button every single time is friction with no upside.
-  /// It only ever RAISES the starting bill to [kDevResetFloat], so a normal
-  /// account (devFloat false) is byte-for-byte the first-launch state.
   Future<void> resetSettlement(
     String settlementId,
-    String userId, {
-    bool devFloat = false,
-  }) async {
+    String userId,
+  ) async {
     final now = DateTime.now().toUtc();
-    double floor(double startingBill) =>
-        devFloat ? math.max(startingBill, kDevResetFloat) : startingBill;
 
     await Future.wait([
       supabase
@@ -391,9 +380,9 @@ class SettlementService {
         ResourceModel(
           settlementId: settlementId,
           // Keep in sync with getOrCreate's starting bill above.
-          wood: floor(750),
-          stone: floor(300),
-          gold: floor(kJumpstartGiftGold),
+          wood: 750,
+          stone: 300,
+          gold: kJumpstartGiftGold,
           goods: const {'fish': kJumpstartGiftFish},
           lastUpdatedAt: now,
         ),
@@ -642,7 +631,7 @@ class SettlementService {
     }
   }
 
-  // Dev Mode gate. Own method rather than folding into loadProfile (which
+  // authoring gate. Own method rather than folding into loadProfile (which
   // returns Map<String,int>) since is_dev is a bool on a column that may not
   // exist yet on older deployments — tolerate that the same way saveResources
   // etc. tolerate pre-migration columns, just via a read-side default here.

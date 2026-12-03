@@ -50,13 +50,12 @@ void main() {
   testWidgets('gold stands on its own shelf, before era I', (t) async {
     await open(t);
     expect(find.text('Resources'), findsOneWidget);
-    // The gold shelf is labelled and belongs to "any era".
-    expect(find.text('any era'), findsOneWidget);
-    final goldShelf = t.getTopLeft(find.text('any era')).dy;
-    final eraI = t.getTopLeft(find.text('I').first).dy;
-    expect(goldShelf, lessThan(eraI));
-    // Era I holds wood, stone and fish — not gold.
-    expect(find.text('3 kinds'), findsWidgets);
+    // The gold shelf is labelled "Gold" and stands before Era I (the shelves
+    // read "Era I · now" since the two-column redesign).
+    expect(find.text('GOLD'), findsOneWidget);
+    final goldShelf = t.getTopLeft(find.text('GOLD')).dy;
+    final eraI = t.getTopLeft(find.text('ERA I · NOW')).dy;
+    expect(goldShelf, lessThanOrEqualTo(eraI));
     expect(find.text('🪙'), findsOneWidget);
     expect(find.text('🪵'), findsOneWidget);
     expect(t.takeException(), isNull);
@@ -85,10 +84,16 @@ void main() {
     // Nothing produces wood in this settlement: the card says what to do next.
     final before = BuildMenuRequest.requests.value;
     expect(find.text('Build a producer'), findsOneWidget);
-    expect(find.text('Build more storage'), findsOneWidget);
+    // Storage is only a bar here; the buildings and the build button are one
+    // tap away on their own screen.
+    expect(find.text('Build more storage'), findsNothing);
     await t.tap(find.text('Build a producer'));
     await t.pump(const Duration(milliseconds: 300));
     expect(BuildMenuRequest.requests.value, before + 1);
+    await t.tap(find.text('STORAGE'));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Build more storage'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

@@ -42,7 +42,7 @@ class ExpeditionService {
     await supabase.from(_table).delete().eq('id', id);
   }
 
-  /// Dev-mode shortcut: make a timed expedition finish immediately.
+  /// Makes a timed expedition finish immediately (step hunts excluded).
   Future<void> finishNow(String id) async {
     await supabase
         .from(_table)

@@ -1,0 +1,487 @@
+// TEMPORARY balance probe (balance-systems run 2026-11-29) — loads the LIVE
+// species/ability/game_config/path_nodes dumps from docs/qa/balance/2026-11-29
+// and drives the real CombatEngine. Copy kept in that folder; delete from test/.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:boddygame/core/tuning/game_tuning.dart';
+import 'package:boddygame/features/creatures/models/ability_def.dart';
+import 'package:boddygame/features/creatures/models/combatant.dart';
+import 'package:boddygame/features/creatures/models/creature_enums.dart';
+import 'package:boddygame/features/creatures/models/creature_instance.dart';
+import 'package:boddygame/features/creatures/models/path_node.dart';
+import 'package:boddygame/features/creatures/models/species_balance.dart';
+import 'package:boddygame/features/creatures/models/species_def.dart';
+import 'package:boddygame/features/creatures/models/xp_balance.dart';
+import 'package:boddygame/features/creatures/services/battle_stars.dart';
+import 'package:boddygame/features/creatures/services/combat_engine.dart';
+import 'package:boddygame/features/creatures/services/combat_tuning.dart';
+import 'package:boddygame/features/creatures/services/combat_monte_carlo.dart';
+import 'package:boddygame/features/creatures/services/capture_math.dart';
+import 'package:boddygame/features/creatures/services/stat_budget.dart';
+import 'package:boddygame/features/creatures/services/overworld_path.dart';
+
+const dir = 'docs/qa/balance/2026-11-29';
+dynamic _j(String f) => jsonDecode(File('$dir/$f').readAsStringSync());
+
+void loadLive() {
+  kSpeciesDefs.clear();
+  for (final r in _j('live_species_defs.json') as List) {
+    final s = SpeciesDef.fromDefRow((r as Map).cast<String, dynamic>());
+    kSpeciesDefs[s.id] = s;
+  }
+  kAbilityDefs.clear();
+  for (final r in _j('live_ability_defs.json') as List) {
+    final a = AbilityDef.fromDefRow((r as Map).cast<String, dynamic>());
+    kAbilityDefs[a.id] = a;
+  }
+  final cfg = _j('live_game_config.json')['rows'] as List;
+  for (final row in cfg) {
+    final key = row['key'] as String;
+    final v = jsonDecode(row['v'] as String) as Map<String, dynamic>;
+    if (key == 'xp_balance') kXpBalance = XpConfig.fromJson(v);
+    if (key == 'species_balance') kSpeciesBalance = SpeciesBalance.fromJson(v);
+    if (key.startsWith('tuning_')) {
+      for (final e in v.entries) {
+        if (e.value is num) GameTuning.i.set(e.key, (e.value as num).toDouble());
+      }
+    }
+  }
+  final env = Platform.environment;
+  if (env['PROBE_KILLEXP'] != null) {
+    kXpBalance = XpConfig.fromJson({
+      ...kXpBalance.toJson(),
+      'killExponent': double.parse(env['PROBE_KILLEXP']!),
+    });
+  }
+  kPathNodes.clear();
+  for (final r in _j('live_path_nodes.json')['rows'] as List) {
+    kPathNodes['n${r['node_order']}'] = PathNode.fromDefRow({
+      'id': 'n${r['node_order']}',
+      'name': 'n${r['node_order']}',
+      'node_order': r['node_order'],
+      'area_id': r['area_id'],
+      'is_boss': r['is_boss'],
+      'enemies': jsonDecode(r['e'] as String),
+      'rewards': jsonDecode(r['r'] as String),
+    });
+  }
+}
+
+int stageFor(SpeciesDef s, int level) =>
+    level >= s.evoLevel2 ? 2 : (level >= s.evoLevel1 ? 1 : 0);
+
+CreatureInstance mon(SpeciesDef s, int level, math.Random rng) {
+  final c = CreatureInstance(
+    id: 'c${rng.nextInt(1 << 30)}',
+    userId: 'u',
+    speciesId: s.id,
+    gender: CreatureGender.male,
+    level: level,
+    stage: stageFor(s, level),
+    statBase: CreatureInstance.rollBaseGenes(s, rng),
+    statSlope: CreatureInstance.rollSlopeGenes(s, rng),
+    learnedAbilityIds: null,
+  )..backfillAbilities();
+  c.hp = c.maxHp;
+  return c;
+}
+
+class Fight {
+  bool won = false;
+  int actions = 0;
+  double hpLoss = 0;
+  int stars = 0;
+  int bigHits = 0; // single action took >= 45 % of a full-HP target's max
+  int hits = 0;
+  int xpEach = 0;
+}
+
+Fight fight(List<Combatant> players, List<Combatant> enemies, math.Random rng) {
+  final e = CombatEngine(players: players, enemies: enemies, rng: rng);
+  final f = Fight();
+  var guard = 0;
+  while (e.outcome == null && guard < 800) {
+    if (e.needsPlayerSwitch && e.autoSwitchIn()) continue;
+    final before = {for (final c in [...players, ...enemies]) c: c.hp};
+    if (e.isPlayerTurn) f.actions++;
+    e.performAutoAction();
+    for (final c in before.keys) {
+      final d = before[c]! - c.hp;
+      if (d > 0) {
+        f.hits++;
+        if (before[c] == c.maxHp && d >= 0.45 * c.maxHp) f.bigHits++;
+      }
+    }
+    guard++;
+  }
+  f.won = e.outcome == CombatOutcome.victory;
+  final mx = players.fold<int>(0, (s, c) => s + c.maxHp);
+  final hp = players.fold<int>(0, (s, c) => s + c.hp.clamp(0, c.maxHp));
+  f.hpLoss = 1 - hp / mx;
+  final st = judgeBattle(won: f.won, players: players);
+  f.stars = st.count;
+  if (f.won) {
+    f.xpEach = (e.totalXpReward / players.length * st.xpMultiplier).round();
+  }
+  e.dispose();
+  return f;
+}
+
+final _env = Platform.environment;
+void trimMoves(Combatant c, String? mode) {
+  if (mode == null) return;
+  if (mode == 'attack') {
+    c.abilities.removeWhere((a) => a.id != 'attack');
+  } else if (mode == 'honest') {
+    c.abilities.removeWhere((a) =>
+        a.id != 'attack' &&
+        (kAbilityDefs[a.id]?.resolvedApCost ?? 0) >
+            maxActionPointsForStage(c.stage));
+  }
+}
+
+List<Combatant> enemiesOf(PathNode n, math.Random rng, [int? cap]) {
+  final list = [
+    for (var i = 0; i < n.enemies.length; i++)
+      Combatant.fromSpecies(
+        kSpeciesDefs[n.enemies[i].speciesId]!,
+        level: _env['PROBE_CLAMP'] == null
+            ? n.enemies[i].level
+            : (n.isBoss && i == 0
+                ? int.parse(_env['PROBE_CLAMP']!) + 5
+                : math.min(n.enemies[i].level, int.parse(_env['PROBE_CLAMP']!))),
+        id: 'w$i',
+        rng: rng,
+        isBoss: n.isBoss && i == 0,
+      ),
+  ];
+  for (final c in list) {
+    trimMoves(c, _env['PROBE_WILD']);
+  }
+  if (n.isBoss && _env['PROBE_CLAMP'] != null) return list.take(1).toList();
+  return cap == null ? list : list.take(cap).toList();
+}
+
+String pct(double v) => '${(v * 100).round()}%';
+
+void main() {
+  setUpAll(loadLive);
+
+  test('A: live path nodes, team at node level (real species)', () {
+    final starters = ['infernoclaw', 'tidelord', 'vineguard'];
+    final commons = kSpeciesDefs.values
+        .where((s) => s.rarity == CreatureRarity.common && s.tier == 1)
+        .toList();
+    final out = StringBuffer('node party foes avgLv | win act med hp% 3*% big%\n');
+    for (final n in pathNodesInOrder()) {
+      final party = partySizeForBattle(n.order);
+      final avg =
+          n.enemies.fold<int>(0, (s, e) => s + e.level) / n.enemies.length;
+      for (final offset in [0, -3]) {
+        final lvl = math.max(1, (_env['PROBE_CLAMP'] == null ? avg.round() : math.min(avg.round(), int.parse(_env['PROBE_CLAMP']!))) + offset);
+        var wins = 0, stars3 = 0, big = 0, hits = 0;
+        final acts = <int>[];
+        var hp = 0.0;
+        const runs = 240;
+        for (var r = 0; r < runs; r++) {
+          final rng = math.Random(1000 * n.order + r);
+          final team = <Combatant>[
+            Combatant.fromInstance(
+                mon(kSpeciesDefs[starters[r % 3]]!, lvl, rng)),
+            for (var i = 1; i < party; i++)
+              Combatant.fromInstance(
+                  mon(commons[rng.nextInt(commons.length)], lvl, rng)),
+          ];
+          for (final c in team) {
+            trimMoves(c, _env['PROBE_TEAM']);
+          }
+          final f = fight(team, enemiesOf(n, rng,
+              _env['PROBE_FOES'] == 'gated' && !n.isBoss ? math.max(1, party - 1) : null), rng);
+          if (f.won) wins++;
+          if (f.stars == 3) stars3++;
+          acts.add(f.actions);
+          hp += f.hpLoss;
+          big += f.bigHits;
+          hits += f.hits;
+        }
+        acts.sort();
+        out.writeln('${n.order.toString().padLeft(2)}${n.isBoss ? 'B' : ' '} '
+            '${party}v${n.enemies.length} Lv${avg.toStringAsFixed(1)} '
+            'team Lv$lvl | ${pct(wins / runs)} med ${acts[runs ~/ 2]} '
+            '(p10 ${acts[runs ~/ 10]} p90 ${acts[runs * 9 ~/ 10]}) '
+            'hp ${pct(hp / runs)} 3* ${pct(stars3 / runs)} '
+            'big ${pct(hits == 0 ? 0 : big / hits)}');
+      }
+    }
+    File('$dir/probe_A_path_nodes_w${_env['PROBE_WILD'] ?? 'live'}_t${_env['PROBE_TEAM'] ?? 'live'}_f${_env['PROBE_FOES'] ?? 'live'}_c${_env['PROBE_CLAMP'] ?? 'no'}.txt').writeAsStringSync(out.toString());
+    // ignore: avoid_print
+    print(out);
+  });
+
+  test(skip: _env['PROBE_ONLY_A'] != null, 'B: campaign XP walk — path only, first clear, retry on loss', () {
+    final out = StringBuffer();
+    final commons = kSpeciesDefs.values
+        .where((s) => s.rarity == CreatureRarity.common && s.tier == 1)
+        .toList();
+    for (final starter in ['infernoclaw', 'tidelord', 'vineguard']) {
+      for (var seed = 0; seed < 5; seed++) {
+        final rng = math.Random(seed * 7 + starter.length);
+        final roster = <CreatureInstance>[mon(kSpeciesDefs[starter]!, 1, rng)];
+        var fights = 0, losses = 0;
+        out.writeln('── $starter seed $seed');
+        for (final n in pathNodesInOrder()) {
+          final party = partySizeForBattle(n.order);
+          final avg = n.enemies.fold<int>(0, (s, e) => s + e.level) /
+              n.enemies.length;
+          // catch a common at the node's level when a seat is free (hunts)
+          while (roster.length < party) {
+            roster.add(mon(commons[rng.nextInt(commons.length)],
+                _env['PROBE_CLAMP'] != null ? 5 : math.max(1, avg.round() - 1), rng));
+          }
+          Fight? f;
+          var tries = 0;
+          while (tries < 5) {
+            tries++;
+            fights++;
+            // evolve when the level allows (free), full heal before every try
+            for (final c in roster) {
+              final s = c.species!;
+              final st = stageFor(s, c.level);
+              if (st != c.stage) {
+                c.stage = st;
+                c.backfillAbilities();
+              }
+              c.hp = c.maxHp;
+            }
+            roster.sort((a, b) => b.level.compareTo(a.level));
+            final team = [
+              for (final c in roster.take(party)) Combatant.fromInstance(c)
+            ];
+            f = fight(team, enemiesOf(n, rng, _env['PROBE_FOES'] == 'gated' && !n.isBoss ? math.max(1, party - 1) : null), rng);
+            if (f.won) {
+              for (final c in roster.take(party)) {
+                c.gainXp(f.xpEach, levelCap: creatureLevelCap(1));
+              }
+              break;
+            }
+            losses++;
+          }
+          final lv = roster.take(party).map((c) => c.level).join('/');
+          out.writeln('n${n.order} ${party}v${n.enemies.length} foe '
+              '${avg.toStringAsFixed(1)} team $lv tries $tries '
+              '${f!.won ? 'W' : 'L'} act ${f.actions} hp ${pct(f.hpLoss)} '
+              '${f.stars}* xp ${f.xpEach}');
+        }
+        out.writeln('fights $fights losses $losses');
+      }
+    }
+    File('$dir/probe_B_campaign_${Platform.environment['PROBE_KILLEXP'] ?? 'live'}_c${_env['PROBE_CLAMP'] ?? 'no'}.txt')
+        .writeAsStringSync(out.toString());
+  });
+
+  test(skip: _env['PROBE_ONLY_A'] != null, 'C: starter fairness at Lv1/Lv2 vs each common at Lv1', () {
+    final out = StringBuffer();
+    final commons = kSpeciesDefs.values
+        .where((s) => s.rarity == CreatureRarity.common && s.tier == 1);
+    for (final starter in ['infernoclaw', 'tidelord', 'vineguard']) {
+      final rng0 = math.Random(5);
+      final m = mon(kSpeciesDefs[starter]!, 1, rng0);
+      out.writeln('$starter Lv1 hp ${m.maxHp} atk ${m.statValue(CreatureStat.attack)} '
+          'def ${m.statValue(CreatureStat.defense)} spd ${m.statValue(CreatureStat.speed)} '
+          'moves ${m.equippedAbilityIds}');
+      for (final c in commons) {
+        for (final wl in [1, 2, 3]) {
+          var wins = 0;
+          var hp = 0.0;
+          const runs = 200;
+          for (var r = 0; r < runs; r++) {
+            final rng = math.Random(r);
+            final p = Combatant.fromInstance(mon(kSpeciesDefs[starter]!, 1, rng));
+            final e = [Combatant.fromSpecies(c, level: wl, id: 'w', rng: rng)];
+            final f = fight([p], e, rng);
+            if (f.won) wins++;
+            hp += f.hpLoss;
+          }
+          out.writeln('  vs ${c.id.padRight(12)} Lv$wl ${pct(wins / runs)} hp ${pct(hp / runs)}');
+        }
+      }
+    }
+    for (final c in commons) {
+      final w = Combatant.fromSpecies(c, level: 1, id: 'w', rng: math.Random(1));
+      out.writeln('wild ${c.id} Lv1 hp ${w.maxHp} atk ${w.stat(CreatureStat.attack)} '
+          'def ${w.stat(CreatureStat.defense)} spd ${w.stat(CreatureStat.speed)} '
+          'moves ${w.abilities.map((a) => a.id).join(',')}');
+    }
+    File('$dir/probe_C_starters.txt').writeAsStringSync(out.toString());
+  });
+
+  test(skip: _env['PROBE_ONLY_A'] != null, 'D: archetypes, type chart, boss node', () {
+    final out = StringBuffer('archetype round robin 1v1 Lv10 common, attack only (row wins vs col)\n');
+    final arch = CombatArchetype.values;
+    for (final a in arch) {
+      final row = <String>[];
+      var tot = 0.0;
+      for (final b in arch) {
+        final r = simulateMatchup(
+          teamFactory: (_) => [standardCombatant(level: 10, archetype: a, id: 'p')],
+          enemyFactory: (_) => [standardCombatant(level: 10, archetype: b, isPlayerSide: false, id: 'e')],
+          runs: 200,
+        );
+        row.add((r.winRate * 100).round().toString().padLeft(4));
+        tot += r.winRate;
+      }
+      out.writeln('${a.name.padRight(12)} ${row.join()}  avg ${(tot / arch.length * 100).round()}%');
+    }
+    out.writeln('\ntype chart (attacker rows): >1 count / <1 count');
+    for (final a in CreatureElement.values) {
+      var up = 0, down = 0;
+      final cells = <String>[];
+      for (final d in CreatureElement.values) {
+        final m = a.multiplierVs(d);
+        if (m > 1) up++;
+        if (m < 1) down++;
+        cells.add(m.toStringAsFixed(1));
+      }
+      var weakTo = 0, resists = 0;
+      for (final x in CreatureElement.values) {
+        final m = x.multiplierVs(a);
+        if (m > 1) weakTo++;
+        if (m < 1) resists++;
+      }
+      out.writeln('${a.name.padRight(10)} ${cells.join(' ')} | strong $up weak $down | weakTo $weakTo resists $resists');
+    }
+    final n20 = pathNodeAtOrder(20)!;
+    final rng = math.Random(3);
+    for (final c in enemiesOf(n20, rng)) {
+      out.writeln('boss-node foe ${c.name} L${c.level} boss ${c.isBoss} hp ${c.maxHp} atk ${c.stat(CreatureStat.attack)} def ${c.stat(CreatureStat.defense)} spd ${c.stat(CreatureStat.speed)} moves ${c.abilities.map((a) => '${a.id}:${a.resolvedApCost}').join(',')}');
+    }
+    // boss alone vs a Lv16-20 team of four
+    for (final lv in [16, 20, 24, 28]) {
+      for (final solo in [true, false]) {
+        var wins = 0; final acts = <int>[];
+        for (var r = 0; r < 200; r++) {
+          final rng = math.Random(r);
+          final commons = kSpeciesDefs.values.where((s) => s.rarity == CreatureRarity.common).toList();
+          final team = [
+            Combatant.fromInstance(mon(kSpeciesDefs[['infernoclaw','tidelord','vineguard'][r % 3]]!, lv, rng)),
+            for (var i = 0; i < 3; i++) Combatant.fromInstance(mon(commons[rng.nextInt(commons.length)], lv, rng)),
+          ];
+          final foes = enemiesOf(n20, rng);
+          final f = fight(team, solo ? foes.take(1).toList() : foes, rng);
+          if (f.won) wins++;
+          acts.add(f.actions);
+        }
+        acts.sort();
+        out.writeln('node20 ${solo ? 'boss only' : 'full pack'} vs 4x Lv$lv: ${pct(wins / 200)} med act ${acts[100]}');
+      }
+    }
+    File('$dir/probe_D.txt').writeAsStringSync(out.toString());
+  });
+  test(skip: _env['PROBE_ONLY_A'] != null, 'E: hunt battles (wilds Lv5 x0.75 x0.85, all fielded)', () {
+    final out = StringBuffer('team(size,lv) vs finds | win  med-act  hp-loss  anyKO\n');
+    final pool = kSpeciesDefs.values.where((s) => s.rarity != CreatureRarity.legendary).toList();
+    final w = rarityWeights();
+    SpeciesDef roll(math.Random rng) {
+      final tot = pool.fold<double>(0, (a, s) => a + (w[s.rarity] ?? 0));
+      var r = rng.nextDouble() * tot;
+      for (final s in pool) { r -= w[s.rarity] ?? 0; if (r <= 0) return s; }
+      return pool.last;
+    }
+    final commons = kSpeciesDefs.values.where((s) => s.rarity == CreatureRarity.common).toList();
+    for (final size in [1, 2, 3]) {
+      for (final lv in [1, 3, 5, 8, 12]) {
+        for (final finds in [1, 2, 3, 5, 8]) {
+          var wins = 0, ko = 0; var hp = 0.0; final acts = <int>[];
+          for (var r = 0; r < 200; r++) {
+            final rng = math.Random(r * 31 + finds);
+            final team = [
+              Combatant.fromInstance(mon(kSpeciesDefs[['infernoclaw','tidelord','vineguard'][r % 3]]!, lv, rng)),
+              for (var i = 1; i < size; i++) Combatant.fromInstance(mon(commons[rng.nextInt(commons.length)], lv, rng)),
+            ];
+            final foes = [for (var i = 0; i < finds; i++) Combatant.fromSpecies(roll(rng), level: 5, id: 'w$i', rng: rng, statScale: 0.75)];
+            final f = fight(team, foes, rng);
+            if (f.won) wins++;
+            if (f.stars < 2) ko++;
+            hp += f.hpLoss; acts.add(f.actions);
+          }
+          acts.sort();
+          out.writeln('${size}x Lv${lv.toString().padLeft(2)} vs $finds | ${pct(wins / 200).padLeft(4)} ${acts[100].toString().padLeft(3)} ${pct(hp / 200).padLeft(4)} ${pct(ko / 200).padLeft(4)}');
+        }
+      }
+    }
+    File('$dir/probe_E_hunts.txt').writeAsStringSync(out.toString());
+  });
+
+  test('F: trace tidelord vs shadowmouse', () {
+    final rng = math.Random(1);
+    final t = Combatant.fromInstance(mon(kSpeciesDefs['tidelord']!, 5, rng));
+    final w = Combatant.fromSpecies(kSpeciesDefs['shadowmouse']!, level: 3, id: 'w', rng: rng);
+    final e = CombatEngine(players: [t], enemies: [w], rng: rng);
+    final out = StringBuffer('moves ${t.abilities.map((a) => '${a.id}:${CombatEngine.abilityApCost(a)}:${a.kind.name}')}\n');
+    for (var g = 0; g < 40 && e.outcome == null; g++) {
+      final who = e.currentActor.name; final ap = e.currentActor.ap;
+      e.performAutoAction();
+      out.writeln('$who ap$ap -> ${e.lastAction} | T ${t.hp}/${t.maxHp} W ${w.hp}/${w.maxHp}');
+    }
+    File('$dir/probe_F_trace.txt').writeAsStringSync(out.toString());
+  });
+
+  test(skip: _env['PROBE_ONLY_A'] != null, 'G: archetype options', () {
+    final out = StringBuffer();
+    final arch = CombatArchetype.values;
+    Combatant tweak(Combatant c, double speedExp) {
+      if (speedExp == 1) return c;
+      final sp = c.stats[CreatureStat.speed]!;
+      c.stats[CreatureStat.speed] = math.max(1, (40 * math.pow(sp / 40, speedExp)).round());
+      return c;
+    }
+    for (final opt in [(1.0, 1.0), (0.5, 1.0), (1.0, 2.0), (0.5, 2.0), (0.7, 1.5)]) {
+      CombatTuning().defenseWeight = opt.$2;
+      out.writeln('speedExp ${opt.$1} defenseWeight ${opt.$2}');
+      for (final a in arch) {
+        var tot = 0.0;
+        for (final b in arch) {
+          final r = simulateMatchup(
+            teamFactory: (_) => [tweak(standardCombatant(level: 10, archetype: a, id: 'p'), opt.$1)],
+            enemyFactory: (_) => [tweak(standardCombatant(level: 10, archetype: b, isPlayerSide: false, id: 'e'), opt.$1)],
+            runs: 200,
+          );
+          tot += r.winRate;
+        }
+        out.writeln('  ${a.name.padRight(12)} avg ${(tot / arch.length * 100).round()}%');
+      }
+      final anchor = simulateStandardMatchup(teamLevel: 5, wildLevel: 5);
+      out.writeln('  anchor 3v1 Lv5: ${pct(anchor.winRate)} ${anchor.medianPlayerActions} act ${pct(anchor.avgTeamHpLossPct)} hp');
+    }
+    CombatTuning().resetToDefaults();
+    File('$dir/probe_G_archetype_options.txt').writeAsStringSync(out.toString());
+  });
+
+  test(skip: _env['PROBE_ONLY_A'] != null, 'H: boss level vs capped team', () {
+    final out = StringBuffer();
+    final commons = kSpeciesDefs.values.where((s) => s.rarity == CreatureRarity.common).toList();
+    for (final bl in [11, 12, 13, 14, 15]) {
+      for (final size in [3, 4]) {
+        var wins = 0; var hp = 0.0; final acts = <int>[];
+        for (var r = 0; r < 300; r++) {
+          final rng = math.Random(r + 77);
+          final team = [
+            Combatant.fromInstance(mon(kSpeciesDefs[['infernoclaw','tidelord','vineguard'][r % 3]]!, 10, rng)),
+            for (var i = 1; i < size; i++) Combatant.fromInstance(mon(commons[rng.nextInt(commons.length)], 10, rng)),
+          ];
+          final boss = Combatant.fromSpecies(kSpeciesDefs['solarion']!, level: bl, id: 'b', rng: rng, isBoss: true);
+          final f = fight(team, [boss], rng);
+          if (f.won) wins++; hp += f.hpLoss; acts.add(f.actions);
+        }
+        acts.sort();
+        out.writeln('boss Lv$bl vs ${size}x Lv10: ${pct(wins / 300)} med ${acts[150]} act hp ${pct(hp / 300)}');
+      }
+    }
+    File('$dir/probe_H_boss_level.txt').writeAsStringSync(out.toString());
+  });
+
+}

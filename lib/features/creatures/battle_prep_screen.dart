@@ -504,18 +504,18 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
       child: Opacity(
         opacity: usable.isEmpty ? 0.5 : 1,
         child: Container(
-          height: 26,
+          height: 34,
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: active ? goldButton() : menuButton(),
+          decoration: active ? selectedTab() : menuButton(),
           child: Text(
             team.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
-              color: UiPalette.text,
+              color: active ? selectedTabInk : UiPalette.text,
             ),
           ),
         ),
@@ -730,16 +730,13 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
             ),
       controls: Row(
         children: [
-          Expanded(
-            flex: 3,
-            child: SearchPill(
+          SearchPill(
               controller: _search,
               palette: _pills,
               onChanged: (v) => setState(() => _query = v),
             ),
-          ),
           const SizedBox(width: 8),
-          Expanded(flex: 2, child: _sortPill()),
+          _sortPill(),
         ],
       ),
       tiles: [for (final c in _filtered) _tile(c)],

@@ -1,3 +1,4 @@
+import '../../../core/ui/friendly_error.dart';
 import 'dart:async';
 import '../../guild/guild_quests.dart' show GuildQuests;
 import '../../guild/guild_service.dart' show GuildMembership;
@@ -35,7 +36,7 @@ class CreaturesController extends ChangeNotifier {
   static final CreaturesController _instance = CreaturesController._();
   factory CreaturesController() => _instance;
   CreaturesController._() {
-    // Species/ability def edits (dev mode, realtime) change displayed stats —
+    // Species/ability def edits (authoring, realtime) change displayed stats —
     // re-notify collection listeners the same way SettlementController chains
     // GameDefsController.
     CreatureDefsController().addListener(notifyListeners);
@@ -100,9 +101,11 @@ class CreaturesController extends ChangeNotifier {
   /// A PAUSED building is a shift nobody is working (user 2026-08-01): the post
   /// is still yours, the building simply is not running — so no output, and no
   /// work XP for standing in it.
+  ///
+  /// A monster ON AN EXPEDITION KEEPS PRODUCING (user 2026-12-01): its post
+  /// runs on while it is away.
   bool isWorkingNow(CreatureInstance c) =>
       c.isAssigned &&
-      !isOnExpedition(c.id) &&
       !isBreeding(c.id) &&
       !c.isKo &&
       !c.isHealing &&
@@ -605,7 +608,7 @@ class CreaturesController extends ChangeNotifier {
       notifyListeners();
       return null;
     } catch (e) {
-      return 'Evolution failed: $e';
+      return friendlyError(e, where: 'CreaturesController', action: 'Evolving');
     }
   }
 
@@ -670,46 +673,6 @@ class CreaturesController extends ChangeNotifier {
   int get eraLevelCap =>
       creatureLevelCap(SettlementController().dungeonMaxStage);
 
-  /// Dev-mode helper: grant XP and persist.
-  Future<void> devGainXp(CreatureInstance creature, int amount) async {
-    creature.gainXp(amount, levelCap: eraLevelCap);
-    notifyListeners();
-    try {
-      await _svc.update(creature);
-    } catch (e) {
-      debugPrint('[CreaturesController] devGainXp failed: $e');
-    }
-  }
-
-  /// DEV: pushes [creature] straight to its next form (user 2026-08-01: "gib
-  /// mir bei den monsterdetailscrrens einen devbutton, wobmit ich direkt eine
-  /// evolution auslösen kann (d.h level bis dort steigern unabhängig von der
-  /// ära)").
-  ///
-  /// It raises the LEVEL to the evolution threshold and then evolves, rather
-  /// than jumping the stage on its own: a monster that is stage 2 at level 4
-  /// has stats no real creature could have, and every balance reading taken off
-  /// it afterwards would be fiction.
-  ///
-  /// The era cap is deliberately ignored — that is the whole request. The cap
-  /// exists so a player cannot outgrow the chapter they are in; a dev checking
-  /// what the third form looks like is not that player. The level stays where
-  /// this puts it, so the monster is a legitimate over-levelled one rather than
-  /// a broken one.
-  Future<String?> devEvolve(CreatureInstance creature) async {
-    final species = creature.species;
-    if (species == null) return 'Unknown species.';
-    if (!creature.hasNextStage) return 'Already at the final stage.';
-    final need = species.evoLevelFrom(creature.stage);
-    if (creature.level < need) {
-      creature.level = need;
-      creature.xp = 0;
-      // The new form is met at full health, like any evolution.
-      creature.currentHp = -1;
-    }
-    return evolve(creature);
-  }
-
   /// Adds a successfully caught wild to the collection. The catch keeps the
   /// wild's exact identity: species, level, evolution stage, gender and its
   /// exact sampled genes. Joins with full pools (fresh start in your team).
@@ -759,46 +722,6 @@ class CreaturesController extends ChangeNotifier {
       debugPrint('[CreaturesController] captureWild failed: $e');
       return null;
     }
-  }
-
-  /// DEV: one of every monster at every evolution stage the account does not
-  /// already own, whatever housing says (user 2026-11-03: "jedes Monster inkl.
-  /// jeder Evolutionsstufe einmal, egal wie hoch das Limit wäre — so kann ich
-  /// alle anschauen"). Each joins at the level its stage unlocks at, with rolled
-  /// genes like any catch. Returns how many were added.
-  Future<int> devGrantAllSpeciesAndStages() async {
-    final userId = _userId;
-    if (userId == null) return 0;
-    final owned = {for (final c in creatures) '${c.speciesId}#${c.stage}'};
-    var added = 0;
-    for (final species in kSpeciesDefs.values) {
-      for (var stage = 0; stage < species.stages.length; stage++) {
-        if (owned.contains('${species.id}#$stage')) continue;
-        final level = stage == 0
-            ? 1
-            : (stage == 1 ? species.evoLevel1 : species.evoLevel2);
-        final c = CreatureInstance(
-          id: '',
-          userId: userId,
-          speciesId: species.id,
-          gender: _rng.nextBool() ? CreatureGender.male : CreatureGender.female,
-          level: level,
-          stage: stage,
-          statBase: CreatureInstance.rollBaseGenes(species, _rng),
-          statSlope: CreatureInstance.rollSlopeGenes(species, _rng),
-          learnedAbilityIds: null,
-        );
-        c.backfillAbilities();
-        try {
-          creatures.add(await _svc.insert(c));
-          added++;
-        } catch (e) {
-          debugPrint('[CreaturesController] devGrantAll failed: $e');
-        }
-      }
-    }
-    notifyListeners();
-    return added;
   }
 
   /// Heal-space effect (dungeon): revives K.O. creatures at 50% HP and heals
@@ -902,8 +825,23 @@ class CreaturesController extends ChangeNotifier {
     return healCost(
       hurtCreatures.where((c) => !c.isHealing).toList(),
       settlement.resources?.asMap ?? const {},
+      stranded: isStranded,
     );
   }
+
+  /// Every monster knocked out and none in treatment — the emergency rule's
+  /// trigger (see [isStrandedRoster]): the next treatment then costs at most
+  /// what the settlement holds, so a wiped account can always start again.
+  bool get isStranded => isStrandedRoster(creatures);
+
+  /// How many the hut treats at once — [SettlementController.healCapacity],
+  /// except while [isStranded]: an unstaffed hut treats nobody (user
+  /// 2026-08-24), and a K.O. monster is "unfit" to be stationed, so a lone
+  /// knocked-out monster could never be healed at all (live QA 2026-11-29).
+  /// The emergency lifts the cap for that first treatment, as the tutorial
+  /// already does.
+  int? get treatmentCapacity =>
+      isStranded ? null : SettlementController().healCapacity;
 
   /// Creatures currently under treatment.
   List<CreatureInstance> get healingCreatures =>
@@ -979,7 +917,7 @@ class CreaturesController extends ChangeNotifier {
 
   /// Free treatment slots, or null when the hut is uncapped.
   int? get _freeTreatmentSlots {
-    final cap = SettlementController().healCapacity;
+    final cap = treatmentCapacity;
     return cap == null ? null : cap - healingCreatures.length;
   }
 
@@ -1112,7 +1050,7 @@ class CreaturesController extends ChangeNotifier {
     // hurt and is pulled into treatment automatically as slots free (see
     // _autoStartQueuedHeals).
     if (!free && !intro) {
-      final cap = settlement.healCapacity;
+      final cap = treatmentCapacity;
       if (cap != null) {
         final freeSlots = cap - healingCreatures.length;
         if (freeSlots <= 0) {
@@ -1132,6 +1070,9 @@ class CreaturesController extends ChangeNotifier {
         hurt,
         settlement.resources?.asMap ?? const {},
         costMult: costMult,
+        // Read BEFORE any timer below starts — the first treatment is the one
+        // that lifts the stranded state.
+        stranded: isStranded,
       );
       if (!await settlement.spendResources(cost)) {
         return 'Not enough ${_costLabel(cost)} to treat them.';
@@ -1236,7 +1177,7 @@ class CreaturesController extends ChangeNotifier {
   /// A queue longer than its cap is not a display bug, it is a real state the
   /// rules let happen: the line was joined while it was still unlimited (before
   /// the `healQueue` effect existed on the hut), and then a cap appeared — an
-  /// authored 0, a levelled-down hut, a def edited in Dev Mode. [queueForHealing]
+  /// authored 0, a levelled-down hut, a def edited in authoring. [queueForHealing]
   /// only ever checks the cap for somebody JOINING, so nothing pushed the
   /// leftovers out again.
   ///
@@ -1271,7 +1212,7 @@ class CreaturesController extends ChangeNotifier {
     final settlement = SettlementController();
     if (settlement.introStep.isActive) return;
     final waiting = healQueue;
-    final cap = settlement.healCapacity;
+    final cap = treatmentCapacity;
     var free = cap == null ? waiting.length : cap - healingCreatures.length;
     if (waiting.isEmpty || free <= 0) {
       // Nothing to admit, but the line itself may still be over its capacity.
@@ -1291,6 +1232,7 @@ class CreaturesController extends ChangeNotifier {
         [c],
         settlement.resources?.asMap ?? const {},
         costMult: costMult,
+        stranded: isStranded,
       );
       if (!await settlement.spendResources(cost)) continue; // can't afford yet
       c.healingUntil = now.add(healDuration(c) * speedMult);
@@ -1376,7 +1318,11 @@ class CreaturesController extends ChangeNotifier {
     switch (def.kind) {
       case ItemKind.heal:
         final missing = (c.maxHp - c.hp).toDouble();
-        if (!canUseOn(def, missing)) {
+        if (c.isKo) {
+          return '${c.displayName} is K.O. — a heal item can\'t revive it. '
+              'Use a Revive Charm or the Healing Hut.';
+        }
+        if (!canUseOn(def, missing, isKo: c.isKo)) {
           return '${c.displayName} is already at full health.';
         }
         // Spend FIRST: if the item can't leave the bag, nothing was healed.

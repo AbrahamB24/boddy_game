@@ -1,0 +1,41 @@
+node party foes avgLv | win act med hp% 3*% big%
+ 1  1v1 Lv1.0 team Lv1 | 100% med 2 (p10 1 p90 4) hp 31% 3* 74% big 17%
+ 1  1v1 Lv1.0 team Lv1 | 100% med 2 (p10 1 p90 4) hp 31% 3* 74% big 17%
+ 2  1v1 Lv2.0 team Lv2 | 96% med 4 (p10 2 p90 18) hp 33% 3* 68% big 12%
+ 2  1v1 Lv2.0 team Lv1 | 91% med 4 (p10 2 p90 18) hp 36% 3* 66% big 12%
+ 3  1v1 Lv3.0 team Lv3 | 74% med 3 (p10 2 p90 6) hp 60% 3* 33% big 8%
+ 3  1v1 Lv3.0 team Lv1 | 56% med 3 (p10 2 p90 5) hp 71% 3* 24% big 6%
+ 4  1v2 Lv2.5 team Lv3 | 100% med 7 (p10 3 p90 16) hp 12% 3* 100% big 5%
+ 4  1v2 Lv2.5 team Lv1 | 100% med 8 (p10 3 p90 17) hp 14% 3* 100% big 5%
+ 5  2v2 Lv4.0 team Lv4 | 100% med 9 (p10 5 p90 14) hp 5% 3* 100% big 6%
+ 5  2v2 Lv4.0 team Lv1 | 100% med 9 (p10 5 p90 15) hp 8% 3* 100% big 5%
+ 6  2v2 Lv5.5 team Lv6 | 100% med 8 (p10 4 p90 14) hp 17% 3* 95% big 4%
+ 6  2v2 Lv5.5 team Lv3 | 99% med 8 (p10 4 p90 14) hp 24% 3* 86% big 4%
+ 7  2v3 Lv4.7 team Lv5 | 100% med 6 (p10 2 p90 11) hp 13% 3* 90% big 13%
+ 7  2v3 Lv4.7 team Lv2 | 100% med 6 (p10 2 p90 12) hp 21% 3* 74% big 13%
+ 8  2v3 Lv5.7 team Lv6 | 100% med 4 (p10 1 p90 6) hp 7% 3* 100% big 35%
+ 8  2v3 Lv5.7 team Lv3 | 100% med 4 (p10 1 p90 7) hp 10% 3* 95% big 31%
+ 9  2v3 Lv7.0 team Lv7 | 100% med 8 (p10 3 p90 18) hp 7% 3* 100% big 7%
+ 9  2v3 Lv7.0 team Lv4 | 100% med 9 (p10 3 p90 21) hp 10% 3* 99% big 5%
+10  2v3 Lv8.3 team Lv8 | 100% med 8 (p10 4 p90 13) hp 16% 3* 97% big 4%
+10  2v3 Lv8.3 team Lv5 | 100% med 9 (p10 5 p90 14) hp 23% 3* 88% big 3%
+11  2v3 Lv9.7 team Lv10 | 100% med 4 (p10 1 p90 7) hp 8% 3* 99% big 31%
+11  2v3 Lv9.7 team Lv7 | 100% med 4 (p10 1 p90 7) hp 11% 3* 94% big 29%
+12  2v4 Lv8.3 team Lv8 | 98% med 4 (p10 2 p90 7) hp 23% 3* 75% big 29%
+12  2v4 Lv8.3 team Lv5 | 94% med 4 (p10 2 p90 7) hp 33% 3* 60% big 24%
+13  2v4 Lv9.3 team Lv9 | 100% med 8 (p10 4 p90 13) hp 15% 3* 99% big 5%
+13  2v4 Lv9.3 team Lv6 | 100% med 8 (p10 4 p90 15) hp 21% 3* 90% big 4%
+14  2v4 Lv10.0 team Lv10 | 100% med 8 (p10 5 p90 14) hp 5% 3* 100% big 7%
+14  2v4 Lv10.0 team Lv7 | 100% med 9 (p10 5 p90 15) hp 7% 3* 100% big 5%
+15  3v3 Lv14.3 team Lv10 | 98% med 10 (p10 5 p90 16) hp 19% 3* 67% big 26%
+15  3v3 Lv14.3 team Lv7 | 91% med 10 (p10 6 p90 16) hp 32% 3* 44% big 26%
+16  3v4 Lv11.5 team Lv10 | 99% med 10 (p10 6 p90 18) hp 14% 3* 80% big 32%
+16  3v4 Lv11.5 team Lv7 | 94% med 11 (p10 7 p90 20) hp 25% 3* 53% big 30%
+17  3v4 Lv12.3 team Lv10 | 99% med 18 (p10 9 p90 29) hp 16% 3* 68% big 11%
+17  3v4 Lv12.3 team Lv7 | 90% med 19 (p10 11 p90 31) hp 29% 3* 48% big 10%
+18  3v4 Lv12.8 team Lv10 | 100% med 9 (p10 6 p90 15) hp 18% 3* 55% big 19%
+18  3v4 Lv12.8 team Lv7 | 98% med 11 (p10 6 p90 18) hp 34% 3* 26% big 18%
+19  3v2 Lv27.0 team Lv10 | 100% med 12 (p10 5 p90 20) hp 8% 3* 93% big 18%
+19  3v2 Lv27.0 team Lv7 | 100% med 13 (p10 5 p90 21) hp 13% 3* 76% big 15%
+20B 4v4 Lv16.3 team Lv10 | 48% med 8 (p10 2 p90 15) hp 70% 3* 3% big 44%
+20B 4v4 Lv16.3 team Lv7 | 33% med 6 (p10 2 p90 12) hp 79% 3* 1% big 51%

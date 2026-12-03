@@ -85,16 +85,34 @@ double minSellable(String resource) {
 /// hour, not an evening.
 const double kSecondsPerGold = 6;
 
+/// How the price grows with the time left: gold = (one minute's price) ×
+/// minutes^[kSkipTimeExponent]. 1 = the old straight line (600 🪙/h).
+///
+/// 0.75 since 2026-11-28b (docs/balancing.md §9, §11 — the Clash-of-Clans
+/// gem curve: 1 h ≈ 20× a minute, 1 day ≈ 13× an hour). The FIRST minute keeps
+/// its 2026-09-22 price (10 🪙 — "viel viel teurer"), the curve only flattens
+/// for long waits: 10 min 56, 1 h 216, 4 h 611, 1 day 2 340 (was 600 / 2 400
+/// / 14 400). With build times now growing ×2 per level, a linear price made
+/// every wait past level 4 cost days of earned gold — skipping meant nothing.
+const double kSkipTimeExponent = 0.75;
+
 /// Gold to skip [remainingSeconds] of a timer. Always at least 1 for a wait
 /// that hasn't finished — a skip is never free.
 ///
-/// Linear in the time remaining, not in the total: paying to skip the last
-/// minute of an eight-hour breeding job should cost one minute's worth. It
-/// also means letting a timer run down is always the cheaper play, so gold
+/// Priced on the time REMAINING, not the total: paying to skip the last
+/// minute of an eight-hour breeding job costs one minute's worth. Letting a
+/// timer run down is always the cheaper play — and because the curve is
+/// concave, splitting a wait into several skips only ever costs more — so gold
 /// stays a convenience rather than the intended path.
 int goldToSkip(Duration remaining) {
   if (remaining.inSeconds <= 0) return 0;
-  return math.max(1, (remaining.inSeconds / kSecondsPerGold).ceil());
+  final perMinute = 60 / kSecondsPerGold;
+  final minutes = remaining.inSeconds / 60;
+  // Under a minute stays linear (a 30-second skip is not 10 coins).
+  final price = minutes <= 1
+      ? perMinute * minutes
+      : perMinute * math.pow(minutes, kSkipTimeExponent);
+  return math.max(1, price.ceil());
 }
 
 /// Assumed walking pace — ~100 steps/min — used ONLY to price a step skip at

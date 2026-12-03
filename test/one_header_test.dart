@@ -12,7 +12,7 @@ import 'package:boddygame/features/settlement/widgets/kit_sheet.dart';
 //
 // Five screens had grown their own bar — a flat box here, a 48-px container
 // there, each with its own padding, title size and back button. They all use
-// [KitHeader] now, and Dev Mode's plain Material AppBars are dressed as
+// [KitHeader] now, and the authoring plain Material AppBars are dressed as
 // the same band by the THEME. What is pinned here is that second half: a theme
 // value that drifts from the band is exactly how a "shared" look comes apart
 // again, and nothing else would catch it.
@@ -26,7 +26,7 @@ void main() {
   // zone and the whole file fails to load.
   TestWidgetsFlutterBinding.ensureInitialized();
   // No network in a test: google_fonts otherwise fires an HTTP fetch for the
-  // app's typeface and fails whichever test happens to be running when it lands.
+  // app's typeface and fails whichever test happens to be running when it lands.
   testWidgets('the Material app bar IS the app band', (tester) async {
     // A widget test, not a plain one: building the theme touches the app's
     // Google font, and outside a widget test's zone that fetch takes the whole
@@ -101,7 +101,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('WOOD'), findsOneWidget);
+    expect(find.text('Wood'), findsOneWidget);
     // The band names it, exactly as a page's does.
     expect(
       find.byType(KitHeader),

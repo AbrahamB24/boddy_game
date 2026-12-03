@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import '../../../core/tuning/game_tuning.dart';
 
 /// Every formula of the legendary lairs in one place (user 2026-11-07). The
-/// numbers are all Dials (Dev Mode → Monster → Legendäre) — nothing here is a
+/// numbers are all Dials (the content tables) — nothing here is a
 /// gameplay constant.
 ///
 /// The shape is ASYMPTOTIC on purpose: a legendary has no level cap, but each

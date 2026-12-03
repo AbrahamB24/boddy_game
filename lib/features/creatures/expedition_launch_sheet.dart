@@ -27,7 +27,6 @@ import '../common/widgets/empty_monster_slot.dart';
 import '../common/widgets/filter_pills.dart';
 import '../common/widgets/monster_tile_grid.dart';
 import '../common/widgets/kit_parts.dart';
-import '../common/widgets/recess_bar.dart';
 import '../../core/ui/pressable.dart';
 import '../../core/ui/snack.dart';
 import '../../core/theme/voxel_icons.dart';
@@ -337,7 +336,11 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
             ? ((constraints.maxHeight - (rows - 1) * gap) / rows) *
                   kMonsterTileAspect
             : byW;
-        final tileW = (byW < byH ? byW : byH).clamp(kMonsterTileWidth, 150.0);
+        // The floor is low on purpose (user 2026-11-30: "add monster viel zu
+        // klein"): with the shared minimum the places wrapped 2 + 1 and the
+        // whole block was then scaled DOWN to fit; one row at the size the
+        // step really has is bigger.
+        final tileW = (byW < byH ? byW : byH).clamp(64.0, 150.0);
         final sections = _isHunt
             ? _groupSection(
                 header: false,
@@ -402,7 +405,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Text(
-          'No species are defined yet.\nAdd some in Dev Mode → Species.',
+          'No species are defined yet.\nAdd some in the content tables.',
           textAlign: TextAlign.center,
           style: Ui.dim(size: 12),
         ),
@@ -481,13 +484,13 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
     }
     final plan = _plan;
     return [
+      // One figure: spots are unlimited, so the haul IS what the group can carry.
       (
-        'Haul',
+        'Load',
         plan == null || !plan.isViable
             ? '—'
             : '${plan.amount.toStringAsFixed(0)} ${plan.resource}',
       ),
-      ('Carry cap', plan?.loadCap.toStringAsFixed(0) ?? '0'),
       (
         'Duration',
         plan != null && plan.isViable ? fmtTripDuration(plan.duration) : '—',
@@ -506,25 +509,15 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
     }
     final spot = widget.target.spot!;
     final plan = _plan;
-    final stock = _expeditions.availableStock(spot);
-    // Capacity / regen / mining speed are per-RESOURCE dials now (Dev Mode →
-    // Resources), not per spot.
+    // Mining speed is a per-RESOURCE dial now (authoring → Resources). Spots
+    // are unlimited (user 2026-11-30), so no stock / regrowth rows.
     final dials = gatherDefFor(spot.resource);
     return KitInfoButton(
       title: 'Spot',
       content: (_) => [
-        _kv(
-          'In the ground',
-          '${stock.toStringAsFixed(0)} / '
-              '${dials.spotCapacity.toStringAsFixed(0)}',
-        ),
-        _bar(
-          dials.spotCapacity <= 0 ? 0 : stock / dials.spotCapacity,
-          kSheetGo,
-        ),
+        _kv('In the ground', 'Unlimited'),
         const SizedBox(height: 8),
-        _kv('Regrows', '${dials.regenPerHour.toStringAsFixed(0)}/h'),
-        _kv('Carry point', '${_fmtNum(dials.unitsPerCarry)} ${spot.resource}'),
+        _kv('Load point', '${_fmtNum(dials.unitsPerCarry)} ${spot.resource}'),
         const SizedBox(height: 8),
         _kv('Mining rate', '${plan?.ratePerHour.toStringAsFixed(1) ?? '0'}/h'),
       ],
@@ -861,18 +854,13 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
                       ),
                       child: Row(
                         children: [
-                          Expanded(
-                            flex: 3,
-                            child: SearchPill(
+                          SearchPill(
                               controller: _pickerSearch,
                               palette: PillPalette.cream,
                               onChanged: (v) => setSheetState(() => query = v),
                             ),
-                          ),
                           const SizedBox(width: 8),
-                          Expanded(
-                            flex: 2,
-                            child: MenuPill<String>(
+                          MenuPill<String>(
                               palette: PillPalette.cream,
                               icon: Icons.swap_vert,
                               label: switch (sortKey) {
@@ -905,7 +893,6 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
                                 }
                               }),
                             ),
-                          ),
                         ],
                       ),
                     ),
@@ -1194,11 +1181,6 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
         Text(value, style: Ui.value(size: 12).copyWith(color: kInk)),
       ],
     ),
-  );
-
-  Widget _bar(double fraction, Color color) => Padding(
-    padding: const EdgeInsets.only(top: 6),
-    child: RecessBar(value: fraction.clamp(0.0, 1.0), color: color, height: 9),
   );
 
   /// 20 → "20", 0.5 → "0.5" — carry weights are not always whole.

@@ -79,7 +79,6 @@ class _CollectionScreenState extends State<CollectionScreen> {
   bool _sortReversed = false;
   // Search folded away behind its own icon (user 2026-08-28: "den Filter und
   // die Such- und Sortierfunktion in Icons umwandeln").
-  bool _searchOpen = false;
   // Multi-select filters (user 2026-07-18): the filter dropdown stays open and
   // lets you toggle any number of elements/rarities; empty set = no constraint.
   final Set<CreatureElement> _elementFilters = {};
@@ -217,8 +216,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
 
   Widget _content() => Column(
     children: [
-      if (_searchOpen && _ctrl.creatures.isNotEmpty) _searchRow(),
-      Expanded(
+            Expanded(
         child: _ctrl.isLoading && _ctrl.creatures.isEmpty
             ? Center(
                 child: KitSpinner(),
@@ -363,12 +361,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
           child: Text(
             kSpeciesDefs.isEmpty
                 ? 'No species defined yet.\n'
-                      'Create them in Dev Mode (Species tab).'
+                      'Species are added to the game data.'
                 // Species exist but no fire/water/plant epic: the starter pool
                 // is those three, so say THAT rather than "none defined".
                 : 'No starter species defined yet.\n'
                       'Starters are the three fire/water/plant epics — add '
-                      'them in Dev Mode (Species tab).',
+                      'them to the game data.',
             textAlign: TextAlign.center,
             style: Ui.label(size: 13).copyWith(color: UiPalette.text),
           ),
@@ -485,17 +483,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _glyphBtn(
-          _searchOpen ? Icons.search_off : Icons.search,
-          () => setState(() {
-            _searchOpen = !_searchOpen;
-            if (!_searchOpen && _searchQuery.isNotEmpty) {
-              _searchCtrl.clear();
-              _searchQuery = '';
-            }
-          }),
-          tooltip: _searchQuery.isEmpty ? 'Search' : 'Search: "$_searchQuery"',
-          engaged: _searchOpen || _searchQuery.isNotEmpty,
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: SearchPill(
+            controller: _searchCtrl,
+            onChanged: (v) => setState(() => _searchQuery = v),
+            palette: _pills,
+          ),
         ),
         CompositedTransformTarget(link: _filterLink, child: _filterGlyphBtn()),
         _sortGlyphBtn(),
@@ -503,32 +497,16 @@ class _CollectionScreenState extends State<CollectionScreen> {
     );
   }
 
-  /// The search field, under the header while the lens is open.
-  Widget _searchRow() => Padding(
-    padding: const EdgeInsets.fromLTRB(14, 4, 14, 2),
-    child: Align(
-      alignment: Alignment.centerLeft,
-      child: SizedBox(
-        width: 280,
-        child: SearchPill(
-          controller: _searchCtrl,
-          onChanged: (v) => setState(() => _searchQuery = v),
-          palette: _pills,
-        ),
-      ),
-    ),
-  );
-
   /// A 34 px plate with a glyph: the main menu's blue, gold when [engaged].
   Widget _plate(IconData icon, bool engaged) => Container(
-    width: 34,
-    height: 34,
+    width: kPillHeight,
+    height: kPillHeight,
     alignment: Alignment.center,
-    decoration: engaged ? goldButton() : menuButton(),
+    decoration: _pills.skin(engaged),
     child: PixelIcon(
       icon,
-      size: 17,
-      color: engaged ? UiPalette.ink : UiPalette.text,
+      size: 18,
+      color: engaged ? _pills.accent : _pills.ink,
     ),
   );
 
@@ -846,7 +824,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     height: side,
                     alignment: Alignment.center,
                     // The kit's stepped plate: gold while this element is on.
-                    decoration: entries[i].$3 ? goldButton() : menuButton(),
+                    decoration: entries[i].$3 ? selectedTab() : menuButton(),
                     child: GameIcon(entries[i].$2, size: icon),
                   ),
                 ),

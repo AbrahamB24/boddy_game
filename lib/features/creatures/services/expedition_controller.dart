@@ -114,8 +114,11 @@ class ExpeditionController extends ChangeNotifier {
   /// How many timed expeditions may run at once: the base, plus whatever the
   /// settlement's buildings grant through their per-era `expeditionSlots`
   /// effects — the Scout Post (user 2026-07-26).
-  int get maxSlots =>
-      kBaseExpeditionSlots + SettlementController().buildingExpeditionSlots;
+  /// The tutorial's guided hunt always gets one — see [expeditionSlotsFor].
+  int get maxSlots => expeditionSlotsFor(
+    built: kBaseExpeditionSlots + SettlementController().buildingExpeditionSlots,
+    tutorialHunt: SettlementController().introStep == IntroStep.firstCapture,
+  );
 
   /// The caravan pool's ceiling — the base plus the Caravanserai's
   /// `caravanSlots` effect.
@@ -207,12 +210,10 @@ class ExpeditionController extends ChangeNotifier {
     CreaturesController().notifyListeners();
   }
 
-  /// Live-regenerated stock of a spot right now.
-  double availableStock(ResourceSpotDef def) {
-    final now = DateTime.now();
-    final state = spotStates[def.id] ?? SpotState.full(def, now);
-    return state.currentStock(def, now);
-  }
+  /// Spots are UNLIMITED (user 2026-11-30): a trip always mines up to the
+  /// group's load cap, so the load cap IS the haul. Stock is just a big number
+  /// that never runs dry (kept as a function so the planners stay unchanged).
+  double availableStock(ResourceSpotDef def) => 1e9;
 
   /// Projects a gather trip without committing it (for the planner UI).
   /// Settlement amplifiers (warehouse carry, scout-post travel) are read HERE
@@ -439,7 +440,7 @@ class ExpeditionController extends ChangeNotifier {
           found.id,
     ];
     if (rolled.isEmpty) {
-      return 'Nothing lives here yet — define species in Dev Mode first.';
+      return 'Nothing lives here yet.';
     }
 
     // Scout posts used to speed the whole hunt (the trip WAS mostly travel);
@@ -757,18 +758,7 @@ class ExpeditionController extends ChangeNotifier {
         '$resource from ${areaById(e.areaId)?.name ?? e.areaId}',
         at: e.endsAt,
       );
-      final def = e.targetId == null ? null : findSpot(e.targetId!);
-      if (def != null) {
-        final now = DateTime.now();
-        final state = spotStates[def.id] ?? SpotState.full(def, now);
-        final next = state.afterMining(def, amount, now);
-        spotStates[def.id] = next;
-        try {
-          await _spotSvc.upsert(userId, next);
-        } catch (err) {
-          debugPrint('[ExpeditionController] spot persist failed: $err');
-        }
-      }
+      // Spots never deplete any more (unlimited), so nothing to write back.
     }
 
     await _finishTrip(e);
@@ -797,20 +787,6 @@ class ExpeditionController extends ChangeNotifier {
     } catch (err) {
       debugPrint('[ExpeditionController] cancel failed: $err');
     }
-  }
-
-  /// Dev-mode shortcut: finish a running expedition immediately, then resolve.
-  Future<void> devFinishNow(Expedition e) async {
-    try {
-      if (e.isStepGated) {
-        await _finishStepsNow(e);
-      } else {
-        await _svc.finishNow(e.id);
-      }
-    } catch (err) {
-      debugPrint('[ExpeditionController] devFinishNow failed: $err');
-    }
-    await load(force: true);
   }
 
   // ── Steps: advancing hunts (user 2026-10-02) ─────────────────

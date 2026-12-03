@@ -1,0 +1,7 @@
+sim_tag,aktion,uebersprungene_min,methode,gold_kosten,kommentar
+1,Test A: Camp leer + Energie 0 + 4 h offline,240,Zeitstempel verschoben (eigene Zeilen),0,Holz/Stein 0 gesetzt; Tidelord abgezogen
+1,Test B: Tidelord K.O. (current_hp 0) im Camp + Energie 100 + 3 h offline,180,Zeitstempel verschoben + DB-Zuweisung (eigene Zeilen),0,Erwartung 3 h x (20 Burg + 40 Grundrate) = 180 Holz; Arbeiter zaehlt nicht
+1,Test A Ergebnis,0,-,0,Holz/Stein +294.9 in 4.92 h = 60.0/h (20 Burg + 40 Grundrate bei live mult 2) bei Energie 0; Gold +4.9 (Burg 1/h); vorher waere es 0 gewesen
+1,Test B Ergebnis,0,-,0,Holz/Stein +182.5 in 3.04 h = 60/h trotz K.O.-Arbeiter; HUD +60/h bei 87 % Energie
+1,Test C: Tidelord gesund im Camp + Energie 100 + 2 h offline,120,Zeitstempel verschoben (eigene Zeilen),0,Vergleich Offline vs HUD-Rate
+1,Test C Ergebnis,0,-,0,Holz +263.1 in 2.04 h = 122.4 Grundrate + 140.7 Arbeiter (72/h x 1.953 eff. h Energie-Integral) — exakt; HUD +126/h = 60 + 72 x 0.92

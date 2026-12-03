@@ -211,7 +211,7 @@ Future<bool> kitConfirm(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              UiHeading(title: title),
+              UiHeading(title: title, large: true),
               const SizedBox(height: 10),
               Text(
                 message,
@@ -221,12 +221,12 @@ Future<bool> kitConfirm(
               Row(
                 children: [
                   Expanded(
-                    child: TileButton(cancelLabel, expand: true, onTap: () => Navigator.pop(dctx, false)),
+                    child: TileButton(cancelLabel, expand: true, height: 36, fontSize: 13, onTap: () => Navigator.pop(dctx, false)),
                   ),
                   if (confirmLabel != null) const SizedBox(width: 10),
                   if (confirmLabel != null)
                     Expanded(
-                    child: GoldButton(confirmLabel, expand: true, danger: danger, onTap: () => Navigator.pop(dctx, true)),
+                    child: GoldButton(confirmLabel, expand: true, height: 36, fontSize: 13, danger: danger, onTap: () => Navigator.pop(dctx, true)),
                   ),
                 ],
               ),
@@ -264,7 +264,7 @@ Future<String?> kitPrompt(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              UiHeading(title: title),
+              UiHeading(title: title, large: true),
               const SizedBox(height: 10),
               KitField(
                 controller: controller,
@@ -313,7 +313,7 @@ Future<T?> kitChoose<T>(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            UiHeading(title: title),
+            UiHeading(title: title, large: true),
             const SizedBox(height: 10),
             Flexible(
               child: SingleChildScrollView(

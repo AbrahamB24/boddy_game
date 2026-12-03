@@ -12,7 +12,7 @@ import 'package:boddygame/features/settlement/settlement_controller.dart';
 // The Teams page ("Kompakte Zeilen", user 2026-09-22): one row per team, a banner
 // with the team size and what it takes to get another seat. Seats per team come
 // from the map alone; the number of saved teams is not limited.
-void main() {
+void main() {
   group('the next seat', () {
     test(
       'at 9 battles cleared the party holds 2 and seat 3 opens at battle 15',
@@ -21,18 +21,18 @@ void main() {
         expect(partySizeForBattle(10), 2);
         expect(next.size, 3);
         expect(next.battle, 15);
-        // Clearing battle 14 is what lets battle 15 take three.
-        expect(next.winsToGo, 5);
+        // Clearing battle 15 is what lets battle 16 take three.
+        expect(next.winsToGo, 6);
         expect(partySizeForBattle(9 + 1 + next.winsToGo), 3);
         expect(partySizeForBattle(9 + next.winsToGo), 2);
       },
     );
 
-    test('a fresh player needs five wins for seat 2 at battle 6', () {
+    test('a fresh player needs six wins for seat 2 at battle 6', () {
       final next = nextPartySeat(0)!;
       expect(next.size, 2);
       expect(next.battle, 6);
-      expect(next.winsToGo, 5);
+      expect(next.winsToGo, 6);
     });
 
     test('at the largest party there is no next seat', () {

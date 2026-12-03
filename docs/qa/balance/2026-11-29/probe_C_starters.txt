@@ -1,0 +1,103 @@
+infernoclaw Lv1 hp 52 atk 24 def 41 spd 13 moves [attack, funke, fokus_schlag, kraftakt]
+  vs shadowmouse  Lv1 33% hp 92%
+  vs shadowmouse  Lv2 24% hp 95%
+  vs shadowmouse  Lv3 18% hp 96%
+  vs frostpup     Lv1 62% hp 80%
+  vs frostpup     Lv2 52% hp 84%
+  vs frostpup     Lv3 47% hp 87%
+  vs snowmote     Lv1 100% hp 17%
+  vs snowmote     Lv2 100% hp 18%
+  vs snowmote     Lv3 100% hp 22%
+  vs pebblet      Lv1 25% hp 92%
+  vs pebblet      Lv2 13% hp 96%
+  vs pebblet      Lv3 9% hp 98%
+  vs sparkit      Lv1 100% hp 34%
+  vs sparkit      Lv2 100% hp 40%
+  vs sparkit      Lv3 99% hp 47%
+  vs zappuppy     Lv1 7% hp 94%
+  vs zappuppy     Lv2 4% hp 97%
+  vs zappuppy     Lv3 3% hp 97%
+  vs droplet      Lv1 19% hp 95%
+  vs droplet      Lv2 16% hp 96%
+  vs droplet      Lv3 12% hp 97%
+  vs glimmergnaw  Lv1 11% hp 98%
+  vs glimmergnaw  Lv2 5% hp 99%
+  vs glimmergnaw  Lv3 4% hp 99%
+  vs sprout       Lv1 90% hp 29%
+  vs sprout       Lv2 83% hp 44%
+  vs sprout       Lv3 72% hp 59%
+  vs emberkit     Lv1 32% hp 93%
+  vs emberkit     Lv2 21% hp 96%
+  vs emberkit     Lv3 10% hp 98%
+tidelord Lv1 hp 54 atk 54 def 24 spd 12 moves [attack, spritzer, flutwelle, regeneration]
+  vs shadowmouse  Lv1 6% hp 96%
+  vs shadowmouse  Lv2 3% hp 98%
+  vs shadowmouse  Lv3 3% hp 98%
+  vs frostpup     Lv1 9% hp 95%
+  vs frostpup     Lv2 7% hp 96%
+  vs frostpup     Lv3 4% hp 98%
+  vs snowmote     Lv1 100% hp 3%
+  vs snowmote     Lv2 100% hp 4%
+  vs snowmote     Lv3 100% hp 4%
+  vs pebblet      Lv1 99% hp 5%
+  vs pebblet      Lv2 98% hp 7%
+  vs pebblet      Lv3 97% hp 12%
+  vs sparkit      Lv1 100% hp 1%
+  vs sparkit      Lv2 100% hp 1%
+  vs sparkit      Lv3 100% hp 1%
+  vs zappuppy     Lv1 35% hp 66%
+  vs zappuppy     Lv2 25% hp 75%
+  vs zappuppy     Lv3 20% hp 81%
+  vs droplet      Lv1 97% hp 5%
+  vs droplet      Lv2 97% hp 5%
+  vs droplet      Lv3 96% hp 5%
+  vs glimmergnaw  Lv1 12% hp 93%
+  vs glimmergnaw  Lv2 10% hp 94%
+  vs glimmergnaw  Lv3 8% hp 96%
+  vs sprout       Lv1 81% hp 19%
+  vs sprout       Lv2 77% hp 24%
+  vs sprout       Lv3 71% hp 29%
+  vs emberkit     Lv1 92% hp 40%
+  vs emberkit     Lv2 87% hp 46%
+  vs emberkit     Lv3 81% hp 52%
+vineguard Lv1 hp 63 atk 18 def 32 spd 28 moves [attack, rankenhieb, blattsturm, zeitdruck]
+  vs shadowmouse  Lv1 97% hp 34%
+  vs shadowmouse  Lv2 94% hp 43%
+  vs shadowmouse  Lv3 88% hp 53%
+  vs frostpup     Lv1 88% hp 53%
+  vs frostpup     Lv2 73% hp 64%
+  vs frostpup     Lv3 64% hp 70%
+  vs snowmote     Lv1 100% hp 14%
+  vs snowmote     Lv2 100% hp 17%
+  vs snowmote     Lv3 100% hp 22%
+  vs pebblet      Lv1 100% hp 21%
+  vs pebblet      Lv2 100% hp 32%
+  vs pebblet      Lv3 100% hp 35%
+  vs sparkit      Lv1 100% hp 2%
+  vs sparkit      Lv2 100% hp 4%
+  vs sparkit      Lv3 100% hp 5%
+  vs zappuppy     Lv1 98% hp 3%
+  vs zappuppy     Lv2 98% hp 3%
+  vs zappuppy     Lv3 98% hp 4%
+  vs droplet      Lv1 100% hp 1%
+  vs droplet      Lv2 100% hp 1%
+  vs droplet      Lv3 100% hp 2%
+  vs glimmergnaw  Lv1 20% hp 93%
+  vs glimmergnaw  Lv2 14% hp 96%
+  vs glimmergnaw  Lv3 13% hp 97%
+  vs sprout       Lv1 99% hp 1%
+  vs sprout       Lv2 99% hp 1%
+  vs sprout       Lv3 99% hp 1%
+  vs emberkit     Lv1 62% hp 78%
+  vs emberkit     Lv2 50% hp 83%
+  vs emberkit     Lv3 41% hp 87%
+wild shadowmouse Lv1 hp 26 atk 31 def 20 spd 29 moves attack,finsternis,aderlass,nachtschwinge
+wild frostpup Lv1 hp 18 atk 22 def 13 spd 41 moves attack,gletschersturm,ewiger_frost,aderlass
+wild snowmote Lv1 hp 37 atk 18 def 34 spd 9 moves attack,gletschersturm,ewiger_frost,aderlass
+wild pebblet Lv1 hp 39 atk 31 def 25 spd 11 moves attack,erdstoss,aderlass,gebirgszorn
+wild sparkit Lv1 hp 43 atk 9 def 37 spd 10 moves attack,gewittersturm,aderlass,blitzschlag_final
+wild zappuppy Lv1 hp 24 atk 65 def 6 spd 15 moves attack,gewittersturm,aderlass,blitzschlag_final
+wild droplet Lv1 hp 37 atk 37 def 21 spd 9 moves attack,aderlass,spritzer,tsunami
+wild glimmergnaw Lv1 hp 16 atk 33 def 13 spd 37 moves attack,sonnenzorn,prisma_strahl,aderlass
+wild sprout Lv1 hp 14 atk 76 def 10 spd 12 moves attack,blattsturm,gaia_zorn,wurzelgriff
+wild emberkit Lv1 hp 23 atk 15 def 6 spd 48 moves attack,glutwelle,inferno,aderlass

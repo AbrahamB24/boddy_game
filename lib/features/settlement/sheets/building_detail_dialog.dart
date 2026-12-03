@@ -56,7 +56,6 @@ import '../widgets/building_icon.dart';
 import '../widgets/building_life.dart' show kPausedFilter;
 import 'building_upgrade_sheet.dart';
 import '../../../core/ui/pressable.dart';
-import '../../../core/theme/voxel_kit.dart' show vr;
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/ui/game_text.dart';
 
@@ -480,6 +479,13 @@ Future<void> showBuildingDetailDialog(
                           const SizedBox(height: 10),
                           upgradeBar,
                         ],
+                        if (liveB.isComplete && functional)
+                          ...() {
+                            final bar = _nextEraBar(ctrl, liveB, def);
+                            return bar == null
+                                ? const <Widget>[]
+                                : [const SizedBox(height: 10), bar];
+                          }(),
                       ],
                     ),
                   ),
@@ -516,7 +522,7 @@ Future<void> showBuildingDetailDialog(
 // leaves: 24 (dialog inset) + 18 (scroll padding) + hero + upgrade bar + the two
 // 10px gaps + 4 of slack.
 const double _kHeroH = 80;
-const double _kBarH = 52;
+const double _kBarH = 60; // taller red bar around the Upgrade button (2026-11-30)
 const double _kDialogChrome = 24 + 18 + _kHeroH + _kBarH + 10 + 10 + 4 + 12;
 
 /// How far the art may rise above the hero card's top edge (user 2026-09-28:
@@ -622,11 +628,8 @@ Widget _heroCard(
 /// A small flat label on a card: a tinted rounded plate, no shadow (a shadow
 /// would say "you can press this").
 Widget _pill(String text, {IconData? icon, Color? color}) => Container(
-  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-  decoration: BoxDecoration(
-    color: UiPalette.tan.withValues(alpha: 0.18),
-    borderRadius: vr(9),
-  ),
+  // No light plate behind it (user 2026-11-30).
+  padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
   child: Row(
     mainAxisSize: MainAxisSize.min,
     children: [
@@ -854,15 +857,15 @@ List<Widget> _primaryActions(
       () => pushMenu(context, const WorkScreen(startOn: WorkTab.housing)),
     ));
   }
-  // ONE gold door per dialog (UX pass 2026-11-26): the Castle offered
-  // "Workers" and "Population" as two equally loud gold pills. The first is
-  // the building's own door; any further one is a quiet tile beside it.
+  // Every door is gold (user 2026-11-30: "beim Castle Population und Worker
+  // beide in gelb"; this reverts the one-gold-door rule of the 2026-11-26 UX
+  // pass).
   return [
-    for (final (i, (label, onTap)) in actions.indexed)
+    for (final (label, onTap) in actions)
       _primaryActionButton(label, () {
         Navigator.pop(context);
         onTap();
-      }, primary: i == 0),
+      }),
   ];
 }
 
@@ -925,15 +928,22 @@ Widget _artPanel(BuildingDef def) => SizedBox(
         // Tall art is SCALED DOWN into the room the dialog keeps free above the
         // hero ([_kArtRise]); a picture 1.2× as tall as wide just fits, and the
         // scout post (2.2×) shrinks instead of leaving the screen.
+        // Bigger (user 2026-11-30: "das Gebäudeasset und nur dieses"): the art
+        // may stand wider than its 128 px slot, the text beside it stays put.
         child: SizedBox(
           height: 64 + _kArtRise,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
+          child: OverflowBox(
             alignment: Alignment.bottomCenter,
-            child: ShadowedBuildingIcon(
-              imageUrl: def.imageUrl,
-              defId: def.id,
-              width: 128,
+            minWidth: 0,
+            maxWidth: 170,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.bottomCenter,
+              child: ShadowedBuildingIcon(
+                imageUrl: def.imageUrl,
+                defId: def.id,
+                width: 160,
+              ),
             ),
           ),
         ),
@@ -1249,7 +1259,7 @@ _Panels _buildPanels(
       put(
         headline(
           '${_resLabel(e.key)} Production',
-          ['${_num(e.value)} per Statpoint'],
+          ['${fmtPerStatpoint(e.value)} per Statpoint'],
           icons: const [null],
           leading: _resEmoji(e.key),
           labelColor: UiPalette.text,
@@ -1315,17 +1325,19 @@ _Panels _buildPanels(
       ? def.effectAt('housing', '', era, level: b.level)
       : def.housingCapacity * f;
   if (housing > 0) {
+    // Laid out like Production (user 2026-11-30): a heading, and under it a row
+    // with the house glyph and the slot count.
+    put(heading('Housing'), 19, heading: true);
     put(
       headline(
-        'Housing',
+        'Slots',
         ['${housing.round()}'],
         icons: const [null],
+        leading: '🏠',
         labelColor: UiPalette.text,
         indent: 12,
       ),
       lineH(1),
-      // Its own section on a wide card (Production | Storage | Housing).
-      heading: true,
     );
   }
 
@@ -1414,6 +1426,7 @@ _Panels _buildPanels(
               b.level,
               training,
               storageKeys,
+              crew: assigned,
               u: u,
               compact: compact,
               onTap: lockAssignedSeats
@@ -1722,7 +1735,17 @@ class _EffectsBody extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (var k = 0; k < columns.length; k++) ...[
-                  if (k > 0) const SizedBox(width: _gap),
+                  // A rule between Production | Storage | Housing (user
+                  // 2026-11-30: "mit Trennstrichen trennen").
+                  if (k > 0)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: _gap / 2 - 1),
+                      child: Container(
+                        width: 2,
+                        height: tallest,
+                        color: UiPalette.tan.withValues(alpha: 0.6),
+                      ),
+                    ),
                   Expanded(child: column(columns[k])),
                 ],
               ],
@@ -1828,11 +1851,8 @@ class _StorageTile extends StatelessWidget {
     child: Container(
       width: width,
       height: share == null ? height : heightWith,
+      // No light plate behind the tile (user 2026-11-30).
       padding: const EdgeInsets.symmetric(horizontal: 7),
-      decoration: BoxDecoration(
-        color: UiPalette.text.withValues(alpha: 0.07),
-        borderRadius: vr(8),
-      ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2029,6 +2049,8 @@ _WorkerReadout _workerReadout(
   /// The resources this building STORES — what a store post's per-resource
   /// dials are read for (user 2026-07-30). Empty for every other post.
   List<String> storageKeys = const [],
+  // Everyone posted in this role — a cut is split between them (see below).
+  List<CreatureInstance> crew = const [],
 ]) {
   final ctrl = CreaturesController();
   // WHY it is not working, in its own words (user 2026-07-30: "wie kann ein
@@ -2049,8 +2071,6 @@ _WorkerReadout _workerReadout(
       ? 'K.O. — heal it'
       : ctrl.isBreeding(c.id)
       ? 'in the Breeding Hut'
-      : ctrl.isOnExpedition(c.id)
-      ? 'away on a trip'
       : c.isHealing
       ? 'under treatment'
       : null;
@@ -2065,6 +2085,38 @@ _WorkerReadout _workerReadout(
     level,
   );
   final contrib = contribution[role.resource] ?? 0;
+  // A CUT (build / breeding / healing / trade time) is one curve over the
+  // building's summed power, so a monster "alone" would print more than its
+  // real share and four of them would add up past 100 % (user 2026-11-30). The
+  // row shows its SHARE of the real total instead: the shares always add up to
+  // the Total line, which can never pass the ceiling, and a weak monster is a
+  // small help.
+  String? shareLabel;
+  if (crew.length > 1 &&
+      (construction || workshopRoleCut(role.resource, 1) != null) &&
+      !role.isCombined) {
+    var total = 0.0;
+    for (final m in crew) {
+      final away = m.isKo ||
+          ctrl.isBreeding(m.id) ||
+          m.isHealing;
+      if (away) continue;
+      total += role.contribution(
+            (st) => m.statValue(st).toDouble(),
+            level,
+          )[role.resource] ??
+          0;
+    }
+    if (total > 0 && contrib > 0) {
+      final cut = construction
+          ? buildTimeCut(total)
+          : workshopRoleCut(role.resource, total)!;
+      final part = cut * contrib / total;
+      final n = (part * 100).round();
+      final pct = '${n == 0 ? 1 : n} %';
+      shareLabel = construction ? '−$pct time 🔨' : '−$pct';
+    }
+  }
   // A STORE post is worth a different amount of room in each good it holds
   // (user 2026-07-30), so "the" figure for this worker does not exist — it is
   // one line per resource, named by the resource's own glyph. Read through the
@@ -2082,6 +2134,8 @@ _WorkerReadout _workerReadout(
           ? storeRoom.first
           : training
           ? '+${kTrainingXpPerHour.toStringAsFixed(0)} XP/h'
+          : shareLabel != null
+          ? shareLabel
           : construction
           ? '${buildPointsLabel(contrib)} 🔨'
           // A system role's contribution is a cut or a bonus, not an hourly
@@ -2097,7 +2151,7 @@ _WorkerReadout _workerReadout(
           : '+${contrib.toStringAsFixed(1)}/h');
   // The stacked form of that same value. A combined post and a STORE post have
   // more than one line; every other row keeps its single [value] string.
-  final lines = absent || training || construction
+  final lines = absent || training || construction || shareLabel != null
       ? const <String>[]
       : storeRoom.isNotEmpty
       ? storeRoom
@@ -2128,8 +2182,9 @@ Widget _workerTile(
   required double u,
   required bool compact,
   required VoidCallback? onTap,
+  List<CreatureInstance> crew = const [],
 }) {
-  final r = _workerReadout(c, role, level, training, storageKeys);
+  final r = _workerReadout(c, role, level, training, storageKeys, crew);
   final absent = r.absence != null;
   // The figure, or just the glyph of why it isn't working.
   final label = absent
@@ -2198,23 +2253,17 @@ Widget _emptyWorkerTile({
               radius: 12 * u,
             ),
             child: Center(
-              child: Container(
+              // The gold "+" on its own, no plate behind it (user 2026-11-30,
+              // as already done for EmptySeat).
+              child: SizedBox(
                 width: plus,
                 height: plus,
-                decoration: BoxDecoration(
-                  shape: BoxShape.rectangle,
-                  color: UiPalette.gold,
-                  boxShadow: [
-                    BoxShadow(
-                      color: UiPalette.goldDeep,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: PixelIcon(
-                  Icons.add,
-                  size: plus * 0.7,
-                  color: UiPalette.ink,
+                child: Center(
+                  child: PixelIcon(
+                    Icons.add,
+                    size: plus * 0.9,
+                    color: UiPalette.ink,
+                  ),
                 ),
               ),
             ),
@@ -2310,7 +2359,7 @@ List<String> _workChips(List<UpgradeLine> lines) {
     final ls = e.value;
     String one(UpgradeLine l) =>
         '${group != null ? '$group · ' : ''}${l.label} '
-        '${l.onlyNext ? l.next : '${l.now} → ${l.next}'}';
+        '${l.next}'; // only the NEW value (user 2026-11-30)
     if (group == null || ls.length <= 3) {
       out.addAll(ls.map(one));
       continue;
@@ -2319,9 +2368,7 @@ List<String> _workChips(List<UpgradeLine> lines) {
     final same = ls.every((l) => l.now == first.now && l.next == first.next);
     out.add(
       same
-          ? (first.onlyNext
-                ? '$group · each ${first.next}'
-                : '$group · each ${first.now} → ${first.next}')
+          ? '$group · each ${first.next}'
           : '$group · ${ls.length} values up',
     );
   }
@@ -2389,18 +2436,14 @@ Widget _upgradeBar(
   ];
 
   Widget chip(String text) => Container(
-    margin: const EdgeInsets.only(right: 6),
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    // No light plate behind the effect (user 2026-11-30); a thin rule
+    // between the effects (user 2026-11-30: "mit einem Trennstrich trennen").
+    margin: const EdgeInsets.only(right: 10),
+    padding: const EdgeInsets.only(right: 10),
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [UiPalette.tileTop, UiPalette.tileBottom],
+      border: Border(
+        right: BorderSide(color: UiPalette.tan.withValues(alpha: 0.6), width: 2),
       ),
-      borderRadius: vr(9),
-      boxShadow: [
-        BoxShadow(color: UiPalette.tanShadow, offset: const Offset(0, 2)),
-      ],
     ),
     child: Text(text, style: Ui.value(size: 11).copyWith(color: UiPalette.text)),
   );
@@ -2412,7 +2455,7 @@ Widget _upgradeBar(
       child: Row(
         children: [
           Text(
-            atMax ? 'Level ${b.level}' : 'Lv ${b.level} → Lv $target',
+            atMax ? 'Level ${b.level}' : 'Lv $target',
             style: Ui.title(size: 14).copyWith(color: UiPalette.text),
           ),
           const SizedBox(width: 12),
@@ -2590,12 +2633,6 @@ Widget? _crewNotes(PlacedBuilding b, BuildingDef def, bool functional) {
           'No road connection — nobody here is working, or earning XP.',
           style: Ui.dim(size: 11).copyWith(color: UiPalette.warn),
         ),
-      if (away > 0)
-        Text(
-          '🎒 $away on expedition — post${away > 1 ? 's' : ''} held, '
-          'no output until they return',
-          style: Ui.dim(size: 10).copyWith(color: UiPalette.accent),
-        ),
     ],
   );
 }
@@ -2771,4 +2808,95 @@ class _BuildCountdownState extends State<_BuildCountdown> {
       ],
     );
   }
+}
+
+// ── What the NEXT era adds (Castle) ───────────────────────
+/// Chip texts for everything the next era brings that is not active yet — new
+/// production, new storage, more housing. Empty when nothing is new.
+List<String> _nextEraAdditions(
+  SettlementController ctrl,
+  PlacedBuilding b,
+  BuildingDef def,
+) {
+  final era = ctrl.dungeonMaxStage;
+  List<String> newKeys(String type) => [
+    for (final k in def.effectKeys(type))
+      if (def.effectEntry(type, k, era) == null &&
+          def.effectEntry(type, k, era + 1) != null)
+        k,
+  ];
+  final out = <String>[];
+  for (final k in newKeys('production')) {
+    out.add(
+      '${_resLabel(k)} +${def.effectAt('production', k, era + 1, level: b.level).toStringAsFixed(1)}/h ${_resEmoji(k)}',
+    );
+  }
+  for (final k in newKeys('storage')) {
+    out.add(
+      '${_resLabel(k)} ${formatBuildingEffect('storage', k, buildingEffectValueAt(def, 'storage', k, era + 1, b.level))} ${_resEmoji(k)}',
+    );
+  }
+  if (def.maxLevelPerEra.isNotEmpty) {
+    final curCap = maxBuildingLevelFor(def, era);
+    final nextCap = maxBuildingLevelFor(def, era + 1);
+    if (nextCap > curCap) {
+      double housingAt(int e, int level) => def.hasEffect('housing', e)
+          ? def.effectAt('housing', '', e, level: level)
+          : def.housingCapacity * buildingYieldFactor(level);
+      final now = housingAt(era, curCap);
+      final next = housingAt(era + 1, nextCap);
+      if (next > now) out.add('Housing ${next.round()} 🏠');
+    }
+  }
+  return out;
+}
+
+/// A bar under the Castle's card, built like the Upgrade bar of any other
+/// building (user 2026-11-30: "was neu hinzukommt in einem zusätzlichen Balken
+/// unten"): the Effects above stay as they were.
+Widget? _nextEraBar(
+  SettlementController ctrl,
+  PlacedBuilding b,
+  BuildingDef def,
+) {
+  if (def.id != 'castle') return null;
+  final items = _nextEraAdditions(ctrl, b, def);
+  if (items.isEmpty) return null;
+  Widget chip(String text) => Container(
+    // No light plate behind the effect (user 2026-11-30); a thin rule
+    // between the effects (user 2026-11-30: "mit einem Trennstrich trennen").
+    margin: const EdgeInsets.only(right: 10),
+    padding: const EdgeInsets.only(right: 10),
+    decoration: BoxDecoration(
+      border: Border(
+        right: BorderSide(color: UiPalette.tan.withValues(alpha: 0.6), width: 2),
+      ),
+    ),
+    child: Text(text, style: Ui.value(size: 11).copyWith(color: UiPalette.text)),
+  );
+  return uiCard(
+    padding: const EdgeInsets.fromLTRB(16, 0, 14, 0),
+    child: SizedBox(
+      height: 44,
+      child: Row(
+        children: [
+          Text(
+            'Next era',
+            style: Ui.title(size: 14).copyWith(color: UiPalette.text),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: ScrollCue(
+              axis: Axis.horizontal,
+              builder: (context, controller) => SingleChildScrollView(
+                controller: controller,
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [for (final t in items) chip(t)]),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

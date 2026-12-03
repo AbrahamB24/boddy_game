@@ -279,7 +279,7 @@ void main() {
 
     test('both grow with the level, on their own ladders', () {
       // Two independent ladders, each rising — the numbers themselves are
-      // tuned in Dev Mode and deliberately not pinned here.
+      // tuned in authoring and deliberately not pinned here.
       for (final at in [(1, 3), (3, 6), (6, 12)]) {
         expect(hut.healSlotsAt(at.$2), greaterThan(hut.healSlotsAt(at.$1)));
         expect(hut.healQueueAt(at.$2), greaterThan(hut.healQueueAt(at.$1)));

@@ -133,7 +133,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
                 // constraints are unbounded"): [MenuPill] has an Expanded
                 // label inside it, so it needs a bounded width from the Row
                 // it sits in.
-                trailing: made.isEmpty ? null : Flexible(child: _sortPill()),
+                trailing: made.isEmpty ? null : _sortPill(),
               ),
               const SizedBox(height: 10),
               Expanded(
@@ -147,32 +147,93 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
                   fullDelta: fullDelta,
                 ),
               ),
+              // The bottom line (user 2026-11-30): the Total on the left, the
+              // small storage box on the right — the buildings and effects get
+              // the whole width above instead of a column of their own.
+              if (hasCap || made.isNotEmpty || eaten.isNotEmpty)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (made.isNotEmpty || eaten.isNotEmpty)
+                      Expanded(child: _totalBadge(net, fullDelta < 0))
+                    else
+                      const Spacer(),
+                    if (hasCap) ...[
+                      const SizedBox(width: 10),
+                      SizedBox(
+                        width: 240,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: _storageBox(stored, capacity),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
             ],
           ),
         ),
-        if (hasCap) ...[
-          vHairline(),
-          SizedBox(
-            width: 280,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      ],
+    );
+  }
+
+  Widget _storageBox(double stored, double capacity) {
+    final full = stored >= capacity;
+    final frac = (stored / capacity).clamp(0.0, 1.0);
+    final rate = _ctrl.hourlyRates[widget.resourceId] ?? 0;
+    final outlook = _outlook(stored, capacity, rate);
+    return Pressable(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => pushMenu(
+        context,
+        _ResourceStorageScreen(
+          resourceId: widget.resourceId,
+          emoji: widget.emoji,
+          title: widget.title,
+        ),
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: raisedTile(radius: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                sectionLabel(
-                  'Storage',
-                  trailing: Text(
-                    '${_group(stored)} / ${_group(capacity)}',
-                    style: Ui.value(size: 13).copyWith(
-                      color: stored >= capacity ? UiPalette.warn : UiPalette.text,
-                    ),
+                Expanded(
+                  child: Text(
+                    'STORAGE',
+                    style: Ui.label(
+                      size: 12,
+                    ).copyWith(color: UiPalette.accent, letterSpacing: 1.1),
                   ),
                 ),
-                const SizedBox(height: 10),
-                Expanded(child: _storageBody(stored, capacity)),
+                Text(
+                  '${_group(stored)} / ${_group(capacity)}',
+                  style: Ui.value(
+                    size: 13,
+                  ).copyWith(color: full ? UiPalette.warn : UiPalette.text),
+                ),
+                const SizedBox(width: 4),
+                PixelIcon(
+                  Icons.chevron_right,
+                  size: 16,
+                  color: UiPalette.textSoft,
+                ),
               ],
-              ),
             ),
-        ],
-      ],
+            const SizedBox(height: 8),
+            _bar(frac, full ? UiPalette.warn : UiPalette.gold, 12),
+            if (outlook.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                outlook,
+                style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 
@@ -275,11 +336,11 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
                 padding: EdgeInsets.zero,
                 children: [
                   // The producers as TILES (user 2026-11-18, pick 4 of 10):
-                  // three across, art on top, the figure under it.
+                  // four across now the storage column is gone (2026-11-30).
                   LayoutBuilder(
                     builder: (context, c) {
                       const gap = 6.0;
-                      final w = ((c.maxWidth - gap * 2) / 3).floorToDouble();
+                      final w = ((c.maxWidth - gap * 3) / 4).floorToDouble();
                       return Wrap(
                         spacing: gap,
                         runSpacing: gap,
@@ -303,9 +364,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
                             '${((energyMult - 1) * 100).round()} % · '
                             '${energyDelta > 0 ? '+' : '−'}'
                             '${_amt(energyDelta.abs())}/h',
-                            energyDelta > 0
-                                ? UiPalette.better
-                                : UiPalette.warn,
+                            energyDelta > 0 ? UiPalette.better : UiPalette.warn,
                           ),
                         if (fullDelta < 0)
                           _chip(
@@ -324,7 +383,6 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
                 ],
               ),
             ),
-            _totalBadge(net, fullDelta < 0),
           ],
         );
 
@@ -341,7 +399,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
         decoration: raisedTile(radius: 10),
         child: Column(
           children: [
-            BuildingIcon(imageUrl: def.imageUrl, defId: def.id, size: 56),
+            BuildingIcon(imageUrl: def.imageUrl, defId: def.id, size: 72),
             const SizedBox(height: 2),
             Text(
               def.name,
@@ -414,7 +472,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
         Expanded(
           child: Text(
             stoppedByStore
-                ? 'Total per hour — the store is full, so nothing more is made.'
+                ? 'Total per hour — store full'
                 : 'Total per hour',
             style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
           ),
@@ -469,90 +527,9 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
     },
   );
 
-  // ── Storage ───────────────────────────────────────────────
-  // The heading (with its "stored / capacity" trailing) now lives in
-  // [_body] — the surface is the shared [pageCard], not a card of this
-  // function's own.
-  Widget _storageBody(double stored, double capacity) {
-    final full = stored >= capacity;
-    final frac = (stored / capacity).clamp(0.0, 1.0);
-    final sources = _ctrl.storageSourcesByBuilding(widget.resourceId)
-      ..sort((a, b) => b.$3.compareTo(a.$3));
-    // The settlement's own base — never tied to a building, so it is a fixed line
-    // above the sortable ones.
-    final baseCap = capacity - sources.fold<double>(0, (a, s) => a + s.$3);
-    final rate = _ctrl.hourlyRates[widget.resourceId] ?? 0;
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        _bar(frac, full ? UiPalette.warn : UiPalette.gold, 12),
-        const SizedBox(height: 4),
-        Text(
-          _outlook(stored, capacity, rate).isEmpty
-              ? ' '
-              : _outlook(stored, capacity, rate),
-          style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
-        ),
-        const SizedBox(height: 8),
-        if (baseCap > 0) _baseRoomRow(baseCap),
-        for (final s in sources)
-          _builtRow(s.$1, s.$2, '+${s.$3.toStringAsFixed(0)}', color: UiPalette.text),
-        const SizedBox(height: 6),
-        // More room is one tap away: the build strip, on the category of a
-        // building that stores this. Amber when the store is already full.
-        _actionButton(
-          'Build more storage',
-          () => BuildMenuRequest.open(context, category: _storageCategory()),
-          primary: full,
-        ),
-      ],
-    );
-  }
-
-  /// The base room is the Castle's, whether it comes from its own storage
-  /// effects or from the flat fallback dial (goods no store holds yet, e.g.
-  /// Timber Frame). Shown as the real placed Castle — its art, tappable like
-  /// every other source — and only falls back to a plain row without one.
-  Widget _baseRoomRow(double baseCap) {
-    for (final b in _ctrl.buildings) {
-      final def = placedDefOf(b);
-      if (def != null && def.id == 'castle') {
-        return _builtRow(
-          b,
-          def,
-          '+${baseCap.toStringAsFixed(0)}',
-          sub: 'base room',
-          color: UiPalette.text,
-        );
-      }
-    }
-    return _row(
-      icon: const Text('🏛', style: TextStyle(fontSize: 24)),
-      name: 'Castle',
-      sub: 'base room',
-      value: '+${baseCap.toStringAsFixed(0)}',
-      color: UiPalette.text,
-    );
-  }
-
-  // ── Ways forward ──────────────────────────────────────────
-  /// The build-strip category of a building that adds room to this resource
-  /// (Production if none is found).
-  BuildingCategory _storageCategory() {
-    final era = _ctrl.dungeonMaxStage;
-    for (final def in kBuildingDefs.values) {
-      final category = def.category;
-      if (category == null || category == BuildingCategory.special) continue;
-      if (def.effectEntry('storage', widget.resourceId, era) != null) {
-        return category;
-      }
-    }
-    return BuildingCategory.production;
-  }
-
   /// A full-width button on a card: amber when it is the thing to do, a light
   /// tile otherwise.
-  Widget _actionButton(
+  static Widget _actionButton(
     String label,
     VoidCallback onTap, {
     bool primary = true,
@@ -572,27 +549,6 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
     ),
   );
 
-  // ── Rows ──────────────────────────────────────────────────
-  /// A building's row: its art, name and level, the figure — tapping it opens the
-  /// same building dialog the Work and Housing pages open.
-  Widget _builtRow(
-    PlacedBuilding b,
-    BuildingDef def,
-    String value, {
-    String? sub,
-    Color color = UiPalette.better,
-  }) => Pressable(
-    behavior: HitTestBehavior.opaque,
-    onTap: () => showBuildingDetailDialog(context, _ctrl, b),
-    child: _row(
-      icon: BuildingIcon(imageUrl: def.imageUrl, defId: def.id, size: 38),
-      name: def.name,
-      sub: sub ?? 'Lv ${b.level}',
-      value: value,
-      color: color,
-    ),
-  );
-
   /// A drain not tied to any one building (refining, creature upkeep) — the same
   /// row, minus the tap and the level line it has nothing to show for.
   Widget _drainRow(ProductionSource s) => _row(
@@ -607,7 +563,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
     color: UiPalette.warn,
   );
 
-  Widget _row({
+  static Widget _row({
     required Widget icon,
     required String name,
     String? sub,
@@ -647,7 +603,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
     ),
   );
 
-  Widget _bar(double frac, Color color, double height) => VoxelBar(
+  static Widget _bar(double frac, Color color, double height) => VoxelBar(
     value: frac,
     height: height,
     block: height < 10 ? 6 : 8,
@@ -677,4 +633,219 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
 
   static String _hours(double h) =>
       h >= 48 ? '${(h / 24).round()} d' : '${h.ceil()} h';
+}
+
+/// THE STORAGE SCREEN (user 2026-11-30): the bar and every building that adds
+/// room to one resource, plus the way to build more. The resource page only
+/// shows the bar; tapping it lands here.
+class _ResourceStorageScreen extends StatefulWidget {
+  final String resourceId;
+  final String emoji;
+  final String title;
+
+  const _ResourceStorageScreen({
+    required this.resourceId,
+    required this.emoji,
+    required this.title,
+  });
+
+  @override
+  State<_ResourceStorageScreen> createState() => _ResourceStorageScreenState();
+}
+
+class _ResourceStorageScreenState extends State<_ResourceStorageScreen> {
+  final _ctrl = SettlementController();
+
+  @override
+  Widget build(BuildContext context) => MenuScaffold(
+    title: '${widget.emoji}  ${widget.title} · Storage',
+    child: AnimatedBuilder(animation: _ctrl, builder: (context, _) => _body()),
+  );
+
+  Widget _body() {
+    final stored = _ctrl.resources?.amountOf(widget.resourceId) ?? 0;
+    final capacity = _ctrl.storageCapacity(widget.resourceId);
+    if (capacity <= 0) {
+      return Center(
+        child: Text(
+          'No limit — nothing to store.',
+          style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
+        ),
+      );
+    }
+    final full = stored >= capacity;
+    final frac = (stored / capacity).clamp(0.0, 1.0);
+    final sources = _ctrl.storageSourcesByBuilding(widget.resourceId)
+      ..sort((a, b) => b.$3.compareTo(a.$3));
+    // The settlement's own base — never tied to a building, so it is a fixed line
+    // above the sortable ones.
+    final baseCap = capacity - sources.fold<double>(0, (a, s) => a + s.$3);
+    final rate = _ctrl.hourlyRates[widget.resourceId] ?? 0;
+    final outlook = _ResourceDetailScreenState._outlook(stored, capacity, rate);
+    // Built like the resource page (user 2026-11-30): the buildings as tiles
+    // across the whole width, the bar and the way to more room on one line at
+    // the bottom.
+    final castle = baseCap > 0 ? _castleOrNull() : null;
+    final tiles = <Widget>[
+      if (castle != null)
+        _buildingTile(
+          castle.$1,
+          castle.$2,
+          '+${baseCap.toStringAsFixed(0)}',
+          sub: 'base room',
+        ),
+      for (final s in sources)
+        _buildingTile(s.$1, s.$2, '+${s.$3.toStringAsFixed(0)}'),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        sectionLabel('Room from'),
+        const SizedBox(height: 10),
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              LayoutBuilder(
+                builder: (context, c) {
+                  const gap = 6.0;
+                  final w = ((c.maxWidth - gap * 3) / 4).floorToDouble();
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: [
+                      for (final t in tiles) SizedBox(width: w, child: t),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            SizedBox(
+              width: 240,
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: raisedTile(radius: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'STORED',
+                            style: Ui.label(size: 12).copyWith(
+                              color: UiPalette.accent,
+                              letterSpacing: 1.1,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${_ResourceDetailScreenState._group(stored)} / '
+                          '${_ResourceDetailScreenState._group(capacity)}',
+                          style: Ui.value(size: 13).copyWith(
+                            color: full ? UiPalette.warn : UiPalette.text,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    _ResourceDetailScreenState._bar(
+                      frac,
+                      full ? UiPalette.warn : UiPalette.gold,
+                      12,
+                    ),
+                    if (outlook.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        outlook,
+                        style: Ui.dim(
+                          size: 11,
+                        ).copyWith(color: UiPalette.textSoft),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _ResourceDetailScreenState._actionButton(
+                'Build more storage',
+                () => BuildMenuRequest.open(
+                  context,
+                  category: _storageCategory(),
+                ),
+                primary: full,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// The placed Castle (its base room), when there is one.
+  (PlacedBuilding, BuildingDef)? _castleOrNull() {
+    for (final b in _ctrl.buildings) {
+      final def = placedDefOf(b);
+      if (def != null && def.id == 'castle') return (b, def);
+    }
+    return null;
+  }
+
+  /// A building as a tile — the same box the resource page uses.
+  Widget _buildingTile(
+    PlacedBuilding b,
+    BuildingDef def,
+    String value, {
+    String? sub,
+  }) => Pressable(
+    behavior: HitTestBehavior.opaque,
+    onTap: () => showBuildingDetailDialog(context, _ctrl, b),
+    child: Container(
+      padding: const EdgeInsets.all(6),
+      decoration: raisedTile(radius: 10),
+      child: Column(
+        children: [
+          BuildingIcon(imageUrl: def.imageUrl, defId: def.id, size: 72),
+          const SizedBox(height: 2),
+          Text(
+            def.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Ui.label(
+              size: 12,
+            ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
+          ),
+          Text(
+            sub ?? 'Lv ${b.level}',
+            style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
+          ),
+          Text(value, style: Ui.value(size: 14).copyWith(color: UiPalette.text)),
+        ],
+      ),
+    ),
+  );
+
+  // ── Ways forward ──────────────────────────────────────────
+  /// The build-strip category of a building that adds room to this resource
+  /// (Production if none is found).
+  BuildingCategory _storageCategory() {
+    final era = _ctrl.dungeonMaxStage;
+    for (final def in kBuildingDefs.values) {
+      final category = def.category;
+      if (category == null || category == BuildingCategory.special) continue;
+      if (def.effectEntry('storage', widget.resourceId, era) != null) {
+        return category;
+      }
+    }
+    return BuildingCategory.production;
+  }
+
 }

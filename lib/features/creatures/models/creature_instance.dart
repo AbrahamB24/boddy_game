@@ -148,7 +148,7 @@ class CreatureInstance {
   List<String> equippedAbilityIds;
 
   /// Resolves [equippedAbilityIds] against the live ability catalog, dropping
-  /// any id a def no longer exists for (a move deleted in Dev Mode).
+  /// any id a def no longer exists for (a move deleted in authoring).
   List<AbilityDef> get equippedAbilities => [
     for (final id in equippedAbilityIds)
       if (kAbilityDefs[id] case final def?) def,

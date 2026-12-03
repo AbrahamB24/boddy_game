@@ -14,6 +14,7 @@ import 'models/saved_team.dart';
 import 'services/creature_power.dart';
 import 'services/creatures_controller.dart';
 import 'services/overworld_path.dart';
+import '../common/widgets/monster_tile_grid.dart' show kMonsterTileAspect;
 import 'widgets/creature_card.dart';
 import 'widgets/creature_family.dart';
 import 'widgets/picker_detail_panel.dart';
@@ -104,7 +105,9 @@ class _TeamsScreenState extends State<TeamsScreen> {
         '$cap monster${cap > 1 ? 's' : ''} that '
         'can go — your oldest. Build a team to choose for yourself.',
         textAlign: TextAlign.center,
-        style: Ui.label(size: 12.5).copyWith(color: UiPalette.textSoft, height: 1.4),
+        style: Ui.label(
+          size: 12.5,
+        ).copyWith(color: UiPalette.textSoft, height: 1.4),
       ),
     ),
   );
@@ -419,7 +422,11 @@ class _TeamsScreenState extends State<TeamsScreen> {
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w400,
-          color: danger ? UiPalette.paperTop : UiPalette.text,
+          color: danger
+              ? UiPalette.paperTop
+              : active
+              ? UiPalette.ink
+              : UiPalette.text,
         ),
       ),
     ),
@@ -655,18 +662,13 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
 
   Widget _controlsRow() => Row(
     children: [
-      Expanded(
-        flex: 3,
-        child: SearchPill(
+      SearchPill(
           controller: _search,
           palette: PillPalette.cream,
           onChanged: (v) => setState(() => _query = v),
         ),
-      ),
       const SizedBox(width: 8),
-      Expanded(
-        flex: 2,
-        child: MenuPill<String>(
+      MenuPill<String>(
           palette: PillPalette.cream,
           icon: Icons.swap_vert,
           label: switch (_sortKey) {
@@ -697,7 +699,6 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
             }
           }),
         ),
-      ),
     ],
   );
 
@@ -724,9 +725,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
               colors: [UiPalette.paperTop, UiPalette.paperBottom],
             ),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
-            border: Border(
-              top: BorderSide(color: UiPalette.gold, width: 2.5),
-            ),
+            border: Border(top: BorderSide(color: UiPalette.gold, width: 2.5)),
           ),
           padding: const EdgeInsets.all(16),
           // SCROLLABLE AS A WHOLE now (user-visible bug, 2026-10-05 QA pass):
@@ -769,7 +768,9 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
                           )
                         : null,
                     hintText: 'Team name (e.g. Steinteam)',
-                    hintStyle: Ui.dim(size: 13).copyWith(color: UiPalette.textFaint),
+                    hintStyle: Ui.dim(
+                      size: 13,
+                    ).copyWith(color: UiPalette.textFaint),
                     filled: true,
                     fillColor: UiPalette.tan.withValues(alpha: 0.16),
                     border: OutlineInputBorder(
@@ -881,9 +882,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
     final roster = _roster(ctrl);
     return PickerStage(
       currentLabel: target == null ? 'FREE SLOT' : 'SLOT ${target + 1}',
-      current: now == null
-          ? null
-          : CreatureCard(creature: now, showHp: true),
+      current: now == null ? null : CreatureCard(creature: now, showHp: true),
       preview: c == null ? null : CreatureCard(creature: c, showHp: true),
       currentCreature: now,
       previewCreature: c,
@@ -903,32 +902,39 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
     final at = _picked.indexOf(c.id);
     final picked = at >= 0;
     final blocked = _replaceTarget != null && picked && at != _replaceTarget;
-    return pickerPreviewFrame(
-      active: _preview?.id == c.id,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Opacity(
-              opacity: blocked ? 0.4 : 1,
-              child: CreatureCard(
-                creature: c,
-                showHp: true,
-                extras: [TileValue('Power', totalPower(c))],
-                onTap: () => setState(() => _preview = c),
+    // The tile's own shape: a Stack of only positioned children has no size
+    // of its own, and PickerStage's card strip (a Wrap in a scroll view) gives
+    // it an unbounded height — the Team Editor threw "Stack requires bounded
+    // constraints" and stayed empty (UX pass 2026-11-26).
+    return AspectRatio(
+      aspectRatio: kMonsterTileAspect,
+      child: pickerPreviewFrame(
+        active: _preview?.id == c.id,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Opacity(
+                opacity: blocked ? 0.4 : 1,
+                child: CreatureCard(
+                  creature: c,
+                  showHp: true,
+                  extras: [TileValue('Power', totalPower(c))],
+                  onTap: () => setState(() => _preview = c),
+                ),
               ),
             ),
-          ),
-          if (picked)
-            Positioned(
-              top: 2,
-              left: 2,
-              child: PixelIcon(
-                Icons.check_circle,
-                size: 18,
-                color: at >= cap ? UiPalette.warn : UiPalette.better,
+            if (picked)
+              Positioned(
+                top: 2,
+                left: 2,
+                child: PixelIcon(
+                  Icons.check_circle,
+                  size: 18,
+                  color: at >= cap ? UiPalette.warn : UiPalette.better,
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

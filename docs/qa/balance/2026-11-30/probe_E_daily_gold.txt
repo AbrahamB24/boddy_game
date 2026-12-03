@@ -1,0 +1,5 @@
+state | gold from 3 tasks/day (mean over 365 rolls) | non-gold tasks/day
+Start (Hut, keine Trips) | 42.7 | 0.49
+Mitte Era I (Scout Post) | 40.6 | 0.64
+Ende Era I (alles) | 45.4 | 0.59
+chest per day at a kept streak: 50.0

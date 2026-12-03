@@ -30,12 +30,11 @@ List<RewardLine> battleRewardsFor(int battleNumber) {
   final node = pathNodeAtOrder(battleNumber);
 
   // A wider battle party (still a rule of position on the line).
-  if (battleNumber > 1 &&
-      partySizeForBattle(battleNumber) > partySizeForBattle(battleNumber - 1)) {
+  if (partySizeForBattle(battleNumber + 1) > partySizeForBattle(battleNumber)) {
     lines.add(
       RewardLine(
         '👥',
-        'Bring ${partySizeForBattle(battleNumber)} monsters into battle',
+        'Bring ${partySizeForBattle(battleNumber + 1)} monsters into battle',
       ),
     );
   }
@@ -47,13 +46,11 @@ List<RewardLine> battleRewardsFor(int battleNumber) {
     // still promises a number rather than a parcel.
     for (final e in node.rewards.items.entries) {
       final def = kItemDefs[e.key];
-      final count = e.value > 1 ? ' ×${e.value}' : '';
-      final holds = def != null && def.kind == ItemKind.resourcePack
-          ? ' (${def.magnitude.toStringAsFixed(0)} ${def.resourceId})'
-          : '';
-      lines.add(
-        RewardLine(def?.emoji ?? '🎁', '${def?.name ?? e.key}$count$holds'),
-      );
+      // Count in FRONT ("2× Wood 100", user 2026-11-30).
+      final count = e.value > 1 ? '${e.value}× ' : '';
+      // No "(100 wood)" bracket any more (user 2026-11-30): the pack's name
+      // already says what it holds.
+      lines.add(RewardLine(def?.emoji ?? '🎁', '$count${def?.name ?? e.key}'));
     }
     for (final id in node.rewards.buildings) {
       final def = kBuildingDefs[id];

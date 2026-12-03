@@ -1,3 +1,4 @@
+import '../../core/ui/friendly_error.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -140,7 +141,11 @@ class SocialController extends ChangeNotifier {
       await _loadAll();
       _subscribe();
     } catch (e) {
-      error = '$e';
+      error = friendlyError(
+        e,
+        where: 'SocialController',
+        action: 'Loading your friends',
+      );
     }
     loading = false;
     _notify();

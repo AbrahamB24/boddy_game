@@ -1,0 +1,222 @@
+[
+ {
+  "id": "healing_hut",
+  "name": "Hospital",
+  "frei": 1,
+  "kosten": "72H/48S",
+  "bau_min": "2.0",
+  "output": "medicine->heal_speed x0.00053, 1 Slot",
+  "lager": "-",
+  "amort": ""
+ },
+ {
+  "id": "thinker_circle",
+  "name": "Workshop",
+  "frei": 1,
+  "kosten": "202H/134S",
+  "bau_min": "9.6",
+  "output": "crafting->research x40, 1 Slot",
+  "lager": "-",
+  "amort": ""
+ },
+ {
+  "id": "fish_shop",
+  "name": "Fish Shop",
+  "frei": 2,
+  "kosten": "108H/72S",
+  "bau_min": "6.0",
+  "output": "production->fish x0.5, 1 Slot",
+  "lager": "-",
+  "amort": ""
+ },
+ {
+  "id": "small_quarry",
+  "name": "Small Quarry",
+  "frei": 2,
+  "kosten": "120H/80S",
+  "bau_min": "6.0",
+  "output": "productionx2 = 50/h je Arbeiter (Stat 25), 1 Slot(s) +1/Lv",
+  "lager": "-",
+  "amort": "4.9 h"
+ },
+ {
+  "id": "small_wood_camp",
+  "name": "Small Wood Camp",
+  "frei": 2,
+  "kosten": "120H/80S",
+  "bau_min": "6.0",
+  "output": "productionx2 = 50/h je Arbeiter (Stat 25), 1 Slot(s) +1/Lv",
+  "lager": "-",
+  "amort": "4.9 h"
+ },
+ {
+  "id": "building_plot",
+  "name": "Building Plot",
+  "frei": 3,
+  "kosten": "0H/0S",
+  "bau_min": "0.0",
+  "output": "-",
+  "lager": "-",
+  "amort": ""
+ },
+ {
+  "id": "small_house",
+  "name": "Small House",
+  "frei": 3,
+  "kosten": "84H/56S",
+  "bau_min": "5.0",
+  "output": "gold 0.25/h",
+  "lager": "-",
+  "amort": ""
+ },
+ {
+  "id": "builder_camp",
+  "name": "Builder Camp",
+  "frei": 4,
+  "kosten": "144H/96S",
+  "bau_min": "8.0",
+  "output": "construction->construction x0.5, 1 Slot",
+  "lager": "-",
+  "amort": ""
+ },
+ {
+  "id": "gold_vault",
+  "name": "Gold Vault",
+  "frei": 5,
+  "kosten": "84H/56S",
+  "bau_min": "5.0",
+  "output": "logistics->storage_room x2, 1 Slot",
+  "lager": "gold 100",
+  "amort": ""
+ },
+ {
+  "id": "storehouse",
+  "name": "Storehouse",
+  "frei": 5,
+  "kosten": "108H/72S",
+  "bau_min": "5.0",
+  "output": "logistics->storage_room x10, 1 Slot",
+  "lager": "wood 500,stone 500,fish 50,fur 50",
+  "amort": ""
+ },
+ {
+  "id": "large_wood_camp",
+  "name": "Large Wood Camp",
+  "frei": 6,
+  "kosten": "192H/128S",
+  "bau_min": "10.0",
+  "output": "productionx2 = 50/h je Arbeiter (Stat 25), 2 Slot(s) +2/Lv",
+  "lager": "-",
+  "amort": "7.8 h"
+ },
+ {
+  "id": "scout_post",
+  "name": "Scout Post",
+  "frei": 8,
+  "kosten": "0H/78S",
+  "bau_min": "6.0",
+  "output": "speed->expedition x0.1, 1 Slot",
+  "lager": "-",
+  "amort": ""
+ },
+ {
+  "id": "breeding_hut",
+  "name": "Breeding Hut",
+  "frei": 14,
+  "kosten": "108H/72S",
+  "bau_min": "5.0",
+  "output": "breeding->breeding x1, 1 Slot",
+  "lager": "-",
+  "amort": ""
+ },
+ {
+  "id": "hatchery",
+  "name": "Hatchery",
+  "frei": 14,
+  "kosten": "108H/72S",
+  "bau_min": "5.0",
+  "output": "breeding->hatching x1, 1 Slot",
+  "lager": "-",
+  "amort": ""
+ },
+ {
+  "id": "refinery_e2",
+  "name": "Clay Refinery",
+  "frei": 19,
+  "kosten": "0H/0S",
+  "bau_min": "14.4",
+  "output": "crafting->frame x5, 1 Slot",
+  "lager": "-",
+  "amort": ""
+ },
+ {
+  "id": "butcher_shop",
+  "name": "Butcher Shop",
+  "frei": "NIE (kein Pfad-Knoten)",
+  "kosten": "108H/72S",
+  "bau_min": "6.0",
+  "output": "production->fur x0.5, 1 Slot",
+  "lager": "-",
+  "amort": ""
+ },
+ {
+  "id": "caravanserai",
+  "name": "Caravanserai",
+  "frei": "NIE (kein Pfad-Knoten)",
+  "kosten": "96H/64S",
+  "bau_min": "5.0",
+  "output": "carry->caravan x0.1, 1 Slot",
+  "lager": "-",
+  "amort": ""
+ },
+ {
+  "id": "large_house",
+  "name": "Longhouse",
+  "frei": "NIE (kein Pfad-Knoten)",
+  "kosten": "132H/88S",
+  "bau_min": "5.0",
+  "output": "gold 0.25/h",
+  "lager": "-",
+  "amort": ""
+ },
+ {
+  "id": "large_quarry",
+  "name": "Large Quarry",
+  "frei": "NIE (kein Pfad-Knoten)",
+  "kosten": "192H/128S",
+  "bau_min": "10.0",
+  "output": "productionx2 = 50/h je Arbeiter (Stat 25), 2 Slot(s) +2/Lv",
+  "lager": "-",
+  "amort": "7.8 h"
+ },
+ {
+  "id": "lux_meat",
+  "name": "🥩 Butcher Shop",
+  "frei": "NIE (kein Pfad-Knoten)",
+  "kosten": "108H/72S",
+  "bau_min": "6.0",
+  "output": "production->meat x0.5, 1 Slot",
+  "lager": "-",
+  "amort": ""
+ },
+ {
+  "id": "trading_post",
+  "name": "Trade Center",
+  "frei": "NIE (kein Pfad-Knoten)",
+  "kosten": "120H/80S",
+  "bau_min": "5.0",
+  "output": "trade->trade_rate x0.002, 1 Slot",
+  "lager": "-",
+  "amort": ""
+ },
+ {
+  "id": "training_grounds",
+  "name": "Training Grounds",
+  "frei": "NIE (kein Pfad-Knoten)",
+  "kosten": "235H/157S",
+  "bau_min": "8.6",
+  "output": "construction->training x0, 4 Slot",
+  "lager": "-",
+  "amort": ""
+ }
+]

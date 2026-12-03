@@ -16,6 +16,17 @@ import 'package:boddygame/features/settlement/data/building_definitions.dart';
 // path — see test/overworld_path_test.dart.
 
 void main() {
+  group('the tutorial hunt is never stuck without a seat (2026-11-30)', () {
+    test('no Scout Post yet: the guided hunt still gets one slot', () {
+      expect(expeditionSlotsFor(built: 0, tutorialHunt: true), 1);
+    });
+    test('outside the tutorial the Scout Post stays the whole source', () {
+      expect(expeditionSlotsFor(built: 0, tutorialHunt: false), 0);
+      expect(expeditionSlotsFor(built: 2, tutorialHunt: true), 2);
+      expect(expeditionSlotsFor(built: 3, tutorialHunt: false), 3);
+    });
+  });
+
   group('hunt lengths come from the settlement, not from an unlock id', () {
     test('with no scouting, only the shortest hunt exists', () {
       expect(maxHuntOptionCount(0), 1);
@@ -46,13 +57,15 @@ void main() {
       expect(kFallbackBuildingDefs['scout_post']!.eraIds, ['era_1']);
     });
 
-    test('a level-1 post opens the second hunt and one extra slot', () {
+    test('a level-1 post opens the second hunt and TWO trip slots', () {
       expect(effect('huntOptions').valueAtLevel(1), 1);
-      expect(effect('expeditionSlots').valueAtLevel(1), 1);
+      // 1 → 2 (2026-11-28b, docs/balancing.md §11): two crews from the post's
+      // first level move the passive/active split toward 40/60.
+      expect(effect('expeditionSlots').valueAtLevel(1), 2);
     });
 
     test('levelling it opens the rest — every variant is reachable', () {
-      // WHICH levels open them is tuned in Dev Mode; what must hold is that
+      // WHICH levels open them is tuned in authoring; what must hold is that
       // the ladder reaches all of them, or a hunt variant would exist in
       // code and be unreachable in play.
       // Measured against the LADDER's own top rung, not the building's
@@ -76,7 +89,7 @@ void main() {
     test('the post is the WHOLE supply — no post, no expedition', () {
       // User 2026-07-29: "ohne scout post darf keine expedition möglich sein,
       // d.h nur was ich beim dev menü bei scout post einstelle gilt". The two
-      // free seats every settlement used to have were a grant no Dev-Mode
+      // free seats every settlement used to have were a grant no authoring
       // number could take away.
       expect(kBaseExpeditionSlots, 0);
     });
@@ -86,7 +99,16 @@ void main() {
       // "1.5 hunt variants at level 2" is not a thing.
       for (final type in ['huntOptions', 'expeditionSlots']) {
         expect(effect(type).levelSteps, isNotEmpty, reason: type);
-        expect(effect(type).valueAtLevel(1), 1, reason: type);
+        expect(
+          effect(type).valueAtLevel(1),
+          effect(type).valueAtLevel(1).roundToDouble(),
+          reason: type,
+        );
+        expect(
+          effect(type).valueAtLevel(2),
+          effect(type).valueAtLevel(1),
+          reason: '$type: no silent +50 % at level 2',
+        );
       }
     });
   });

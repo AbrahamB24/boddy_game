@@ -9,7 +9,7 @@ import 'package:boddygame/features/creatures/services/expedition_targets.dart';
 // the player hasn't opened.
 //
 // kFallbackAreaDefs is empty (user 2026-09-08: the three placeholder regions
-// are gone; a fresh install has no region until Dev Mode/DB defines one), so
+// are gone; a fresh install has no region until authoring/DB defines one), so
 // this file authors its own three-region fixture — inserted OUT of `order`
 // (a3, a1, a2) so "map order, not definition order" actually exercises
 // something.

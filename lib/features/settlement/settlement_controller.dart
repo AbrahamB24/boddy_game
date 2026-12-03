@@ -8,6 +8,7 @@ import '../../../core/supabase/supabase_client.dart';
 import '../../core/tuning/game_tuning.dart';
 import '../creatures/models/creature_enums.dart';
 import '../creatures/models/creature_instance.dart' show CreatureInstance;
+import '../creatures/models/expedition.dart' show kBaseExpeditionSlots;
 import '../creatures/services/breeding_controller.dart';
 import '../creatures/services/creature_defs_controller.dart';
 import '../creatures/services/creatures_controller.dart';
@@ -99,7 +100,7 @@ class SettlementController extends ChangeNotifier {
   // Singleton so both home and settlement share state (BP cap, unlocked techs)
   static final SettlementController _instance = SettlementController._();
   factory SettlementController() => _instance;
-  // Chains GameDefsController's dev-mode def changes (DB load + realtime
+  // Chains GameDefsController's authoring def changes (DB load + realtime
   // edits) into this controller's own notifyListeners — every screen
   // already listens to SettlementController, so def edits propagate with
   // no new per-screen wiring.
@@ -124,7 +125,16 @@ class SettlementController extends ChangeNotifier {
     notifyListeners();
   }
 
-  final _svc = SettlementService();
+  SettlementService _svc = SettlementService();
+
+  /// Test seams for the persist race (test/persist_race_test.dart): a fake
+  /// service and a user id without a Supabase session.
+  @visibleForTesting
+  set debugService(SettlementService svc) => _svc = svc;
+  @visibleForTesting
+  String? debugUserId;
+  @visibleForTesting
+  Future<void> debugPersist() => _persist();
 
   SettlementModel? settlement;
   ResourceModel? resources;
@@ -144,6 +154,11 @@ class SettlementController extends ChangeNotifier {
   /// See lib/features/onboarding/intro_flow.dart.
   IntroStep introStep = IntroStep.done;
 
+  /// True from the moment the tutorial is FINISHED (not skipped) until the
+  /// settlement screen has shown its closing card — see
+  /// SettlementScreen._maybeShowGraduation.
+  bool introGraduationPending = false;
+
   /// The jumpstart window is exactly the intro chain — progress-based, never
   /// wall-clock, so quitting after ten minutes costs the player nothing.
   bool get jumpstartActive => introStep.isActive;
@@ -152,11 +167,6 @@ class SettlementController extends ChangeNotifier {
   /// this tick's construction progress entirely (user 2026-09-06: "Es soll
   /// gar kein Timer laufen" — only [skipBuildWithGold] may finish it, and
   /// that already ignores construction progress altogether). Every other
-  /// True from the moment the tutorial is FINISHED (not skipped) until the
-  /// settlement screen has shown its closing card — see
-  /// SettlementScreen._maybeShowGraduation.
-  bool introGraduationPending = false;
-
   /// site's rate is untouched by this — see [_applyTick]'s own
   /// `frozenBuildingIds`. A set rather than a bool because [GameEngine.tick]
   /// works over the whole buildings list at once, one rate for everyone;
@@ -274,12 +284,13 @@ class SettlementController extends ChangeNotifier {
       return def != null && test(def);
     });
     final era = dungeonMaxStage;
-    return {
-      if (!has((d) => d.id == kHatcheryBuildingId)) DailyTaskKind.hatchEggs,
-      if (!has((d) => d.id == kHealingHutBuildingId))
-        DailyTaskKind.healMonsters,
-      if (!has((d) => d.hasEffect('craftSlots', era))) DailyTaskKind.craftItems,
-    };
+    return impossibleDailyTaskKinds(
+      hatchery: has((d) => d.id == kHatcheryBuildingId),
+      breedingHut: has((d) => d.id == kBreedingHutBuildingId),
+      healingHut: has((d) => d.id == kHealingHutBuildingId),
+      workshop: has((d) => d.hasEffect('craftSlots', era)),
+      tripSlots: kBaseExpeditionSlots + buildingExpeditionSlots,
+    );
   }
 
   void _saveDailyTasks() {
@@ -373,7 +384,7 @@ class SettlementController extends ChangeNotifier {
       final isDevF = _svc.loadIsDev(userId);
       final starsF = _svc.loadBattleStars(userId);
       final introF = _svc.loadIntroStep(userId);
-      // Dev-mode building/tech defs — RLS requires an authenticated user, so
+      // authoring building/tech defs — RLS requires an authenticated user, so
       // these load here (post-login) rather than in main.dart. Bundled
       // fallback defs are already usable before they resolve. Nothing reads
       // their results; the def maps are global.
@@ -641,8 +652,7 @@ class SettlementController extends ChangeNotifier {
   Future<void> resetSettlement() async {
     final userId = _userId;
     if (settlement == null || userId == null) return;
-    // A dev account keeps its grant float across the reset — see kDevResetFloat.
-    await _svc.resetSettlement(settlement!.id, userId, devFloat: isDev);
+    await _svc.resetSettlement(settlement!.id, userId);
 
     // These singletons cache their rows behind a _loadedOnce guard, and the
     // load() below calls them WITHOUT force — so without this the app would
@@ -763,7 +773,7 @@ class SettlementController extends ChangeNotifier {
   /// the same tick it is sent, which is not a fast expedition, it is a broken
   /// one.
   static double _travelMult(double travel) =>
-      travel <= 0 ? 1.0 : 1 / (1 + travel);
+      travel <= 0 ? 1.0 : math.max(1 - kMaxTimeCut, 1 / (1 + travel));
 
   // ── What the settlement can HOLD (user 2026-07-30) ──────────────────────
   // "Ein Lager für die Ära 1 … welches alle Produktion und Luxusressourcen
@@ -945,7 +955,7 @@ class SettlementController extends ChangeNotifier {
       total += workshopPower()[WorkshopRole.kHealSpeed] ?? 0;
     }
     // The ceiling is a DIAL since 2026-07-29 (Settlement → Heilen).
-    return total.clamp(0.0, GameTuning.i.raw(Dials.healMaxCut));
+    return softCut(total, GameTuning.i.raw(Dials.healMaxCut));
   }
 
   /// How many creatures can be under treatment AT ONCE across all functional
@@ -1114,7 +1124,7 @@ class SettlementController extends ChangeNotifier {
     // Posted TRADERS haggle on top of what the building itself is worth (user
     // 2026-07-25) — the `trade` stat's job. Same cap for both together.
     final staffed = workshopPower()[WorkshopRole.kTradeRate] ?? 0;
-    return (percent / 100 + staffed).clamp(0.0, kMaxTradeDiscount);
+    return softCut(percent / 100 + staffed, kMaxTradeDiscount);
   }
 
   /// Combined `breeding`-stat power of the creatures stationed in the MATING
@@ -1175,9 +1185,7 @@ class SettlementController extends ChangeNotifier {
     for (final c in creatures.creatures) {
       final b = active[c.assignedBuildingId];
       if (b == null || c.assignedStat != role.stat) continue;
-      if (c.isKo ||
-          creatures.isBreeding(c.id) ||
-          creatures.isOnExpedition(c.id)) {
+      if (c.isKo || creatures.isBreeding(c.id)) {
         continue;
       }
       power += c.statValue(role.stat) * role.mult * role.levelScale(b.level);
@@ -1353,7 +1361,7 @@ class SettlementController extends ChangeNotifier {
     //
     // What stood here — a code-side base table (kBaseProductionByType), a
     // passive house-gold curve (HouseEconomy) and the hall's automatic build
-    // points — was invisible in Dev Mode: the effects editor showed one set of
+    // points — was invisible in authoring: the effects editor showed one set of
     // numbers and the economy ran on another. A building now produces exactly
     // what its effect list says, and nothing at all when that list is empty.
     final era = dungeonMaxStage;
@@ -1363,7 +1371,13 @@ class SettlementController extends ChangeNotifier {
       if (def == null) continue;
       // Dev-authored per-era `production` effects add on top (level scaling is
       // baked into the effect now — per-effect factor or the global curve).
+      //
+      // Only the PSEUDO outputs land here (passive build points and the like).
+      // A `production` effect on wood/stone/coin/a good is the building's own
+      // output and runs in real time — it lives in [basePower] since
+      // 2026-11-28b, next to the idle base of every producer.
       for (final res in def.effectKeys('production')) {
+        if (isStockResource(res)) continue;
         final v = def.effectAt('production', res, era, level: b.level);
         if (v == 0) continue;
         // PASSIVE CONSTRUCTION lands here in exactly the unit it is authored
@@ -1385,6 +1399,30 @@ class SettlementController extends ChangeNotifier {
     // off the authored time now, so an unstaffed site still finishes — see
     // buildTimeCut and the note where kIntroBaseBuildPower used to live.
     return power;
+  }
+
+  /// What the BUILDINGS make per hour on their own, by resource — the stream
+  /// GameEngine.tick runs in real time, whatever the energy (user 2026-11-28b:
+  /// "Produktion läuft immer weiter, auch wenn kein Monster im Gebäude ist oder
+  /// alle zugewiesenen Monster K.O. sind").
+  ///
+  /// Every complete, running, road-connected building contributes
+  /// [BuildingDef.passiveProductionAt]: its idle base plus its authored
+  /// `production` effects on stock resources. Who is posted does not matter
+  /// here — the crew's bonus is [workshopPower]'s, which IS energy-gated.
+  Map<String, double> basePower() {
+    final connected = connectedBuildingIds;
+    final era = dungeonMaxStage;
+    final out = <String, double>{};
+    for (final b in buildings) {
+      if (!b.isComplete || b.isPaused || !connected.contains(b.id)) continue;
+      final def = placedDefOf(b);
+      if (def == null) continue;
+      def.passiveProductionAt(era, b.level).forEach((res, v) {
+        out[res] = (out[res] ?? 0) + v;
+      });
+    }
+    return out;
   }
 
   // Buildings currently reachable from the Main Hall via an unbroken road
@@ -1414,6 +1452,7 @@ class SettlementController extends ChangeNotifier {
   /// user" is already "skip the write", so a throw only ever turns a skipped
   /// save into a crash. Matches CreaturesController's own `_userId`.
   String? get _userId {
+    if (debugUserId != null) return debugUserId;
     try {
       return supabase.auth.currentUser?.id;
     } catch (_) {
@@ -1770,6 +1809,7 @@ class SettlementController extends ChangeNotifier {
       buildings,
       now,
       workshopPower: power,
+      basePower: basePower(),
       creatureCount: CreaturesController().creatures.length,
       techWood: eb.wood + _buildingResourceBonus('wood'),
       techStone: eb.stone + _buildingResourceBonus('stone'),
@@ -1879,7 +1919,7 @@ class SettlementController extends ChangeNotifier {
 
     for (var i = 0; i < jobs.length && i < benches; i++) {
       final def = kItemDefs[jobs[i].itemId];
-      // A recipe deleted in Dev Mode leaves a job nothing can finish; drop it
+      // A recipe deleted in authoring leaves a job nothing can finish; drop it
       // rather than jamming the bench behind it forever.
       if (def == null) {
         jobs[i] = jobs[i].withSeconds(-1);
@@ -1989,7 +2029,7 @@ class SettlementController extends ChangeNotifier {
     }
     final resourceId = def.resourceId;
     if (resourceId == null || def.magnitude <= 0) {
-      return '${def.name} is empty — check its Dev-Mode definition.';
+      return '${def.name} is empty — check its authoring definition.';
     }
     final next = removeItem(s.items, itemId);
     if (next == null) return 'You have none left';
@@ -2083,22 +2123,41 @@ class SettlementController extends ChangeNotifier {
     }
   }
 
+  /// Set when [_persist] is called while one is already in flight. The running
+  /// cycle snapshotted its dirty flags before the caller changed anything, so
+  /// it re-runs once on completion instead of dropping the newer state.
+  bool _persistAgain = false;
+
   Future<void> _persist() async {
     if (resources == null || energy == null || settlement == null) return;
-    if (_persisting) return;
+    if (_persisting) {
+      _persistAgain = true;
+      return;
+    }
     _persisting = true;
+    _persistAgain = false;
     final userId = _userId;
+    // Snapshot AND clear the dirty flags before the writes start (Balance-Lauf
+    // Systeme 2026-11-30): the old code cleared them AFTER the await, so a
+    // won battle that set _progressDirty while a 10-s tick persist was in
+    // flight had its flag wiped by a write that never carried it —
+    // battles_cleared / battle_stars silently stayed at the old value in the
+    // DB. A failure restores what this cycle took.
+    final progress = _progressDirty && userId != null;
+    final buildingsToo = _buildingsDirty;
+    if (progress) _progressDirty = false;
+    _buildingsDirty = false;
     try {
       await Future.wait([
         _svc.saveResources(resources!),
         _svc.saveEnergy(energy!),
         // Dirty-tracked: re-uploading 200 unchanged road rows every 5 seconds
         // forever was the single most expensive thing this app did.
-        if (_buildingsDirty) _svc.saveBuildings(buildings),
+        if (buildingsToo) _svc.saveBuildings(buildings),
         _svc.saveSettlement(settlement!),
         // Progress columns retry through here — dirty stays set until a write
         // actually lands, so a transient failure after a boss kill isn't lost.
-        if (_progressDirty && userId != null) ...[
+        if (progress) ...[
           _svc.saveBattlesCleared(userId, battlesCleared),
           _svc.saveDungeonMaxStage(userId, dungeonMaxStage),
           _svc.saveExpansionsUnlocked(userId, expansionsUnlocked),
@@ -2106,8 +2165,6 @@ class SettlementController extends ChangeNotifier {
           _svc.saveBattleStars(userId, battleStars),
         ],
       ]);
-      _buildingsDirty = false;
-      if (userId != null) _progressDirty = false;
       if (_saveFailed) {
         _saveFailed = false;
         notifyListeners();
@@ -2117,6 +2174,8 @@ class SettlementController extends ChangeNotifier {
       // UI. The dirty flags deliberately stay set on failure, so a dropped write
       // retries next cycle instead of being lost; the indicator tells the player.
       debugPrint('[SettlementController] _persist FAILED: $e\n$st');
+      if (progress) _progressDirty = true;
+      if (buildingsToo) _buildingsDirty = true;
       if (!_saveFailed) {
         _saveFailed = true;
         notifyListeners();
@@ -2124,18 +2183,13 @@ class SettlementController extends ChangeNotifier {
     } finally {
       _persisting = false;
     }
+    // Someone changed state mid-flight: write it now rather than at the next
+    // tick (the app may be closed before then). Only after a success — a
+    // failing network would otherwise spin here; the tick retries that case.
+    if (_persistAgain && !_saveFailed) await _persist();
   }
 
   // ── Actions ───────────────────────────────────────────────
-  /// Dev cheat: the pool straight to its ceiling, same "auffüllen" pattern
-  /// as the gold/wood/stone action beside it.
-  Future<void> devFillEnergy() async {
-    if (energy == null) return;
-    _applyTick(DateTime.now().toUtc());
-    energy = energy!.copyWith(energyPct: kEnergyMaxPercent);
-    notifyListeners();
-    await _persist();
-  }
 
   Future<void> addSteps(int steps) async {
     if (energy == null) return;
@@ -2146,7 +2200,7 @@ class SettlementController extends ChangeNotifier {
     // NB: step logging removed — the `step_logs` table was append-only and
     // never read anywhere, so it only ever grew and ate Supabase storage.
     // Hunts run on real steps too (user 2026-10-02) — crediting them HERE,
-    // the one place both StepTrackerService and the Dev Mode "Add steps"
+    // the one place both StepTrackerService and the authoring "Add steps"
     // shortcut funnel through, means every caller of addSteps advances a
     // hunt the same way, instead of only the hardware pedometer path doing
     // it (see ExpeditionController.creditSteps's own doc).
@@ -2395,7 +2449,7 @@ class SettlementController extends ChangeNotifier {
 
     // Slot enforcement — only for buildings that take time to build
     bool shouldQueue = false;
-    if (def.constructionSeconds > 0) {
+    if (def.constructionSecondsAt(1) > 0) {
       final active = activeConstructionCount;
       final queued = queuedConstructionCount;
       if (active < maxBuildSlots) {
@@ -2860,6 +2914,7 @@ class SettlementController extends ChangeNotifier {
     return GameEngine.hourlyRates(
       energy!,
       workshopPower(),
+      basePower: basePower(),
       techWood: eb.wood,
       techStone: eb.stone,
       techGoods: eb.food,
@@ -2892,7 +2947,12 @@ class SettlementController extends ChangeNotifier {
           )[resourceId] ??
           0;
     }
-    final effVal = def.effectAt('production', resourceId, era, level: b.level);
+    // The building's own output — authored `production` effects AND the idle
+    // base every producer has since 2026-11-28b — read through the one
+    // function the tick reads ([basePower]), so the rows still add up.
+    final effVal = isStockResource(resourceId)
+        ? def.passiveProductionAt(era, b.level)[resourceId] ?? 0
+        : def.effectAt('production', resourceId, era, level: b.level);
     if (effVal != 0) {
       amount += effVal;
     }
@@ -3181,7 +3241,8 @@ class SettlementController extends ChangeNotifier {
   Future<void> advanceBattlesCleared({int? toBattle}) async {
     final next = toBattle ?? battlesCleared + 1;
     if (next <= battlesCleared) return;
-    final grew = partySizeForBattle(next) > partySizeForBattle(battlesCleared);
+    final grew =
+        partySizeForBattle(next + 1) > partySizeForBattle(battlesCleared + 1);
     // Expansion rewards come from the authored path nodes.
     final newExpansions =
         pathExpansionsGranted(next) - pathExpansionsGranted(battlesCleared);
@@ -3425,7 +3486,12 @@ class SettlementController extends ChangeNotifier {
         CreaturesController().hurtCreatures.isEmpty) {
       next = next.next;
     }
+    if (next == IntroStep.healStarter) await ensureTutorialHealGoods();
     await _setIntroStep(next);
+    if (introStep == IntroStep.done && from == IntroStep.secondNode) {
+      introGraduationPending = true;
+      notifyListeners();
+    }
     if (introStep == IntroStep.done) {
       GameEventLog().add(
         GameEventKind.building,
@@ -3433,26 +3499,13 @@ class SettlementController extends ChangeNotifier {
         // other screen — the intro cards were corrected to it on 2026-09-06
         // (see intro_flow.dart's buildRoad card) and this one, the very last
         // thing the tutorial says, was left behind calling it something the
-    if (next == IntroStep.healStarter) await ensureTutorialHealGoods();
         // player has never seen (fixed 2026-09-21).
-    if (introStep == IntroStep.done && from == IntroStep.secondNode) {
-      introGraduationPending = true;
-      notifyListeners();
-    }
         'Tutorial complete! Road connectivity is enforced for real now '
         '— keep every new building linked back to the Castle via '
         'Build ▸ Roads.',
       );
     }
   }
-
-  /// Player-initiated "✕ Skip" — ends the chain and the jumpstart at once.
-  Future<void> skipIntro() => _setIntroStep(IntroStep.done);
-
-  /// Dev-mode only: replays the intro from the top. Existing accounts are
-  /// backfilled to `done` by migration 0005, so without this there is no way
-  /// to see the flow again on an account that already has progress.
-  Future<void> restartIntro() => _setIntroStep(IntroStep.welcome);
 
   /// The heal step's promise is "this cannot fail" — but healing really costs
   /// goods, and accounts created while the jumpstart fish was mis-stored (see
@@ -3477,6 +3530,9 @@ class SettlementController extends ChangeNotifier {
     notifyListeners();
     await _persist();
   }
+
+  /// Player-initiated "✕ Skip" — ends the chain and the jumpstart at once.
+  Future<void> skipIntro() => _setIntroStep(IntroStep.done);
 
   Future<void> _setIntroStep(IntroStep step) async {
     if (introStep == step) return;

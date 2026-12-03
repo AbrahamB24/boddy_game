@@ -1,15 +1,18 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart' hide Text;
 
 import '../../../core/theme/ui_kit.dart';
 import '../../../core/theme/ui_theme.dart';
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/theme/voxel_kit.dart'
-    show VoxelBackdrop, VoxelBar, VoxelShape, Voxel, vr;
+    show VoxelBar, VoxelShape, Voxel, vr;
 import '../../../core/ui/game_text.dart';
 import '../../../core/ui/pressable.dart';
 import '../models/creature_enums.dart';
 import '../models/creature_instance.dart';
 import '../services/creature_power.dart';
+import '../../common/widgets/monster_tile_grid.dart' show kMonsterTileAspect;
 import 'creature_card.dart' show TileValue;
 import 'creature_family.dart' show CreatureFigure, creatureHpColor;
 import 'creature_sprite.dart';
@@ -24,6 +27,7 @@ import 'rarity_frame.dart';
 class TradingCard extends StatelessWidget {
   final CreatureInstance? creature;
   final VoidCallback? onTap;
+
   /// The health bar. null = only where it is relevant: the monster is hurt,
   /// knocked out or being treated. Fights and team screens say true, screens
   /// where health does not matter (breeding, catching, work) say false.
@@ -68,6 +72,13 @@ class TradingCard extends StatelessWidget {
       final s = box.maxWidth.isFinite
           ? (box.maxWidth / 150).clamp(0.55, 1.3)
           : 1.0;
+      // The card fills its box; a box with no height of its own (a tile in a
+      // Wrap or a Column inside a scroll view, e.g. PickerStage's card strip)
+      // gets the grid tile's shape instead of an infinite Stack, which threw
+      // "A Stack requires bounded constraints" and blanked the whole picker.
+      if (!box.maxHeight.isFinite) {
+        return AspectRatio(aspectRatio: kMonsterTileAspect, child: _card(s));
+      }
       return _card(s);
     },
   );
@@ -121,7 +132,10 @@ class TradingCard extends StatelessWidget {
                     color: mid.withValues(alpha: legendary ? 0.55 : 0.4),
                     blurRadius: 8,
                   ),
-                  const BoxShadow(color: Color(0x73000000), offset: Offset(3, 3)),
+                  const BoxShadow(
+                    color: Color(0x73000000),
+                    offset: Offset(3, 3),
+                  ),
                 ],
               ),
               padding: EdgeInsets.all(rim),
@@ -145,10 +159,12 @@ class TradingCard extends StatelessWidget {
                         child: Opacity(
                           opacity: ko ? 0.35 : 1,
                           child: Transform.scale(
-                            scale: 1.1,
+                            // Bigger (user 2026-12-01), still standing on the
+                            // bottom edge.
+                            scale: 1.55,
                             alignment: Alignment.bottomCenter,
                             child: FractionalTranslation(
-                              translation: const Offset(0, 0.09),
+                              translation: const Offset(0, 0.12),
                               child: CreatureFigure(
                                 imageUrl: c.imageUrl,
                                 element: element,
@@ -273,10 +289,9 @@ class TradingCard extends StatelessWidget {
                               offset: Offset(0, -5 * s),
                               child: Text(
                                 'Lv ${atLevel ?? c.level}',
-                                style: Ui.dim(size: 11 * s).copyWith(
-                                  color: Colors.white,
-                                  shadows: _edge,
-                                ),
+                                style: Ui.dim(
+                                  size: 11 * s,
+                                ).copyWith(color: Colors.white, shadows: _edge),
                               ),
                             ),
                           ],
@@ -301,9 +316,30 @@ class TradingCard extends StatelessWidget {
                             ),
                           ),
                         ),
+                      // Flags start UNDER the power/level column. Ui text
+                      // never goes below 12 px, so on a small card that column
+                      // is taller than 44 * s and the "CATCH 58" flag sat on
+                      // the level (UX pass 2026-11-26).
                       for (var i = 0; i < extras.length && i < 3; i++)
                         Positioned(
-                          top: 44 * s + i * 17 * s,
+                          top:
+                              math.max(
+                                44 * s,
+                                3 * s +
+                                    math.max(
+                                          12.0,
+                                          (22 * s + 1).roundToDouble(),
+                                        ) *
+                                        1.15 +
+                                    math.max(
+                                          12.0,
+                                          (11 * s + 1).roundToDouble(),
+                                        ) *
+                                        1.15 -
+                                    5 * s +
+                                    2,
+                              ) +
+                              i * math.max(17 * s, 14),
                           right: 0,
                           child: _flag(extras[i], s),
                         ),

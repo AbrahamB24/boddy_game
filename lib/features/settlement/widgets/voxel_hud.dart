@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/ui_kit.dart';
 
 import '../../../core/theme/ui_art.dart';
-import '../../../core/theme/voxel_icons.dart' show GameIcon;
+import '../../../core/theme/voxel_icons.dart' show PixelIcon;
 import '../../../core/theme/voxel_kit.dart';
 import '../../../core/ui/pressable.dart';
 
@@ -22,16 +22,27 @@ abstract final class VoxelHud {
   static const LinearGradient gradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFF427983), Color(0xFF316069), Color(0xFF1D3F46)],
+    colors: [Color(0xFF855040), Color(0xFF6A3D30), Color(0xFF46261D)],
     stops: [0.0, 0.5, 1.0],
   );
 
-  static const Color plate = Color(0xFF316069);
-  static const Color plateDeep = Color(0xFF244B52);
+  /// The BUTTONS' plate (user 2026-11-30: "Buttons im Rot der Dachziegel"): the
+  /// roof tiles of the buildings ([Fachwerk.tile] family), lit at the top and
+  /// falling to the dark tile. The resource bar keeps the teal [gradient].
+  static const LinearGradient tileGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFFDC7A3E), Color(0xFFC9622E), Color(0xFF8E3B1C)],
+    stops: [0.0, 0.5, 1.0],
+  );
+  static const Color tileRim = Color(0x99F0A468);
+
+  static const Color plate = Color(0xFF6A3D30);
+  static const Color plateDeep = Color(0xFF532E23);
 
   /// Text on the plates: bright ink, a quieter weight, and the two states.
-  static const Color ink = Color(0xFFEBF5F5);
-  static const Color inkSoft = Color(0xFFB7CBCC);
+  static const Color ink = Color(0xFFF5F0EB);
+  static const Color inkSoft = Color(0xFFCDC2B6);
   static const Color warn = Color(0xFFFF8A5C);
   static const Color good = Color(0xFF4AE08F);
 
@@ -50,11 +61,11 @@ abstract final class VoxelHud {
   /// The colour of a resource's stock bar (the store's fill under its figure).
   static Color stockColor(String resourceId) => switch (resourceId) {
     'wood' => const Color(0xFFD8A060),
-    'stone' => const Color(0xFFB9C6CC),
+    'stone' => const Color(0xFFCCC3B9),
     'fish' => const Color(0xFF7FC8E8),
     'gold' => const Color(0xFFFFD96A),
     'housing' => const Color(0xFFC9A0E8),
-    _ => const Color(0xFFA9C9CC),
+    _ => const Color(0xFFCDBCA8),
   };
 }
 
@@ -71,6 +82,9 @@ class VoxelCell extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final int notch;
 
+  /// A BUTTON: the roof-tile red instead of the teal of the info cells.
+  final bool tile;
+
   const VoxelCell({
     super.key,
     required this.child,
@@ -78,6 +92,7 @@ class VoxelCell extends StatelessWidget {
     this.color,
     this.padding = const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
     this.notch = 2,
+    this.tile = false,
   });
 
   @override
@@ -85,8 +100,14 @@ class VoxelCell extends StatelessWidget {
     final block = DecoratedBox(
       decoration: ShapeDecoration(
         color: color,
-        gradient: color == null ? VoxelHud.gradient : null,
-        shape: VoxelShape(notch: notch, light: VoxelHud.rim, shade: color != null),
+        gradient: color == null
+            ? (tile ? VoxelHud.tileGradient : VoxelHud.gradient)
+            : null,
+        shape: VoxelShape(
+          notch: notch,
+          light: tile ? VoxelHud.tileRim : VoxelHud.rim,
+          shade: color != null,
+        ),
         shadows: voxelDrop(depth: 2),
       ),
       child: Padding(padding: padding, child: child),
@@ -118,6 +139,7 @@ class VoxelEnergyBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final over = percent > 100;
+    // A small phone has no room for the word: the battery already says it.
     const bar = Color(0xFFFFD96A); // always gold (user 2026-11-17)
     return Stack(
       clipBehavior: Clip.none,
@@ -127,12 +149,13 @@ class VoxelEnergyBlock extends StatelessWidget {
           button: true,
           child: VoxelCell(
             onTap: onTap,
-            padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 5),
             child: Row(
               children: [
-                // The battery icon on its own, no green box (user 2026-11-17).
-                const GameIcon('battery', size: 48),
-                const SizedBox(width: 8),
+                // The glossy battery picture did not fit the pixel UI (user
+                // 2026-11-30): the pixel bolt, like every other cell's glyph.
+                const PixelIcon(Icons.bolt, size: 30, color: bar),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -145,41 +168,48 @@ class VoxelEnergyBlock extends StatelessWidget {
                           Text(
                             '${percent.round()}%',
                             style: Voxel.text(
-                              size: 28,
+                              size: 22,
                               color: over ? bar : UiPalette.text,
                             ).copyWith(height: 1.0),
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            'Energy',
-                            style: Voxel.text(
-                              size: 15,
-                              color: UiPalette.textSoft,
-                            ),
-                          ),
+                          // Gives way on a small phone (667 px: it ran 2 px
+                          // into "23 h left"); the figure and time matter more.
+                          // (The word "Energy" is gone: the bolt says it, and the
+                          // box now matches the cells beside it, user 2026-11-30.)
                           // "left" now stands in the top row, next to the time
                           // (user 2026-11-17), the bar runs full width below.
                           const Spacer(),
-                          Text(
-                            timeLeft,
-                            style: Voxel.text(size: 16, color: UiPalette.text),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            'left',
-                            style: Voxel.text(
-                              size: 13,
-                              color: UiPalette.textSoft,
+                          // An empty pool said "— left" (UX pass 2026-11-25):
+                          // it now says so in words, in the warning colour,
+                          // since this is the state that slows everything.
+                          if (percent < 0.5)
+                            const SizedBox.shrink()
+                          else ...[
+                            Text(
+                              timeLeft,
+                              style: Voxel.text(
+                                size: 16,
+                                color: UiPalette.text,
+                              ),
                             ),
-                          ),
+                            const SizedBox(width: 5),
+                            Text(
+                              'left',
+                              style: Voxel.text(
+                                size: 13,
+                                color: UiPalette.textSoft,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                       const SizedBox(height: 1),
                       VoxelBar(
                         value: percent / maxPercent,
                         color: bar,
-                        height: 14,
-                        block: 9,
+                        height: 10,
+                        block: 7,
                         onDark: true,
                       ),
                     ],

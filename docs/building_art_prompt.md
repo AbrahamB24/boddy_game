@@ -93,7 +93,7 @@ from the app's own tile size, so they cannot drift from it.
 ## If the base does not fill the image
 
 It usually will not — a generator returns a square with air round the building.
-Do not crop: Dev Mode ▸ the building ▸ under the PNG, three numbers place it.
+Do not crop: the footprint/offset numbers in the building definition place it.
 
 | | |
 |---|---|

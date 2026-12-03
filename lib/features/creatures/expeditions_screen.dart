@@ -269,7 +269,8 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
         // WHY NOTHING CAN GO, before the composer (user 2026-07-29: the base
         // pool is 0, so a settlement with no Scout Post has an empty screen
         // and no idea it is missing a building).
-        if (_ctrl.noSlots) ...[_noSlotsBanner(), const SizedBox(height: 10)],
+        // (The "No expedition slots" banner is gone, user 2026-11-30: the Start
+        // button already says it.)
         // LAYOUT 2, "Drei Schritte" (user 2026-11-04): Target, Group and Start
         // as three numbered steps side by side, and what is out as one strip
         // along the foot — it only exists once something IS out.
@@ -304,34 +305,29 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
   // Only ever built once [running] is non-empty — see [_layout]. One compact
   // card per trip, side by side; the strip scrolls sideways when there are
   // more trips than fit.
-  static const double _stripHeight = 92;
+  // Slim (user 2026-11-30: "Out now ist zu gross und mächtig") — a thin line
+  // under the steps, so the three steps keep the room.
+  static const double _stripHeight = 50;
 
   Widget _outNowStrip(List<Expedition> running) => SizedBox(
     height: _stripHeight,
     child: zoneBox(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       child: Row(
         children: [
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'OUT NOW',
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 12,
-                  letterSpacing: 1.0,
-                  color: UiPalette.accent,
-                ),
-              ),
-              Text(
-                '${_ctrl.activeCount}/${_ctrl.maxSlots}',
-                style: TextStyle(fontSize: 11, color: UiPalette.textFaint),
-              ),
-            ],
+          Text(
+            // Counts a finished trip too, until it is collected (user
+            // 2026-11-30: "auch wenn sie schon fertig ist").
+            'EXPEDITIONS ${running.length}'
+            '/${_ctrl.maxSlots < running.length ? running.length : _ctrl.maxSlots}',
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 11,
+              letterSpacing: 0.8,
+              color: UiPalette.accent,
+            ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
@@ -352,49 +348,53 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
     final now = DateTime.now();
     final ready = e.isReadyToCollect(now);
     return Container(
-      width: 270,
+      width: 300,
       clipBehavior: Clip.antiAlias,
       decoration: raisedTile(lit: ready),
       child: Row(
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             child: RadialTimer(
               value: e.progress(now),
               emoji: e.type.emoji,
               ready: ready,
-              size: 40,
+              size: 28,
             ),
           ),
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text(
-                  _tripTitle(e),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w400,
-                    fontSize: 12,
-                    color: UiPalette.tanShadow,
+                Flexible(
+                  child: Text(
+                    _tripTitle(e),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w400,
+                      fontSize: 11,
+                      color: UiPalette.tanShadow,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 3),
-                PillBadge(
-                  text: ready
+                const SizedBox(width: 6),
+                Text(
+                  ready
                       ? 'READY'
                       : e.isStepGated
                       ? '${e.stepsWalked}/${e.stepsTarget} steps'
                       : fmtTripDuration(e.remaining(now)),
-                  color: ready ? UiPalette.gold : UiPalette.tanShadow,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: ready ? UiPalette.better : UiPalette.textFaint,
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 6),
-          Column(
+          Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (e.type == ExpeditionType.capture && ready)
@@ -413,7 +413,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
                         child: _skipChip(e),
                       )
                     : _skipChip(e),
-              const SizedBox(height: 4),
+              const SizedBox(width: 4),
               _miniChip('✕', danger: true, onTap: () => _confirmCancel(e)),
             ],
           ),
@@ -534,15 +534,36 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
     children: [
       if (showTypeSwitch) ...[_typeSwitch(kind), const SizedBox(height: 8)],
       Expanded(
+        // No scrolling here (user 2026-11-30: "bei target muss ich scrollen,
+        // was ich nicht will"): two resources per row, and whatever still
+        // does not fit is scaled down as a whole.
         child: kind == ExpeditionTargetKind.gather
-            ? ListView.separated(
-                padding: EdgeInsets.zero,
-                itemCount: gatherTargets.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 6),
-                itemBuilder: (_, i) => _gatherRow(
-                  gatherTargets[i],
-                  selected: gatherTargets[i].id == selectedGatherId,
-                ),
+            ? LayoutBuilder(
+                builder: (context, c) {
+                  const gap = 6.0;
+                  final w = (c.maxWidth - gap) / 2;
+                  return FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      width: c.maxWidth,
+                      child: Wrap(
+                        spacing: gap,
+                        runSpacing: gap,
+                        children: [
+                          for (final t in gatherTargets)
+                            SizedBox(
+                              width: w,
+                              child: _gatherRow(
+                                t,
+                                selected: t.id == selectedGatherId,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               )
             : _huntPickerSection(areas),
       ),
@@ -650,7 +671,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
                     ),
                   ),
                   Text(
-                    reason ?? '${stock.toStringAsFixed(0)} left',
+                    reason ?? 'Unlimited',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -695,17 +716,31 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
             ),
           ),
         Expanded(
-          child: ListView.separated(
-            padding: EdgeInsets.zero,
-            itemCount: kCaptureHuntOptions.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 6),
-            itemBuilder: (_, i) => _huntDurationRow(
-              i,
-              locked: i >= unlocked,
-              // The tutorial's own lit control (user 2026-10-01) — only the
-              // shortest variant ever carries it, and only until the hunt it
-              // starts actually exists.
-              spotlight: i == 0 && _huntTutorial && _tutorialHunt == null,
+          child: LayoutBuilder(
+            builder: (context, c) => FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                width: c.maxWidth,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < kCaptureHuntOptions.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 6),
+                      _huntDurationRow(
+                        i,
+                        locked: i >= unlocked,
+                        // The tutorial's own lit control (user 2026-10-01) —
+                        // only the shortest variant ever carries it, and only
+                        // until the hunt it starts actually exists.
+                        spotlight:
+                            i == 0 && _huntTutorial && _tutorialHunt == null,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -842,48 +877,6 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
       ),
     );
   }
-
-  /// The one thing worth saying when the settlement cannot send anything at
-  /// all. A row of tiles that all refuse to open is not an explanation.
-  Widget _noSlotsBanner() => SizedBox(
-    width: double.infinity,
-    // A cream card with a gold underside, not a gold button-lookalike: it is
-    // a notice, and only pressable things are gold.
-    child: uiCard(
-      padding: const EdgeInsets.all(12),
-      deep: UiPalette.tanShadow,
-      child: Row(
-        children: [
-          const Text('🧭', style: TextStyle(fontSize: 22)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'No expedition slots',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w400,
-                    fontSize: 13,
-                    color: UiPalette.tanShadow,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                const Text(
-                  'A Scout Post is what grants them — build one, or level it up.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w400,
-                    color: UiPalette.tanShadow,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 
   Widget _miniChip(String label, {bool danger = false, VoidCallback? onTap}) =>
       danger

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import '../supabase/supabase_client.dart';
@@ -12,7 +14,7 @@ part 'dials.dart';
 
 // ── Every hardcoded number, in one place and editable ──────────────────────
 // User 2026-07-29: "Grundsätzlich will ich dies alles einstellen können … Ich
-// will 'unabhängig' von dir sein. Alles was ich im Devmode eingebe, soll direkt
+// will 'unabhängig' von dir sein. Alles was ich im authoring eingebe, soll direkt
 // übernommen werden für alle." — and, on the shape of it: "mir ist wichtig,
 // dass es so einfach und übersichtlich wie nur möglich ist."
 //
@@ -27,13 +29,13 @@ part 'dials.dart';
 // Each dial is declared ONCE, right here, with the four things both sides need:
 // what it is called, what it means, what it defaults to, and how to read its
 // value back in words. The game reads it through a named getter (so no call
-// site changed) and Dev Mode RENDERS THE SAME DECLARATION — there is no second
+// site changed) and authoring RENDERS THE SAME DECLARATION — there is no second
 // list of labels to keep in sync, and adding a dial is one entry, not a model
 // field plus a form field plus a save path.
 //
 // Values live in the `game_config` table (key/value jsonb), one row per group —
 // the very pattern species_balance / xp_balance / heal_balance already use. So
-// a dial set in Dev Mode is live for everyone on the next load, and a dial
+// a dial set in authoring is live for everyone on the next load, and a dial
 // never set falls back to the code default below.
 
 /// Which menu a dial belongs to, and where its values are stored.
@@ -136,7 +138,7 @@ class Dial {
 }
 
 /// The live values. Read through the named getters in `dials.dart` — nothing
-/// outside this file and the Dev-Mode menu should touch it by id.
+/// outside this file and the authoring menu should touch it by id.
 class GameTuning extends ChangeNotifier {
   GameTuning._();
   static final GameTuning i = GameTuning._();

@@ -1,0 +1,513 @@
+// TEMPORARY balance probe (balance-systems run 2026-11-29b). Loads the LIVE
+// dumps from docs/qa/balance/2026-11-29 and drives the real CombatEngine.
+// Copy kept as docs/qa/balance/2026-11-29b/probe2_test.dart.txt; delete from test/.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:boddygame/core/tuning/game_tuning.dart';
+import 'package:boddygame/features/creatures/models/ability_def.dart';
+import 'package:boddygame/features/creatures/models/combatant.dart';
+import 'package:boddygame/features/creatures/models/creature_enums.dart';
+import 'package:boddygame/features/creatures/models/creature_instance.dart';
+import 'package:boddygame/features/creatures/models/path_node.dart';
+import 'package:boddygame/features/creatures/models/species_balance.dart';
+import 'package:boddygame/features/creatures/models/species_def.dart';
+import 'package:boddygame/features/creatures/services/combat_engine.dart';
+import 'package:boddygame/features/creatures/services/combat_tuning.dart';
+import 'package:boddygame/features/creatures/services/combat_monte_carlo.dart';
+import 'package:boddygame/features/creatures/services/stat_budget.dart';
+import 'package:boddygame/features/creatures/services/overworld_path.dart';
+
+const dir = 'docs/qa/balance/2026-11-29';
+const outDir = 'docs/qa/balance/2026-11-29b';
+dynamic _j(String f) => jsonDecode(File('$dir/$f').readAsStringSync());
+final _env = Platform.environment;
+
+void applyPrices() {
+  final pr = _env['PROBE_PRICE']; // "hp,atk,def,spd"
+  if (pr == null) return;
+  final v = pr.split(',').map(double.parse).toList();
+  GameTuning.i.set('statPriceHp', v[0]);
+  GameTuning.i.set('statPriceAttack', v[1]);
+  GameTuning.i.set('statPriceDefense', v[2]);
+  GameTuning.i.set('statPriceSpeed', v[3]);
+}
+
+void loadLive() {
+  kSpeciesDefs.clear();
+  final rerolled = _env['PROBE_SPECIES'];
+  final speciesRows = rerolled == null
+      ? _j('live_species_defs.json') as List
+      : jsonDecode(File('$outDir/$rerolled').readAsStringSync()) as List;
+  for (final r in speciesRows) {
+    final inf = _env['PROBE_INFERNO']; // "atkBase,atkGrowth,defBase,defGrowth"
+    if (inf != null && r['id'] == 'infernoclaw') {
+      final v = inf.split(',').map(double.parse).toList();
+      for (final (k, b, g) in [('attack', v[0], v[1]), ('defense', v[2], v[3])]) {
+        r['stats'][k] = {
+          'growth': g,
+          'stage_base': [b, b * 1.25, b * 1.5625],
+        };
+      }
+    }
+    final s = SpeciesDef.fromDefRow((r as Map).cast<String, dynamic>());
+    kSpeciesDefs[s.id] = s;
+  }
+  kAbilityDefs.clear();
+  for (final r in _j('live_ability_defs.json') as List) {
+    final a = AbilityDef.fromDefRow((r as Map).cast<String, dynamic>());
+    kAbilityDefs[a.id] = a;
+  }
+  final cfg = _j('live_game_config.json')['rows'] as List;
+  for (final row in cfg) {
+    final key = row['key'] as String;
+    final v = jsonDecode(row['v'] as String) as Map<String, dynamic>;
+    if (key == 'xp_balance') kXpBalance = XpConfig.fromJson(v);
+    if (key == 'species_balance') kSpeciesBalance = SpeciesBalance.fromJson(v);
+    if (key.startsWith('tuning_')) {
+      for (final e in v.entries) {
+        if (e.value is num) GameTuning.i.set(e.key, (e.value as num).toDouble());
+      }
+    }
+  }
+  kPathNodes.clear();
+  for (final r in _j('live_path_nodes.json')['rows'] as List) {
+    kPathNodes['n${r['node_order']}'] = PathNode.fromDefRow({
+      'id': 'n${r['node_order']}',
+      'name': 'n${r['node_order']}',
+      'node_order': r['node_order'],
+      'area_id': r['area_id'],
+      'is_boss': r['is_boss'],
+      'enemies': jsonDecode(r['e'] as String),
+      'rewards': jsonDecode(r['r'] as String),
+    });
+  }
+  // Option under test.
+  applyPrices();
+  if (_env['PROBE_SPD'] != null) {
+    GameTuning.i.set('ctbSpeedExponent', double.parse(_env['PROBE_SPD']!));
+  }
+  if (_env['PROBE_REF'] != null) {
+    GameTuning.i.set('defenseRefBlend', double.parse(_env['PROBE_REF']!));
+  }
+  if (_env['PROBE_DS'] != null) {
+    CombatTuning().damageScale = double.parse(_env['PROBE_DS']!);
+  }
+  if (_env['PROBE_DW'] != null) {
+    CombatTuning().defenseWeight = double.parse(_env['PROBE_DW']!);
+  }
+}
+
+String get tag =>
+    'spd${_env['PROBE_SPD'] ?? GameTuning.i.raw('ctbSpeedExponent')}_dw${_env['PROBE_DW'] ?? CombatTuning().defenseWeight}_ref${_env['PROBE_REF'] ?? 0}_ds${_env['PROBE_DS'] ?? 0.55}${_env['PROBE_INFERNO'] == null ? '' : '_inf'}_pr${_env['PROBE_PRICE'] ?? 'def'}_${_env['PROBE_SPECIES'] ?? 'live'}${_env['PROBE_ISO'] == null ? '' : '_iso' + _env['PROBE_ISO']!}';
+
+int stageFor(SpeciesDef s, int level) =>
+    level >= s.evoLevel2 ? 2 : (level >= s.evoLevel1 ? 1 : 0);
+
+CreatureInstance mon(SpeciesDef s, int level, math.Random rng, {int? stage}) {
+  final c = CreatureInstance(
+    id: 'c${rng.nextInt(1 << 30)}',
+    userId: 'u',
+    speciesId: s.id,
+    gender: CreatureGender.male,
+    level: level,
+    stage: stage ?? stageFor(s, level),
+    statBase: CreatureInstance.rollBaseGenes(s, rng),
+    statSlope: CreatureInstance.rollSlopeGenes(s, rng),
+    learnedAbilityIds: null,
+  )..backfillAbilities();
+  // Evolution adds each stage's base bump to the genes (CreaturesController
+  // .evolve) — a monster at stage 1/2 carries it.
+  for (var st = 0; st < c.stage; st++) {
+    for (final stat in CreatureStat.values) {
+      c.statBase[stat] =
+          (c.statBase[stat] ?? 0) + s.statCurve(stat).evolutionBonus(st);
+    }
+  }
+  c.hp = c.maxHp;
+  return c;
+}
+
+class Fight {
+  bool won = false;
+  int actions = 0;
+  double hpLoss = 0;
+}
+
+Fight fight(List<Combatant> players, List<Combatant> enemies, math.Random rng) {
+  final e = CombatEngine(players: players, enemies: enemies, rng: rng);
+  final f = Fight();
+  var guard = 0;
+  while (e.outcome == null && guard < 800) {
+    if (e.needsPlayerSwitch && e.autoSwitchIn()) continue;
+    if (e.isPlayerTurn) f.actions++;
+    e.performAutoAction();
+    guard++;
+  }
+  f.won = e.outcome == CombatOutcome.victory;
+  final mx = players.fold<int>(0, (s, c) => s + c.maxHp);
+  final hp = players.fold<int>(0, (s, c) => s + c.hp.clamp(0, c.maxHp));
+  f.hpLoss = 1 - hp / mx;
+  e.dispose();
+  return f;
+}
+
+/// Iso-power budget factor (PROBE_ISO="eHp,eAtk,eDef,eSpd"): scales an
+/// archetype's combat budget so prod(share^e) matches the allrounder's.
+double iso(CombatArchetype a) {
+  final f = _env['PROBE_ARCHF'];
+  if (f != null) return double.parse(f.split(',')[a.index]);
+  final x = _env['PROBE_ISO'];
+  if (x == null) return 1;
+  final e = x.split(',').map(double.parse).toList();
+  double pw(CombatArchetype k) {
+    final w = kCombatArchetypeWeights[k]!;
+    var p = 1.0;
+    for (var i = 0; i < 4; i++) {
+      p *= math.pow(w[combatStats[i]]!, e[i]);
+    }
+    return p;
+  }
+  final tot = e.reduce((a, b) => a + b);
+  return math.pow(pw(CombatArchetype.allrounder) / pw(a), 1 / tot).toDouble();
+}
+
+String pct(double v) => '${(v * 100).round()}%';
+
+const combatStats = [
+  CreatureStat.hp,
+  CreatureStat.attack,
+  CreatureStat.defense,
+  CreatureStat.speed,
+];
+
+/// Budget-normalised copy of a live species' stat PROFILE: its real
+/// HP/ATK/DEF/SPD shares at [level], put on the common budget (like
+/// standardCombatant), neutral element, attack only. Isolates "is this stat
+/// distribution fair" from rarity and type.
+Combatant profileCombatant(SpeciesDef s, int level, bool player, String id) {
+  final st = stageFor(s, level);
+  final raw = {
+    for (final k in combatStats)
+      k: s.stats[k]!.baseAt(st) + s.stats[k]!.growth * (level - 1),
+  };
+  final sum = raw.values.reduce((a, b) => a + b);
+  final combatBase = defaultBudget(rarity: CreatureRarity.common).combatBase;
+  final growth = 1 + kBudgetGrowthPerLevel * (level - 1);
+  return Combatant(
+    id: id,
+    name: s.id,
+    element: CreatureElement.fire,
+    rarity: CreatureRarity.common,
+    isPlayerSide: player,
+    level: level,
+    stats: {
+      for (final k in combatStats)
+        k: math.max(1, (raw[k]! / sum * combatBase * growth).round()),
+    },
+    abilities: const [],
+  );
+}
+
+String shares(SpeciesDef s, int level) {
+  final st = stageFor(s, level);
+  final raw = {
+    for (final k in combatStats)
+      k: s.stats[k]!.baseAt(st) + s.stats[k]!.growth * (level - 1),
+  };
+  final sum = raw.values.reduce((a, b) => a + b);
+  return combatStats
+      .map((k) => '${k.name.substring(0, 2)} ${(raw[k]! / sum * 100).round().toString().padLeft(2)}')
+      .join(' ');
+}
+
+double _corr(List<double> x, List<double> y) {
+  final n = x.length;
+  final mx = x.reduce((a, b) => a + b) / n, my = y.reduce((a, b) => a + b) / n;
+  var sxy = 0.0, sxx = 0.0, syy = 0.0;
+  for (var i = 0; i < n; i++) {
+    sxy += (x[i] - mx) * (y[i] - my);
+    sxx += (x[i] - mx) * (x[i] - mx);
+    syy += (y[i] - my) * (y[i] - my);
+  }
+  return sxy / math.sqrt(sxx * syy);
+}
+
+void main() {
+  setUpAll(loadLive);
+
+  test('W: re-roll combat stats with prices + new evo levels', () {
+    // Keeps each species' stored role (archetype | work prios | maturity) and
+    // its WORK stats; re-rolls only the combat half on the priced budget.
+    // Starters: exact archetype spread (no jitter) on the default budget.
+    final rows = (_j('live_species_defs.json') as List).cast<Map<String, dynamic>>();
+    final jitter = double.parse(_env['PROBE_JITTER'] ?? '0.35');
+    final rng = math.Random(int.parse(_env['PROBE_SEED'] ?? '20261129'));
+    final out = <Map<String, dynamic>>[];
+    final sql = StringBuffer();
+    final evo = StringBuffer();
+    rows.sort((a, b) => (a['id'] as String).compareTo(b['id'] as String));
+    for (final r in rows) {
+      final d = SpeciesDef.fromDefRow(r);
+      final parts = (r['role'] as String? ?? '').split('|');
+      final arch = CombatArchetype.values.firstWhere((a) => a.name == parts[0],
+          orElse: () => CombatArchetype.allrounder);
+      final maturity = parts.length > 2 && parts[2].isNotEmpty ? double.parse(parts[2]) : 0.0;
+      final starter = isStarterSpecies(d);
+      final budget = defaultBudget(rarity: d.rarity, tier: d.tier);
+      final curves = withEvoBumps(rollCurves(
+        combat: arch,
+        workPriorities: const [],
+        budget: budget,
+        rng: rng,
+        jitter: starter ? 0.0 : jitter,
+        maturityBias: maturity,
+      ));
+      final stats = Map<String, dynamic>.from(r['stats'] as Map);
+      final combatJson = <String, dynamic>{};
+      for (final st in CreatureStat.values.where((x) => x.isCombat)) {
+        final c = curves[st]!;
+        final j = {
+          'growth': double.parse(c.growth.toStringAsFixed(4)),
+          'stage_base': [for (final b in c.stageBase) double.parse(b.toStringAsFixed(4))],
+        };
+        stats[st.name] = j;
+        combatJson[st.name] = j;
+      }
+      final e1 = (r['evo_level_1'] as num).toInt();
+      final e2 = (r['evo_level_2'] as num).toInt();
+      var n1 = e1;
+      switch (d.rarity) {
+        case CreatureRarity.epic:
+          n1 = (18 + (e1 - 24) * 0.4).round();
+        case CreatureRarity.rare:
+          n1 = (16 + (e1 - 21) * 0.4).round();
+        case CreatureRarity.uncommon:
+          n1 = (14 + (e1 - 24) * 0.4).round();
+        default:
+          break;
+      }
+      final n2 = e2 - (e1 - n1);
+      out.add({...r, 'stats': stats, 'evo_level_1': n1, 'evo_level_2': n2});
+      sql.writeln("  ('${d.id}', '${jsonEncode(combatJson)}'::jsonb, $n1, $n2, $e1, $e2),");
+      evo.writeln('${d.id.padRight(13)} ${d.rarity.name.padRight(9)} ${arch.name.padRight(12)} '
+          'evo $e1/$e2 -> $n1/$n2  ${combatStats.map((k) => '${k.name.substring(0, 2)} ${curves[k]!.stageBase[0].toStringAsFixed(1)}+${curves[k]!.growth.toStringAsFixed(2)}').join('  ')}');
+    }
+    final tagW = 'j${jitter}_s${_env['PROBE_SEED'] ?? '20261129'}';
+    File('$outDir/rerolled_species_$tagW.json').writeAsStringSync(jsonEncode(out));
+    File('$outDir/rerolled_values_$tagW.sql.txt').writeAsStringSync(sql.toString());
+    File('$outDir/rerolled_overview_$tagW.txt').writeAsStringSync(evo.toString());
+  });
+
+  test('R1: live profiles on equal budget, attack only, Lv5 + Lv10', () {
+    final out = StringBuffer('R1 $tag\n');
+    final pool = kSpeciesDefs.values.toList()..sort((a, b) => a.id.compareTo(b.id));
+    for (final lv in [5, 10]) {
+      final wr = <String, double>{};
+      for (final a in pool) {
+        var w = 0.0, n = 0;
+        for (final b in pool) {
+          if (a == b) continue;
+          final r = simulateMatchup(
+            teamFactory: (_) => [profileCombatant(a, lv, true, 'p')],
+            enemyFactory: (_) => [profileCombatant(b, lv, false, 'e')],
+            runs: 40,
+            seed: a.id.hashCode ^ b.id.hashCode,
+          );
+          w += r.winRate;
+          n++;
+        }
+        wr[a.id] = w / n;
+      }
+      final sorted = pool.toList()..sort((x, y) => wr[y.id]!.compareTo(wr[x.id]!));
+      out.writeln('-- Lv$lv');
+      for (final s in sorted) {
+        out.writeln('${s.id.padRight(13)} ${pct(wr[s.id]!).padLeft(4)}  ${shares(s, lv)}');
+      }
+      final v = wr.values.toList();
+      final inBand = v.where((x) => x >= .35 && x <= .65).length;
+      final sd = math.sqrt(v.map((x) => (x - .5) * (x - .5)).reduce((a, b) => a + b) / v.length);
+      out.writeln('spread min ${pct(v.reduce(math.min))} max ${pct(v.reduce(math.max))} '
+          'sd ${(sd * 100).toStringAsFixed(1)} in35-65 $inBand/${v.length}');
+      for (final k in combatStats) {
+        final xs = <double>[];
+        for (final s in pool) {
+          final st = stageFor(s, lv);
+          final raw = {for (final q in combatStats) q: s.stats[q]!.baseAt(st) + s.stats[q]!.growth * (lv - 1)};
+          xs.add(raw[k]! / raw.values.reduce((a, b) => a + b));
+        }
+        out.write('corr(${k.name}) ${_corr(xs, [for (final s in pool) wr[s.id]!]).toStringAsFixed(2)}  ');
+      }
+      out.writeln();
+    }
+    File('$outDir/R1_profiles_$tag.txt').writeAsStringSync(out.toString());
+  });
+
+  test('R2: raw live species, real moves/stage/genes, Lv5 + Lv10', () {
+    final out = StringBuffer('R2 $tag\n');
+    final pool = kSpeciesDefs.values
+        .where((s) => s.rarity != CreatureRarity.legendary)
+        .toList()
+      ..sort((a, b) => a.id.compareTo(b.id));
+    for (final lv in [5, 10]) {
+      final wr = <String, double>{};
+      for (final a in pool) {
+        var w = 0, n = 0;
+        for (final b in pool) {
+          if (a == b) continue;
+          for (var r = 0; r < 30; r++) {
+            final rng = math.Random(r * 7919 + a.id.hashCode * 31 + b.id.hashCode);
+            final f = fight([Combatant.fromInstance(mon(a, lv, rng))],
+                [Combatant.fromInstance(mon(b, lv, rng), isPlayerSide: false)], rng);
+            if (f.won) w++;
+            n++;
+          }
+        }
+        wr[a.id] = w / n;
+      }
+      final sorted = pool.toList()..sort((x, y) => wr[y.id]!.compareTo(wr[x.id]!));
+      out.writeln('-- Lv$lv');
+      for (final s in sorted) {
+        out.writeln('${s.id.padRight(13)} ${s.rarity.name.padRight(9)} ${pct(wr[s.id]!).padLeft(4)}  ${shares(s, lv)}');
+      }
+      for (final r in CreatureRarity.values) {
+        final l = [for (final s in pool) if (s.rarity == r) wr[s.id]!];
+        if (l.isEmpty) continue;
+        out.writeln('rarity ${r.name} avg ${pct(l.reduce((a, b) => a + b) / l.length)} '
+            'min ${pct(l.reduce(math.min))} max ${pct(l.reduce(math.max))}');
+      }
+    }
+    File('$outDir/R2_live_$tag.txt').writeAsStringSync(out.toString());
+  });
+
+  test('G: stylised archetypes (doc table), attack only', () {
+    final out = StringBuffer('G $tag\n');
+    final arch = CombatArchetype.values;
+    for (final a in arch) {
+      var tot = 0.0;
+      for (final b in arch) {
+        final r = simulateMatchup(
+          teamFactory: (_) => [standardCombatant(level: int.parse(_env['PROBE_GLV'] ?? '10'), archetype: a, id: 'p', budgetMult: iso(a))],
+          enemyFactory: (_) => [standardCombatant(level: int.parse(_env['PROBE_GLV'] ?? '10'), archetype: b, isPlayerSide: false, id: 'e', budgetMult: iso(b))],
+          runs: 200,
+        );
+        tot += r.winRate;
+      }
+      out.writeln('  ${a.name.padRight(12)} avg ${(tot / arch.length * 100).round()}%');
+    }
+    for (final (t, w, b) in [(5, 5, false), (5, 13, false), (10, 10, false), (11, 11, true)]) {
+      final r = simulateStandardMatchup(teamLevel: t, wildLevel: w, boss: b, runs: 300);
+      out.writeln('anchor 3v1 T$t W$w${b ? ' boss' : ''}: ${pct(r.winRate)} ${r.medianPlayerActions} act ${pct(r.avgTeamHpLossPct)} hp');
+    }
+    for (final (n, e) in [(1, 1), (2, 2), (3, 2), (3, 3)]) {
+      final r = simulateStandardMatchup(teamLevel: 5, wildLevel: 5, teamSize: n, enemyCount: e, runs: 300);
+      out.writeln('std ${n}v$e Lv5: ${pct(r.winRate)} ${r.medianPlayerActions} act ${pct(r.avgTeamHpLossPct)} hp');
+    }
+    File('$outDir/G_archetypes_$tag.txt').writeAsStringSync(out.toString());
+  });
+
+  test('S: starters — mirror, vs commons, path nodes 1-12', () {
+    final out = StringBuffer('S $tag\n');
+    const starters = ['infernoclaw', 'tidelord', 'vineguard'];
+    final commons = kSpeciesDefs.values
+        .where((s) => s.rarity == CreatureRarity.common && s.tier == 1)
+        .toList();
+    for (final lv in [1, 3, 5, 8, 10]) {
+      final line = StringBuffer('Lv${lv.toString().padLeft(2)} ');
+      for (final a in starters) {
+        var w = 0, n = 0;
+        for (final b in starters) {
+          if (a == b) continue;
+          for (var r = 0; r < 200; r++) {
+            final rng = math.Random(r + lv * 1000 + a.length * 17 + b.length);
+            final f = fight([Combatant.fromInstance(mon(kSpeciesDefs[a]!, lv, rng))],
+                [Combatant.fromInstance(mon(kSpeciesDefs[b]!, lv, rng), isPlayerSide: false)], rng);
+            if (f.won) w++;
+            n++;
+          }
+        }
+        var cw = 0, cn = 0;
+        var hp = 0.0;
+        for (final c in commons) {
+          for (var r = 0; r < 60; r++) {
+            final rng = math.Random(r * 13 + lv + c.id.hashCode);
+            final f = fight([Combatant.fromInstance(mon(kSpeciesDefs[a]!, lv, rng))],
+                [Combatant.fromSpecies(c, level: lv, id: 'w', rng: rng)], rng);
+            if (f.won) cw++;
+            hp += f.hpLoss;
+            cn++;
+          }
+        }
+        line.write('${a.padRight(11)} mirror ${pct(w / n).padLeft(4)} vsWild ${pct(cw / cn).padLeft(4)} hp ${pct(hp / cn).padLeft(3)} | ');
+      }
+      out.writeln(line);
+    }
+    // path nodes, team at node level (starter + commons), like probe A
+    out.writeln('node party foes | win med-act hp');
+    final fixed = _env['PROBE_PATH'] == 'fixed';
+    out.writeln(fixed ? 'path = balance_pfad_2026-11-29.sql applied' : 'path = live');
+    for (final n in pathNodesInOrder().where((n) => n.order <= 20)) {
+      final party = partySizeForBattle(n.order);
+      final es = !fixed
+          ? n.enemies
+          : n.isBoss
+              ? [PathEnemy(speciesId: n.enemies.first.speciesId, level: int.parse(_env['PROBE_BOSSLV'] ?? '12')), for (final e in n.enemies.skip(1).take(int.parse(_env['PROBE_BOSSPACK'] ?? '0'))) PathEnemy(speciesId: e.speciesId, level: math.min(e.level, 10))]
+              : [
+                  for (final e in n.enemies.take(math.max(1, party - 1)))
+                    PathEnemy(speciesId: e.speciesId, level: math.min(e.level, 10)),
+                ];
+      final avg = es.fold<int>(0, (s, e) => s + e.level) / es.length;
+      final lvl = math.max(1, math.min(10, avg.round()));
+      var wins = 0;
+      var hp = 0.0;
+      final acts = <int>[];
+      const runs = 240;
+      for (var r = 0; r < runs; r++) {
+        final rng = math.Random(1000 * n.order + r);
+        final team = <Combatant>[
+          Combatant.fromInstance(mon(kSpeciesDefs[starters[r % 3]]!, lvl, rng)),
+          for (var i = 1; i < party; i++)
+            Combatant.fromInstance(mon(commons[rng.nextInt(commons.length)], lvl, rng)),
+        ];
+        final foes = [
+          for (var i = 0; i < es.length; i++)
+            Combatant.fromSpecies(kSpeciesDefs[es[i].speciesId]!,
+                level: es[i].level, id: 'w$i', rng: rng, isBoss: n.isBoss && i == 0),
+        ];
+        final f = fight(team, foes, rng);
+        if (f.won) wins++;
+        hp += f.hpLoss;
+        acts.add(f.actions);
+      }
+      acts.sort();
+      out.writeln('${n.order.toString().padLeft(2)}${n.isBoss ? 'B' : ' '} ${party}v${es.length} '
+          'Lv${avg.toStringAsFixed(1)} team $lvl | ${pct(wins / runs).padLeft(4)} ${acts[runs ~/ 2]} ${pct(hp / runs)}');
+    }
+    // Level-gap sensitivity: random common (own genes) vs random common wild.
+    out.writeln('gap: common team Lv5 vs one common wild Lv5+gap');
+    for (final gap in [0, 4, 8]) {
+      for (final size in [1, 3]) {
+        var w = 0;
+        var hp = 0.0;
+        for (var r = 0; r < 400; r++) {
+          final rng = math.Random(r * 101 + gap * 7 + size);
+          final team = [
+            for (var i = 0; i < size; i++)
+              Combatant.fromInstance(mon(commons[rng.nextInt(commons.length)], 5, rng)),
+          ];
+          final f = fight(team, [
+            Combatant.fromSpecies(commons[rng.nextInt(commons.length)],
+                level: 5 + gap, id: 'w', rng: rng),
+          ], rng);
+          if (f.won) w++;
+          hp += f.hpLoss;
+        }
+        out.writeln('  ${size}v1 +$gap: win ${pct(w / 400)} hp ${pct(hp / 400)}');
+      }
+    }
+    File('$outDir/S_starters_nodes_${fixed ? 'fixed_' : ''}$tag.txt').writeAsStringSync(out.toString());
+  });
+}

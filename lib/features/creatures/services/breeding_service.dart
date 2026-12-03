@@ -84,12 +84,5 @@ class BreedingService {
   Future<void> delete(String id) async {
     await supabase.from(_table).delete().eq('id', id);
   }
-
-  /// Dev-mode shortcut: finish a job immediately.
-  Future<void> finishNow(String id) async {
-    await supabase
-        .from(_table)
-        .update({'ready_at': DateTime.now().toUtc().toIso8601String()})
-        .eq('id', id);
-  }
 }
+

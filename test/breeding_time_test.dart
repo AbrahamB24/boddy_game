@@ -10,7 +10,7 @@ import 'package:boddygame/features/creatures/models/species_balance.dart';
 //  2. the time↔power pair is a true inverse. The Species-Budget screen asks
 //     "which power reaches this duration" and the building preview answers
 //     "which duration does this power reach" — if those two ever disagree, the
-//     Dev-Mode numbers become fiction.
+//     authoring numbers become fiction.
 void main() {
   tearDown(() => kSpeciesBalance = defaultSpeciesBalance());
 
@@ -49,18 +49,18 @@ void main() {
       expect(second, lessThan(first));
     });
 
-    test('a duration approaches zero but never reaches it', () {
-      expect(breedingHours(8, 1e9), greaterThan(0));
-      expect(breedingHours(8, 1e9), lessThan(0.001));
-      expect(breedingTimeCut(1e9), lessThan(1.0));
+    test('a duration never falls below a tenth (kMaxTimeCut floor)', () {
+      // user 2026-11-30: "es darf niemals etwas auf 0 fallen".
+      expect(breedingHours(8, 1e9), closeTo(0.8, 1e-9));
+      expect(breedingTimeCut(1e9), closeTo(kMaxTimeCut, 1e-12));
     });
   });
 
-  group('breedingPowerForHours (the Dev-Mode question)', () {
+  group('breedingPowerForHours (the authoring question)', () {
     test('round-trips against breedingHours', () {
       for (final base in [4.0, 8.0, 16.0]) {
         // Ratios, not absolute hours — including well past the old −50 % wall.
-        for (final frac in [0.95, 0.8, 0.5, 0.2, 0.05]) {
+        for (final frac in [0.95, 0.8, 0.5, 0.2, 0.1]) {
           final target = base * frac;
           final p = breedingPowerForHours(base, target);
           expect(p, isNotNull, reason: '$base → $target should be reachable');

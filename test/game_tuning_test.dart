@@ -75,17 +75,24 @@ void main() {
       expect(kBaseExpeditionSlots, 0);
       expect(kBaseCaravanSlots, 0);
       expect(kBaseBuildSlots, 1);
-      expect(kBaseQueueSlots, 0);
+      // 0 → 1 in the build-curve pass (2026-11-28b, docs/balancing.md §11):
+      // one pre-paid build in line keeps the site busy between check-ins.
+      expect(kBaseQueueSlots, 1);
+      // The global level curves of the same pass.
+      expect(kBuildingCostGrowth, 1.5);
+      expect(kBuildingTimeGrowth, 2.0);
+      expect(kIdleBasePoints, 20);
+      expect(kIdleBaseGrowth, closeTo(0.3, 1e-9));
       // The +50 %/level curve: L1 ×1, L2 ×1.5, L5 ×3.
       expect(buildingYieldFactor(1), 1.0);
       expect(buildingYieldFactor(2), 1.5);
       expect(buildingYieldFactor(5), 3.0);
       // Raised 2026-09-28 (a lone stat-114 monster was already −66 % breeding
       // / on its way there in construction): see the dials' own comments.
-      expect(kBuildPointsForHalfTime, 140);
-      expect(buildTimeCut(140), closeTo(0.5, 1e-9));
-      expect(kBreedingK, 260);
-      expect(breedingTimeCut(260), closeTo(0.5, 1e-9));
+      expect(kBuildPointsForHalfTime, 17500);
+      expect(buildTimeCut(17500), closeTo(0.5, 1e-9));
+      expect(kBreedingK, 35000);
+      expect(breedingTimeCut(35000), closeTo(0.5, 1e-9));
       expect(kEnergyFullSteps, 5000);
       expect(kEnergyFloorMultiplier, closeTo(0.0, 1e-9));
       expect(kEnergyBoostPerThousandSteps, closeTo(0.05, 1e-9));
@@ -101,10 +108,12 @@ void main() {
       expect(kBossLevelBonus, 3);
       expect(kMaxPartySize, 6);
       // The old ladder was [6, 15, era2Start, +6, +12] with era2Start = 20.
-      expect(partySizeThresholds(), [6, 15, 20, 26, 32]);
+      expect(partySizeThresholds(), [6, 15, 19, 26, 32]);
       expect(partySizeForBattle(1), 1);
-      expect(partySizeForBattle(6), 2);
-      expect(partySizeForBattle(15), 3);
+      expect(partySizeForBattle(6), 1);
+      expect(partySizeForBattle(7), 2);
+      expect(partySizeForBattle(16), 3);
+
       expect(kTravelSeconds, 300);
       expect(kMaxTripSeconds, 24 * 3600);
     });
@@ -133,7 +142,7 @@ void main() {
       // 0 = off by default now (user 2026-08-29: "es soll keine Grenze
       // geben") — was 0.5.
       expect(CombatEngine.kMaxHitHpFraction, 0.0);
-      expect(kWildStatMult, 0.85);
+      expect(kWildStatMult, 0.95);
       expect(kBaseSigmaPct, 0.08);
       expect(kSlopeSigmaPct, 0.06);
       expect(kSigmaClampFactor, 2.0);
@@ -181,7 +190,7 @@ void main() {
       GameTuning.i.set(Dials.partyStep2, 30);
       GameTuning.i.set(Dials.partyStep3, 2);
       expect(partySizeThresholds().first, 2);
-      expect(partySizeForBattle(2), 2);
+      expect(partySizeForBattle(3), 2);
       // The cap still wins over the ladder.
       GameTuning.i.set(Dials.maxPartySize, 2);
       expect(partySizeForBattle(999), 2);

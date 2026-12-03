@@ -71,7 +71,7 @@ GatherDayEstimate estimateGatherDay({
   required List<CreatureInstance> members,
   double reactionHours = 1,
 }) {
-  // Capacity / regen come from the resource dials now (Dev Mode → Resources),
+  // Capacity / regen come from the resource dials now (the content tables),
   // not from the spot.
   final dials = gatherDefFor(spot.resource);
   final plan = planGather(

@@ -9,7 +9,7 @@ import 'area.dart';
 // ── Authored overworld path (user 2026-07-25) ──────────────────────────────
 // The linear map path used to be a pure FORMULA (overworld_path.dart) keyed off
 // `battlesCleared`. It is becoming authored DATA: an ordered list of PathNodes,
-// each a battle with its own enemies and rewards, editable in Dev Mode and
+// each a battle with its own enemies and rewards, editable in authoring and
 // stored in Supabase (table `path_nodes`), mirroring the AreaDef pattern.
 //
 // This file is Phase 1: the model + a fallback SEEDED FROM the old formula, so
@@ -156,7 +156,7 @@ class PathNode {
     rewards: rewards,
   );
 
-  // ── Dev Mode: DB row <-> PathNode ────────────────────────────
+  // ── authoring: DB row <-> PathNode ────────────────────────────
   factory PathNode.fromDefRow(Map<String, dynamic> row) => PathNode(
     id: row['id'] as String,
     order: (row['node_order'] as num?)?.toInt() ?? 0,
@@ -186,7 +186,7 @@ class PathNode {
 /// 2026-07-25, item Phase 3). Region-I only and deliberately thin: a handful
 /// of potions and lures spread over the first region, so the bag is never the
 /// reason a fight is lost, but the Healing Hut and the Workshop are still what
-/// supply it. Tunable per node in Dev Mode → Path; this is only the seed.
+/// supply it. Tunable per node in the content tables; this is only the seed.
 ///
 /// Ids must exist in kItemDefs — an unknown id is skipped by [PathRewards], and
 /// battle_rewards falls back to the raw id in the preview.
@@ -356,7 +356,7 @@ int regionForBattle(int order) =>
 /// generated enemies and the same generated rewards, region after region.
 ///
 /// So the seed stops here, and everything past it is AUTHORED rather than
-/// assumed. Dev Mode ▸ Pfad still appends nodes beyond this number and they
+/// assumed. the content tables still appends nodes beyond this number and they
 /// merge on top of the seed exactly like any other row — this is where the
 /// bundled content ends, not where the path may.
 const int kLastPathBattle = 20;
@@ -518,7 +518,7 @@ int pathHuntOptionsGranted(int battlesCleared) {
   return total;
 }
 
-// ── Authoring tools (Dev Mode, user 2026-07-30) ─────────────
+// ── Authoring tools (authoring, user 2026-07-30) ─────────────
 // "die Option ein, dass ich die Monster zufällig hinzufügen kann … und ich
 // möchte sehen, wie oft welches Monster in den Knoten vorkommt."
 //

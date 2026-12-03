@@ -31,11 +31,13 @@ class CountBadge extends StatelessWidget {
         color: UiPalette.warn,
         borderRadius: vr(9),
       ),
+      // Dark ink on the coral (UX pass 2026-11-25): white on #FF8A5C measured
+      // ~2.3:1 at 10 px; ink reads ~7:1.
       child: Text(
-        '$count',
+        count > 99 ? '99+' : '$count',
         style: const TextStyle(
-          color: Colors.white,
-          fontSize: 10,
+          color: UiPalette.ink,
+          fontSize: 11,
           fontWeight: FontWeight.w400,
           height: 1.1,
         ),
@@ -73,7 +75,7 @@ class GoldButton extends StatelessWidget {
     this.label, {
     super.key,
     this.onTap,
-    this.height = 30,
+    this.height = 38, // touch target (UX pass 2026-11-26, was 30)
     this.fontSize = 12,
     this.padding = const EdgeInsets.symmetric(horizontal: 14),
     this.expand = false,
@@ -158,7 +160,7 @@ class TileButton extends StatelessWidget {
     super.key,
     this.icon,
     this.onTap,
-    this.height = 30,
+    this.height = 38, // touch target (UX pass 2026-11-26, was 30)
     this.fontSize = 12,
     this.badge = 0,
     this.expand = false,
@@ -207,14 +209,18 @@ class GlyphButton extends StatelessWidget {
   final int badge;
   final bool gold;
 
+  /// A chosen toggle (a pane that is open): [selectedTab] plate, not gold.
+  final bool selected;
+
   const GlyphButton(
     this.icon, {
     super.key,
     this.onTap,
     this.tooltip,
-    this.size = 30,
+    this.size = 38, // touch target (UX pass 2026-11-26, was 30)
     this.badge = 0,
     this.gold = false,
+    this.selected = false,
   });
 
   @override
@@ -228,11 +234,21 @@ class GlyphButton extends StatelessWidget {
             width: size,
             height: size,
             alignment: Alignment.center,
-            decoration: gold ? goldButton() : menuButton(),
+            decoration: gold
+                ? goldButton()
+                : selected
+                ? selectedTab()
+                : menuButton(),
             child: PixelIcon(
               icon,
               size: size * 0.56,
-              color: gold ? UiPalette.text : UiPalette.text,
+              // Dark ink on gold, as on GoldButton: white on gold measured
+              // ~1.9:1 (UX pass 2026-11-25).
+              color: gold
+                  ? goldButtonInk(active: onTap != null)
+                  : selected
+                  ? selectedTabInk
+                  : UiPalette.text,
             ),
           ),
           if (badge > 0)
