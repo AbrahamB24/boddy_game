@@ -1066,9 +1066,10 @@ String _sheetKey(String asset, int? width) =>
 /// The cap on decoded sheet bytes before unpinned, unused sheets are dropped.
 /// A browser tab gets more than a phone: its texture heap is the limit there,
 /// and the web build is what the player actually plays.
-int sheetCacheBudgetBytes = kIsWeb ? 256 << 20 : 160 << 20;
+int sheetCacheBudgetBytes = kIsWeb ? 256 << 20 : 128 << 20;
 
-const Duration _kSheetGrace = Duration(seconds: 60);
+// A phone lets go sooner: 60 s of grace kept the whole loading burst alive.
+const Duration _kSheetGrace = Duration(seconds: kIsWeb ? 60 : 15);
 
 @visibleForTesting
 Duration debugSheetGrace = _kSheetGrace;
@@ -1149,9 +1150,27 @@ Iterable<String> _sheetKeysOf(String speciesId, int stage) sync* {
 /// collection whenever it changes — a monster caught, hatched or evolved
 /// mid-session is pinned at once, not only on the next launch. Loads nothing.
 void pinMonsterSheets(Iterable<({String speciesId, int stage})> creatures) {
-  _pinnedSheets = {
-    for (final c in creatures) ..._sheetKeysOf(c.speciesId, c.stage),
-  };
+  final budget = sheetPreloadBudgetBytes;
+  if (budget == null) {
+    _pinnedSheets = {
+      for (final c in creatures) ..._sheetKeysOf(c.speciesId, c.stage),
+    };
+    return;
+  }
+  // On a phone only sheets that are ALREADY decoded can be pinned, and only up
+  // to the preload budget: pinning everything the player owns kept the whole
+  // collection's textures resident for good (LOW_MEMORY kill, 2026-12-04).
+  final pinned = <String>{};
+  var bytes = 0;
+  for (final c in creatures) {
+    for (final key in _sheetKeysOf(c.speciesId, c.stage)) {
+      final m = _sheetMeta[key];
+      if (m == null || m.bytes == 0) continue;
+      if (bytes + m.bytes > budget) continue;
+      if (pinned.add(key)) bytes += m.bytes;
+    }
+  }
+  _pinnedSheets = pinned;
 }
 
 @visibleForTesting
@@ -1230,15 +1249,28 @@ Future<void> precacheMonsterWalkSheets(String speciesId, int stage) =>
 /// + stage), loads the resting pose lists/cards draw, plus the map walkers'
 /// and the arena's sheets, all at the reduced decode width. Attack/hurt of the
 /// old side-view art load on demand.
+/// How many decoded sheet bytes the loading screen may spend on the player's
+/// own monsters. A phone has far less texture memory than a browser: an APK
+/// that preloaded every owned species and stage held ~1.5 GB of graphics
+/// memory and was killed by Android (LOW_MEMORY, 2026-12-04). Past this the
+/// rest load when a screen first asks for them (a short hitch instead of a
+/// kill) and are NOT pinned, so the LRU budget can drop them again. Null =
+/// no limit (web).
+int? sheetPreloadBudgetBytes = kIsWeb ? null : 96 << 20;
+
 Future<void> precacheMonsterSheets(
   Iterable<({String speciesId, int stage})> creatures,
-) {
+) async {
+  final budget = sheetPreloadBudgetBytes;
   final seen = <String>{};
-  final jobs = <Future<void>>[];
-  final background = <({String speciesId, int stage})>[];
-  pinMonsterSheets(creatures);
+  final loaded = <({String speciesId, int stage})>[];
+  // One creature at a time, the resting poses first, until the budget is
+  // spent: the list order is the player's own (team first).
   for (final c in creatures) {
     if (!seen.add('${c.speciesId}#${c.stage}')) continue;
+    if (budget != null && sheetCacheBytes >= budget) break;
+    loaded.add(c);
+    final jobs = <Future<void>>[];
     for (final back in const [false, true]) {
       final set = MonsterSheets.battle(c.speciesId, c.stage, back: back);
       final idle = set?.anims['idle'];
@@ -1250,19 +1282,21 @@ Future<void> precacheMonsterSheets(
         );
       }
     }
-    // Walkers and arena sheets are the bulk (~15 MB per species/stage): they
-    // load in the BACKGROUND, one after the other, and are not waited for - the
-    // loading screen only blocks on the resting poses above. The battle screen
-    // waits for its own combatants' sheets anyway.
-    background.add(c);
+    await Future.wait(jobs);
   }
+  // Only what was loaded stays pinned.
+  pinMonsterSheets(budget == null ? creatures : loaded);
+  // Walkers and arena sheets are the bulk (~15 MB per species/stage): they
+  // load in the BACKGROUND, one after the other, and are not waited for -
+  // and stop when the budget is spent. The battle screen waits for its own
+  // combatants' sheets anyway.
   () async {
-    for (final c in background) {
+    for (final c in loaded) {
+      if (budget != null && sheetCacheBytes >= budget) break;
       await precacheMonsterWalkSheets(c.speciesId, c.stage);
       await precacheBattleSheets(c.speciesId, c.stage);
     }
   }();
-  return Future.wait(jobs).then<void>((_) {});
 }
 
 /// The isometric arena's sheets (idle + walk, both sides) for one creature -

@@ -225,6 +225,13 @@ class _SettlementScreenState extends State<SettlementScreen>
       return;
     }
     setState(() => _progress = 0.5);
+    // The ground FIRST and ALONE: with ~1000 other pictures decoding beside
+    // it, a phone's decoder never got to the terrain's (APK 2026-12-03: no
+    // grass, no trees). Load time is free, a bare map is not.
+    await TerrainLayer.preload(_ctrl.buildableRegion)
+        .timeout(const Duration(seconds: 240), onTimeout: () {})
+        .catchError((_) {});
+    if (!mounted) return;
     final local = <Future<void>>[];
     // AT THE WIDTH THE MAP WILL ASK FOR, not at the asset's own (2026-09-21).
     // `precacheImage(AssetImage(asset))` decoded every bundled render at its
@@ -323,10 +330,7 @@ class _SettlementScreenState extends State<SettlementScreen>
     local.add(BattleScene.preload());
     local.add(CardScene.precache(context));
     local.add(_preloadOwnMonsterArt());
-    // The map's ground too: its art and its terrain (shore, forest, props)
-    // are worked out here, behind the loading screen and off the UI thread,
-    // rather than on the map's first paint. Never throws — see preload.
-    local.add(TerrainLayer.preload(_ctrl.buildableRegion));
+    // (The map's ground was loaded above, first and alone.)
     // One broken asset must not hang the loading screen forever. Each future
     // still bumps the bar on completion even when it errors, via
     // catchError-then-whenComplete — a single stuck image must not freeze
@@ -385,6 +389,10 @@ class _SettlementScreenState extends State<SettlementScreen>
     for (var i = 0; i < 3; i++) {
       await WidgetsBinding.instance.endOfFrame;
     }
+    // Web only: on an Android phone this perspective tilt over the whole
+    // 10240x5120 map killed the app while the loading bar was still up
+    // (APK 2026-12-03: last trace line "warm paint start").
+    if (!kIsWeb) return;
     // THE FIRST SCREEN CHANGE (performance round 3, 2026-12-03): opening any
     // menu tips the map away about its left edge in 3-D (the page turn, see
     // SubtleTurnTransitionsBuilder). The GPU had never drawn the map's
@@ -784,7 +792,10 @@ class _SettlementScreenState extends State<SettlementScreen>
                       ),
                     ),
                   ),
-                if (dataReady && !ready)
+                // Web only: on a phone these twelve cards decoded the
+                // evolution lines' sheets and filled the graphics memory
+                // (LOW_MEMORY kill, 2026-12-04).
+                if (dataReady && !ready && kIsWeb)
                   const _WarmUpStage(),
                 if (!ready) _loading(),
               ],

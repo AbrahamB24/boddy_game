@@ -12,7 +12,8 @@ Gegenpol: **Speicher**. Ein Tab-Absturz ist schlimmer als ein Ruckler.
 |---|---|---|
 | Frame (60 Hz) | Build < 6 ms, Raster < 8 ms, total < 16 ms | siehe Messrezept |
 | ImageCache (`main.dart`) | `maximumSizeBytes` 200 MB, `maximumSize` 3000 | 96–99 MB / 126–132 Bilder nach dem Laden (volles Dorf, Web) — keine Verdrängung |
-| Monster-Sheets (`_sheetImages`, ausserhalb des ImageCache) | `sheetCacheBudgetBytes`: Web 256 MB, nativ 160 MB (LRU) | 13–63 MB je Art+Stufe; eigene Monster gepinnt, siehe unten |
+| Monster-Sheets (`_sheetImages`, ausserhalb des ImageCache) | `sheetCacheBudgetBytes`: Web 256 MB, nativ 128 MB (LRU); Vorladen nativ ≤ `sheetPreloadBudgetBytes` 96 MB | 13–63 MB je Art+Stufe; eigene Monster gepinnt (nativ nur bis zum Vorlade-Budget), siehe unten |
+| Grafikspeicher Handy (Android `summary.graphics`) | < ~700 MB auf einem 5-GB-Gerät | ~650 MB auf der Karte nach Runde 4 (vorher ~1,5 GB → LOW_MEMORY-Kill) |
 | Terrain (eigene `ui.Image`s) | — | ~32 MB Einzelbilder + ~20 MB Prop-Sheet + Schatten-Sheet |
 | Dekodierte Bilder gesamt (Web) | < ~400 MB | ImageCache + Sheets + Terrain |
 | Karte: GPU-Last je Frame (Terrain) | nur was Kamera + ½ Sicht zeigt | Zoom 1: 1 026 Props / 697 Schatten / 24 k Wasser-Ecken (vorher 20 454 / 13 900 / 296 k) |
@@ -106,24 +107,75 @@ tidelord/glimmergnaw ~6 MB. Alle 36 Stufen besessen: ~1,1 GB.
 
 **Sheet-Budget (seit Runde 2):** Jeder neue Gegner im Kampf legte ~19 MB
 (Arena-Sheets einer Seite) für immer dazu. Jetzt hält `_sheetImages` höchstens
-`sheetCacheBudgetBytes` (Web 256 MB, nativ 160 MB); darüber fliegen die am
+`sheetCacheBudgetBytes` (Web 256 MB, nativ 128 MB); darüber fliegen die am
 längsten unbenutzten Sheets raus — **nie** gepinnte (die eigenen Monster,
-gesetzt in `precacheMonsterSheets`), **nie** solche, die ein
+gesetzt in `precacheMonsterSheets`; nativ nur bis 96 MB), **nie** solche, die ein
 `MonsterSheetPlayer` gerade zeichnet (Referenzzähler), und **nie** solche, die
-in den letzten 60 s angefragt wurden (der Kampf lädt seine Kämpfer vor dem
+in den letzten 60 s (nativ 15 s) angefragt wurden (der Kampf lädt seine Kämpfer vor dem
 Einmarsch). Rausfliegen heisst nur Vergessen; wer das Bild hält, zeichnet
 weiter. Gepinnt kann das Budget überschreiten (eigene Monster gehen vor).
 Test: `test/sheet_cache_budget_test.dart`.
 
 ## Vorlade-Reihenfolge (Ladescreen)
 
-1. Daten (`_ctrl.load()`), dann parallel mit je 15 s Kappe:
-   Gebäudebilder der Karte (exakte Provider), Schatten, Strassen,
-   Terrain (`TerrainLayer.preload` inkl. `warm()`), Ruheposen der eigenen
-   Monster, Sounds, Kampfboden, Kartenszene.
-2. Im Hintergrund (nicht abgewartet): Lauf- und Arena-Sheets der eigenen Monster.
-3. Drei unsichtbare Frames der echten Karte (`_warmPaintPipeline`) — Shader und
+1. Daten (`_ctrl.load()`).
+2. **Terrain zuerst und allein** (`TerrainLayer.preload` inkl. `warm()`, Kappe
+   240 s). Die ~80 Terrain-Bilder dekodieren in Viererbündeln.
+3. Danach parallel mit je 15 s Kappe: Gebäudebilder der Karte (exakte
+   Provider), Schatten, Strassen, Ruheposen der eigenen Monster (nativ bis
+   96 MB, eins nach dem anderen, Team zuerst), Sounds, Kampfboden, Kartenszene.
+4. Im Hintergrund (nicht abgewartet): Lauf- und Arena-Sheets der eigenen
+   Monster — nativ nur bis das Vorlade-Budget erreicht ist.
+5. Drei unsichtbare Frames der echten Karte (`_warmPaintPipeline`) — Shader und
    Texturen werden beim ersten echten Zeichnen erzeugt, nicht beim Dekodieren.
+   **Nur im Web zusätzlich:** Kippung der Karte (`_warmTurn`) und die
+   Warm-up-Bühne (`_WarmUpStage`, 12 Karten). Auf dem Handy töteten beide den
+   Prozess (siehe „Handy").
+
+## Handy (Android, Runde 4, 2026-12-04)
+
+Ein 5-GB-Android-Gerät: Karte erst ohne Gras/Bäume, dann App beim Laden bzw.
+auf der Karte beendet. Ursachen und Regeln:
+
+- **Grafikspeicher ≈ dekodierte Bytes.** Jedes dekodierte `ui.Image` liegt als
+  Textur im Grafikspeicher (`summary.graphics` in `Debug.MemoryInfo`), nicht im
+  Dart-Heap. Die vorgeladenen Monster-Sheets aller besessenen Arten+Stufen
+  hielten ~1,5 GB. Nach den Budgets: ~650 MB.
+- **LOW_MEMORY / lmkd.** Android beendet den Prozess ohne Absturzmeldung
+  (kein Dart-Fehler, kein Stacktrace), sobald der Low-Memory-Killer zuschlägt.
+  Im Web gäbe es dafür einen Tab-Absturz; nativ sieht es aus wie „App schliesst
+  sich einfach".
+- **Native Budgets** (`monster_sheet.dart`): `sheetPreloadBudgetBytes` 96 MB
+  (Web: unbegrenzt), `sheetCacheBudgetBytes` 128 MB (Web 256), Gnadenfrist
+  15 s (Web 60 s). `pinMonsterSheets` pinnt nativ nur schon dekodierte Sheets
+  bis zum Vorlade-Budget — vorher pinnte es die ganze Sammlung für immer.
+- **Warm-up nur im Web.** `_warmTurn` (Kippung der 10 240 × 5 120-Karte unter
+  Perspektive) und `_WarmUpStage` (12 Karten, dekodiert die Evolutionslinien)
+  sind Web-Shader-Vorwärmer; auf dem Handy brachten sie den Prozess um.
+- **Decoder-Aushungern → Terrain zuerst und allein.** ~1000 gleichzeitige
+  Dekodierungen (Gebäude, Strassen, Sheets, Terrain) liessen den Decoder des
+  Handys nie bis zum Gras kommen: `grass_tile` hing „in decode". Jetzt lädt das
+  Terrain vor allem anderen, in Bündeln von 4.
+- **Pixel-Arbeit nicht im UI-Isolat.** Das Gras-Levelling (2 Mio. Pixel in
+  Dart) läuft per `compute` in einem Helfer-Isolat, mit Zeitkappen; hängt das
+  Zurücklesen (`toByteData`), wird das Gras nur verkleinert (gleiche
+  Farbentsättigung per `ColorFilter`) und Prop-Schatten fallen weg
+  (`_readbackBroken`), statt dass die Karte nie erscheint.
+- **Keine ganze Karte rastern.** Die stille Terrain-Ebene trägt
+  `willChange: true` (der Compositor soll die 10 240 × 5 120-Ebene nicht als
+  Bitmap cachen), und die drei Gras-Füllungen decken nur Sicht + ½ Sicht statt
+  der ganzen Leinwand.
+- **Radier-Ebene der Walker nativ aus** (`building_occluder.dart`): der
+  `dstOut`-Pfad malte die Monster als schwarze Silhouette.
+
+**Diagnosemethode ohne Kabel:** `ActivityManager.getHistoricalProcessExitReasons`
+(Android 11+, `ApplicationExitInfo`) sagt beim nächsten Start, warum der
+vorige Prozess endete (`LOW_MEMORY`, `CRASH_NATIVE`, `ANR`, …) samt RSS/PSS;
+`Debug.getMemoryInfo().memoryStats` liefert `summary.graphics` /
+`native-heap` / `java-heap`. Für Runde 4 lief das über einen temporären
+MethodChannel in `MainActivity.kt` plus einen Trace in `SharedPreferences`,
+der den Absturz überlebt und beim nächsten Start eingeblendet wird. Beides ist
+wieder entfernt — bei Bedarf neu einbauen und danach wieder entfernen.
 
 **Web-Typfalle:** `Future.wait(...)` ist zur Laufzeit `Future<List<…>>`;
 `.timeout(onTimeout: () {})` darauf wirft im Web → immer erst `.then<void>((_) {})`.

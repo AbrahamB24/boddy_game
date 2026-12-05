@@ -286,6 +286,13 @@ class _TerrainLayerState extends State<TerrainLayer> {
           RepaintBoundary(
             child: CustomPaint(
               painter: _TerrainPainter(data, window: _stillWindow),
+              // The compositor must NOT cache this layer as a bitmap: it is
+              // the whole 10240x5120 map, and a phone froze and then died
+              // rasterizing it (APK 2026-12-04: every test mode that drew
+              // anything here hung; the always-moving water layer beside it,
+              // which is never cached, was fine). It is only ever drawn
+              // clipped to the screen anyway.
+              willChange: true,
             ),
           ),
           RepaintBoundary(
@@ -643,20 +650,48 @@ class _TerrainData {
   }
 
   /// One shadow per standing kind, worked out once for the life of the app.
-  static Future<List<ui.Image?>> _loadShadows(List<ui.Image?> images) =>
-      Future.wait([
-        for (var k = 0; k < images.length; k++)
-          if (_castsShadow(k) && images[k] != null)
-            castShadowImage(
-              images[k]!,
-              groundDepth: _shadowDepth(k),
-            )
-          else
-            Future<ui.Image?>.value(null),
-      ]);
+  static Future<List<ui.Image?>> _loadShadows(List<ui.Image?> images) {
+    if (_readbackBroken) {
+      return Future.value(List<ui.Image?>.filled(images.length, null));
+    }
+    return _shadowsOneByOne(images);
+  }
 
-  static Future<List<ui.Image?>> _loadImages() =>
-      Future.wait([for (final asset in _kAssets) _loadImage(asset)]);
+  /// One at a time: each reads a whole picture back and measures it in Dart.
+  /// A shadow that never answers is left out rather than holding the map.
+  static Future<List<ui.Image?>> _shadowsOneByOne(
+      List<ui.Image?> images) async {
+    final out = <ui.Image?>[];
+    for (var k = 0; k < images.length; k++) {
+      if (_castsShadow(k) && images[k] != null) {
+        out.add(await castShadowImage(
+          images[k]!,
+          groundDepth: _shadowDepth(k),
+        ).timeout(const Duration(seconds: 90), onTimeout: () => null));
+      } else {
+        out.add(null);
+      }
+    }
+    return out;
+  }
+
+  /// Set when reading a picture's pixels back never answers (seen on one
+  /// phone, APK 2026-12-03) — everything that needs it then does without.
+  static bool _readbackBroken = false;
+
+  /// A few at a time: ~80 decodes at once starved a phone's image decoder
+  /// (APK 2026-12-03: grass_tile and life_cow_graze stuck "in decode"). The
+  /// loading screen has all the time in the world.
+  static Future<List<ui.Image?>> _loadImages() async {
+    final out = <ui.Image?>[];
+    const batch = 4;
+    for (var i = 0; i < _kAssets.length; i += batch) {
+      out.addAll(await Future.wait([
+        for (final asset in _kAssets.skip(i).take(batch)) _loadImage(asset),
+      ]));
+    }
+    return out;
+  }
 
   static Future<ui.Image?> _loadImage(String asset) async {
     try {
@@ -710,82 +745,123 @@ class _TerrainData {
   /// the grass's own texture is left alone. Falls back to the picture as it is.
   static Future<ui.Image> _levelled(ui.Image image,
       {int down = _kGrassDown}) async {
+    final w = image.width, h = image.height;
+    final nw = w ~/ down, nh = h ~/ down;
     try {
-      final w = image.width, h = image.height;
-      final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-      if (data == null) return image;
-      final px = data.buffer.asUint8List();
-      // Mean over R, G and B of one row / one column.
-      double mean(bool row, int i) {
-        var s = 0.0;
-        final n = row ? w : h;
-        for (var j = 0; j < n; j++) {
-          final o = (row ? i * w + j : j * w + i) * 4;
-          s += px[o] + px[o + 1] + px[o + 2];
-        }
-        return s / (n * 3);
-      }
-
-      final rows = [for (var y = 0; y < h; y++) mean(true, y)];
-      final cols = [for (var x = 0; x < w; x++) mean(false, x)];
-      final target = rows.fold(0.0, (a, b) => a + b) / h;
-      double gain(double m) => (target / m).clamp(0.96, 1.04);
-      final rg = [for (final m in rows) gain(m)];
-      final cg = [for (final m in cols) gain(m)];
-      for (var y = 0; y < h; y++) {
-        for (var x = 0; x < w; x++) {
-          final o = (y * w + x) * 4;
-          // (A per-block brightness speckle used to be added here; it read as
-          // a regular dotted GRID on the map, user 2026-11-16, so it is gone —
-          // the swatch has its own texture.)
-          final k = rg[y] * cg[x];
-          // Calmer grass (user 2026-11-13: "ein bisschen zu knallig"): pull
-          // each pixel 22 % towards its own grey, so the green keeps its hue
-          // and texture but loses its punch.
-          final r = px[o] * k, g = px[o + 1] * k, b = px[o + 2] * k;
-          final grey = 0.299 * r + 0.587 * g + 0.114 * b;
-          px[o] = (r + (grey - r) * _kGrassDesaturate).round().clamp(0, 255);
-          px[o + 1] =
-              (g + (grey - g) * _kGrassDesaturate).round().clamp(0, 255);
-          px[o + 2] =
-              (b + (grey - b) * _kGrassDesaturate).round().clamp(0, 255);
-        }
-      }
-      // Box-average the swatch down by [_kGrassDown] (user 2026-11-16: "regel-
-      // mässiges Raster"). It is drawn ~3.9x smaller than it is stored, and
-      // the web has no mipmaps, so its fine grain was point-sampled into a
-      // moiré lattice. Averaging 4x4 blocks first leaves nothing to alias.
-      final f = down;
-      final nw = w ~/ f, nh = h ~/ f;
-      final out = Uint8List(nw * nh * 4);
-      for (var y = 0; y < nh; y++) {
-        for (var x = 0; x < nw; x++) {
-          var r = 0, g = 0, b = 0, a = 0;
-          for (var dy = 0; dy < f; dy++) {
-            for (var dx = 0; dx < f; dx++) {
-              final o = ((y * f + dy) * w + x * f + dx) * 4;
-              r += px[o];
-              g += px[o + 1];
-              b += px[o + 2];
-              a += px[o + 3];
-            }
-          }
-          final o = (y * nw + x) * 4;
-          out[o] = (r / (f * f)).round();
-          out[o + 1] = (g / (f * f)).round();
-          out[o + 2] = (b / (f * f)).round();
-          out[o + 3] = (a / (f * f)).round();
-        }
-      }
+      final data = await image
+          .toByteData(format: ui.ImageByteFormat.rawRgba)
+          .timeout(const Duration(seconds: 60),
+              onTimeout: () => throw TimeoutException('toByteData hung'));
+      if (data == null) return await _shrunk(image, nw, nh);
+      // The pixel maths runs on a helper isolate: ~2 million pixels in Dart
+      // on the UI isolate froze a phone's terrain for good (APK 2026-12-03).
+      final out = await compute(
+        _levelPixels,
+        _LevelRequest(data.buffer.asUint8List(), w, h, down),
+      ).timeout(const Duration(seconds: 60));
       final done = Completer<ui.Image>();
       ui.decodeImageFromPixels(
           out, nw, nh, ui.PixelFormat.rgba8888, done.complete);
-      return await done.future;
-    } catch (_) {
-      return image;
+      return await done.future.timeout(const Duration(seconds: 60),
+          onTimeout: () => throw TimeoutException('decodeFromPixels hung'));
+    } catch (e) {
+      if (e is TimeoutException) _readbackBroken = true;
+      // Same size as the levelled one (the painter scales it back up by
+      // [_kGrassDown]), just without the seam correction.
+      return await _shrunk(image, nw, nh);
     }
   }
 
+  /// [image] drawn at [w]x[h] — the fallback for a swatch that could not be
+  /// levelled, so the painter's scale-up still lines up.
+  static Future<ui.Image> _shrunk(ui.Image image, int w, int h) async {
+    if (w == image.width && h == image.height) return image;
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+      Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+      Paint()
+        ..filterQuality = FilterQuality.high
+        // The same calming desaturation the pixel path applies.
+        ..colorFilter = const ColorFilter.matrix(<double>[
+          0.62 + 0.38 * 0.299, 0.38 * 0.587, 0.38 * 0.114, 0, 0,
+          0.38 * 0.299, 0.62 + 0.38 * 0.587, 0.38 * 0.114, 0, 0,
+          0.38 * 0.299, 0.38 * 0.587, 0.62 + 0.38 * 0.114, 0, 0,
+          0, 0, 0, 1, 0,
+        ]),
+    );
+    final picture = recorder.endRecording();
+    final out = await picture.toImage(w, h);
+    picture.dispose();
+    return out;
+  }
+
+}
+class _LevelRequest {
+  final Uint8List px;
+  final int w, h, down;
+  const _LevelRequest(this.px, this.w, this.h, this.down);
+}
+
+/// The grass swatch's seam levelling, desaturation and box-average (see
+/// [_TerrainData._levelled]) as a pure function so it can run off the UI
+/// isolate. Returns the RGBA pixels of the (w/down)x(h/down) result.
+Uint8List _levelPixels(_LevelRequest req) {
+  final w = req.w, h = req.h;
+  final px = Uint8List.fromList(req.px);
+  const desaturate = _TerrainData._kGrassDesaturate;
+  // Mean over R, G and B of one row / one column.
+  double mean(bool row, int i) {
+    var s = 0.0;
+    final n = row ? w : h;
+    for (var j = 0; j < n; j++) {
+      final o = (row ? i * w + j : j * w + i) * 4;
+      s += px[o] + px[o + 1] + px[o + 2];
+    }
+    return s / (n * 3);
+  }
+
+  final rows = [for (var y = 0; y < h; y++) mean(true, y)];
+  final cols = [for (var x = 0; x < w; x++) mean(false, x)];
+  final target = rows.fold(0.0, (a, b) => a + b) / h;
+  double gain(double m) => (target / m).clamp(0.96, 1.04);
+  final rg = [for (final m in rows) gain(m)];
+  final cg = [for (final m in cols) gain(m)];
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      final o = (y * w + x) * 4;
+      final k = rg[y] * cg[x];
+      final r = px[o] * k, g = px[o + 1] * k, b = px[o + 2] * k;
+      final grey = 0.299 * r + 0.587 * g + 0.114 * b;
+      px[o] = (r + (grey - r) * desaturate).round().clamp(0, 255);
+      px[o + 1] = (g + (grey - g) * desaturate).round().clamp(0, 255);
+      px[o + 2] = (b + (grey - b) * desaturate).round().clamp(0, 255);
+    }
+  }
+  final f = req.down;
+  final nw = w ~/ f, nh = h ~/ f;
+  final out = Uint8List(nw * nh * 4);
+  for (var y = 0; y < nh; y++) {
+    for (var x = 0; x < nw; x++) {
+      var r = 0, g = 0, b = 0, a = 0;
+      for (var dy = 0; dy < f; dy++) {
+        for (var dx = 0; dx < f; dx++) {
+          final o = ((y * f + dy) * w + x * f + dx) * 4;
+          r += px[o];
+          g += px[o + 1];
+          b += px[o + 2];
+          a += px[o + 3];
+        }
+      }
+      final o = (y * nw + x) * 4;
+      out[o] = (r / (f * f)).round();
+      out[o + 1] = (g / (f * f)).round();
+      out[o + 2] = (b / (f * f)).round();
+      out[o + 3] = (a / (f * f)).round();
+    }
+  }
+  return out;
 }
 
 /// How many times smaller the grass swatch is held in memory than stored
@@ -2474,6 +2550,17 @@ class _TerrainPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // The ground is filled only where the camera can see it (plus a margin),
+    // NOT across the whole 10240x5120 canvas: three full-map fills were what
+    // froze and then killed a phone (APK 2026-12-04, every test mode that
+    // drew one hung or crashed, the one that drew none ran).
+    final batchedPath = !TerrainLayer.debugDrawOneByOne &&
+        data.sheets != null &&
+        data.propBatch != null &&
+        data.shadowBatch != null;
+    final cover = batchedPath ? window?.take() : null;
+    final whole = Offset.zero & size;
+    final fill = cover == null ? whole : cover.intersect(whole);
     // ── The ground: one shader fill, not thousands of Image widgets ──
     // ImageShader tiles in hardware, the same way a game engine's ground
     // material repeats — a single draw call regardless of how many times
@@ -2487,7 +2574,7 @@ class _TerrainPainter extends CustomPainter {
           .storage,
       filterQuality: FilterQuality.medium,
     );
-    canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
+    canvas.drawRect(fill, Paint()..shader = shader);
     // A second copy of the swatch at an incommensurate scale, offset and
     // half transparent (user 2026-11-10: zoomed out, the grass reads as a
     // grid). One tile repeating every ~262 px — and it is mirrored inside, so
@@ -2504,7 +2591,7 @@ class _TerrainPainter extends CustomPainter {
       filterQuality: FilterQuality.medium,
     );
     canvas.drawRect(
-      Offset.zero & size,
+      fill,
       Paint()
         ..shader = shader2
         ..color = const Color(0x8CFFFFFF),
@@ -2525,7 +2612,7 @@ class _TerrainPainter extends CustomPainter {
       filterQuality: FilterQuality.medium,
     );
     canvas.drawRect(
-      Offset.zero & size,
+      fill,
       Paint()
         ..shader = shader3
         ..color = const Color(0x66FFFFFF),
@@ -2551,7 +2638,6 @@ class _TerrainPainter extends CustomPainter {
           Paint()..filterQuality = FilterQuality.medium,
         );
       }
-      final cover = window?.take();
       paintBeach(canvas, cover);
       final shadowSheet = sheets.shadows;
       final shadows = cover == null

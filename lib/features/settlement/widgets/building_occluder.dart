@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'road_walkers.dart';
@@ -75,7 +76,9 @@ const _isolate = ColorFilter.matrix(<double>[
   1, 0, 0, 0, 0, //
   0, 1, 0, 0, 0, //
   0, 0, 1, 0, 0.3, //
-  0, 0, 0, 1, 0,
+  // alpha 0.99: a real change the engines cannot optimise away (phone: black
+  // bar over the walkers at the castle, 2026-12-04); invisible to the eye
+  0, 0, 0, 0.99, 0,
 ]);
 
 class _BuildingOccluderState extends State<BuildingOccluder> {
@@ -127,7 +130,10 @@ class _BuildingOccluderState extends State<BuildingOccluder> {
   @override
   Widget build(BuildContext context) {
     final depth = _depth;
-    if (depth == null) return widget.child;
+    // Native (phone): the dstOut eraser layer paints the monster as a black
+    // silhouette (user photos 2026-12-04). Until that is understood, draw the
+    // monster whole there; the web keeps the pixel-exact occlusion.
+    if (depth == null || !kIsWeb) return widget.child;
     return Positioned.fill(
       child: IgnorePointer(
         // A layer of its own, so the eraser below takes out the MONSTER's
