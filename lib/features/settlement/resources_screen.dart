@@ -1,4 +1,5 @@
 import '../common/widgets/recess_bar.dart';
+import '../common/widgets/pop_tile.dart';
 import 'package:flutter/material.dart' hide Text;
 
 import '../../core/theme/ui_kit.dart';
@@ -307,32 +308,21 @@ class ResourceBoxTile extends StatelessWidget {
             ),
           ),
         ),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(4, 4, 4, 5),
-          // Rounded, and no red rim when the store is full (user 2026-11-30).
-          decoration: raisedTile(radius: 10),
-          child: Column(
+        child: PopTile(
+          art: Center(
+            child: Text(resourceEmoji(id), style: const TextStyle(fontSize: 38)),
+          ),
+          name: resourceName(id),
+          line: shortNumber(amount),
+          footer: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text(resourceEmoji(id), style: const TextStyle(fontSize: 20)),
-              Text(
-                resourceName(id),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Ui.label(size: 10).copyWith(
-                  color: UiPalette.text,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-              Text(
-                shortNumber(amount),
-                style: Ui.value(size: 12).copyWith(color: UiPalette.text),
-              ),
               Text(
                 ResourceTile._rateText(rate) == '–'
                     ? '–'
                     : '${ResourceTile._rateText(rate)}/h',
                 style: Ui.dim(
-                  size: 9.5,
+                  size: 10,
                 ).copyWith(color: rateColor, fontWeight: FontWeight.w400),
               ),
               if (cap > 0) ...[

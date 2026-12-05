@@ -887,65 +887,10 @@ class _SettlementScreenState extends State<SettlementScreen>
       ),
     );
 
-    Widget chip(MapEntry<String, double> e) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: raisedTile(radius: 10),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(resourceEmoji(e.key), style: const TextStyle(fontSize: 13)),
-          const SizedBox(width: 4),
-          Text(
-            '+${shortNumberAbove(e.value)}',
-            style: Ui.value(size: 12).copyWith(color: UiPalette.text),
-          ),
-        ],
-      ),
-    );
-
-    // What went WRONG while away: stores that stood full (production stops at the
-    // ceiling, so that time earned nothing) and an energy pool that ran down.
-    final lostEntries = d.lost.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    final energyDrop = (d.energyBefore != null && d.energyAfter != null)
-        ? d.energyBefore! - d.energyAfter!
-        : 0.0;
-    Widget notice(String text) => Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: UiPalette.warn.withValues(alpha: 0.13),
-        borderRadius: vr(10),
-      ),
-      child: Text(
-        text,
-        style: Ui.label(
-          size: 11.5,
-        ).copyWith(color: UiPalette.warn, fontWeight: FontWeight.w400),
-      ),
-    );
-    final notices = <Widget>[
-      for (final e in lostEntries.take(4))
-        notice(
-          '${resourceEmoji(e.key)} ${resourceName(e.key)} was full for '
-          '${_digestSpan(d.fullHours[e.key] ?? 0)} · about '
-          '${shortNumber(e.value)} lost',
-        ),
-      if (energyDrop >= 10)
-        notice(
-          (d.energyAfter ?? 0) < 1
-              ? 'Energy ran out — production slowed to a crawl'
-              : 'Energy fell from ${d.energyBefore!.round()} % to '
-                    '${d.energyAfter!.round()} % — production slowed',
-        ),
-    ];
-
     final gathered = SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _digestHeading('Gathered', UiPalette.text),
-          const SizedBox(height: 8),
           if (d.gained.isEmpty)
             Text(
               'Nothing came in — station monsters in your buildings so the '
@@ -956,24 +901,8 @@ class _SettlementScreenState extends State<SettlementScreen>
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: [for (final e in main) tile(e)],
+              children: [for (final e in [...main, ...others]) tile(e)],
             ),
-            if (others.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              _digestHeading('Other resources', UiPalette.text),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [for (final e in others) chip(e)],
-              ),
-            ],
-          ],
-          if (notices.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            _digestHeading('Lost', UiPalette.text),
-            const SizedBox(height: 8),
-            ...notices,
           ],
         ],
       ),
@@ -987,10 +916,6 @@ class _SettlementScreenState extends State<SettlementScreen>
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.28),
-            borderRadius: vr(12),
-          ),
           child: events.isEmpty
               ? Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
@@ -1102,7 +1027,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(width: 300, child: gathered),
+                    SizedBox(width: 440, child: gathered),
                     const SizedBox(width: 20),
                     Expanded(child: happened),
                   ],
@@ -1124,10 +1049,6 @@ class _SettlementScreenState extends State<SettlementScreen>
     if (d.inDays < 1) return '${d.inHours}h';
     return '${d.inDays}d';
   }
-
-  /// A span of hours the way a player counts it: "5 h", "3 days".
-  static String _digestSpan(double hours) =>
-      hours >= 48 ? '${(hours / 24).round()} days' : '${hours.round()} h';
 
   Widget _digestHeading(String label, Color ink) => Text(
     label.toUpperCase(),

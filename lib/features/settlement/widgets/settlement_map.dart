@@ -2209,6 +2209,21 @@ class SettlementMapState extends State<SettlementMap>
     return tile;
   }
 
+  Widget _noRoadBadgeAt(BuildingDef def) {
+    final es = entrancesFor(def.artId, def.gridW, def.gridH);
+    var x = 17.0, y = 17.0;
+    if (es != null && es.isNotEmpty) {
+      final (cx, cy, _, _) = es.first;
+      x = (def.gridH + cx - cy) * kIsoTileW / 2;
+      y = (cx + cy + 1) * kIsoTileH / 2;
+    }
+    return Positioned(
+      left: x - 12,
+      top: y - 12 - 12,
+      child: const IgnorePointer(child: _NoRoadBadge()),
+    );
+  }
+
   int _roadMaskOf(PlacedBuilding b) =>
       roadMask(widget.ctrl.walkCells, b.gridX, b.gridY);
 
@@ -2269,25 +2284,6 @@ class SettlementMapState extends State<SettlementMap>
               ),
             ),
           ),
-        // WHERE ITS ROAD HAS TO GO — only while it is cut off; see
-        // [_buildingTile].
-        if (isDisconnected)
-          for (final (i, e)
-              in (entrancesFor(def.artId, def.gridW, def.gridH) ??
-                      const <BuildingEntrance>[])
-                  .indexed)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(
-                  painter: _EntrancePainter(
-                    w: def.gridW,
-                    h: def.gridH,
-                    entrance: e,
-                    hasRoad: (entranceRoads >> i) & 1 == 1,
-                  ),
-                ),
-              ),
-            ),
         // ── SIGNS OF LIFE (user 2026-08-04) ──
         // Smoke and lamplight, over the sprite and inside its own box.
         // Only on a FINISHED, RUNNING building: a site under construction
@@ -2314,25 +2310,10 @@ class SettlementMapState extends State<SettlementMap>
         // no-entry sign — [Icons.remove_road] already names exactly what's
         // missing, and it's the same glyph the chain-erase button uses.
         if (isDisconnected)
-          Positioned(
-            top: 1,
-            left: 1,
-            child: Container(
-              width: 16,
-              height: 16,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                shape: BoxShape.rectangle,
-                color: Colors.white,
-                boxShadow: [BoxShadow(color: Color(0x99000000), blurRadius: 2)],
-              ),
-              child: const PixelIcon(
-                Icons.remove_road,
-                size: 11,
-                color: UiPalette.warn,
-              ),
-            ),
-          ),
+          // On the building's own door (the gold entrance tile), not in a
+          // corner of its box: the corner can lie next to a neighbour, and the
+          // badge then reads as belonging to that one.
+          _noRoadBadgeAt(def),
         // PAUSED, on the map (user 2026-08-01): a switch you cannot see
         // from the outside is one you forget you flipped — and a building
         // that has quietly produced nothing for a week looks exactly like a
@@ -2612,34 +2593,12 @@ class SettlementMapState extends State<SettlementMap>
     final angle = isoScreenAngle(dx, dy);
     final centre =
         at + Offset(math.cos(angle), math.sin(angle)) * (size * 0.55);
-    final fill = erase ? UiPalette.warn : UiPalette.gold;
     return Positioned(
       left: centre.dx - size / 2,
       top: centre.dy - size / 2,
       child: Pressable(
         onTap: onTap,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: ShapeDecoration(
-            color: fill,
-            shape: const VoxelShape(notch: 2, light: VoxelHud.rim),
-            shadows: voxelDrop(
-              depth: 2,
-              color: erase
-                  ? strategyDarken(fill, 0.35)
-                  : UiPalette.tanShadow,
-            ),
-          ),
-          child: Transform.rotate(
-            angle: angle,
-            child: PixelIcon(
-              Icons.arrow_forward_rounded,
-              size: size * 0.58,
-              color: erase ? UiPalette.paperTop : UiPalette.ink,
-            ),
-          ),
-        ),
+        child: _ChainArrow(size: size, angle: angle, erase: erase),
       ),
     );
   }
@@ -2672,7 +2631,7 @@ class SettlementMapState extends State<SettlementMap>
                 : UiPalette.lockedBottom,
             shape: VoxelShape(
               notch: 2,
-              light: primary && enabled ? UiPalette.gold : VoxelHud.rim,
+              light: VoxelHud.rim,
             ),
             shadows: voxelDrop(
               depth: 2,
@@ -2681,13 +2640,13 @@ class SettlementMapState extends State<SettlementMap>
                   : UiPalette.tanShadow,
             ),
           ),
-          child: PixelIcon(
+          child: Center(child: PixelIcon(
             icon,
-            size: 18,
+            size: 24, // exactly the sprite's 24 px grid, centred in the 34 box
             color: !enabled
                 ? UiPalette.ink.withValues(alpha: 0.4)
                 : (ink ?? (primary ? UiPalette.gold : UiPalette.text)),
-          ),
+          )),
         ),
       ),
     );
@@ -2762,7 +2721,7 @@ class SettlementMapState extends State<SettlementMap>
     final view = _viewport ?? const Size(400, 800);
     final w = math.min(312.0, view.width - 16);
     // Shorter when there is no status line to show.
-    final h = status == null ? 54.0 : 72.0;
+    final h = status == null ? 62.0 : 80.0;
     final left = (anchor.center.dx - w / 2)
         .clamp(8.0, math.max(8.0, view.width - w - 8))
         .toDouble();
@@ -4053,4 +4012,109 @@ class _RoadDiamondPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RoadDiamondPainter old) => old.color != color;
+}
+
+/// The road chain's arrow: the kit's own pixel-art arrow sprite (the same gold
+/// as the other icons), tilted onto the iso axis it points along. The sprite
+/// is lit from above, so right-hand directions use arrowRight and left-hand
+/// ones arrowLeft — the tilt never exceeds the iso slope and the light stays
+/// right. Bobs slowly in its direction; tinted red while tearing road up.
+class _ChainArrow extends StatefulWidget {
+  const _ChainArrow({
+    required this.size,
+    required this.angle,
+    required this.erase,
+  });
+  final double size;
+  final double angle;
+  final bool erase;
+
+  @override
+  State<_ChainArrow> createState() => _ChainArrowState();
+}
+
+class _ChainArrowState extends State<_ChainArrow>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final right = math.cos(widget.angle) >= 0;
+    final tilt = right ? widget.angle : widget.angle - math.pi;
+    Widget img = Image.asset(
+      gameIconAsset(right ? 'arrowRight' : 'arrowLeft'),
+      width: widget.size,
+      height: widget.size,
+      filterQuality: FilterQuality.none,
+      gaplessPlayback: true,
+    );
+    if (widget.erase) {
+      img = ColorFiltered(
+        colorFilter: const ColorFilter.mode(Color(0xFFFF6A5A), BlendMode.modulate),
+        child: img,
+      );
+    }
+    return SizedBox(
+      width: widget.size,
+      height: widget.size,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (_, child) {
+          final b = Curves.easeInOut.transform(_c.value) * widget.size * 0.07;
+          return Transform.translate(
+            offset: Offset(math.cos(widget.angle), math.sin(widget.angle)) * b,
+            child: child,
+          );
+        },
+        child: Transform.rotate(angle: tilt, child: img),
+      ),
+    );
+  }
+}
+
+/// "This building has no road to the hospital": the kit's own roadOff icon,
+/// no plate behind it, floating gently up and down over the building.
+class _NoRoadBadge extends StatefulWidget {
+  const _NoRoadBadge();
+
+  @override
+  State<_NoRoadBadge> createState() => _NoRoadBadgeState();
+}
+
+class _NoRoadBadgeState extends State<_NoRoadBadge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Its own layer: the bob must not re-record the building under it.
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (_, child) => Transform.translate(
+          offset: Offset(0, -5 * Curves.easeInOut.transform(_c.value)),
+          child: child,
+        ),
+        child: const PixelIcon(Icons.remove_road, size: 24),
+      ),
+    );
+  }
 }

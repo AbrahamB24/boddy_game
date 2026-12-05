@@ -6,13 +6,13 @@ import '../../core/ui/feel.dart';
 import '../../core/ui/snack.dart';
 import '../../core/ui/pressable.dart';
 import '../../core/ui/scroll_cue.dart';
-import '../common/widgets/monster_tile_grid.dart';
 import '../common/widgets/filter_pills.dart';
 import '../creatures/models/creature_enums.dart';
 import '../creatures/models/creature_instance.dart';
 import '../creatures/services/creatures_controller.dart';
 import '../creatures/widgets/creature_card.dart';
-import '../creatures/widgets/creature_family.dart' show CreatureAvatar;
+import '../creatures/widgets/creature_family.dart'
+    show CreatureAvatar, CreatureCrewCard, CreatureFace;
 import '../creatures/widgets/picker_detail_panel.dart';
 import '../creatures/widgets/picker_stage.dart';
 import '../onboarding/intro_flow.dart';
@@ -156,14 +156,11 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
   /// every trainee earns the same XP/h, and it is worth most to the least-levelled
   /// monster.
   List<CreatureInstance> get _candidates {
-    final hereIds = _posted.map((c) => c.id).toSet()..remove(_swapTargetId);
+    // The seats column is gone (user 2026-12-05), so those posted here stay in
+    // the roster too — a tap previews them with "Remove".
     final q = _query.trim().toLowerCase();
     return CreaturesController().creatures
-        .where(
-          (c) =>
-              !hereIds.contains(c.id) &&
-              (q.isEmpty || c.displayName.toLowerCase().contains(q)),
-        )
+        .where((c) => q.isEmpty || c.displayName.toLowerCase().contains(q))
         .toList()
       ..sort(_cmp);
   }
@@ -325,25 +322,9 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
             // different Gebiete (user 2026-09-29, "Trennlinien und Zonen
             // gemischt", app-wide), so Seats gets a [zoneBox] of its own.
             // (MenuScaffold is the one card now — no [pageCard] here.)
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  // Narrower on a phone-width screen: 320 px of seats left the roster
-                  // stage 300 px, and its card strip collapsed to a sliver (pro pass
-                  // 2026-11-26).
-                  width: MediaQuery.sizeOf(context).width < 760
-                      ? 150
-                      : _kSeatsColumnW,
-                  child: zoneBox(
-                    padding: EdgeInsets.zero,
-                    child: _seatsCard(posted),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(child: _rosterCard()),
-              ],
-            ),
+            // The seats column ("TOTAL HERE" + seats) is gone entirely (user
+            // 2026-12-05): the roster takes the whole width.
+            child: _rosterCard(),
           ),
           // Sibling of MenuScaffold, not nested in its `child` (same fix as
           // battle_prep_screen.dart's two tutorial overlays, user
@@ -551,14 +532,6 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              _searchPill(),
-              const SizedBox(width: 8),
-              _sortPill(),
-            ],
-          ),
-          const SizedBox(height: 6),
           // Only while a filled seat is being swapped.
           if (swapping != null)
             Padding(
@@ -607,10 +580,13 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
       final idle = c.isKo || creatures.isBreeding(c.id);
       final elsewhere = _postedElsewhere(c);
       final taken = elsewhere != null && !away && !idle;
+      final here = c.assignedBuildingId == widget.building.id;
       final (status, statusColor) = away
           ? ('Away', UiPalette.warn)
           : idle
           ? ('Unfit', UiPalette.warn)
+          : here
+          ? ('Posted here', UiPalette.better)
           : taken
           ? ('At $elsewhere', UiPalette.warn)
           : ('Free', UiPalette.better);
@@ -624,13 +600,27 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
         pickerPlateRow('Status', status, valueColor: statusColor),
         if (gain != null) pickerPlateRow('Yield', gain),
       ];
-      action = pickerChooseButton(
-        label: _swapTargetId != null ? 'Swap in' : 'Post here',
-        onTap: () => _swapTargetId == null ? _set(c, true) : _swapWith(c),
-      );
+      action = here
+          ? pickerChooseButton(
+              label: 'Remove from here',
+              onTap: () async {
+                await _remove(c);
+                if (mounted) setState(() => _preview = null);
+              },
+            )
+          : pickerChooseButton(
+              label: _swapTargetId != null ? 'Swap in' : 'Post here',
+              onTap: () => _swapTargetId == null ? _set(c, true) : _swapWith(c),
+            );
     }
     return PickerStage(
       showCurrent: swapping != null,
+      railOnTop: true,
+      tileWidth: 112,
+      controls: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [_searchPill(), const SizedBox(width: 8), _sortPill()],
+      ),
       tileExtra: 14,
       currentLabel: 'SWAPPING OUT',
       current: swapping == null
@@ -661,6 +651,8 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
         ? ('Away', UiPalette.warn)
         : idle
         ? ('Unfit', UiPalette.warn)
+        : c.assignedBuildingId == widget.building.id
+        ? ('Posted here', UiPalette.better)
         : taken
         ? ('At $elsewhere', UiPalette.warn)
         : ('Free', UiPalette.better);
@@ -668,20 +660,41 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
       active: _preview?.id == c.id,
       child: Opacity(
         opacity: (away || idle) ? 0.45 : 1,
-        child: CreatureCard(
-          creature: c,
-          showHp: false,
+        // The very card the building's detail screen shows for a posted
+        // monster, scaled to the strip's tile width (user 2026-12-05).
+        child: Pressable(
           // The tutorial's scripted pick still posts on one tap.
           onTap: () => _isTutorial
               ? (_swapTargetId == null ? _set(c, true) : _swapWith(c))
               : setState(() => _preview = c),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final u = box.maxWidth / CreatureCrewCard.width;
+              final stat = _training ? c.level : c.statValue(_role.stat);
+              return SizedBox(
+                width: box.maxWidth,
+                height: CreatureCrewCard.height * u,
+                child: CreatureCrewCard(
+                  face: CreatureFace.of(c),
+                  name: c.displayName,
+                  figure: _training
+                      ? 'Lv ${c.level}'
+                      : (_figureOf(_power(c)) ?? 'Lv ${c.level}'),
+                  stat: stat / 120,
+                  statLabel: '$stat',
+                  statIcon: _training ? null : _role.stat.iconKey,
+                  u: u,
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
     final tile = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AspectRatio(aspectRatio: kMonsterTileAspect, child: card),
+        card,
         SizedBox(
           height: 14,
           child: Center(

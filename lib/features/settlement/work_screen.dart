@@ -10,6 +10,7 @@ import '../creatures/services/creatures_controller.dart';
 import '../creatures/widgets/trading_card.dart';
 import '../social/social_actions.dart' show confirmDialog;
 import '../common/widgets/recess_bar.dart';
+import '../common/widgets/pop_tile.dart';
 import '../common/widgets/filter_pills.dart';
 import 'build_menu_request.dart';
 import 'data/building_definitions.dart' show BuildingCategory, BuildingDef;
@@ -337,35 +338,13 @@ class _WorkScreenState extends State<WorkScreen> {
     ),
   );
 
-  Widget _houseTile(HouseRow h) => Pressable(
-    behavior: HitTestBehavior.opaque,
+  Widget _houseTile(HouseRow h) => PopTile(
     onTap: () => showBuildingDetailDialog(context, _settlement, h.building),
-    child: Container(
-      padding: const EdgeInsets.all(6),
-      decoration: raisedTile(radius: 10),
-      child: Column(
-        children: [
-          BuildingIcon(imageUrl: h.def.imageUrl, defId: h.def.id, size: 60),
-          const SizedBox(height: 2),
-          Text(
-            h.def.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Ui.label(
-              size: 12,
-            ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
-          ),
-          Text(
-            'Lv ${h.building.level}',
-            style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
-          ),
-          Text(
-            '+${h.rooms.round()} rooms',
-            style: Ui.value(size: 13).copyWith(color: UiPalette.accent),
-          ),
-        ],
-      ),
-    ),
+    art: BuildingIcon(imageUrl: h.def.imageUrl, defId: h.def.id, size: 56),
+    name: h.def.name,
+    badge: 'Lv ${h.building.level}',
+    line: '+${h.rooms.round()} rooms',
+    lineColor: UiPalette.accent,
   );
 
   // ── Header: the goal and its state ───────────────────────────────────

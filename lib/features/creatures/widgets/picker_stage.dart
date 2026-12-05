@@ -205,6 +205,12 @@ class PickerStage extends StatefulWidget {
   /// its seats elsewhere).
   final bool showCurrent;
 
+  /// Puts the type buttons in one row beside [controls] instead of a left rail.
+  final bool railOnTop;
+
+  /// Overrides the card width of the strip.
+  final double? tileWidth;
+
   /// What the screen needs from the pick (requirement, enemy, route…), shown
   /// above the grid. Null = nothing.
   final Widget? banner;
@@ -228,6 +234,8 @@ class PickerStage extends StatefulWidget {
     this.tileExtra = 0,
     this.emptyText = 'No monsters.',
     this.showCurrent = true,
+    this.railOnTop = false,
+    this.tileWidth,
   });
 
   @override
@@ -255,13 +263,15 @@ class _PickerStageState extends State<PickerStage> {
       final w = box.maxWidth.isFinite ? box.maxWidth : 700.0;
       final h = box.maxHeight.isFinite ? box.maxHeight : 330.0;
       final sideW = (w * 0.37).clamp(230.0, 340.0);
-      final tileW = h < 300 ? 66.0 : 78.0;
+      final tileW =
+          widget.tileWidth ?? (h < 300 ? 66.0 : 78.0);
       final hasRail = widget.tileElements != null;
-      return Row(
+      final above = widget.railOnTop && widget.controls != null;
+      final body = Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (hasRail) ...[
-            SizedBox(width: 46, child: _rail()),
+            SizedBox(width: 38, child: _rail()),
             const SizedBox(width: 8),
           ],
           Expanded(
@@ -271,7 +281,7 @@ class _PickerStageState extends State<PickerStage> {
                   widget.banner!,
                   const SizedBox(height: 8),
                 ],
-                if (widget.controls != null) ...[
+                if (!above && widget.controls != null) ...[
                   SizedBox(height: 36, child: widget.controls),
                   const SizedBox(height: 8),
                 ],
@@ -281,6 +291,23 @@ class _PickerStageState extends State<PickerStage> {
           ),
           const SizedBox(width: 10),
           SizedBox(width: sideW, child: _sidebar(sideW, h)),
+        ],
+      );
+      // Search + sort span the full width; the type rail hangs under them in
+      // the same left column (user 2026-12-05).
+      if (!above) return body;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 36,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: widget.controls,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Expanded(child: body),
         ],
       );
     },
@@ -305,7 +332,7 @@ class _PickerStageState extends State<PickerStage> {
                   if (!_filters.remove(e)) _filters.add(e);
                 }),
                 child: Container(
-                  width: side + 4,
+                  width: 38,
                   height: side,
                   alignment: Alignment.center,
                   decoration: _filters.contains(_railElements[i])
@@ -337,13 +364,18 @@ class _PickerStageState extends State<PickerStage> {
 
   Widget _grid(double tileW) {
     final tiles = _visibleTiles;
+    // With an explicit tile width there is no box behind the cards (user
+    // 2026-12-05): the cards use the full width, split evenly per row.
+    final bare = widget.tileWidth != null;
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-      decoration: BoxDecoration(
-        color: UiPalette.tan.withValues(alpha: 0.18),
-        borderRadius: vr(10),
-        border: Border.all(color: UiPalette.tan.withValues(alpha: 0.9)),
-      ),
+      padding: bare ? EdgeInsets.zero : const EdgeInsets.fromLTRB(8, 8, 8, 4),
+      decoration: bare
+          ? null
+          : BoxDecoration(
+              color: UiPalette.tan.withValues(alpha: 0.18),
+              borderRadius: vr(10),
+              border: Border.all(color: UiPalette.tan.withValues(alpha: 0.9)),
+            ),
       child: tiles.isEmpty
           ? Center(
               child: Text(
@@ -357,12 +389,23 @@ class _PickerStageState extends State<PickerStage> {
               axis: Axis.vertical,
               builder: (context, controller) => SingleChildScrollView(
                 controller: controller,
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final t in tiles) SizedBox(width: tileW, child: t),
-                  ],
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    var w = tileW;
+                    if (bare && box.maxWidth.isFinite) {
+                      final cols = ((box.maxWidth + 8) / (tileW + 8))
+                          .floor()
+                          .clamp(1, 99);
+                      w = (box.maxWidth - 8 * (cols - 1)) / cols;
+                    }
+                    return Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final t in tiles) SizedBox(width: w, child: t),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -389,7 +432,6 @@ class _PickerStageState extends State<PickerStage> {
     return Container(
       padding: const EdgeInsets.all(pad),
       decoration: BoxDecoration(
-        color: const Color(0xFF0E2A36).withValues(alpha: 0.62),
         borderRadius: vr(12),
         border: Border.all(color: UiPalette.tan.withValues(alpha: 0.9)),
       ),

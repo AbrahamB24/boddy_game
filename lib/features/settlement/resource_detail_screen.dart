@@ -11,6 +11,7 @@ import 'services/game_engine.dart';
 import 'settlement_controller.dart';
 import 'sheets/building_detail_dialog.dart';
 import 'widgets/building_icon.dart';
+import '../common/widgets/pop_tile.dart';
 import '../../core/theme/voxel_kit.dart' show VoxelBar;
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
@@ -390,40 +391,15 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
   Widget _tile(PlacedBuilding b, BuildingDef def, double amount, double width) {
     final building = !b.isComplete;
     final off = building || b.isPaused;
-    return Pressable(
-      behavior: HitTestBehavior.opaque,
+    return PopTile(
+      width: width,
       onTap: () => showBuildingDetailDialog(context, _ctrl, b),
-      child: Container(
-        width: width,
-        padding: const EdgeInsets.all(5),
-        decoration: raisedTile(radius: 10),
-        child: Column(
-          children: [
-            BuildingIcon(imageUrl: def.imageUrl, defId: def.id, size: 44),
-            const SizedBox(height: 2),
-            Text(
-              def.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Ui.label(
-                size: 11,
-              ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
-            ),
-            Text(
-              off
-                  ? 'Lv ${b.level} · ${building ? 'Building' : 'Paused'}'
-                  : 'Lv ${b.level}',
-              style: Ui.dim(size: 10).copyWith(color: UiPalette.textSoft),
-            ),
-            Text(
-              off ? '0/h' : '+${_amt(amount)}/h',
-              style: Ui.value(
-                size: 13,
-              ).copyWith(color: off ? UiPalette.textFaint : UiPalette.better),
-            ),
-          ],
-        ),
-      ),
+      art: BuildingIcon(imageUrl: def.imageUrl, defId: def.id, size: 56),
+      name: def.name,
+      badge: 'Lv ${b.level}',
+      badgeOff: off,
+      line: off ? '0/h' : '+${_amt(amount)}/h',
+      lineColor: off ? UiPalette.textFaint : UiPalette.better,
     );
   }
 
@@ -805,32 +781,13 @@ class _ResourceStorageScreenState extends State<_ResourceStorageScreen> {
     BuildingDef def,
     String value, {
     String? sub,
-  }) => Pressable(
-    behavior: HitTestBehavior.opaque,
+  }) => PopTile(
+    width: 112,
     onTap: () => showBuildingDetailDialog(context, _ctrl, b),
-    child: Container(
-      padding: const EdgeInsets.all(5),
-      decoration: raisedTile(radius: 10),
-      child: Column(
-        children: [
-          BuildingIcon(imageUrl: def.imageUrl, defId: def.id, size: 44),
-          const SizedBox(height: 2),
-          Text(
-            def.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Ui.label(
-              size: 11,
-            ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
-          ),
-          Text(
-            sub ?? 'Lv ${b.level}',
-            style: Ui.dim(size: 10).copyWith(color: UiPalette.textSoft),
-          ),
-          Text(value, style: Ui.value(size: 13).copyWith(color: UiPalette.text)),
-        ],
-      ),
-    ),
+    art: BuildingIcon(imageUrl: def.imageUrl, defId: def.id, size: 56),
+    name: def.name,
+    badge: sub == null ? 'Lv ${b.level}' : null,
+    line: sub == null ? value : '$sub $value',
   );
 
   // ── Ways forward ──────────────────────────────────────────
