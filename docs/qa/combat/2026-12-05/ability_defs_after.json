@@ -1,6 +1,6 @@
 [
  {
-  "description": "A basic, typeless hit every monster can throw — no species has to learn it.",
+  "description": "A plain, typeless hit with no side effect.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -35,7 +35,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "A quick shove: weaker than Attack, but the next turn comes sooner.",
+  "description": "Weak hit; the user's next turn comes sooner.",
   "priority": 1,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -70,7 +70,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "A savage bite that may frighten the target into losing turns.",
+  "description": "Hit; 50 % chance to Fear (35 % to skip each turn). Lasts 3 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -105,7 +105,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "A precise blow at a weak spot — the target always takes more damage for a while.",
+  "description": "Hit that cuts the target's defense by 40 % for 2 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -140,7 +140,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "No real hit — a roar that may weaken EVERY enemy's attack.",
+  "description": "No damage; cuts all enemies' attack by 30 % for 3 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -175,7 +175,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "No real hit — a snag that slows the target. Costs only 1 AP.",
+  "description": "No damage; 90 % chance to cut target speed by 35 %. Lasts 2 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -210,7 +210,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "Raises the user's own attack for three turns.",
+  "description": "Raises the user's attack by 35 % for 3 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -245,7 +245,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "Raises the user's own defense by half for three turns.",
+  "description": "Raises the user's defense by 50 % for 3 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -280,7 +280,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "Raises the user's own speed by half for three turns — more turns, more AP.",
+  "description": "Raises the user's speed by 50 % for 3 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -315,7 +315,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "A short burst of speed for a spare AP.",
+  "description": "Raises the user's speed by 25 % for 2 turns. Costs only 1 AP.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -350,7 +350,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "Shields the ally worst off (or itself) for two turns — a spare AP well spent.",
+  "description": "Raises an ally's defense by 80 % for 2 turns. Costs only 1 AP.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -385,7 +385,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "Heals a little now and keeps healing for three turns.",
+  "description": "Heals the user 10 % max HP, then 7 % per turn for 3 turns.",
   "priority": 0,
   "heal_pct": 0.1,
   "lifesteal_pct": 0,
@@ -420,7 +420,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "A huge typeless blow — leaves the user open (−30 % defense) for two turns.",
+  "description": "Huge hit; the user loses 30 % defense for 2 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -455,7 +455,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "Tears into the target and drinks 60 % of the damage back as HP.",
+  "description": "Hit that heals the user for 60 % of the damage dealt.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0.6,
@@ -490,7 +490,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "Rallies the whole team: +30 % attack for every ally for three turns.",
+  "description": "Raises all allies' attack by 30 % for 3 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -525,7 +525,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "No real hit — a song that may put the target to sleep.",
+  "description": "No damage; 65 % chance to Sleep (85 % to skip each turn). Lasts 2 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -560,7 +560,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "No real hit — a flicker that may confuse the target into hitting itself.",
+  "description": "No damage; 70 % chance to Confuse (40 % to hit itself). Lasts 3 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -595,7 +595,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "A cheap fire hit that may set the target burning.",
+  "description": "Hit; 35 % chance to Burn (6 % max HP per turn, 3 turns).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -630,7 +630,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "Stokes the user's fire: +40 % attack, but −20 % defense, for two turns. 1 AP.",
+  "description": "Attack +40 %, defense −20 % for the user, for 2 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -665,7 +665,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "A strong fire hit with a good chance to burn.",
+  "description": "Strong hit; 60 % chance to Burn (6 % max HP per turn).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -700,7 +700,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "A whip of fire that may lash on to another enemy, and another.",
+  "description": "Hit that may chain to another enemy (60 % per extra hit).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -735,7 +735,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "Scorches EVERY enemy, with a chance to burn each.",
+  "description": "Hits all enemies; 30 % chance each to Burn (5 % per turn).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -770,7 +770,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "The ultimate fire attack — burns often, and singes the user a little.",
+  "description": "Ultimate hit; 50 % chance to Burn. The user takes 10 % recoil.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -805,7 +805,7 @@
   "unlock_stage": 2
  },
  {
-  "description": "A quick shard of ice: the next turn comes sooner. May frost.",
+  "description": "Quick hit: next turn comes sooner. 20 % chance to Frost.",
   "priority": 1,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -840,7 +840,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "An icy blow that will often frost the target (slower, may lose turns).",
+  "description": "Hit; 70 % chance to Frost (speed −50 % for 2 turns).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -875,7 +875,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "No real hit — a fog that may slow EVERY enemy.",
+  "description": "No damage; 80 % chance to slow all enemies by 40 %. Lasts 3 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -910,7 +910,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "Batters EVERY enemy with ice, with a chance to frost each.",
+  "description": "Hits all enemies; 35 % chance each to Frost (speed −50 %).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -945,7 +945,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "Coats the whole team in rime: +60 % defense for three turns.",
+  "description": "Raises all allies' defense by 60 % for 3 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -980,7 +980,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "The ultimate ice attack — may freeze the target nearly solid.",
+  "description": "Ultimate hit; 50 % chance to Freeze (70 % to skip each turn).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1015,7 +1015,7 @@
   "unlock_stage": 2
  },
  {
-  "description": "A lashing vine that drinks 50 % of the damage back as HP.",
+  "description": "Hit that heals the user for 50 % of the damage dealt.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0.5,
@@ -1050,7 +1050,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "No real hit — spores that poison the target (it grows each turn).",
+  "description": "No damage; Poisons the target (8 % max HP, rising). Lasts 4 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1085,7 +1085,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "Roots grip and drain the target — heals the user, may slow the target.",
+  "description": "Hit that heals the user for 40 % of the damage dealt. 50 % chance to cut the target's speed by 30 % for 2 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0.4,
@@ -1120,7 +1120,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "A storm of razor leaves on EVERY enemy, with a chance to poison each.",
+  "description": "Hits all enemies; 35 % chance each to Poison (6 % per turn).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1155,7 +1155,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "The whole team blossoms: heals a little now and more each turn.",
+  "description": "Heals all allies 15 % max HP, then 7 % per turn for 3 turns.",
   "priority": 0,
   "heal_pct": 0.15,
   "lifesteal_pct": 0,
@@ -1190,7 +1190,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "The ultimate plant attack — slows the user for a turn.",
+  "description": "Ultimate hit; the user loses 30 % speed for 1 turn.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1225,7 +1225,7 @@
   "unlock_stage": 2
  },
  {
-  "description": "A crackling jab that may paralyse the target.",
+  "description": "Hit; 30 % chance to Paralyse (35 % to skip each turn).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1260,7 +1260,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "Supercharges the user: +70 % speed for two turns.",
+  "description": "Raises the user's speed by 70 % for 2 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1295,7 +1295,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "A strong bolt with a fair chance to paralyse.",
+  "description": "Strong hit; 45 % chance to Paralyse (35 % to skip a turn).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1330,7 +1330,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "Strikes, and may strike the same target again — and again.",
+  "description": "Hit that may repeat on the same target (60 % per extra hit).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1365,7 +1365,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "No real hit — a static field that may paralyse EVERY enemy.",
+  "description": "No damage; 60 % chance to Paralyse all enemies (35 % to skip).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1400,7 +1400,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "The ultimate lightning attack — and the next turn comes sooner.",
+  "description": "Ultimate hit; the user's next turn comes sooner.",
   "priority": 1,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1435,7 +1435,7 @@
   "unlock_stage": 2
  },
  {
-  "description": "A cheap splash that may soak the target (it hits softer).",
+  "description": "Hit; 35 % chance to Soak (target attack −35 %, 3 turns).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1470,7 +1470,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "A fast jet of water: the next turn comes sooner.",
+  "description": "Hit; the user's next turn comes sooner.",
   "priority": 1,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1505,7 +1505,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "Heals the ally worst off 35 % and washes away every ailment.",
+  "description": "Heals an ally 35 % max HP and cures all ailments.",
   "priority": 0,
   "heal_pct": 0.35,
   "lifesteal_pct": 0,
@@ -1540,7 +1540,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "Floods EVERY enemy, with a chance to soak each.",
+  "description": "Hits all enemies; 40 % chance each to Soak (attack −35 %).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1575,7 +1575,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "Heals the whole team 20 % and washes away every ailment.",
+  "description": "Heals all allies 20 % max HP and cures all ailments.",
   "priority": 0,
   "heal_pct": 0.2,
   "lifesteal_pct": 0,
@@ -1610,7 +1610,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "The ultimate water attack — may leave the target exposed.",
+  "description": "Ultimate hit; 70 % chance to cut target defense by 50 %. Lasts 3 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1645,7 +1645,7 @@
   "unlock_stage": 2
  },
  {
-  "description": "A thrown rock — plain, cheap, reliable.",
+  "description": "A plain, cheap rock hit with no side effect.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1680,7 +1680,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "A tremor that cracks the target's guard — it takes more damage for three turns.",
+  "description": "Hit that cuts the target's defense by 50 % for 3 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1715,7 +1715,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "A crushing boulder that may petrify the target.",
+  "description": "Strong hit; 35 % chance to Petrify (65 % to skip a turn).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1750,7 +1750,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "A rockslide that may bury another enemy too, and another.",
+  "description": "Hit that may chain to another enemy (60 % per extra hit).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1785,7 +1785,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "Raises a wall for the whole team: +80 % defense for three turns.",
+  "description": "Raises all allies' defense by 80 % for 3 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1820,7 +1820,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "The ultimate stone attack — may petrify the target.",
+  "description": "Ultimate hit; 40 % chance to Petrify (65 % to skip a turn).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1855,7 +1855,7 @@
   "unlock_stage": 2
  },
  {
-  "description": "A blinding flash that may make the target miss.",
+  "description": "Hit; 50 % chance to cut target accuracy by 40 % for 2 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1890,7 +1890,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "Cleanses the ally worst off of every ailment, heals it a little and keeps healing it.",
+  "description": "Cures all ailments of an ally and heals it 20 % max HP. Then heals 5 % per turn for 2 turns.",
   "priority": 0,
   "heal_pct": 0.2,
   "lifesteal_pct": 0,
@@ -1925,7 +1925,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "A searing ray that may dazzle the target (it misses far more often).",
+  "description": "Strong hit; 35 % chance to Dazzle (accuracy −45 %, 3 turns).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1960,7 +1960,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "A beam that splits — it may strike another enemy too, and another.",
+  "description": "Hit that may chain to another enemy (60 % per extra hit).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -1995,7 +1995,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "Bathes the whole team in light: +35 % speed for three turns.",
+  "description": "Raises all allies' speed by 35 % for 3 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -2030,7 +2030,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "The ultimate light attack — may dazzle the target.",
+  "description": "Ultimate hit; 40 % chance to Dazzle (accuracy −45 %).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -2065,7 +2065,7 @@
   "unlock_stage": 2
  },
  {
-  "description": "A raking claw that may sap the target's attack.",
+  "description": "Hit; 35 % chance to cut target attack by 25 % for 2 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -2100,7 +2100,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "A pulse of dread that will often frighten the target.",
+  "description": "Hit; 40 % chance to Fear (35 % to skip each turn). Lasts 3 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -2135,7 +2135,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "Rakes the target, and may rake it again — and again.",
+  "description": "Hit that may repeat on the same target (60 % per extra hit).",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -2170,7 +2170,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "No real hit — darkness that may blind EVERY enemy.",
+  "description": "No damage; 80 % chance to cut all enemies' accuracy by 40 %.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -2205,7 +2205,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "No real hit — a curse that weakens the target's attack, defense AND speed.",
+  "description": "No damage; cuts target attack, defense and speed by 25 %. Lasts 3 turns.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -2240,7 +2240,7 @@
   "unlock_stage": 1
  },
  {
-  "description": "The ultimate shadow attack — drinks 35 % of the damage back as HP.",
+  "description": "Ultimate hit that heals the user for 35 % of the damage dealt.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0.35,
@@ -2275,7 +2275,7 @@
   "unlock_stage": 2
  },
  {
-  "description": "Solarion crowns its team: every ally +20 % attack for three turns, all ailments cleared.",
+  "description": "Raises all allies' attack by 20 % for 3 turns; cures ailments. Solarion only.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -2310,7 +2310,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "Solarion's judgement falls on EVERY enemy and may dazzle each.",
+  "description": "Hits all enemies; 40 % chance each to Dazzle (accuracy −45 %). Solarion only.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -2345,7 +2345,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "Terraking shelters its team: every ally +80 % defense and regenerates for three turns.",
+  "description": "Raises all allies' defense by 80 % and heals 5 % per turn. Lasts 3 turns. Terraking only.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,
@@ -2380,7 +2380,7 @@
   "unlock_stage": 0
  },
  {
-  "description": "Terraking shakes the earth under EVERY enemy — may weaken all their stats.",
+  "description": "Hits all enemies; 60 % chance each to cut their stats by 20 %. Terraking only.",
   "priority": 0,
   "heal_pct": 0,
   "lifesteal_pct": 0,

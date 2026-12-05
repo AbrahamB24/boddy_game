@@ -384,6 +384,17 @@ const blank = {
 const rows = moves.map(({ role, ...mv }) => ({ ...blank, ...mv }));
 const roles = Object.fromEntries(moves.map((mv) => [mv.id, mv.role]));
 
+// Player-facing texts live in descriptions.js (2026-12-05). The game shows the
+// first sentence only, cut at 64 characters, so that sentence must fit.
+const DESC = require('./descriptions.js');
+for (const r of rows) {
+  if (!DESC[r.id]) throw new Error('no description for ' + r.id);
+  r.description = DESC[r.id];
+  const first = r.description.split(/[.!?](?:\s|$)/)[0] + '.';
+  if (first.length > 64) throw new Error(r.id + ' first sentence is ' + first.length + ' chars: ' + first);
+}
+for (const id of Object.keys(DESC)) if (!rows.some((r) => r.id === id)) throw new Error('unknown id in descriptions.js: ' + id);
+
 // Sanity: every move affordable at its unlock stage (4/6/8), unique ids.
 const pool = [4, 6, 8];
 const seen = new Set();
