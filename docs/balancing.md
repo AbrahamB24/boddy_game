@@ -185,7 +185,7 @@ unschaffbar wird. Ein Test wacht darüber.
 | QTE (BaseSeconds/Window/Slow/Hits) | capture_math | s. Konstanten | Erfolgsquote Commons ~85–90 % |
 | catchHpThreshold | capture_math | 0.70…0.12 | ok, im Playtest prüfen |
 | ~~Gefahrenstufe / Risiko-System~~ | ~~expedition_risk~~ | — | **Komplett gelöscht (2026-09-11, User).** Keine Area hatte je etwas anderes als den Default — die ganze Dimension (Areas' `dangerLevel`, die Verletzungs-/K.O.-Casualty-Würfe auf Trips, der Beuteverlust dadurch, die "±pro Gefahrenstufe"-Fangquote) tat in der Praxis nie etwas. `expedition_risk.dart` ist weg, `rarityWeights`/`biasedRarityWeights` nehmen keinen Danger-Parameter mehr, `kTravelSeconds` ist jetzt flach pro Trip. Der Legendary-Bias-Koeffizient (rareBias→Gewicht) wurde bei der Gelegenheit von ×2.2 auf ×0.6 gesenkt: ein 24h/12-Find-Hunt lag vorher bei ~87 % Chance auf mind. 1 Legendary, jetzt bei ~24 %. |
-| wildLevelForStage / Boss +20 % | dungeon.dart / combatant | 5+8·(s−1) | via Monte-Carlo |
+| wildLevelForStage / Boss ×1,0 (seit 2026-12-05 nur über das Level) | dungeon.dart / combatant | 5+8·(s−1) | via Monte-Carlo |
 | CombatEngine.damageScale | combat_engine / CombatTuning | 0.55 | ✅ kalibriert (5 Akt. @ 3v1 gleich, level-stabil); jetzt Live-Dial im Dev-Tool ⚗️ Lab |
 | CombatTuning.defenseWeight | combat_tuning | 1.0 | atk/(atk+def·w): >1 Def zählt mehr, <1 Angriff dominiert; Live-Dial ⚗️ Lab |
 | kMaxHitHpFraction (Oneshot-Sperre) | combat_engine | 0.5 | HARTE Garantie (kein Dial): ein Treffer nie >50% max-HP → Oneshot aus Vollleben unmöglich. Normale Treffer ~20%, greift nur bei STAB×Typ×Crit-Stacks (User 2026-07-17) |
@@ -1154,3 +1154,10 @@ Ausbau), Burg-Ertrag 20/20, Energie-Regeln (User-Entscheid), Basis-Trip-Pool 0
   Live-Werte: `supabase/balance_expedition_2026-11-30.sql`.
 - **Stat-Reroll:** nicht erneut gewürfelt — Budgets und Archetypen haben sich
   nicht geändert (zuletzt 2026-11-29b), ein neuer Wurf wäre nur Zufall.
+
+### Boss ohne Aufschlag (User-Entscheid 2026-12-05)
+`bossStatMult` ist 1,0 (vorher 1,2): Bosse werden nur über ihr Level gesteuert
+(`bossLevelBonus`, Solarion-Level), nicht über einen Stat-Aufschlag. Ebenso gibt
+es keinen Seltenheits-Multiplikator im Kampf — nur Stats. Frühe Wild-Monster
+behalten ihren Typ-Move wie in §4e. Der Boss-Test in §4e (Region-Boss 17–24 %
+naiv) ist damit neu zu messen; Hebel ist das Boss-Level, nicht ein Multiplikator.

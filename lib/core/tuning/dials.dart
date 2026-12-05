@@ -940,7 +940,7 @@ final List<Dial> kDials = [
     section: 'Kampf',
     label: 'Boss',
     help: 'Womit die Werte eines Bosses multipliziert werden.',
-    def: 1.20,
+    def: 1.0,
     kind: DialKind.percent,
   ),
   Dial(

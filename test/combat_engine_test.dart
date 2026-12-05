@@ -1062,9 +1062,9 @@ void main() {
         id: 'b',
         isBoss: true,
       );
-      // Legendaries roll no spread: 50 + 1 × 19 = 69, × the boss's 1.2.
-      expect(boss.stat(CreatureStat.hp), (69 * 1.2).round());
-      expect(boss.stat(CreatureStat.attack), (69 * 1.2).round());
+      // Legendaries roll no spread: 50 + 1 × 19 = 69, × the boss mult (1.0 since 2026-12-05: bosses are steered by level only).
+      expect(boss.stat(CreatureStat.hp), 69);
+      expect(boss.stat(CreatureStat.attack), 69);
     });
   });
 
