@@ -61,11 +61,11 @@ void main() {
     expect(ctrl.isWorkingNow(worker('idle', posted: false)), isFalse);
   });
 
-  test('away on a trip: post held, not working', () {
+  test('away on a trip: post held, and still working (user 2026-12-01)', () {
     final c = worker('w');
     ctrl.expeditionIds.add(c.id);
     expect(c.isAssigned, isTrue, reason: 'the job is still theirs');
-    expect(ctrl.isWorkingNow(c), isFalse);
+    expect(ctrl.isWorkingNow(c), isTrue);
   });
 
   test('K.O.: post held, not working — and therefore no wage', () {

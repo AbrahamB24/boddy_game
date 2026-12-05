@@ -236,9 +236,9 @@ class _FxLabScreenState extends State<FxLabScreen> {
         const SizedBox(height: 6),
         Row(
           children: [
-            Expanded(child: TileButton('◀', height: 32, onTap: () => _step(-1))),
+            Expanded(child: TileButton('', icon: Icons.chevron_left, height: 32, onTap: () => _step(-1))),
             const SizedBox(width: 6),
-            Expanded(child: TileButton('▶', height: 32, onTap: () => _step(1))),
+            Expanded(child: TileButton('', icon: Icons.chevron_right, height: 32, onTap: () => _step(1))),
           ],
         ),
         const SizedBox(height: 6),

@@ -7,6 +7,7 @@ import 'package:boddygame/features/creatures/models/creature_enums.dart';
 import 'package:boddygame/features/creatures/models/creature_instance.dart';
 import 'package:boddygame/features/creatures/models/species_def.dart';
 import 'package:boddygame/features/creatures/services/creatures_controller.dart';
+import 'package:boddygame/features/common/widgets/empty_monster_slot.dart';
 import 'package:boddygame/features/creatures/widgets/creature_card.dart';
 import 'package:boddygame/features/creatures/widgets/picker_stage.dart';
 import 'package:boddygame/features/onboarding/intro_flow.dart';
@@ -61,8 +62,9 @@ void main() {
     // dismiss the "Before you fight" panel, then open the picker
     await t.tapAt(const Offset(466, 215));
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.text('Add'), findsOneWidget);
-    await t.tap(find.text('Add'));
+    // The slot is a bare "+" now (EmptySeat hides the 'Add' caption).
+    expect(find.byType(EmptyMonsterSlot), findsOneWidget);
+    await t.tap(find.byType(EmptyMonsterSlot));
     await t.pump(const Duration(milliseconds: 400));
     await t.pump(const Duration(milliseconds: 800));
     expect(t.takeException(), isNull);

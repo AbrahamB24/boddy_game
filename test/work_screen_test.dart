@@ -52,17 +52,16 @@ void main() {
   testWidgets('opens on Work, with no tabs and no Housing half', (t) async {
     await open(t);
     expect(find.text('Housing'), findsNothing); // no switchable tab any more
-    expect(find.text('housing used'), findsNothing);
-    expect(find.textContaining('seats staffed'), findsOneWidget);
+    expect(find.text('free rooms'), findsNothing);
+    expect(find.text('staffed'), findsOneWidget);
   });
 
   testWidgets('the Housing page shows the budget and the dwellings', (t) async {
     await open(t, startOn: WorkTab.housing);
     expect(find.text('Work'), findsNothing);
-    expect(find.text('housing used'), findsOneWidget);
+    expect(find.text('used'), findsOneWidget);
     expect(find.text('free rooms'), findsOneWidget);
     expect(find.text('Build a house'), findsOneWidget);
-    expect(find.textContaining('HOUSES'), findsOneWidget);
     // The castle shelters, and says so is all there is.
     expect(find.textContaining('Only the Castle houses'), findsOneWidget);
   });
@@ -71,7 +70,7 @@ void main() {
     t,
   ) async {
     await open(t, startOn: WorkTab.housing);
-    expect(find.text('housing used'), findsOneWidget);
+    expect(find.text('used'), findsOneWidget);
   });
 
   testWidgets('with nothing sheltering it says to build a house', (t) async {

@@ -43,15 +43,15 @@ void main() {
     expect(ctrl.availableForExpedition(), isEmpty);
   });
 
-  test('away means holds the post but does not work it', () {
-    // The whole point of the feature: assignment survives the trip (so the
-    // slot is still theirs on return) while production stops.
+  test('away holds the post AND keeps working it', () {
+    // User 2026-12-01: a monster on an expedition keeps producing; the post
+    // runs on while it is away (see CreaturesController.isWorkingNow).
     final c = _mob('a', building: 'hut_1', stat: CreatureStat.carry);
     ctrl.creatures.add(c);
     expect(ctrl.isWorkingNow(c), isTrue);
 
     ctrl.expeditionIds.add('a');
-    expect(ctrl.isWorkingNow(c), isFalse, reason: 'must stop producing');
+    expect(ctrl.isWorkingNow(c), isTrue, reason: 'the post keeps producing');
     expect(c.isAssigned, isTrue, reason: 'the post must be held for its return');
     expect(c.assignedBuildingId, 'hut_1');
   });

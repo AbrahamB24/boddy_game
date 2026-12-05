@@ -379,11 +379,16 @@ void main() {
       });
 
       test('an ABSENT worker holds the post but makes no room', () {
-        // The same rule every other post follows: away on an expedition, K.O.
-        // or breeding means the seat is theirs and the output is not.
-        CreaturesController().creatures.add(worker('w', 20, 'b_store'));
+        // The same rule every other post follows: K.O. or breeding means the
+        // seat is theirs and the output is not. (An expedition no longer
+        // counts as absent — user 2026-12-01, see isWorkingNow.)
+        final w = worker('w', 20, 'b_store');
+        CreaturesController().creatures.add(w);
         final withWorker = ctrl.storageCapacity('wood');
         CreaturesController().expeditionIds.add('w');
+        expect(ctrl.storageCapacity('wood'), withWorker);
+        CreaturesController().expeditionIds.remove('w');
+        w.healingUntil = DateTime.now().add(const Duration(hours: 1));
         expect(ctrl.storageCapacity('wood'), lessThan(withWorker));
       });
 
