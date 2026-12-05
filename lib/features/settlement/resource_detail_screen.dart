@@ -336,11 +336,11 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
                 padding: EdgeInsets.zero,
                 children: [
                   // The producers as TILES (user 2026-11-18, pick 4 of 10):
-                  // four across now the storage column is gone (2026-11-30).
+                  // six across, compact (user 2026-12-05); was four across once the storage column was gone (2026-11-30).
                   LayoutBuilder(
                     builder: (context, c) {
                       const gap = 6.0;
-                      final w = ((c.maxWidth - gap * 3) / 4).floorToDouble();
+                      final w = ((c.maxWidth - gap * 5) / 6).floorToDouble();
                       return Wrap(
                         spacing: gap,
                         runSpacing: gap,
@@ -395,30 +395,30 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
       onTap: () => showBuildingDetailDialog(context, _ctrl, b),
       child: Container(
         width: width,
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(5),
         decoration: raisedTile(radius: 10),
         child: Column(
           children: [
-            BuildingIcon(imageUrl: def.imageUrl, defId: def.id, size: 72),
+            BuildingIcon(imageUrl: def.imageUrl, defId: def.id, size: 44),
             const SizedBox(height: 2),
             Text(
               def.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Ui.label(
-                size: 12,
+                size: 11,
               ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
             ),
             Text(
               off
                   ? 'Lv ${b.level} · ${building ? 'Building' : 'Paused'}'
                   : 'Lv ${b.level}',
-              style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
+              style: Ui.dim(size: 10).copyWith(color: UiPalette.textSoft),
             ),
             Text(
               off ? '0/h' : '+${_amt(amount)}/h',
               style: Ui.value(
-                size: 14,
+                size: 13,
               ).copyWith(color: off ? UiPalette.textFaint : UiPalette.better),
             ),
           ],
@@ -709,7 +709,7 @@ class _ResourceStorageScreenState extends State<_ResourceStorageScreen> {
               LayoutBuilder(
                 builder: (context, c) {
                   const gap = 6.0;
-                  final w = ((c.maxWidth - gap * 3) / 4).floorToDouble();
+                  final w = ((c.maxWidth - gap * 5) / 6).floorToDouble();
                   return Wrap(
                     spacing: gap,
                     runSpacing: gap,
@@ -809,25 +809,25 @@ class _ResourceStorageScreenState extends State<_ResourceStorageScreen> {
     behavior: HitTestBehavior.opaque,
     onTap: () => showBuildingDetailDialog(context, _ctrl, b),
     child: Container(
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(5),
       decoration: raisedTile(radius: 10),
       child: Column(
         children: [
-          BuildingIcon(imageUrl: def.imageUrl, defId: def.id, size: 72),
+          BuildingIcon(imageUrl: def.imageUrl, defId: def.id, size: 44),
           const SizedBox(height: 2),
           Text(
             def.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Ui.label(
-              size: 12,
+              size: 11,
             ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
           ),
           Text(
             sub ?? 'Lv ${b.level}',
-            style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
+            style: Ui.dim(size: 10).copyWith(color: UiPalette.textSoft),
           ),
-          Text(value, style: Ui.value(size: 14).copyWith(color: UiPalette.text)),
+          Text(value, style: Ui.value(size: 13).copyWith(color: UiPalette.text)),
         ],
       ),
     ),

@@ -785,9 +785,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                       // straight through, no layer.
                       child: Transform(
                         alignment: Alignment.centerLeft,
-                        transform: _warmTurn
-                            ? _kWarmTurn
-                            : Matrix4.identity(),
+                        transform: _warmTurn ? _kWarmTurn : Matrix4.identity(),
                         child: _layout(),
                       ),
                     ),
@@ -795,8 +793,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                 // Web only: on a phone these twelve cards decoded the
                 // evolution lines' sheets and filled the graphics memory
                 // (LOW_MEMORY kill, 2026-12-04).
-                if (dataReady && !ready && kIsWeb)
-                  const _WarmUpStage(),
+                if (dataReady && !ready && kIsWeb) const _WarmUpStage(),
                 if (!ready) _loading(),
               ],
             ),
@@ -988,87 +985,85 @@ class _SettlementScreenState extends State<SettlementScreen>
       children: [
         _digestHeading('What happened', UiPalette.text),
         const SizedBox(height: 8),
-        Flexible(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.28),
-              borderRadius: vr(12),
-            ),
-            child: events.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Text(
-                      'Nothing else to report.',
-                      style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
-                    ),
-                  )
-                // ALL of them. The list scrolls, so a long night away is a
-                // scroll, not a truncation and a redirect.
-                : ListView.separated(
-                    shrinkWrap: true,
-                    padding: EdgeInsets.zero,
-                    itemCount: events.length,
-                    separatorBuilder: (_, _) => Divider(
-                      height: 1,
-                      color: UiPalette.text.withValues(alpha: 0.13),
-                    ),
-                    itemBuilder: (ctx, i) {
-                      final e = events[i];
-                      final goes = gameEventHasDestination(e);
-                      final row = Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 7),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              e.kind.emoji,
-                              style: const TextStyle(fontSize: 15),
-                            ),
-                            const SizedBox(width: 9),
-                            Expanded(
-                              child: Text(
-                                e.message,
-                                style: Ui.label(
-                                  size: 12,
-                                ).copyWith(color: UiPalette.text),
-                              ),
-                            ),
-                            // WHEN, as the bell prints it — the only way to
-                            // tell an expedition that landed an hour ago from
-                            // one that landed as you opened the game.
-                            const SizedBox(width: 8),
-                            Text(
-                              _digestAgo(e.at),
-                              style: Ui.dim(
-                                size: 10,
-                              ).copyWith(color: UiPalette.textFaint),
-                            ),
-                            // The chevron is the whole affordance — the same
-                            // door the bell's rows are.
-                            if (goes)
-                              PixelIcon(
-                                Icons.chevron_right_rounded,
-                                size: 16,
-                                color: UiPalette.textFaint,
-                              ),
-                          ],
-                        ),
-                      );
-                      if (!goes) return row;
-                      return Pressable(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          // Opening one is reading them: the digest has shown
-                          // the whole set, exactly as its own Continue means.
-                          log.markAllRead();
-                          openGameEvent(ctx, e);
-                        },
-                        child: row,
-                      );
-                    },
-                  ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.28),
+            borderRadius: vr(12),
           ),
+          child: events.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Text(
+                    'Nothing else to report.',
+                    style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
+                  ),
+                )
+              // ALL of them. The list scrolls, so a long night away is a
+              // scroll, not a truncation and a redirect.
+              : ListView.separated(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  itemCount: events.length,
+                  separatorBuilder: (_, _) => Divider(
+                    height: 1,
+                    color: UiPalette.text.withValues(alpha: 0.13),
+                  ),
+                  itemBuilder: (ctx, i) {
+                    final e = events[i];
+                    final goes = gameEventHasDestination(e);
+                    final row = Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            e.kind.emoji,
+                            style: const TextStyle(fontSize: 15),
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Text(
+                              e.message,
+                              style: Ui.label(
+                                size: 12,
+                              ).copyWith(color: UiPalette.text),
+                            ),
+                          ),
+                          // WHEN, as the bell prints it — the only way to
+                          // tell an expedition that landed an hour ago from
+                          // one that landed as you opened the game.
+                          const SizedBox(width: 8),
+                          Text(
+                            _digestAgo(e.at),
+                            style: Ui.dim(
+                              size: 10,
+                            ).copyWith(color: UiPalette.textFaint),
+                          ),
+                          // The chevron is the whole affordance — the same
+                          // door the bell's rows are.
+                          if (goes)
+                            PixelIcon(
+                              Icons.chevron_right_rounded,
+                              size: 16,
+                              color: UiPalette.textFaint,
+                            ),
+                        ],
+                      ),
+                    );
+                    if (!goes) return row;
+                    return Pressable(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        // Opening one is reading them: the digest has shown
+                        // the whole set, exactly as its own Continue means.
+                        log.markAllRead();
+                        openGameEvent(ctx, e);
+                      },
+                      child: row,
+                    );
+                  },
+                ),
         ),
       ],
     );
@@ -1093,15 +1088,27 @@ class _SettlementScreenState extends State<SettlementScreen>
         // would send the player to read a second time what they have already
         // read once (user 2026-07-27).
         onClose: log.markAllRead,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(width: 300, child: gathered),
-              const SizedBox(width: 20),
-              Expanded(child: happened),
-            ],
+        // EVERYTHING ON ONE PAGE (user 2026-12-05): the two columns are laid
+        // out at their natural height and scaled down as a whole to the room
+        // the dialog has â€” nothing scrolls, nothing is cut.
+        child: LayoutBuilder(
+          builder: (context, c) => FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              width: c.maxWidth,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(width: 300, child: gathered),
+                    const SizedBox(width: 20),
+                    Expanded(child: happened),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -1359,9 +1366,7 @@ class _SettlementScreenState extends State<SettlementScreen>
         ),
       // The door into Umbaumodus stands directly under the battery at the top
       // (user 2026-11-30), only while the Build menu shows what can be built.
-      if (_showBuildCarousel &&
-          !_showTrayCarousel &&
-          !_ctrl.introStep.isActive)
+      if (_showBuildCarousel && !_showTrayCarousel && !_ctrl.introStep.isActive)
         Positioned(
           left: 0,
           right: 0,
@@ -1862,7 +1867,9 @@ class _SettlementScreenState extends State<SettlementScreen>
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 borderRadius: vr(8),
-                color: on ? UiPalette.gold : UiPalette.text.withValues(alpha: 0.12),
+                color: on
+                    ? UiPalette.gold
+                    : UiPalette.text.withValues(alpha: 0.12),
               ),
               child: special
                   ? Text(day == kStreakCycle ? '🏆' : '🎁')
@@ -1903,9 +1910,10 @@ class _SettlementScreenState extends State<SettlementScreen>
                         : streak == 1
                         ? 'Streak: 1 day'
                         : 'Streak: $streak days',
-                    style: Ui.label(
-                      size: 13,
-                    ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
+                    style: Ui.label(size: 13).copyWith(
+                      color: UiPalette.text,
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
                 ],
               ),
@@ -2032,9 +2040,10 @@ class _SettlementScreenState extends State<SettlementScreen>
               children: [
                 Text(
                   t.kind.label,
-                  style: Ui.label(
-                    size: 13,
-                  ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
+                  style: Ui.label(size: 13).copyWith(
+                    color: UiPalette.text,
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 VoxelBar(
@@ -2072,9 +2081,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                     horizontal: 14,
                     vertical: 8,
                   ),
-                  decoration: t.claimable
-                      ? goldButton()
-                      : menuButton(),
+                  decoration: t.claimable ? goldButton() : menuButton(),
                   child: Text(
                     'Claim',
                     style: Ui.label(size: 12).copyWith(
@@ -2597,7 +2604,8 @@ class _SettlementScreenState extends State<SettlementScreen>
         onDark: true,
       ),
       // Housing has its own page now (user 2026-11-30); Work is the cell beside it.
-      onTap: () => pushMenu(context, const WorkScreen(startOn: WorkTab.housing)),
+      onTap: () =>
+          pushMenu(context, const WorkScreen(startOn: WorkTab.housing)),
       child: _cellBody(
         emoji: '🏠',
         value: '$used/$cap',

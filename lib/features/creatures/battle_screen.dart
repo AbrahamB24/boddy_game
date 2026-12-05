@@ -5484,7 +5484,7 @@ class _BattleScreenState extends State<BattleScreen>
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       borderRadius: vr(10),
-                      border: Border.all(color: UiPalette.text, width: 2),
+                      border: Border.all(color: UiPalette.gold, width: 2),
                     ),
                   ),
                 ),
