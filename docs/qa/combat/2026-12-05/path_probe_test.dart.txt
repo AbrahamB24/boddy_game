@@ -1,0 +1,222 @@
+// TEMPORARY balance probe (balance-systems run 2026-11-29) — loads the LIVE
+// species/ability/game_config/path_nodes dumps from docs/qa/balance/2026-11-29
+// and drives the real CombatEngine. Copy kept in that folder; delete from test/.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:boddygame/core/tuning/game_tuning.dart';
+import 'package:boddygame/features/creatures/models/ability_def.dart';
+import 'package:boddygame/features/creatures/models/combatant.dart';
+import 'package:boddygame/features/creatures/models/creature_enums.dart';
+import 'package:boddygame/features/creatures/models/creature_instance.dart';
+import 'package:boddygame/features/creatures/models/path_node.dart';
+import 'package:boddygame/features/creatures/models/species_balance.dart';
+import 'package:boddygame/features/creatures/models/species_def.dart';
+import 'package:boddygame/features/creatures/models/xp_balance.dart';
+import 'package:boddygame/features/creatures/services/battle_stars.dart';
+import 'package:boddygame/features/creatures/services/combat_engine.dart';
+import 'package:boddygame/features/creatures/services/combat_tuning.dart';
+import 'package:boddygame/features/creatures/services/combat_monte_carlo.dart';
+import 'package:boddygame/features/creatures/services/capture_math.dart';
+import 'package:boddygame/features/creatures/services/stat_budget.dart';
+import 'package:boddygame/features/creatures/services/overworld_path.dart';
+
+// Combat-designer 2026-12-05: the balance-systems path probe (test A), fed
+// with the 2026-12-05 live dumps and PROBE_ABIL (live or the redesign).
+const dir = 'docs/qa/combat/2026-12-05';
+dynamic _j(String f) => jsonDecode(File(f.contains('/') ? f : '$dir/live/$f').readAsStringSync());
+
+void loadLive() {
+  kSpeciesDefs.clear();
+  for (final r in _j('species_defs.json') as List) {
+    final s = SpeciesDef.fromDefRow((r as Map).cast<String, dynamic>());
+    kSpeciesDefs[s.id] = s;
+  }
+  kAbilityDefs.clear();
+  for (final r in _j(Platform.environment['PROBE_ABIL'] ?? 'ability_defs.json') as List) {
+    final a = AbilityDef.fromDefRow((r as Map).cast<String, dynamic>());
+    kAbilityDefs[a.id] = a;
+  }
+  final cfg = _j('game_config.json') as List;
+  for (final row in cfg) {
+    final key = row['key'] as String;
+    final v = (row['value'] as Map).cast<String, dynamic>();
+    if (key == 'xp_balance') kXpBalance = XpConfig.fromJson(v);
+    if (key == 'species_balance') kSpeciesBalance = SpeciesBalance.fromJson(v);
+    if (key.startsWith('tuning_')) {
+      for (final e in v.entries) {
+        if (e.value is num) GameTuning.i.set(e.key, (e.value as num).toDouble());
+      }
+    }
+  }
+  final env = Platform.environment;
+  if (env['PROBE_KILLEXP'] != null) {
+    kXpBalance = XpConfig.fromJson({
+      ...kXpBalance.toJson(),
+      'killExponent': double.parse(env['PROBE_KILLEXP']!),
+    });
+  }
+  kPathNodes.clear();
+  for (final r in _j('path_nodes.json') as List) {
+    kPathNodes['n${r['node_order']}'] = PathNode.fromDefRow((r as Map).cast<String, dynamic>());
+  }
+}
+
+int stageFor(SpeciesDef s, int level) =>
+    level >= s.evoLevel2 ? 2 : (level >= s.evoLevel1 ? 1 : 0);
+
+CreatureInstance mon(SpeciesDef s, int level, math.Random rng) {
+  final c = CreatureInstance(
+    id: 'c${rng.nextInt(1 << 30)}',
+    userId: 'u',
+    speciesId: s.id,
+    gender: CreatureGender.male,
+    level: level,
+    stage: stageFor(s, level),
+    statBase: CreatureInstance.rollBaseGenes(s, rng),
+    statSlope: CreatureInstance.rollSlopeGenes(s, rng),
+    learnedAbilityIds: null,
+  )..backfillAbilities();
+  c.hp = c.maxHp;
+  return c;
+}
+
+class Fight {
+  bool won = false;
+  int actions = 0;
+  double hpLoss = 0;
+  int stars = 0;
+  int bigHits = 0; // single action took >= 45 % of a full-HP target's max
+  int hits = 0;
+  int xpEach = 0;
+}
+
+Fight fight(List<Combatant> players, List<Combatant> enemies, math.Random rng) {
+  final e = CombatEngine(players: players, enemies: enemies, rng: rng);
+  final f = Fight();
+  var guard = 0;
+  while (e.outcome == null && guard < 800) {
+    if (e.needsPlayerSwitch && e.autoSwitchIn()) continue;
+    final before = {for (final c in [...players, ...enemies]) c: c.hp};
+    if (e.isPlayerTurn) f.actions++;
+    e.performAutoAction();
+    for (final c in before.keys) {
+      final d = before[c]! - c.hp;
+      if (d > 0) {
+        f.hits++;
+        if (before[c] == c.maxHp && d >= 0.45 * c.maxHp) f.bigHits++;
+      }
+    }
+    guard++;
+  }
+  f.won = e.outcome == CombatOutcome.victory;
+  final mx = players.fold<int>(0, (s, c) => s + c.maxHp);
+  final hp = players.fold<int>(0, (s, c) => s + c.hp.clamp(0, c.maxHp));
+  f.hpLoss = 1 - hp / mx;
+  final st = judgeBattle(won: f.won, players: players);
+  f.stars = st.count;
+  if (f.won) {
+    f.xpEach = (e.totalXpReward / players.length * st.xpMultiplier).round();
+  }
+  e.dispose();
+  return f;
+}
+
+final _env = Platform.environment;
+void trimMoves(Combatant c, String? mode) {
+  if (mode == null) return;
+  if (mode == 'attack') {
+    c.abilities.removeWhere((a) => a.id != 'attack');
+  } else if (mode == 'honest') {
+    c.abilities.removeWhere((a) =>
+        a.id != 'attack' &&
+        (kAbilityDefs[a.id]?.resolvedApCost ?? 0) >
+            maxActionPointsForStage(c.stage));
+  }
+}
+
+List<Combatant> enemiesOf(PathNode n, math.Random rng, [int? cap]) {
+  final list = [
+    for (var i = 0; i < n.enemies.length; i++)
+      Combatant.fromSpecies(
+        kSpeciesDefs[n.enemies[i].speciesId]!,
+        level: _env['PROBE_CLAMP'] == null
+            ? n.enemies[i].level
+            : (n.isBoss && i == 0
+                ? int.parse(_env['PROBE_CLAMP']!) + 5
+                : math.min(n.enemies[i].level, int.parse(_env['PROBE_CLAMP']!))),
+        id: 'w$i',
+        rng: rng,
+        isBoss: n.isBoss && i == 0,
+      ),
+  ];
+  for (final c in list) {
+    trimMoves(c, _env['PROBE_WILD']);
+  }
+  if (n.isBoss && _env['PROBE_CLAMP'] != null) return list.take(1).toList();
+  return cap == null ? list : list.take(cap).toList();
+}
+
+String pct(double v) => '${(v * 100).round()}%';
+
+void main() {
+  setUpAll(loadLive);
+
+  test('A: live path nodes, team at node level (real species)', () {
+    final starters = ['infernoclaw', 'tidelord', 'vineguard'];
+    final commons = kSpeciesDefs.values
+        .where((s) => s.rarity == CreatureRarity.common && s.tier == 1)
+        .toList();
+    final out = StringBuffer('node party foes avgLv | win act med hp% 3*% big%\n');
+    for (final n in pathNodesInOrder()) {
+      final party = partySizeForBattle(n.order);
+      final avg =
+          n.enemies.fold<int>(0, (s, e) => s + e.level) / n.enemies.length;
+      for (final offset in [0, -3]) {
+        final lvl = math.max(1, (_env['PROBE_CLAMP'] == null ? avg.round() : math.min(avg.round(), int.parse(_env['PROBE_CLAMP']!))) + offset);
+        var wins = 0, stars3 = 0, big = 0, hits = 0;
+        final acts = <int>[];
+        var hp = 0.0;
+        const runs = 240;
+        for (var r = 0; r < runs; r++) {
+          final rng = math.Random(1000 * n.order + r);
+          final team = <Combatant>[
+            Combatant.fromInstance(
+                mon(kSpeciesDefs[starters[r % 3]]!, lvl, rng)),
+            for (var i = 1; i < party; i++)
+              Combatant.fromInstance(
+                  mon(commons[rng.nextInt(commons.length)], lvl, rng)),
+          ];
+          for (final c in team) {
+            trimMoves(c, _env['PROBE_TEAM']);
+          }
+          final f = fight(team, enemiesOf(n, rng,
+              _env['PROBE_FOES'] == 'gated' && !n.isBoss ? math.max(1, party - 1) : null), rng);
+          if (f.won) wins++;
+          if (f.stars == 3) stars3++;
+          acts.add(f.actions);
+          hp += f.hpLoss;
+          big += f.bigHits;
+          hits += f.hits;
+        }
+        acts.sort();
+        out.writeln('${n.order.toString().padLeft(2)}${n.isBoss ? 'B' : ' '} '
+            '${party}v${n.enemies.length} Lv${avg.toStringAsFixed(1)} '
+            'team Lv$lvl | ${pct(wins / runs)} med ${acts[runs ~/ 2]} '
+            '(p10 ${acts[runs ~/ 10]} p90 ${acts[runs * 9 ~/ 10]}) '
+            'hp ${pct(hp / runs)} 3* ${pct(stars3 / runs)} '
+            'big ${pct(hits == 0 ? 0 : big / hits)}');
+      }
+    }
+    File('$dir/path_${_env['PROBE_TAG'] ?? 'before'}.txt').writeAsStringSync(out.toString());
+    // ignore: avoid_print
+    print(out);
+  });
+
+}
+
+// ignore: unused_element
+void _kits() {}

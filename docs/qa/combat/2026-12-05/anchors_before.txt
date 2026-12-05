@@ -1,0 +1,15 @@
+# Anker (before)
+naive    3v1 gleiches Lv 5: Sieg 100% [99%–100%] n=300 · Median-Aktionen 3 · HP-Verlust 6% · Treffer ≥50 % aus Vollleben 37%
+naive    3v1 gleiches Lv 10: Sieg 100% [99%–100%] n=300 · Median-Aktionen 4 · HP-Verlust 5% · Treffer ≥50 % aus Vollleben 33%
+naive    3v2 gleiches Lv 10: Sieg 99% [98%–100%] n=300 · Median-Aktionen 6 · HP-Verlust 16% · Treffer ≥50 % aus Vollleben 32%
+naive    3v1 Wild +8 (Lv 5 vs 13): Sieg 98% [96%–99%] n=300 · Median-Aktionen 4 · HP-Verlust 14% · Treffer ≥50 % aus Vollleben 26%
+naive    3v1 Wild +4 (Lv 10 vs 14): Sieg 100% [99%–100%] n=300 · Median-Aktionen 4 · HP-Verlust 7% · Treffer ≥50 % aus Vollleben 34%
+naive    1v1 Wild +8 (Lv 5 vs 13): Sieg 36% [31%–42%] n=300 · Median-Aktionen 3 · HP-Verlust 83% · Treffer ≥50 % aus Vollleben 15%
+naive    Boss Knoten 20 (3× Lv 10 vs Solarion Lv 12 ×1,2 + Vineguard Lv 10): Sieg 52% [47%–58%] n=300 · Median-Aktionen 7 · HP-Verlust 69%
+tactical 3v1 gleiches Lv 5: Sieg 100% [99%–100%] n=300 · Median-Aktionen 4 · HP-Verlust 6% · Treffer ≥50 % aus Vollleben 29%
+tactical 3v1 gleiches Lv 10: Sieg 100% [99%–100%] n=300 · Median-Aktionen 5 · HP-Verlust 4% · Treffer ≥50 % aus Vollleben 24%
+tactical 3v2 gleiches Lv 10: Sieg 99% [98%–100%] n=300 · Median-Aktionen 8 · HP-Verlust 15% · Treffer ≥50 % aus Vollleben 27%
+tactical 3v1 Wild +8 (Lv 5 vs 13): Sieg 99% [97%–100%] n=300 · Median-Aktionen 4 · HP-Verlust 15% · Treffer ≥50 % aus Vollleben 22%
+tactical 3v1 Wild +4 (Lv 10 vs 14): Sieg 100% [99%–100%] n=300 · Median-Aktionen 4 · HP-Verlust 6% · Treffer ≥50 % aus Vollleben 22%
+tactical 1v1 Wild +8 (Lv 5 vs 13): Sieg 40% [34%–45%] n=300 · Median-Aktionen 3 · HP-Verlust 79% · Treffer ≥50 % aus Vollleben 12%
+tactical Boss Knoten 20 (3× Lv 10 vs Solarion Lv 12 ×1,2 + Vineguard Lv 10): Sieg 77% [72%–82%] n=300 · Median-Aktionen 11 · HP-Verlust 54%

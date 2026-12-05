@@ -288,10 +288,18 @@ class Combatant {
   }
 
   /// Re-applying a self buff just refreshes its duration (no stack).
-  void applySelfBuff(SelfBuffKind kind, {int turns = 0, double value = 0}) {
+  ///
+  /// [fresh] = cast during this combatant's OWN turn (see [ActiveEffect.fresh])
+  /// — true for every self buff. A team buff landing on an ally who has not
+  /// acted yet passes false: its next upkeep already comes after a full turn.
+  void applySelfBuff(
+    SelfBuffKind kind, {
+    int turns = 0,
+    double value = 0,
+    bool fresh = true,
+  }) {
     selfBuffs[kind] = ActiveEffect(
-      // Cast on its own turn — see [ActiveEffect.fresh].
-      fresh: true,
+      fresh: fresh,
       turnsRemaining: turns > 0 ? turns : kSelfBuffDuration,
       value: value > 0
           ? value
@@ -583,7 +591,7 @@ class Combatant {
       // always show the identical set.
       abilities: [
         kAbilityDefs['attack'] ?? _fallbackAttack,
-        for (final a in _wildMoveset(species.element, stage, random))
+        for (final a in _wildMoveset(species, stage, random))
           _capToStage(a),
       ],
     );
@@ -616,7 +624,11 @@ class Combatant {
       for (final id in c.equippedAbilityIds.take(kMaxEquippedAbilities))
         if (id == 'attack')
           kAbilityDefs['attack'] ?? _fallbackAttack
-        else if (kAbilityDefs[id] case final def?)
+        // A move above the creature's stage stays LEARNED but cannot be
+        // fielded (2026-12-05): its price needs the bigger pool, so it would
+        // be a button that can never be pressed (seen live: a stage-1
+        // Tidelord with a 5-AP Power Surge).
+        else if (kAbilityDefs[id] case final def? when def.unlockStage <= c.stage)
           _capToStage(def),
     ];
     return moves.isEmpty ? [kAbilityDefs['attack'] ?? _fallbackAttack] : moves;
@@ -637,7 +649,7 @@ class Combatant {
   /// shuffling within same-power ties so identical species+stage wilds don't
   /// all show the exact same list.
   static List<AbilityDef> _wildMoveset(
-    CreatureElement element,
+    SpeciesDef species,
     int stage,
     math.Random rng,
   ) {
@@ -647,11 +659,30 @@ class Combatant {
     // wild a power-100 move for 4 AP (live, every move unlocks at stage 0),
     // and a third of all hits from full HP landed at the 50 % one-shot lock.
     final apPool = maxActionPointsForStage(stage);
-    final pool = learnableAbilitiesFor(element, stage)
+    final pool =
+        learnableAbilitiesFor(species.element, stage, speciesId: species.id)
       ..removeWhere((a) => a.resolvedApCost > apPool)
       ..shuffle(rng)
       ..sort((a, b) => b.totalPower.compareTo(a.totalPower));
+    // TYPE FIRST (combat-designer 2026-12-05): up to two of the species' OWN
+    // element (signatures included), the rest from whatever is strongest.
+    // Plain "strongest first" gave every young wild the same two neutral
+    // support moves (Armor Up + Focus Strike price highest) — every fight
+    // looked alike and the type said nothing about what the wild would do.
     // One place is Attack's (see [fromSpecies]).
-    return pool.take(kMaxEquippedAbilities - 1).toList();
+    // A base-form wild knows less (two moves, one of its type): a fresh
+    // player's monster starts with Attack alone and learns at the Combat
+    // School, so the early path must not meet full kits (Pfad-Probe
+    // 2026-12-05: Knoten 1–5 fielen sonst von 92–100 % auf 74–90 %).
+    final slots = stage == 0 ? 2 : kMaxEquippedAbilities - 1;
+    final own = pool
+        .where((a) => a.element == species.element)
+        .take(stage == 0 ? 1 : 2);
+    final picked = <AbilityDef>[...own];
+    for (final a in pool) {
+      if (picked.length >= slots) break;
+      if (!picked.contains(a)) picked.add(a);
+    }
+    return picked;
   }
 }

@@ -1337,8 +1337,10 @@ final List<Dial> kDials = [
         'Chance am Ende jeder Runde, einen Hauptstatus (Burn/Freeze/'
         'Poison/…) VORZEITIG zu verlieren — steigt jede Runde um die '
         'Schritt-Chance, bis zur Obergrenze (user 2026-09-15: "in jeder '
-        'Runde wird die Chance grösser").',
-    def: 0.12,
+        'Runde wird die Chance grösser"). 0,12 → 0,06 (combat-designer '
+        '2026-12-05, docs/balancing.md §4e): ein Status lief im Schnitt '
+        'kaum zwei Züge, Riders bewegten die Siegchance < 3 Pp.',
+    def: 0.06,
     kind: DialKind.percent,
   ),
   Dial(
@@ -1346,8 +1348,10 @@ final List<Dial> kDials = [
     group: TuningGroup.monster,
     section: 'Effekte · Status',
     label: 'Heilchance-Zuwachs pro Runde',
-    help: 'Wie viel die Heilchance jede weitere Runde zulegt.',
-    def: 0.12,
+    help:
+        'Wie viel die Heilchance jede weitere Runde zulegt. 0,12 → 0,10 '
+        '(2026-12-05, §4e).',
+    def: 0.10,
     kind: DialKind.percent,
   ),
   Dial(

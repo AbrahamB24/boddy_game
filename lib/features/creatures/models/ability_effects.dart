@@ -61,7 +61,16 @@ enum AbilityEffectFamily {
 
   /// The user takes a share of the damage it just dealt (Double-Edge).
   recoil,
+
+  /// Clears the target's main status and secondary debuffs (2026-12-05).
+  /// Not timed, no roll.
+  cleanse,
 }
+
+/// What a CLEANSE is worth in the power unit (Attack = 40) — half an Attack.
+/// Flat because its real worth is whatever it removes, which only the fight
+/// knows (combat-designer run 2026-12-05).
+const double kCleansePower = 20;
 
 /// EVERY effect an ability can carry, in one list (user 2026-07-30). The order
 /// is the order the picker shows: what you do to THEM, then what you do for
@@ -85,6 +94,7 @@ enum AbilityEffectKind {
   regression,
   heal,
   regen,
+  cleanse,
   lifesteal,
   armor,
   rage,
@@ -112,6 +122,7 @@ enum AbilityEffectKind {
     regression => AbilityEffectFamily.debuff,
     heal => AbilityEffectFamily.heal,
     regen => AbilityEffectFamily.regen,
+    cleanse => AbilityEffectFamily.cleanse,
     lifesteal => AbilityEffectFamily.lifesteal,
     armor || rage || haste => AbilityEffectFamily.selfBuff,
     recoil => AbilityEffectFamily.recoil,
@@ -137,6 +148,7 @@ enum AbilityEffectKind {
     regression => 'Regression (all stats down)',
     heal => 'Heal',
     regen => 'Regeneration',
+    cleanse => 'Cleanse',
     lifesteal => 'Lifesteal',
     armor => 'Armor',
     rage => 'Rage',
@@ -165,6 +177,7 @@ enum AbilityEffectKind {
     regression => '⏪',
     heal => '💚',
     regen => '🌱',
+    cleanse => '🧼',
     lifesteal => '🩸',
     recoil => '💥',
     armor => '🛡️',
@@ -187,7 +200,8 @@ enum AbilityEffectKind {
   bool get isTimed =>
       family != AbilityEffectFamily.heal &&
       family != AbilityEffectFamily.lifesteal &&
-      family != AbilityEffectFamily.recoil;
+      family != AbilityEffectFamily.recoil &&
+      family != AbilityEffectFamily.cleanse;
 
   /// Whether it lands on the OPPONENT. The rest land on the user, which decides
   /// whether a chance roll even makes sense.
@@ -220,6 +234,7 @@ enum AbilityEffectKind {
     regression => 'Attack, defense AND speed the target loses, all at once (%)',
     heal => 'HP restored (% of max HP)',
     regen => 'HP restored per turn (% of max HP)',
+    cleanse => 'No number — it clears every ailment',
     lifesteal => 'Of the damage dealt (%)',
     recoil => 'Of the damage dealt, taken BACK (%)',
     armor => 'Defense gained (%)',
@@ -254,6 +269,7 @@ enum AbilityEffectKind {
     // starts a fresh one at.
     heal => 0.35,
     regen => 0.08,
+    cleanse => 0,
     lifesteal => 0.30,
     recoil => 0.25,
     armor => selfBuffDefenseMult(SelfBuffKind.armor) - 1,
@@ -284,7 +300,7 @@ enum AbilityEffectKind {
     regression => kSecondaryDebuffDuration,
     armor || rage || haste => kSelfBuffDuration,
     selfDefDown || selfSpeedDown => 1,
-    heal || lifesteal || recoil => 0,
+    heal || lifesteal || recoil || cleanse => 0,
   };
 
   // ── POWER: what the effect is worth (user 2026-07-30) ──────
@@ -313,6 +329,8 @@ enum AbilityEffectKind {
   ///          when the hit lands.
   double get powerCoefficient => switch (family) {
     AbilityEffectFamily.heal || AbilityEffectFamily.regen => 200,
+    // Priced flat at [kCleansePower] in [AbilityEffect.power] — see there.
+    AbilityEffectFamily.cleanse => 0,
     AbilityEffectFamily.lifesteal || AbilityEffectFamily.recoil => 70,
     AbilityEffectFamily.mainStatus => this == burn || this == poison ? 200 : 40,
     AbilityEffectFamily.debuff ||
@@ -454,6 +472,9 @@ class AbilityEffect {
   /// (the shape of poison, not a magnitude), so its power is the real total over
   /// its run rather than value × turns.
   double get power {
+    // A cleanse has no magnitude: it is worth what it removes, which depends on
+    // the fight. Half an Attack is the price — cheap enough to carry, not free.
+    if (kind == AbilityEffectKind.cleanse) return kCleansePower;
     final turnsFactor = kind.isTimed ? resolvedTurns : 1;
     var magnitude = resolvedValue * turnsFactor;
     if (kind == AbilityEffectKind.poison) {
@@ -613,7 +634,7 @@ List<String> describeAbilityEffect(AbilityEffect e) {
       );
     case AbilityEffectKind.regen:
       out.add(
-        'The USER heals ${_pct(v)} of its max HP at the end of each of '
+        'Each target heals ${_pct(v)} of its max HP at the end of each of '
         'its own turns, for ${_turns(t)} — ${_pct(v * t)} in total if it '
         'survives that long.',
       );
@@ -621,6 +642,12 @@ List<String> describeAbilityEffect(AbilityEffect e) {
         'Nothing interrupts it and nothing stacks it: re-using the move '
         'refreshes the timer.',
       );
+    case AbilityEffectKind.cleanse:
+      out.add(
+        'Clears every target\'s main status (burn, sleep, …) AND every '
+        'debuff (blind, slow, weaken, expose) at once.',
+      );
+      out.add('Buffs stay — it only removes what hurts.');
     case AbilityEffectKind.recoil:
       out.add(
         'COST: the user takes ${_pct(v)} of the damage it just dealt. A '
@@ -648,16 +675,16 @@ List<String> describeAbilityEffect(AbilityEffect e) {
       );
     case AbilityEffectKind.armor:
       out.add(
-        'The USER takes less damage for ${_turns(t)}: +${_pct(v)} '
+        'The target takes less damage for ${_turns(t)}: +${_pct(v)} '
         'defense.',
       );
     case AbilityEffectKind.rage:
       out.add(
-        'The USER deals more damage for ${_turns(t)}: +${_pct(v)} '
+        'The target deals more damage for ${_turns(t)}: +${_pct(v)} '
         'attack.',
       );
     case AbilityEffectKind.haste:
-      out.add('The USER acts more often for ${_turns(t)}: +${_pct(v)} speed.');
+      out.add('The target acts more often for ${_turns(t)}: +${_pct(v)} speed.');
     case AbilityEffectKind.selfDefDown:
       out.add(
         'COST: the user loses ${_pct(v)} defense for ${_turns(t)} — no '
@@ -697,7 +724,8 @@ List<String> describeAbilityEffect(AbilityEffect e) {
       );
     case AbilityEffectFamily.selfBuff:
       out.add(
-        'Always lands. Coexists with the user\'s other buffs; '
+        'Always lands — on the user, or on allies if the move targets them. '
+        'Coexists with other buffs; '
         're-applying refreshes the duration instead of stacking.',
       );
     case AbilityEffectFamily.heal:
@@ -706,7 +734,9 @@ List<String> describeAbilityEffect(AbilityEffect e) {
     case AbilityEffectFamily.selfPenalty:
       out.add('A move carries ONE self-cost; it replaces any earlier one.');
     case AbilityEffectFamily.regen:
-      out.add('Always lands on the user.');
+      out.add('Always lands on every target of the move.');
+    case AbilityEffectFamily.cleanse:
+      out.add('Always applies — nothing to roll.');
     case AbilityEffectFamily.recoil:
       out.add('Always applies, on every target the move hits.');
   }
@@ -742,6 +772,7 @@ String summariseAbilityEffect(AbilityEffect e) {
     AbilityEffectKind.regression => '−$v attack, defense, speed for $turns',
     AbilityEffectKind.heal => 'restores $v of max HP',
     AbilityEffectKind.regen => 'heals $v of max HP each turn for $turns',
+    AbilityEffectKind.cleanse => 'removes ailments and debuffs',
     AbilityEffectKind.lifesteal => 'heals $v of the damage dealt',
     AbilityEffectKind.armor => '+$v defense for $turns',
     AbilityEffectKind.rage => '+$v attack for $turns',

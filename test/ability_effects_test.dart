@@ -329,8 +329,15 @@ void main() {
       for (final k in AbilityEffectKind.values) {
         expect(k.label, isNotEmpty, reason: k.name);
         expect(k.emoji, isNotEmpty, reason: k.name);
-        expect(k.valueLabel, contains('%'), reason: k.name);
-        expect(k.defaultValue, greaterThan(0), reason: k.name);
+        // Cleanse (2026-12-05) is the one on/off effect: no magnitude to show
+        // or author — its label says so instead of a blank unit.
+        if (k == AbilityEffectKind.cleanse) {
+          expect(k.valueLabel, isNotEmpty);
+          expect(AbilityEffect(kind: k).power, greaterThan(0));
+        } else {
+          expect(k.valueLabel, contains('%'), reason: k.name);
+          expect(k.defaultValue, greaterThan(0), reason: k.name);
+        }
         if (k.isTimed) {
           expect(k.defaultTurns, greaterThan(0), reason: k.name);
         }

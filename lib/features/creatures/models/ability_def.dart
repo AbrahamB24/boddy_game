@@ -182,6 +182,17 @@ class AbilityDef {
   /// types, not one move doing either.
   final bool extraHitSameTarget;
 
+  /// CLEANSE (combat-designer run 2026-12-05): a heal or buff move with this
+  /// clears every target's main status AND secondary debuffs. The answer to a
+  /// debuff plan — before it, only a bag item could lift a sleep or an expose,
+  /// so a status-heavy team had no in-kit counter.
+  final bool cleanse;
+
+  /// SIGNATURE move (combat-designer run 2026-12-05): only this species may
+  /// learn it — the legendaries' own moves. Null = the normal rule (every
+  /// neutral move + every move of the creature's element).
+  final String? signatureSpecies;
+
   const AbilityDef({
     required this.id,
     required this.name,
@@ -214,6 +225,8 @@ class AbilityDef {
     this.unlockStage = 0,
     this.extraHitChance = 0,
     this.extraHitSameTarget = false,
+    this.cleanse = false,
+    this.signatureSpecies,
   });
 
   // ── The effect LIST (user 2026-07-30) ──────────────────────
@@ -261,6 +274,7 @@ class AbilityDef {
       ),
     if (recoilValue > 0)
       AbilityEffect(kind: AbilityEffectKind.recoil, value: recoilValue),
+    if (cleanse) const AbilityEffect(kind: AbilityEffectKind.cleanse),
     if (selfPenaltyStat != null)
       AbilityEffect(
         kind: AbilityEffectKind.ofPenalty(selfPenaltyStat!),
@@ -291,6 +305,7 @@ class AbilityDef {
     final cost = of(AbilityEffectFamily.selfPenalty);
     final regen = of(AbilityEffectFamily.regen);
     final recoil = of(AbilityEffectFamily.recoil);
+    final clean = of(AbilityEffectFamily.cleanse);
     return AbilityDef(
       id: id,
       name: name,
@@ -323,6 +338,8 @@ class AbilityDef {
       unlockStage: unlockStage,
       extraHitChance: extraHitChance,
       extraHitSameTarget: extraHitSameTarget,
+      cleanse: clean != null,
+      signatureSpecies: signatureSpecies,
     );
   }
 
@@ -427,6 +444,8 @@ class AbilityDef {
     unlockStage: unlockStage,
     extraHitChance: extraHitChance,
     extraHitSameTarget: extraHitSameTarget,
+    cleanse: cleanse,
+    signatureSpecies: signatureSpecies,
   );
 
   factory AbilityDef.fromDefRow(Map<String, dynamic> row) => AbilityDef(
@@ -493,6 +512,10 @@ class AbilityDef {
     // Absent on a pre-2026-09-08 row → the move is a plain single hit.
     extraHitChance: (row['extra_hit_chance'] as num?)?.toDouble() ?? 0,
     extraHitSameTarget: row['extra_hit_same_target'] as bool? ?? false,
+    // Absent before supabase/balance_kampf_2026-12-05.sql → no cleanse, no
+    // signature: the move behaves exactly as it did.
+    cleanse: row['cleanse'] as bool? ?? false,
+    signatureSpecies: row['signature_species'] as String?,
   );
 
   Map<String, dynamic> toDefRow() => {
@@ -527,6 +550,10 @@ class AbilityDef {
     'unlock_stage': unlockStage,
     'extra_hit_chance': extraHitChance,
     'extra_hit_same_target': extraHitSameTarget,
+    // Only written when set, so saving a plain move still works on a database
+    // that has not got the two 2026-12-05 columns yet.
+    if (cleanse) 'cleanse': true,
+    if (signatureSpecies != null) 'signature_species': signatureSpecies,
   };
 }
 
@@ -548,14 +575,23 @@ final Map<String, AbilityDef> kAbilityDefs = {};
 /// The single source of truth for "what may this creature ever learn" —
 /// read by the Creature Detail screen, the Combat School screen, and wild/
 /// enemy moveset generation ([Combatant.fromSpecies]).
-List<AbilityDef> learnableAbilitiesFor(CreatureElement element, int stage) =>
-    kAbilityDefs.values
-        .where((a) => a.id != 'attack')
-        .where(
-          (a) => a.element == CreatureElement.neutral || a.element == element,
-        )
-        .where((a) => a.unlockStage <= stage)
-        .toList();
+///
+/// A SIGNATURE move ([AbilityDef.signatureSpecies], 2026-12-05) is the
+/// exception: only its own species learns it — pass [speciesId], or it is left
+/// out.
+List<AbilityDef> learnableAbilitiesFor(
+  CreatureElement element,
+  int stage, {
+  String? speciesId,
+}) => kAbilityDefs.values
+    .where((a) => a.id != 'attack')
+    .where(
+      (a) => a.signatureSpecies == null
+          ? a.element == CreatureElement.neutral || a.element == element
+          : a.signatureSpecies == speciesId,
+    )
+    .where((a) => a.unlockStage <= stage)
+    .toList();
 
 // ── What the PLAYER reads about a move (user 2026-09-28) ─────────────────────
 // "Angriffsbeschreibungen vereinfachen und kürzen." The long, rule-by-rule
@@ -571,7 +607,11 @@ List<String> abilityNotes(AbilityDef a) {
       '${a.extraHitSameTarget ? 'Can hit again' : 'Can also hit another enemy'} '
           '(${pct(a.extraHitChance)}, then ${pct(a.extraHitChance * a.extraHitChance)})',
     for (final e in a.effects) summariseAbilityEffect(e),
-    if (a.priority > 0) 'Acts first',
+    // Priority does not jump the queue now — it pulls the user's NEXT turn
+    // 30 % closer (CombatEngine._priorityNudgeFactor). "Acts first" promised
+    // something the engine never did.
+    if (a.priority > 0) 'Next turn comes sooner',
+    if (a.signatureSpecies != null) 'Signature move',
   ];
 }
 

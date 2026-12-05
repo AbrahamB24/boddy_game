@@ -479,6 +479,26 @@ class CombatEngine extends ChangeNotifier {
   List<Combatant> _fieldOf(Combatant c) =>
       c.isPlayerSide ? fieldPlayers : fieldEnemies;
 
+  /// The living field of [c]'s OWN side, [c] included — who a team buff,
+  /// a heal or a cleanse may land on (read by the tactical AI).
+  List<Combatant> alliesOf(Combatant c) => _fieldOf(c);
+
+  /// The ally a ONE-ally move ([AbilityTarget.ally]) lands on when nobody
+  /// picks: the one worst off — lowest HP share, an ailment counting as a
+  /// further 15 % missing. The battle screen has no ally tap mode, so this is
+  /// what the player's Guard/Spring Water/Purify buttons do (2026-12-05), and
+  /// the move texts say so.
+  Combatant neediestAlly(Combatant actor) {
+    double need(Combatant c) =>
+        1 -
+        c.hp / math.max(1, c.maxHp) +
+        (c.mainStatus != null ? 0.15 : 0) +
+        0.15 * c.secondaryDebuffs.length;
+    final side = _fieldOf(actor);
+    if (side.isEmpty) return actor;
+    return side.reduce((a, b) => need(b) > need(a) ? b : a);
+  }
+
   /// The living opponents of [c] — everyone it may attack.
   List<Combatant> opponentsOf(Combatant c) =>
       c.isPlayerSide ? fieldEnemies : fieldPlayers;
@@ -966,45 +986,44 @@ class CombatEngine extends ChangeNotifier {
     final parts = <String>[];
     switch (ability.kind) {
       case AbilityKind.buff:
+        // TEAM BUFFS (combat-designer run 2026-12-05): the buff lands on the
+        // move's TARGETS — the user for a self move (every buff before this
+        // date, so nothing changed for them), one ally or the whole field for
+        // an ally/allAllies move. It used to land on the user whatever the
+        // target said, so a support monster could not support.
+        for (final t in targets) {
+          if (ability.selfBuff != null) {
+            // The MOVE's own duration and magnitude (user 2026-07-30); 0 passes
+            // through as the catalog default. A buff cast on an ally who has
+            // NOT acted yet is not "fresh": its own upkeep comes after a whole
+            // turn of it — only the caster skips one countdown.
+            t.applySelfBuff(
+              ability.selfBuff!,
+              turns: ability.selfBuffTurns,
+              value: ability.selfBuffValue,
+              fresh: identical(t, actor),
+            );
+          }
+          _applyRegenAndCleanse(ability, t, parts);
+          // One event per buffed monster — the UI's white-lines-rising cue
+          // reads off this (see battle_screen's _consumeCombatEvents), and a
+          // buff that adds no number to the log still needs SOMETHING to
+          // animate against.
+          lastEvents.add(CombatEvent(target: t, actor: actor, buff: true));
+        }
         if (ability.selfBuff != null) {
-          // The MOVE's own duration and magnitude (user 2026-07-30); 0 passes
-          // through as the catalog default, so an untouched ability is unchanged.
-          actor.applySelfBuff(
-            ability.selfBuff!,
-            turns: ability.selfBuffTurns,
-            value: ability.selfBuffValue,
+          final who = targets.length == 1 && identical(targets.first, actor)
+              ? ''
+              : ' → ${targets.map((t) => t.name).join(', ')}';
+          parts.add(
+            '${ability.selfBuff!.emoji} ${ability.selfBuff!.label}$who',
           );
-          parts.add('${ability.selfBuff!.emoji} ${ability.selfBuff!.label}');
         }
-        if (ability.regenValue > 0) {
-          actor.applyRegen(
-            // The kind's own default, not a literal: a 0 in the row means "the
-            // standard length", and that length lives in ONE place.
-            turns: ability.regenTurns > 0
-                ? ability.regenTurns
-                : AbilityEffectKind.regen.defaultTurns,
-            value: ability.regenValue,
-          );
-          parts.add('regenerating');
-        }
-        // One event for the whole buff action, win or no self-buff/regen was
-        // even rolled into it — the UI's white-lines-rising cue reads off
-        // this (see battle_screen's _consumeCombatEvents), and a buff that
-        // adds no number to the log still needs SOMETHING to animate against.
-        lastEvents.add(CombatEvent(target: actor, actor: actor, buff: true));
       case AbilityKind.heal:
-        // REGEN (user 2026-07-30, Pokémon's Wish): a heal move may leave a trickle
-        // behind as well as topping the target up right now.
-        if (ability.regenValue > 0) {
-          actor.applyRegen(
-            // The kind's own default, not a literal: a 0 in the row means "the
-            // standard length", and that length lives in ONE place.
-            turns: ability.regenTurns > 0
-                ? ability.regenTurns
-                : AbilityEffectKind.regen.defaultTurns,
-            value: ability.regenValue,
-          );
-          parts.add('regenerating');
+        for (final t in targets) {
+          // REGEN (user 2026-07-30, Pokémon's Wish) and CLEANSE (2026-12-05)
+          // land on every target, like the heal itself.
+          _applyRegenAndCleanse(ability, t, parts);
         }
         for (final t in targets) {
           final amount = (t.maxHp * ability.healPct).round();
@@ -1054,6 +1073,30 @@ class CombatEngine extends ChangeNotifier {
     lastAction = '${actor.name}: ${ability.name} — ${parts.join(', ')}';
     _afterAction(actor);
     return null;
+  }
+
+  /// Regeneration and cleanse of a heal/buff move, on one target.
+  void _applyRegenAndCleanse(
+    AbilityDef ability,
+    Combatant t,
+    List<String> parts,
+  ) {
+    if (ability.regenValue > 0) {
+      t.applyRegen(
+        // The kind's own default, not a literal: a 0 in the row means "the
+        // standard length", and that length lives in ONE place.
+        turns: ability.regenTurns > 0
+            ? ability.regenTurns
+            : AbilityEffectKind.regen.defaultTurns,
+        value: ability.regenValue,
+      );
+      parts.add('${t.name} regenerating');
+    }
+    if (ability.cleanse) {
+      final status = t.cureMainStatus();
+      final debuffs = t.clearSecondaryDebuffs();
+      if (status || debuffs) parts.add('🧼 ${t.name} cleansed');
+    }
   }
 
   /// ONE swing of a damage ability at [t]: the accuracy roll, the damage

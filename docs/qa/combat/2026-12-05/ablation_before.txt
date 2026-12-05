@@ -1,0 +1,5 @@
+# Ablation Buffs/Debuffs (before)
+mit allem           Boss Knoten 20: 79% [74%–83%] n=300
+mit allem           3v2 Wild +4 (Lv 10 vs 14): 96% [94%–98%] n=300
+OHNE Buff/Debuff/Status Boss Knoten 20: 69% [64%–74%] n=300
+OHNE Buff/Debuff/Status 3v2 Wild +4 (Lv 10 vs 14): 96% [93%–97%] n=300

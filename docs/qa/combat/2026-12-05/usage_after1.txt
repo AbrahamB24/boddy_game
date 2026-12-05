@@ -1,0 +1,72 @@
+# Nutzung (after1)
+id | in optimalen Builds (von 90 Art×Level) | Zugsanteil bei Besitzern | Beispiele
+aderlass | 10 | 2% | cragmole@30 monolith@50 prismalynx@50 shadowmouse@10
+anheizen | 1 | 0% | permafrost@50
+aquastrahl | 10 | 14% | droplet@10 droplet@30 droplet@50 tidelord@10
+attack | 0 | 18% | 
+aufladen | 1 | 12% | sparkit@50
+biss | 12 | 3% | droplet@10 droplet@30 glimmergnaw@10 monolith@30
+blattsturm | 0 | 0% | 
+blitzschlag_final | 0 | 0% | 
+blitzserie | 0 | 0% | 
+bluete | 0 | 0% | 
+deckung | 14 | 15% | emberkit@10 emberkit@50 glacielle@50 glimmergnaw@30
+donnerkeil | 0 | 0% | 
+dunkelpuls | 1 | 0% | nightblade@10
+einschuechterung | 5 | 6% | droplet@50 frostpup@30 shadowmouse@50 solarion@50
+eisspitze | 11 | 81% | frostpup@10 frostpup@30 frostpup@50 glacielle@10
+erdstoss | 5 | 11% | cragmole@50 pebblet@10 pebblet@50 terraking@30
+ewiger_frost | 0 | 0% | 
+felsschlag | 0 | 0% | 
+felssturm | 0 | 0% | 
+finsternis | 0 | 0% | 
+flammenpeitsche | 0 | 0% | 
+flammenstoss | 1 | 34% | cinderhawk@30
+fluch | 1 | 7% | umbros@30
+flutwelle | 0 | 0% | 
+fokus_schlag | 6 | 0% | droplet@10 monolith@30 permafrost@10 prismalynx@10
+frostnebel | 0 | 0% | 
+frostschlag | 2 | 1% | glacielle@10 permafrost@30
+funke | 7 | 52% | blazeling@10 blazeling@30 blazeling@50 cinderhawk@10
+funkenschlag | 6 | 46% | sparkit@10 sparkit@50 thunderwake@10 thunderwake@30
+gaia_zorn | 0 | 0% | 
+gebirgszorn | 0 | 0% | 
+gewittersturm | 0 | 0% | 
+gezeitenheil | 0 | 0% | 
+giftsporen | 0 | 0% | 
+gletschersturm | 0 | 0% | 
+glutherz | 6 | 31% | blazeling@30 cinderhawk@10 cinderhawk@50 emberkit@10
+glutwelle | 0 | 0% | 
+inferno | 1 | 5% | infernoclaw@50
+kampfrausch | 26 | 24% | cinderhawk@30 cragmole@30 glacielle@30 glacielle@50
+kraftakt | 3 | 1% | emberkit@30 infernoclaw@30 tidewhisker@30
+krallenserie | 1 | 17% | nightblade@30
+laeuterung | 0 | 0% | 
+lichtaura | 0 | 0% | 
+lichtblitz | 4 | 21% | glimmergnaw@10 prismalynx@30 solarion@10 solarion@30
+lichtgericht | 0 | 0% | 
+nachtschwinge | 2 | 1% | nightblade@50 shadowmouse@30
+panzerung | 1 | 0% | voltglider@10
+prisma_strahl | 2 | 12% | glimmergnaw@50 prismalynx@50
+quellwasser | 2 | 36% | tidelord@50 waveshark@30
+rankenhieb | 6 | 46% | mossgator@10 mossgator@50 sprout@50 thornwood@10
+raureif | 0 | 0% | 
+regeneration | 20 | 17% | blazeling@10 cinderhawk@10 cinderhawk@50 frostpup@10
+rempler | 28 | 59% | cinderhawk@30 cragmole@10 glacielle@30 glimmergnaw@10
+schattenkralle | 3 | 27% | nightblade@10 shadowmouse@10 shadowmouse@50
+schlaflied | 0 | 0% | 
+sonnenkrone | 0 | 0% | 
+sonnenzorn | 0 | 0% | 
+spritzer | 2 | 42% | tidewhisker@10 tidewhisker@30
+spurt | 17 | 17% | droplet@30 emberkit@50 frostpup@30 frostpup@50
+steinwall | 0 | 0% | 
+steinwurf | 8 | 16% | cragmole@10 cragmole@50 monolith@10 monolith@30
+stolperfalle | 21 | 23% | blazeling@10 blazeling@30 blazeling@50 cragmole@10
+strahlenstoss | 3 | 10% | prismalynx@10 prismalynx@30 solarion@10
+titanenwall | 1 | 0% | terraking@30
+tsunami | 0 | 0% | 
+urgewalt | 0 | 0% | 
+verwirrung | 9 | 10% | cragmole@30 infernoclaw@30 mossgator@30 nightblade@50
+wurzelgriff | 6 | 7% | mossgator@30 sprout@10 sprout@30 thornwood@50
+zeitdruck | 5 | 14% | blazeling@50 cinderhawk@50 droplet@50 permafrost@50
+Nie gewählt (tot im Optimal-Build): 29 von 68

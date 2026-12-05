@@ -1,0 +1,54 @@
+# Nutzung (before)
+id | in optimalen Builds (von 90 Art×Level) | Zugsanteil bei Besitzern | Beispiele
+aderlass | 28 | 7% | blazeling@10 cinderhawk@10 cragmole@50 droplet@10
+anheizen | 19 | 26% | cinderhawk@10 cragmole@10 emberkit@10 glacielle@10
+aquastrahl | 6 | 34% | droplet@30 droplet@50 tidelord@10 tidelord@50
+attack | 0 | 21% | 
+biss | 0 | 0% | 
+blattsturm | 7 | 30% | mossgator@10 mossgator@30 sprout@30 thornwood@30
+blitzschlag_final | 4 | 18% | sparkit@10 thunderwake@10 zappuppy@30 zappuppy@50
+blitzserie | 0 | 0% | 
+deckung | 6 | 12% | glacielle@50 shadowmouse@30 snowmote@50 solarion@10
+donnerkeil | 0 | 0% | 
+dunkelpuls | 1 | 30% | umbros@50
+einschuechterung | 15 | 39% | blazeling@30 cinderhawk@50 infernoclaw@30 monolith@10
+eisspitze | 1 | 9% | glacielle@30
+erdstoss | 6 | 33% | cragmole@30 pebblet@10 pebblet@30 pebblet@50
+ewiger_frost | 8 | 42% | frostpup@10 frostpup@30 glacielle@30 glacielle@50
+felsschlag | 0 | 0% | 
+felssturm | 0 | 0% | 
+finsternis | 4 | 22% | nightblade@30 nightblade@50 shadowmouse@30 shadowmouse@50
+flammenpeitsche | 0 | 0% | 
+flammenstoss | 0 | 0% | 
+flutwelle | 0 | 0% | 
+fokus_schlag | 0 | 0% | 
+frostschlag | 0 | 0% | 
+funke | 2 | 19% | emberkit@10 emberkit@30
+funkenschlag | 3 | 9% | voltglider@10 zappuppy@10 zappuppy@50
+gaia_zorn | 4 | 10% | sprout@10 sprout@50 thornwood@10 vineguard@50
+gebirgszorn | 5 | 32% | cragmole@10 cragmole@50 monolith@10 monolith@50
+gewittersturm | 8 | 43% | sparkit@30 sparkit@50 thunderwake@30 thunderwake@50
+gletschersturm | 4 | 50% | frostpup@50 glacielle@10 permafrost@50 snowmote@30
+glutwelle | 9 | 38% | blazeling@10 blazeling@30 blazeling@50 cinderhawk@30
+inferno | 3 | 26% | cinderhawk@10 emberkit@10 infernoclaw@50
+kampfrausch | 19 | 31% | blazeling@30 blazeling@50 cinderhawk@30 cragmole@30
+kraftakt | 3 | 7% | emberkit@50 monolith@50 prismalynx@30
+krallenserie | 0 | 0% | 
+lichtblitz | 1 | 19% | glimmergnaw@30
+nachtschwinge | 4 | 25% | nightblade@10 shadowmouse@10 umbros@10 umbros@30
+panzerung | 2 | 10% | nightblade@10 waveshark@10
+prisma_strahl | 5 | 38% | prismalynx@10 prismalynx@30 prismalynx@50 solarion@30
+rankenhieb | 0 | 0% | 
+regeneration | 22 | 32% | blazeling@10 infernoclaw@10 mossgator@30 nightblade@10
+rempler | 1 | 0% | tidewhisker@10
+schattenkralle | 0 | 0% | 
+sonnenzorn | 2 | 53% | glimmergnaw@10 solarion@10
+spritzer | 7 | 15% | droplet@10 droplet@30 tidelord@10 tidelord@30
+spurt | 21 | 17% | droplet@30 droplet@50 glimmergnaw@30 glimmergnaw@50
+steinwurf | 3 | 15% | cragmole@10 monolith@10 monolith@30
+stolperfalle | 5 | 18% | frostpup@10 monolith@30 shadowmouse@30 tidelord@50
+strahlenstoss | 1 | 18% | glimmergnaw@50
+tsunami | 0 | 0% | 
+wurzelgriff | 6 | 26% | mossgator@50 sprout@10 sprout@30 sprout@50
+zeitdruck | 25 | 22% | blazeling@50 cinderhawk@30 cinderhawk@50 cragmole@30
+Nie gewählt (tot im Optimal-Build): 14 von 50

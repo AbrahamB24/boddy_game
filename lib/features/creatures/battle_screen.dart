@@ -2017,9 +2017,10 @@ class _BattleScreenState extends State<BattleScreen>
 
   // Offensive actions go to the SELECTED enemy (user 2026-07-27) — [_target],
   // which the player sets by tapping a monster on the enemy half and which
-  // falls back to the first of the pack. Ally/self abilities still resolve to
-  // the caster: choosing an ally to heal would want its own tap mode, and every
-  // heal in the game is a self-heal today.
+  // falls back to the first of the pack. A ONE-ally move (Guard, Spring Water,
+  // Purify — 2026-12-05) goes to the ally worst off
+  // ([CombatEngine.neediestAlly]); self and whole-team moves resolve on their
+  // own.
   //
   // ONE entry point for every tile now, Attack included (user 2026-09-03:
   // "attack soll eine normale Fähigkeit sein") — there is no separate
@@ -2031,6 +2032,7 @@ class _BattleScreenState extends State<BattleScreen>
     final actor = _engine.currentActor;
     final target = switch (ability.target) {
       AbilityTarget.enemy || AbilityTarget.allEnemies => _target,
+      AbilityTarget.ally => _engine.neediestAlly(actor),
       _ => actor,
     };
     // Document's own figures (user 2026-09-04), set BEFORE the real engine
@@ -4473,6 +4475,13 @@ class _BattleScreenState extends State<BattleScreen>
         Text(e.emoji, style: const TextStyle(fontSize: 10)),
       if (c.mainStatus != null)
         Text(c.mainStatus!.emoji, style: const TextStyle(fontSize: 10)),
+      // Regeneration had no mark at all — a team heal-over-time (Bloom,
+      // 2026-12-05) stayed invisible until its first tick.
+      if (c.regenTurnsRemaining > 0)
+        Text(
+          AbilityEffectKind.regen.emoji,
+          style: const TextStyle(fontSize: 10),
+        ),
     ];
     // THE HEALTH LIVES ON THE PLATE NOW (user 2026-11-04, "Schildchen 3"): the
     // podium that carried it as its rim is gone, the monsters stand on the
@@ -5598,6 +5607,13 @@ class _BattleScreenState extends State<BattleScreen>
           Icons.visibility_off,
           '${e.key.emoji} ${e.key.label}\n'
           '${activeLines(AbilityEffect(kind: AbilityEffectKind.ofDebuff(e.key), turns: e.value.turnsRemaining, value: e.value.value)).join('\n')}',
+        ),
+      if (c.regenTurnsRemaining > 0)
+        _previewRow(
+          Icons.favorite,
+          '${AbilityEffectKind.regen.emoji} ${AbilityEffectKind.regen.label}\n'
+          '${activeLines(AbilityEffect(kind: AbilityEffectKind.regen, turns: c.regenTurnsRemaining, value: c.regenValue)).join('\n')}',
+          color: UiPalette.better,
         ),
     ];
     if (rows.isEmpty) return;

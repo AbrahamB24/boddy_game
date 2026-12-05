@@ -1,0 +1,72 @@
+# Nutzung (after2)
+id | 1v1-Builds (von 90) | Team-Builds | Zugsanteil 1v1 | Zugsanteil Team | Beispiele
+aderlass | 8 | 15 | 8% | 9% | cragmole@30 T:emberkit@30 T:emberkit@50 T:frostpup@10
+anheizen | 3 | 20 | 10% | 15% | T:cinderhawk@30 T:cinderhawk@50 T:cragmole@30 T:droplet@50
+aquastrahl | 8 | 2 | 25% | 4% | droplet@10 droplet@30 droplet@50 T:droplet@50
+attack | 0 | 0 | 14% | 30% | 
+aufladen | 1 | 0 | 9% | 0% | sparkit@50
+biss | 4 | 4 | 14% | 18% | T:emberkit@30 mossgator@10 T:nightblade@50 prismalynx@10
+blattsturm | 0 | 0 | 0% | 0% | 
+blitzschlag_final | 0 | 0 | 0% | 0% | 
+blitzserie | 1 | 1 | 15% | 6% | T:sparkit@10 sparkit@30
+bluete | 1 | 3 | 23% | 15% | T:mossgator@30 T:thornwood@30 thornwood@50 T:vineguard@30
+deckung | 9 | 5 | 22% | 26% | cinderhawk@50 emberkit@10 frostpup@50 T:glacielle@10
+donnerkeil | 2 | 1 | 7% | 8% | voltglider@10 T:zappuppy@30 zappuppy@50
+dunkelpuls | 1 | 2 | 0% | 25% | nightblade@10 T:umbros@10 T:umbros@30
+einschuechterung | 8 | 46 | 16% | 23% | T:blazeling@10 T:blazeling@30 T:blazeling@50 cragmole@10
+eisspitze | 6 | 5 | 75% | 65% | frostpup@10 frostpup@30 glacielle@10 T:glacielle@10
+erdstoss | 4 | 0 | 29% | 0% | cragmole@30 cragmole@50 pebblet@10 terraking@10
+ewiger_frost | 3 | 0 | 10% | 0% | glacielle@50 permafrost@50 snowmote@30
+felsschlag | 3 | 4 | 14% | 11% | cragmole@50 T:cragmole@50 T:monolith@10 T:monolith@30
+felssturm | 0 | 2 | 0% | 22% | T:pebblet@10 T:pebblet@50
+finsternis | 0 | 0 | 0% | 0% | 
+flammenpeitsche | 0 | 2 | 0% | 25% | T:blazeling@50 T:infernoclaw@30
+flammenstoss | 2 | 2 | 20% | 17% | T:cinderhawk@10 cinderhawk@50 T:infernoclaw@30 infernoclaw@50
+fluch | 1 | 2 | 12% | 24% | T:shadowmouse@50 T:umbros@30 umbros@50
+flutwelle | 0 | 3 | 0% | 20% | T:droplet@30 T:tidelord@30 T:tidelord@50
+fokus_schlag | 4 | 7 | 6% | 7% | T:cinderhawk@30 T:monolith@50 permafrost@10 T:permafrost@10
+frostnebel | 0 | 0 | 0% | 0% | 
+frostschlag | 3 | 2 | 55% | 35% | T:frostpup@30 glacielle@30 T:permafrost@10 permafrost@30
+funke | 10 | 3 | 58% | 67% | blazeling@10 blazeling@30 blazeling@50 cinderhawk@10
+funkenschlag | 8 | 4 | 54% | 46% | sparkit@10 sparkit@50 thunderwake@10 T:thunderwake@10
+gaia_zorn | 0 | 0 | 0% | 0% | 
+gebirgszorn | 0 | 0 | 0% | 0% | 
+gewittersturm | 0 | 0 | 0% | 0% | 
+gezeitenheil | 0 | 0 | 0% | 0% | 
+giftsporen | 4 | 3 | 41% | 28% | T:sprout@10 thornwood@10 T:thornwood@10 thornwood@30
+gletschersturm | 0 | 2 | 0% | 29% | T:glacielle@30 T:glacielle@50
+glutherz | 6 | 3 | 33% | 36% | blazeling@10 T:blazeling@30 cinderhawk@10 T:cinderhawk@10
+glutwelle | 0 | 0 | 0% | 0% | 
+inferno | 0 | 0 | 0% | 0% | 
+kampfrausch | 21 | 9 | 19% | 15% | cragmole@30 droplet@50 T:glacielle@30 glimmergnaw@30
+kraftakt | 4 | 1 | 10% | 11% | monolith@30 monolith@50 shadowmouse@10 solarion@50
+krallenserie | 1 | 2 | 4% | 14% | T:nightblade@50 shadowmouse@10 T:umbros@30
+laeuterung | 2 | 2 | 5% | 7% | glimmergnaw@10 T:glimmergnaw@30 T:glimmergnaw@50 solarion@10
+lichtaura | 0 | 1 | 0% | 7% | T:prismalynx@50
+lichtblitz | 5 | 4 | 61% | 57% | glimmergnaw@10 T:glimmergnaw@10 T:glimmergnaw@50 prismalynx@10
+lichtgericht | 0 | 3 | 0% | 32% | T:solarion@10 T:solarion@30 T:solarion@50
+nachtschwinge | 1 | 0 | 0% | 0% | nightblade@50
+panzerung | 10 | 11 | 29% | 8% | blazeling@50 T:cinderhawk@30 droplet@50 glacielle@30
+prisma_strahl | 0 | 1 | 0% | 41% | T:prismalynx@50
+quellwasser | 3 | 6 | 42% | 29% | T:droplet@10 T:droplet@30 T:tidelord@30 waveshark@10
+rankenhieb | 11 | 4 | 50% | 40% | mossgator@10 T:mossgator@10 mossgator@30 mossgator@50
+raureif | 0 | 1 | 0% | 5% | T:glacielle@50
+regeneration | 20 | 17 | 19% | 20% | blazeling@10 T:blazeling@10 blazeling@30 cinderhawk@10
+rempler | 5 | 7 | 50% | 64% | T:droplet@30 T:frostpup@10 T:glimmergnaw@50 monolith@10
+schattenkralle | 6 | 0 | 35% | 0% | nightblade@10 nightblade@30 shadowmouse@10 shadowmouse@30
+schlaflied | 15 | 7 | 17% | 10% | T:blazeling@30 blazeling@50 cinderhawk@50 T:cragmole@30
+sonnenkrone | 0 | 0 | 0% | 0% | 
+sonnenzorn | 1 | 0 | 11% | 0% | glimmergnaw@50
+spritzer | 5 | 6 | 39% | 51% | T:droplet@10 T:droplet@50 tidelord@10 T:tidelord@10
+spurt | 19 | 14 | 13% | 15% | T:blazeling@10 cinderhawk@30 droplet@30 emberkit@50
+steinwall | 0 | 0 | 0% | 0% | 
+steinwurf | 7 | 6 | 23% | 41% | cragmole@10 T:cragmole@10 T:cragmole@50 monolith@10
+stolperfalle | 11 | 6 | 29% | 31% | T:blazeling@50 frostpup@30 glimmergnaw@10 monolith@50
+strahlenstoss | 2 | 0 | 26% | 0% | glimmergnaw@30 solarion@10
+titanenwall | 0 | 2 | 0% | 11% | T:terraking@30 T:terraking@50
+tsunami | 2 | 0 | 2% | 0% | droplet@30 tidelord@50
+urgewalt | 0 | 1 | 0% | 39% | T:terraking@50
+verwirrung | 10 | 2 | 15% | 11% | blazeling@30 cinderhawk@30 glacielle@50 T:glacielle@50
+wurzelgriff | 3 | 4 | 20% | 24% | T:mossgator@50 sprout@10 T:sprout@10 sprout@30
+zeitdruck | 6 | 10 | 15% | 5% | T:cragmole@50 droplet@10 T:emberkit@10 glimmergnaw@50
+Nie gewählt (tot im Optimal-Build): 12 von 68

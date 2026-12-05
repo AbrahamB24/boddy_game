@@ -177,7 +177,7 @@ class CreatureInstance {
   List<AbilityDef> get learnableAbilities {
     final s = species;
     if (s == null) return const [];
-    return learnableAbilitiesFor(s.element, stage);
+    return learnableAbilitiesFor(s.element, stage, speciesId: s.id);
   }
 
   /// When this creature's current lesson finishes, or null when it isn't

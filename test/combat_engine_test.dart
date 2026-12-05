@@ -613,7 +613,7 @@ void main() {
   });
 
   group('action points (user redesign 2026-07-20)', () {
-    test('capacity 4/6/8 and regen 3/4/5 grow with evolution stage', () {
+    test('capacity 4/6/8 and regen 2/3/4 grow with evolution stage', () {
       expect(maxActionPointsForStage(0), 4); // 1st form
       expect(maxActionPointsForStage(1), 6); // 2nd form
       expect(maxActionPointsForStage(2), 8); // 3rd form

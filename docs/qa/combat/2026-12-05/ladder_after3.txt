@@ -1,0 +1,17 @@
+# Seltenheits-Leiter (after3) — 1v1 gleiches Level, beide Seiten taktisch, beide optimal gebaut
+Lv 10 legendary vs epic: optimal 73% [67%–78%] n=240 · naiv 78% [73%–83%] n=240
+Lv 10 epic vs rare: optimal 60% [54%–66%] n=216 · naiv 74% [68%–79%] n=216
+Lv 10 rare vs uncommon: optimal 56% [49%–62%] n=216 · naiv 56% [50%–63%] n=216
+Lv 10 uncommon vs common: optimal 35% [29%–41%] n=240 · naiv 42% [36%–48%] n=240
+Lv 10 Fenster 3v3: gut gebautes epic-Team (taktisch) vs naives legendary-Team: 48% [42%–54%] n=240
+Lv 10 Fenster 3v3: gut gebautes rare-Team (taktisch) vs naives epic-Team: 45% [38%–51%] n=240
+Lv 10 Fenster 3v3: gut gebautes uncommon-Team (taktisch) vs naives rare-Team: 73% [67%–78%] n=240
+Lv 10 Fenster 3v3: gut gebautes common-Team (taktisch) vs naives uncommon-Team: 91% [87%–94%] n=240
+Lv 30 legendary vs epic: optimal 68% [62%–74%] n=240 · naiv 81% [76%–86%] n=240
+Lv 30 epic vs rare: optimal 63% [56%–69%] n=216 · naiv 76% [70%–82%] n=216
+Lv 30 rare vs uncommon: optimal 52% [46%–59%] n=216 · naiv 63% [56%–69%] n=216
+Lv 30 uncommon vs common: optimal 35% [29%–41%] n=240 · naiv 36% [30%–43%] n=240
+Lv 30 Fenster 3v3: gut gebautes epic-Team (taktisch) vs naives legendary-Team: 40% [34%–46%] n=240
+Lv 30 Fenster 3v3: gut gebautes rare-Team (taktisch) vs naives epic-Team: 34% [28%–40%] n=240
+Lv 30 Fenster 3v3: gut gebautes uncommon-Team (taktisch) vs naives rare-Team: 83% [78%–88%] n=240
+Lv 30 Fenster 3v3: gut gebautes common-Team (taktisch) vs naives uncommon-Team: 91% [87%–94%] n=240

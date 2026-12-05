@@ -1,0 +1,848 @@
+// TEMPORARY combat-design probe (combat-designer run 2026-12-05). Loads the LIVE
+// dumps from docs/qa/combat/2026-12-05/live (or PROBE_ABIL = another ability
+// JSON, the redesign) and drives the real CombatEngine. A copy is kept as
+// docs/qa/combat/2026-12-05/combat_probe_test.dart.txt; delete from test/.
+//
+// PROBE_EXP selects the experiment (inv, anchors, ladder, window, ablation,
+// status, types, usage, loop, all). PROBE_TAG names the output files.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:boddygame/core/tuning/game_tuning.dart';
+import 'package:boddygame/features/creatures/models/ability_def.dart';
+import 'package:boddygame/features/creatures/models/combatant.dart';
+import 'package:boddygame/features/creatures/models/creature_enums.dart';
+import 'package:boddygame/features/creatures/models/creature_instance.dart';
+import 'package:boddygame/features/creatures/models/species_balance.dart';
+import 'package:boddygame/features/creatures/models/species_def.dart';
+import 'package:boddygame/features/creatures/models/status_effects.dart';
+import 'package:boddygame/features/creatures/models/xp_balance.dart';
+import 'package:boddygame/features/creatures/services/combat_ai.dart';
+import 'package:boddygame/features/creatures/services/combat_engine.dart';
+
+const dir = 'docs/qa/combat/2026-12-05';
+final _env = Platform.environment;
+String get tag => _env['PROBE_TAG'] ?? 'before';
+int get scale => int.parse(_env['PROBE_SCALE'] ?? '1');
+
+dynamic _j(String f) => jsonDecode(File(f).readAsStringSync());
+
+void loadLive() {
+  kSpeciesDefs.clear();
+  for (final r in _j('$dir/live/species_defs.json') as List) {
+    final s = SpeciesDef.fromDefRow((r as Map).cast<String, dynamic>());
+    kSpeciesDefs[s.id] = s;
+  }
+  kAbilityDefs.clear();
+  final abil = _env['PROBE_ABIL'] ?? '$dir/live/ability_defs.json';
+  for (final r in _j(abil) as List) {
+    final a = AbilityDef.fromDefRow((r as Map).cast<String, dynamic>());
+    kAbilityDefs[a.id] = a;
+  }
+  for (final row in _j('$dir/live/game_config.json') as List) {
+    final key = row['key'] as String;
+    final v = (row['value'] as Map).cast<String, dynamic>();
+    if (key == 'xp_balance') kXpBalance = XpConfig.fromJson(v);
+    if (key == 'species_balance') kSpeciesBalance = SpeciesBalance.fromJson(v);
+    if (key.startsWith('tuning_')) {
+      for (final e in v.entries) {
+        if (e.value is num) GameTuning.i.set(e.key, (e.value as num).toDouble());
+      }
+    }
+  }
+  final dials = _env['PROBE_DIALS']; // "id=v,id=v"
+  if (dials != null) {
+    for (final kv in dials.split(',')) {
+      final p = kv.split('=');
+      GameTuning.i.set(p[0], double.parse(p[1]));
+    }
+  }
+}
+
+// ── Building combatants ──────────────────────────────────────
+
+int stageFor(SpeciesDef s, int level) =>
+    level >= s.evoLevel2 ? 2 : (level >= s.evoLevel1 ? 1 : 0);
+
+/// A collection creature with evolution bonus applied (like the game).
+CreatureInstance mon(SpeciesDef s, int level, math.Random rng, {int? stage}) {
+  final c = CreatureInstance(
+    id: 'c${rng.nextInt(1 << 30)}',
+    userId: 'u',
+    speciesId: s.id,
+    gender: CreatureGender.male,
+    level: level,
+    stage: stage ?? stageFor(s, level),
+    statBase: CreatureInstance.rollBaseGenes(s, rng),
+    statSlope: CreatureInstance.rollSlopeGenes(s, rng),
+  );
+  for (var st = 0; st < c.stage; st++) {
+    for (final stat in CreatureStat.values) {
+      c.statBase[stat] =
+          (c.statBase[stat] ?? 0) + s.statCurve(stat).evolutionBonus(st);
+    }
+  }
+  return c;
+}
+
+/// Learnable moves for a species at a stage, priced the way the PLAYER pays
+/// (capped at the move's own unlock stage, Combatant._capToStage).
+List<AbilityDef> learnable(SpeciesDef s, int stage) {
+  final cap = (AbilityDef a) {
+    final c = maxActionPointsForStage(a.unlockStage);
+    return a.resolvedApCost > c ? a.withApCost(c) : a;
+  };
+  return [
+    for (final a in learnableAbilitiesFor(s.element, stage, speciesId: s.id))
+      cap(a),
+  ];
+}
+
+/// What a planless trainer equips: Attack + the three biggest numbers.
+List<AbilityDef> naiveMoves(SpeciesDef s, int stage) {
+  final pool = learnable(s, stage)
+    ..sort((a, b) => b.totalPower.compareTo(a.totalPower));
+  return [_attack, ...pool.take(3)];
+}
+
+AbilityDef get _attack => kAbilityDefs['attack']!;
+
+/// Linear-stat combatant (a legendary at level L fights at level L, like a
+/// wild), symmetric for both sides.
+Combatant mk(
+  SpeciesDef s,
+  int level,
+  math.Random rng, {
+  required bool player,
+  required List<AbilityDef> moves,
+  String id = 'x',
+  double statMult = 1.0,
+  bool boss = false,
+}) {
+  final c = mon(s, level, rng);
+  // Option (open question, not built): a battle-only rarity multiplier,
+  // PROBE_RARMULT="common,uncommon,rare,epic,legendary".
+  final rm = _env['PROBE_RARMULT'];
+  if (rm != null) statMult *= double.parse(rm.split(',')[s.rarity.index]);
+  final stats = {
+    for (final st in CreatureStat.values)
+      st: math.max(
+        1,
+        (((c.statBase[st] ?? 10) + (c.statSlope[st] ?? 1) * (level - 1)) *
+                statMult)
+            .round(),
+      ),
+  };
+  return Combatant(
+    id: id,
+    speciesId: s.id,
+    stage: c.stage,
+    name: '${s.id}#$id',
+    element: s.element,
+    rarity: s.rarity,
+    isPlayerSide: player,
+    level: level,
+    isBoss: boss,
+    stats: stats,
+    abilities: moves,
+  );
+}
+
+// ── Fighting ──────────────────────────────────────────────────
+
+enum Pol { naive, tactical }
+
+class Fight {
+  bool won = false;
+  int actions = 0;
+  double hpLoss = 0;
+  int bigHits = 0; // hits ≥ 50 % max HP onto a full-HP target
+  int hits = 0;
+  final Map<String, int> uses = {};
+  int totalActs = 0;
+}
+
+typedef Hook = void Function(CombatEngine e, Fight f);
+
+Fight fight(
+  List<Combatant> players,
+  List<Combatant> enemies,
+  math.Random rng, {
+  Pol pp = Pol.tactical,
+  Pol ep = Pol.naive,
+  int guard = 900,
+}) {
+  final e = CombatEngine(players: players, enemies: enemies, rng: rng);
+  final f = Fight();
+  final ai = TacticalAi(e);
+  var g = 0;
+  final full = <Combatant, bool>{};
+  while (e.outcome == null && g < guard) {
+    if (e.needsPlayerSwitch && e.autoSwitchIn()) continue;
+    final playerTurn = e.isPlayerTurn;
+    if (playerTurn) f.actions++;
+    for (final c in [...e.fieldPlayers, ...e.fieldEnemies]) {
+      full[c] = c.hp >= c.maxHp;
+    }
+    final seq = e.actionSeq;
+    final pol = playerTurn ? pp : ep;
+    if (pol == Pol.tactical) {
+      ai.act();
+    } else {
+      e.performAutoAction();
+    }
+    if (e.actionSeq != seq) {
+      final ab = e.lastAbility;
+      if (ab != null && playerTurn) {
+        f.uses[ab.id] = (f.uses[ab.id] ?? 0) + 1;
+        f.totalActs++;
+      }
+      for (final ev in e.lastEvents) {
+        if (ev.heal || ev.amount <= 0 || ev.actor == ev.target) continue;
+        f.hits++;
+        if ((full[ev.target] ?? false) && ev.amount >= ev.target.maxHp * 0.5) {
+          f.bigHits++;
+        }
+      }
+    }
+    g++;
+  }
+  f.won = e.outcome == CombatOutcome.victory;
+  final mx = players.fold<int>(0, (s, c) => s + c.maxHp);
+  final hp = players.fold<int>(0, (s, c) => s + c.hp.clamp(0, c.maxHp));
+  f.hpLoss = 1 - hp / mx;
+  e.dispose();
+  return f;
+}
+
+String pct(double v) => '${(v * 100).round()}%';
+
+/// Wilson 95 % interval.
+String ci(int w, int n) {
+  if (n == 0) return '-';
+  final p = w / n;
+  const z = 1.96;
+  final d = 1 + z * z / n;
+  final c = (p + z * z / (2 * n)) / d;
+  final h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
+  return '${pct(p)} [${pct(c - h)}–${pct(c + h)}] n=$n';
+}
+
+List<SpeciesDef> get species => kSpeciesDefs.values.toList()
+  ..sort((a, b) => a.id.compareTo(b.id));
+List<SpeciesDef> byRarity(CreatureRarity r) =>
+    species.where((s) => s.rarity == r).toList();
+
+// ── Moveset optimisation (greedy, tactical AI) ──────────────
+
+final Map<String, List<AbilityDef>> _bestCache = {};
+
+/// Attack + 3 moves, greedily chosen to maximise the duel win rate against a
+/// panel (one naive opponent per element, same level), both sides tactical.
+List<AbilityDef> bestMoves(SpeciesDef s, int level, {int runs = 4}) {
+  final key = '${s.id}@$level';
+  final hit = _bestCache[key];
+  if (hit != null) return hit;
+  final stage = stageFor(s, level);
+  final pool = learnable(s, stage);
+  final panel = [
+    for (final el in CreatureElement.values.where((e) => e != CreatureElement.neutral))
+      species.firstWhere((x) => x.element == el && x.rarity == s.rarity,
+          orElse: () => species.firstWhere((x) => x.element == el)),
+  ];
+  double score(List<AbilityDef> moves) {
+    var w = 0.0;
+    var n = 0;
+    for (var pi = 0; pi < panel.length; pi++) {
+      final o = panel[pi];
+      for (var r = 0; r < runs * scale; r++) {
+        final rng = math.Random(7919 * pi + 31 * r + 17);
+        final f = fight(
+          [mk(s, level, rng, player: true, moves: moves)],
+          [mk(o, level, rng, player: false, moves: naiveMoves(o, stageFor(o, level)), id: 'o')],
+          rng,
+          pp: Pol.tactical,
+          ep: Pol.tactical,
+        );
+        w += f.won ? 1 : 0;
+        w += (1 - f.hpLoss) * 0.3; // tie-break on HP kept
+        n++;
+      }
+    }
+    return w / n;
+  }
+
+  var chosen = <AbilityDef>[_attack];
+  for (var step = 0; step < 3; step++) {
+    AbilityDef? best;
+    var bestScore = -1.0;
+    for (final a in pool) {
+      if (chosen.any((c) => c.id == a.id)) continue;
+      final sc = score([...chosen, a]);
+      if (sc > bestScore) {
+        bestScore = sc;
+        best = a;
+      }
+    }
+    if (best == null) break;
+    chosen = [...chosen, best];
+  }
+  _bestCache[key] = chosen;
+  return chosen;
+}
+
+final Map<String, List<AbilityDef>> _bestTeamCache = {};
+
+/// Attack + 3 moves, greedily chosen for a TEAM fight: the species plus two
+/// random same-level mates (naive builds) vs three naive foes, both AIs
+/// tactical/naive like the game. Team buffs, AoE, ally heals and multi-hits
+/// only show their worth here — the 1v1 panel structurally kills them.
+List<AbilityDef> bestTeamMoves(SpeciesDef s, int level, {int runs = 24}) {
+  final key = '${s.id}@$level';
+  final hit = _bestTeamCache[key];
+  if (hit != null) return hit;
+  final pool = learnable(s, stageFor(s, level));
+  final others = species.where((x) => x.rarity != CreatureRarity.legendary).toList();
+  double score(List<AbilityDef> moves) {
+    var w = 0.0;
+    for (var r = 0; r < runs * scale; r++) {
+      final rng = math.Random(104729 * r + 13);
+      Combatant naive(String id, bool player) {
+        final o = others[rng.nextInt(others.length)];
+        return mk(o, level, rng, player: player, moves: naiveMoves(o, stageFor(o, level)), id: id);
+      }
+      final team = [mk(s, level, rng, player: true, moves: moves, id: 'p0'), naive('p1', true), naive('p2', true)];
+      final foes = [naive('e0', false), naive('e1', false), naive('e2', false)];
+      final f = fight(team, foes, rng, pp: Pol.tactical, ep: Pol.tactical);
+      w += (f.won ? 1 : 0) + (1 - f.hpLoss) * 0.5;
+    }
+    return w / (runs * scale);
+  }
+
+  var chosen = <AbilityDef>[_attack];
+  for (var step = 0; step < 3; step++) {
+    AbilityDef? best;
+    var bestScore = -1.0;
+    for (final a in pool) {
+      if (chosen.any((c) => c.id == a.id)) continue;
+      final sc = score([...chosen, a]);
+      if (sc > bestScore) {
+        bestScore = sc;
+        best = a;
+      }
+    }
+    if (best == null) break;
+    chosen = [...chosen, best];
+  }
+  _bestTeamCache[key] = chosen;
+  return chosen;
+}
+
+// ── Experiments ──────────────────────────────────────────────
+
+void main() {
+  setUpAll(loadLive);
+
+  final exp = (_env['PROBE_EXP'] ?? 'speed').split(',');
+  bool on(String x) => exp.contains(x) || exp.contains('all');
+
+  test('speed', () {
+    if (!on('speed')) return;
+    final sw = Stopwatch()..start();
+    final s = species.first;
+    var n = 0;
+    for (var r = 0; r < 300; r++) {
+      final rng = math.Random(r);
+      fight(
+        [for (var i = 0; i < 3; i++) mk(s, 10, rng, player: true, moves: naiveMoves(s, stageFor(s, 10)), id: 'p$i')],
+        [mk(s, 10, rng, player: false, moves: naiveMoves(s, stageFor(s, 10)))],
+        rng,
+      );
+      n++;
+    }
+    // ignore: avoid_print
+    print('$n fights in ${sw.elapsedMilliseconds} ms');
+  });
+
+  test('inventory', () {
+    if (!on('inv')) return;
+    final out = StringBuffer();
+    out.writeln('# Inventar + Wert/AP ($tag)');
+    out.writeln('id | name | el | kind | target | pow | prio | AP real | AP Spieler (Stufe) | Stufe | totalPower | Effekte | Duell-Sieg 1v1 mit Move vs Attack-Spiegel (400) | Nutzung im Duell');
+    final ids = kAbilityDefs.keys.toList()..sort();
+    for (final id in ids) {
+      final a = kAbilityDefs[id]!;
+      final stage = a.unlockStage;
+      final capped = math.min(a.resolvedApCost, maxActionPointsForStage(stage));
+      // Duel: X = [attack, A] tactical; Y = [attack] tactical. Standardised
+      // allrounder-ish: a common of the move's element (fire for neutral).
+      final el = a.element == CreatureElement.neutral ? CreatureElement.fire : a.element;
+      final sx = species.firstWhere((x) => x.element == el && x.rarity == CreatureRarity.common,
+          orElse: () => species.firstWhere((x) => x.element == el));
+      final level = [10, 30, 50][stage];
+      var w = 0;
+      var used = 0;
+      var acts = 0;
+      const runs = 400;
+      for (var r = 0; r < runs; r++) {
+        final rng = math.Random(100003 * r + id.hashCode % 9973);
+        final x = mk(sx, level, rng, player: true, moves: [_attack, a.withApCost(capped)]);
+        // A real (non-neutral) type that takes 1.0 from the move — a neutral
+        // combatant would get STAB on its own neutral Attack.
+        final yEl = CreatureElement.values.firstWhere((e) =>
+            e != CreatureElement.neutral && el.multiplierVs(e) == 1.0);
+        final yStats = Map.of(x.stats);
+        // Alternate who opens (equal speed → list order would always favour X).
+        if (r.isEven) {
+          yStats[CreatureStat.speed] = (yStats[CreatureStat.speed] ?? 1) + 1;
+        }
+        final y = Combatant(
+          id: 'y',
+          name: 'mirror',
+          element: yEl,
+          rarity: sx.rarity,
+          isPlayerSide: false,
+          level: level,
+          stage: x.stage,
+          stats: yStats,
+          abilities: [_attack],
+        );
+        // Mirror: same stats, neutral type, Attack only.
+        final f = fight([x], [y], rng, pp: Pol.tactical, ep: Pol.tactical);
+        if (f.won) w++;
+        used += f.uses[a.id] ?? 0;
+        acts += f.totalActs;
+      }
+      out.writeln('$id | ${a.name} | ${a.element.name} | ${a.kind.name} | ${a.target.name} | ${a.power} | ${a.priority} | ${a.resolvedApCost} | $capped (${stage + 1}) | ${stage + 1} | ${a.totalPower.toStringAsFixed(0)} | ${a.effects.map(summariseAbilityEffect).join('; ')}${a.extraHitChance > 0 ? '; extra ${a.extraHitChance}${a.extraHitSameTarget ? ' same' : ' cleave'}' : ''}${a.signatureSpecies != null ? '; SIGNATURE ${a.signatureSpecies}' : ''} | ${ci(w, runs)} | ${acts == 0 ? '-' : pct(used / acts)}');
+    }
+    File('$dir/inventory_$tag.txt').writeAsStringSync(out.toString());
+  });
+
+  // Anchors: real game wilds (Combatant.fromSpecies) vs player creatures.
+  test('anchors', () {
+    if (!on('anchors')) return;
+    final out = StringBuffer('# Anker ($tag)\n');
+    final pool = species.where((s) => s.rarity != CreatureRarity.legendary).toList();
+    for (final pol in [Pol.naive, Pol.tactical]) {
+      for (final (lvl, gap, nTeam, nFoe, label) in [
+        (5, 0, 3, 1, '3v1 gleiches Lv 5'),
+        (10, 0, 3, 1, '3v1 gleiches Lv 10'),
+        (10, 0, 3, 2, '3v2 gleiches Lv 10'),
+        (5, 8, 3, 1, '3v1 Wild +8 (Lv 5 vs 13)'),
+        (10, 4, 3, 1, '3v1 Wild +4 (Lv 10 vs 14)'),
+        (5, 8, 1, 1, '1v1 Wild +8 (Lv 5 vs 13)'),
+      ]) {
+        var w = 0;
+        var hp = 0.0;
+        var big = 0;
+        var hits = 0;
+        final acts = <int>[];
+        final runs = 300 * scale;
+        for (var r = 0; r < runs; r++) {
+          final rng = math.Random(r * 101 + lvl * 7 + gap * 13 + nTeam);
+          final team = [
+            for (var i = 0; i < nTeam; i++)
+              () {
+                final s = pool[rng.nextInt(pool.length)];
+                final moves = pol == Pol.naive ? naiveMoves(s, stageFor(s, lvl)) : bestTeamMoves(s, lvl);
+                return mk(s, lvl, rng, player: true, moves: moves, id: 'p$i');
+              }(),
+          ];
+          final foes = [
+            for (var i = 0; i < nFoe; i++)
+              Combatant.fromSpecies(pool[rng.nextInt(pool.length)], level: lvl + gap, id: 'w$i', rng: rng),
+          ];
+          final f = fight(team, foes, rng, pp: pol, ep: Pol.naive);
+          if (f.won) w++;
+          hp += f.hpLoss;
+          acts.add(f.actions);
+          big += f.bigHits;
+          hits += f.hits;
+        }
+        acts.sort();
+        out.writeln('${pol.name.padRight(8)} $label: Sieg ${ci(w, runs)} · Median-Aktionen ${acts[runs ~/ 2]} · HP-Verlust ${pct(hp / runs)} · Treffer ≥50 % aus Vollleben ${pct(big / math.max(1, hits))}');
+      }
+      // Boss node 20 (live path): Solarion Lv12 boss + Vineguard Lv10, team of 3 at Lv 10.
+      var w = 0;
+      var hp = 0.0;
+      final acts = <int>[];
+      final runs = 300 * scale;
+      for (var r = 0; r < runs; r++) {
+        final rng = math.Random(r * 977 + 5);
+        final team = [
+          for (var i = 0; i < 3; i++)
+            () {
+              final s = pool[rng.nextInt(pool.length)];
+              final moves = pol == Pol.naive ? naiveMoves(s, stageFor(s, 10)) : bestTeamMoves(s, 10);
+              return mk(s, 10, rng, player: true, moves: moves, id: 'p$i');
+            }(),
+        ];
+        final foes = [
+          Combatant.fromSpecies(kSpeciesDefs['solarion']!, level: 12, id: 'b', rng: rng, isBoss: true),
+          Combatant.fromSpecies(kSpeciesDefs['vineguard']!, level: 10, id: 'c', rng: rng),
+        ];
+        final f = fight(team, foes, rng, pp: pol, ep: Pol.naive);
+        if (f.won) w++;
+        hp += f.hpLoss;
+        acts.add(f.actions);
+      }
+      acts.sort();
+      out.writeln('${pol.name.padRight(8)} Boss Knoten 20 (3× Lv 10 vs Solarion Lv 12 ×1,2 + Vineguard Lv 10): Sieg ${ci(w, runs)} · Median-Aktionen ${acts[runs ~/ 2]} · HP-Verlust ${pct(hp / runs)}');
+    }
+    File('$dir/anchors_$tag.txt').writeAsStringSync(out.toString());
+  });
+
+  // Rarity ladder: higher rarity vs next lower, 1v1, same level, both optimal.
+  test('ladder', () {
+    if (!on('ladder')) return;
+    final out = StringBuffer('# Seltenheits-Leiter ($tag) — 1v1 gleiches Level, beide Seiten taktisch, beide optimal gebaut\n');
+    final rs = CreatureRarity.values;
+    for (final lvl in [10, 30]) {
+      for (var i = rs.length - 1; i > 0; i--) {
+        final hi = byRarity(rs[i]);
+        final lo = byRarity(rs[i - 1]);
+        var w = 0;
+        var n = 0;
+        var wn = 0;
+        var nn = 0;
+        for (final a in hi) {
+          for (final b in lo) {
+            final ma = bestMoves(a, lvl);
+            final mb = bestMoves(b, lvl);
+            for (var r = 0; r < math.max(4, 240 ~/ (hi.length * lo.length)) * scale; r++) {
+              final rng = math.Random(a.id.hashCode ^ b.id.hashCode ^ (r * 7919) ^ lvl);
+              final f = fight([mk(a, lvl, rng, player: true, moves: ma)], [mk(b, lvl, rng, player: false, moves: mb, id: 'o')], rng, pp: Pol.tactical, ep: Pol.tactical);
+              if (f.won) w++;
+              n++;
+              // naive vs naive
+              final g = fight([mk(a, lvl, rng, player: true, moves: naiveMoves(a, stageFor(a, lvl)))], [mk(b, lvl, rng, player: false, moves: naiveMoves(b, stageFor(b, lvl)), id: 'o')], rng, pp: Pol.naive, ep: Pol.naive);
+              if (g.won) wn++;
+              nn++;
+            }
+          }
+        }
+        out.writeln('Lv $lvl ${rs[i].name} vs ${rs[i - 1].name}: optimal ${ci(w, n)} · naiv ${ci(wn, nn)}');
+      }
+      // Skill window: team of 3 one rarity lower, well built + tactical, vs
+      // team of 3 one rarity higher, naive build + naive AI.
+      for (var i = rs.length - 1; i > 0; i--) {
+        final hi = byRarity(rs[i]);
+        final lo = byRarity(rs[i - 1]);
+        var w = 0;
+        final runs = 240 * scale;
+        for (var r = 0; r < runs; r++) {
+          final rng = math.Random(r * 31337 + i + lvl);
+          final team = [
+            for (var k = 0; k < 3; k++)
+              () {
+                final s = lo[rng.nextInt(lo.length)];
+                return mk(s, lvl, rng, player: true, moves: bestTeamMoves(s, lvl), id: 'p$k');
+              }(),
+          ];
+          final foes = [
+            for (var k = 0; k < 3; k++)
+              () {
+                final s = hi[rng.nextInt(hi.length)];
+                return mk(s, lvl, rng, player: false, moves: naiveMoves(s, stageFor(s, lvl)), id: 'e$k');
+              }(),
+          ];
+          final f = fight(team, foes, rng, pp: Pol.tactical, ep: Pol.naive);
+          if (f.won) w++;
+        }
+        out.writeln('Lv $lvl Fenster 3v3: gut gebautes ${rs[i - 1].name}-Team (taktisch) vs naives ${rs[i].name}-Team: ${ci(w, runs)}');
+      }
+    }
+    File('$dir/ladder_$tag.txt').writeAsStringSync(out.toString());
+  });
+
+  // Ablation: strip every buff/debuff/status/heal-rider from the optimal
+  // build (only plain damage moves may be picked) — boss + level gap.
+  test('ablation', () {
+    if (!on('ablation')) return;
+    final out = StringBuffer('# Ablation Buffs/Debuffs ($tag)\n');
+    bool support(AbilityDef a) =>
+        a.kind != AbilityKind.damage ||
+        a.inflictMain != null ||
+        a.inflictDebuff != null ||
+        a.power <= 0;
+    final pool = species.where((s) => s.rarity != CreatureRarity.legendary).toList();
+    for (final abl in [false, true]) {
+      final saved = Map.of(kAbilityDefs);
+      if (abl) {
+        kAbilityDefs.removeWhere((k, a) => support(a));
+        _bestCache.clear();
+        _bestTeamCache.clear();
+      }
+      for (final (label, lvl, foeLvl, boss) in [
+        ('Boss Knoten 20', 10, 12, true),
+        ('3v2 Wild +4 (Lv 10 vs 14)', 10, 14, false),
+      ]) {
+        var w = 0;
+        final runs = 300 * scale;
+        for (var r = 0; r < runs; r++) {
+          final rng = math.Random(r * 4241 + (boss ? 1 : 2));
+          final team = [
+            for (var i = 0; i < 3; i++)
+              () {
+                final s = pool[rng.nextInt(pool.length)];
+                return mk(s, lvl, rng, player: true, moves: bestTeamMoves(s, lvl), id: 'p$i');
+              }(),
+          ];
+          final foes = boss
+              ? [
+                  Combatant.fromSpecies(kSpeciesDefs['solarion']!, level: 12, id: 'b', rng: rng, isBoss: true),
+                  Combatant.fromSpecies(kSpeciesDefs['vineguard']!, level: 10, id: 'c', rng: rng),
+                ]
+              : [
+                  for (var i = 0; i < 2; i++)
+                    Combatant.fromSpecies(pool[rng.nextInt(pool.length)], level: foeLvl, id: 'w$i', rng: rng),
+                ];
+          final f = fight(team, foes, rng, pp: Pol.tactical, ep: Pol.naive);
+          if (f.won) w++;
+        }
+        out.writeln('${abl ? 'OHNE Buff/Debuff/Status' : 'mit allem          '} $label: ${ci(w, runs)}');
+      }
+      kAbilityDefs
+        ..clear()
+        ..addAll(saved);
+      _bestCache.clear();
+      _bestTeamCache.clear();
+    }
+    File('$dir/ablation_$tag.txt').writeAsStringSync(out.toString());
+  });
+
+  // Status effectiveness: a move WITH its rider vs the same move without it.
+  // Enemy-win-chance drop in a mirror 1v1 where X uses that move.
+  test('status', () {
+    if (!on('status')) return;
+    final out = StringBuffer('# Status-Wirksamkeit ($tag) — Gegner-Siegchance im 1v1-Spiegel: Träger mit Rider vs ohne Rider (gleicher Move)\n');
+    final byKind = <String, List<AbilityDef>>{};
+    for (final a in kAbilityDefs.values) {
+      if (a.inflictMain != null) byKind.putIfAbsent(a.inflictMain!.name, () => []).add(a);
+      if (a.inflictDebuff != null) byKind.putIfAbsent(a.inflictDebuff!.name, () => []).add(a);
+      if (a.selfBuff != null) byKind.putIfAbsent('buff:${a.selfBuff!.name}', () => []).add(a);
+      if (a.cleanse) byKind.putIfAbsent('cleanse', () => []).add(a);
+      if (a.regenValue > 0) byKind.putIfAbsent('regen', () => []).add(a);
+    }
+    for (final e in byKind.entries) {
+      var wWith = 0;
+      var wWithout = 0;
+      var tWith = 0;
+      var tWithout = 0;
+      var n = 0;
+      for (final a in e.value) {
+        final stripped = AbilityDef.fromDefRow({
+          ...a.toDefRow(),
+          if (e.key == a.inflictMain?.name) 'inflict_main': null,
+          if (e.key == a.inflictDebuff?.name) 'inflict_debuff': null,
+          if (e.key == 'buff:${a.selfBuff?.name}') 'self_buff': null,
+          if (e.key == 'cleanse') 'cleanse': false,
+          if (e.key == 'regen') 'regen_value': 0,
+        });
+        final stage = a.unlockStage;
+        final level = [10, 30, 50][stage];
+        final el = a.element == CreatureElement.neutral ? CreatureElement.fire : a.element;
+        final pool = species.where((x) => x.element == el && x.rarity != CreatureRarity.legendary).toList();
+        final cap = maxActionPointsForStage(stage);
+        for (var r = 0; r < 300 ~/ e.value.length + 60; r++) {
+          for (final variant in [a, stripped]) {
+            final rng = math.Random(r * 7 + a.id.hashCode % 1000);
+            final s = pool[r % pool.length];
+            final o = species[(r * 13) % species.length];
+            final moves = [_attack, variant.withApCost(math.min(variant.resolvedApCost, cap))];
+            final f = fight(
+              [mk(s, level, rng, player: true, moves: moves)],
+              [mk(o, level, rng, player: false, moves: naiveMoves(o, stageFor(o, level)), id: 'o')],
+              rng,
+              pp: Pol.tactical,
+              ep: Pol.tactical,
+            );
+            if (!f.won) {
+              if (identical(variant, a)) {
+                wWith++;
+              } else {
+                wWithout++;
+              }
+            }
+            // The niche of most riders is the longer TEAM fight: carrier + two
+            // naive mates vs three naive foes, one level up (a real fight).
+            final rng2 = math.Random(r * 7 + a.id.hashCode % 1000 + 5);
+            final others = species.where((x) => x.rarity != CreatureRarity.legendary).toList();
+            Combatant nv(String id, bool p, int lv) {
+              final q = others[rng2.nextInt(others.length)];
+              return mk(q, lv, rng2, player: p, moves: naiveMoves(q, stageFor(q, lv)), id: id);
+            }
+            final t = fight(
+              [mk(s, level, rng2, player: true, moves: [_attack, ...naiveMoves(s, stage).skip(1).take(2), moves[1]], id: 'p0'), nv('p1', true, level), nv('p2', true, level)],
+              [nv('e0', false, level + 2), nv('e1', false, level + 2), nv('e2', false, level + 2)],
+              rng2,
+              pp: Pol.tactical,
+              ep: Pol.naive,
+            );
+            if (!t.won) {
+              if (identical(variant, a)) {
+                tWith++;
+              } else {
+                tWithout++;
+              }
+            }
+          }
+          n++;
+        }
+      }
+      out.writeln('${e.key.padRight(14)} Gegner-Sieg mit ${pct(wWith / n)} · ohne ${pct(wWithout / n)} · Δ ${((wWithout - wWith) / n * 100).toStringAsFixed(1)} Pp | 3v3 (+2 Lv) mit ${pct(tWith / n)} · ohne ${pct(tWithout / n)} · Δ ${((tWithout - tWith) / n * 100).toStringAsFixed(1)} Pp (n=$n je Variante, Moves: ${e.value.map((a) => a.id).join(',')})');
+    }
+    File('$dir/status_$tag.txt').writeAsStringSync(out.toString());
+  });
+
+  // Type round robin: every species vs every species of the SAME rarity band
+  // (legendary vs epic), 1v1, optimal both. Aggregated per type.
+  test('types', () {
+    if (!on('types')) return;
+    final out = StringBuffer('# Typ-Rundlauf ($tag) — 1v1 gleiche Seltenheit, Lv 10 und 30, beide optimal\n');
+    final wins = <CreatureElement, int>{};
+    final games = <CreatureElement, int>{};
+    for (final lvl in [10, 30]) {
+      for (final a in species) {
+        for (final b in species) {
+          if (identical(a, b)) continue;
+          final ra = a.rarity == CreatureRarity.legendary ? CreatureRarity.epic : a.rarity;
+          final rb = b.rarity == CreatureRarity.legendary ? CreatureRarity.epic : b.rarity;
+          if (ra != rb || a.rarity == CreatureRarity.legendary || b.rarity == CreatureRarity.legendary) continue;
+          final ma = bestMoves(a, lvl);
+          final mb = bestMoves(b, lvl);
+          for (var r = 0; r < 12 * scale; r++) {
+            final rng = math.Random(a.id.hashCode * 3 + b.id.hashCode + r * 101 + lvl);
+            final f = fight([mk(a, lvl, rng, player: true, moves: ma)], [mk(b, lvl, rng, player: false, moves: mb, id: 'o')], rng, pp: Pol.tactical, ep: Pol.tactical);
+            wins[a.element] = (wins[a.element] ?? 0) + (f.won ? 1 : 0);
+            games[a.element] = (games[a.element] ?? 0) + 1;
+          }
+        }
+      }
+    }
+    for (final el in wins.keys) {
+      out.writeln('${el.name.padRight(10)} ${ci(wins[el]!, games[el]!)}');
+    }
+    File('$dir/types_$tag.txt').writeAsStringSync(out.toString());
+  });
+
+  // Usage: which moves the optimal builds pick, and how often each is played
+  // by its owners in the anchor fights (tactical AI).
+  test('usage', () {
+    if (!on('usage')) return;
+    final out = StringBuffer('# Nutzung ($tag)\n');
+    final picks = <String, int>{};
+    final pickWhere = <String, List<String>>{};
+    final teamPicks = <String, int>{};
+    for (final s in species) {
+      for (final lvl in [10, 30, 50]) {
+        final m = bestMoves(s, lvl);
+        for (final a in m.skip(1)) {
+          picks[a.id] = (picks[a.id] ?? 0) + 1;
+          pickWhere.putIfAbsent(a.id, () => []).add('${s.id}@$lvl');
+        }
+        for (final a in bestTeamMoves(s, lvl).skip(1)) {
+          teamPicks[a.id] = (teamPicks[a.id] ?? 0) + 1;
+          pickWhere.putIfAbsent(a.id, () => []).add('T:${s.id}@$lvl');
+        }
+      }
+    }
+    // Play: each species (best build) 1v1 vs every other (naive), count uses.
+    final uses = <String, int>{};
+    final ownerActs = <String, int>{};
+    final teamUses = <String, int>{};
+    final teamActs = <String, int>{};
+    for (final s in species) {
+      for (final lvl in [10, 30, 50]) {
+        final m = bestMoves(s, lvl);
+        for (var r = 0; r < 40; r++) {
+          final rng = math.Random(r * 911 + s.id.hashCode + lvl);
+          final o = species[rng.nextInt(species.length)];
+          final f = fight([mk(s, lvl, rng, player: true, moves: m)], [mk(o, lvl, rng, player: false, moves: naiveMoves(o, stageFor(o, lvl)), id: 'o')], rng, pp: Pol.tactical, ep: Pol.tactical);
+          for (final a in m) {
+            ownerActs[a.id] = (ownerActs[a.id] ?? 0) + f.totalActs;
+            uses[a.id] = (uses[a.id] ?? 0) + (f.uses[a.id] ?? 0);
+          }
+          // The same species in a 3v3 with its TEAM build (only its own turns
+          // count: the mates are naive and never touch f.uses for p0 — the
+          // uses map is per move id, mates carry other ids mostly; good enough
+          // for a share).
+          final tm = bestTeamMoves(s, lvl);
+          final others = species.where((x) => x.rarity != CreatureRarity.legendary).toList();
+          Combatant nv(String id, bool p) {
+            final o = others[rng.nextInt(others.length)];
+            return mk(o, lvl, rng, player: p, moves: naiveMoves(o, stageFor(o, lvl)), id: id);
+          }
+          final e = CombatEngine(players: [mk(s, lvl, rng, player: true, moves: tm, id: 'p0'), nv('p1', true), nv('p2', true)], enemies: [nv('e0', false), nv('e1', false), nv('e2', false)], rng: rng);
+          final ai = TacticalAi(e);
+          var g = 0;
+          var own = 0;
+          final tu = <String, int>{};
+          while (e.outcome == null && g++ < 900) {
+            if (e.needsPlayerSwitch && e.autoSwitchIn()) continue;
+            final actor = e.currentActor;
+            final seq = e.actionSeq;
+            if (e.isPlayerTurn) {
+              ai.act();
+            } else {
+              e.performAutoAction();
+            }
+            if (e.actionSeq != seq && actor.id == 'p0' && e.lastAbility != null) {
+              own++;
+              tu[e.lastAbility!.id] = (tu[e.lastAbility!.id] ?? 0) + 1;
+            }
+          }
+          e.dispose();
+          for (final a in tm) {
+            teamActs[a.id] = (teamActs[a.id] ?? 0) + own;
+            teamUses[a.id] = (teamUses[a.id] ?? 0) + (tu[a.id] ?? 0);
+          }
+        }
+      }
+    }
+    final ids = kAbilityDefs.keys.toList()..sort();
+    out.writeln('id | 1v1-Builds (von ${species.length * 3}) | Team-Builds | Zugsanteil 1v1 | Zugsanteil Team | Beispiele');
+    var dead = 0;
+    for (final id in ids) {
+      final p = picks[id] ?? 0;
+      final tp = teamPicks[id] ?? 0;
+      final share = (ownerActs[id] ?? 0) == 0 ? 0.0 : uses[id]! / ownerActs[id]!;
+      final tshare = (teamActs[id] ?? 0) == 0 ? 0.0 : teamUses[id]! / teamActs[id]!;
+      if (p == 0 && tp == 0 && id != 'attack') dead++;
+      out.writeln('$id | $p | $tp | ${pct(share)} | ${pct(tshare)} | ${(pickWhere[id] ?? []).take(4).join(' ')}');
+    }
+    out.writeln('Nie gewählt (tot im Optimal-Build): $dead von ${ids.length - 1}');
+    File('$dir/usage_$tag.txt').writeAsStringSync(out.toString());
+  });
+
+  // Loop test: a greedy stacker (all buffs + heal + regen on one monster)
+  // must not become unbeatable; and a sleep/fear lock must not chain forever.
+  test('loop', () {
+    if (!on('loop')) return;
+    final out = StringBuffer('# Loop-Prüfung ($tag)\n');
+    final buffs = kAbilityDefs.values
+        .where((a) => a.kind == AbilityKind.buff || a.kind == AbilityKind.heal)
+        .toList();
+    final s = kSpeciesDefs['tidelord']!;
+    var w = 0;
+    var long = 0;
+    const runs = 300;
+    for (var r = 0; r < runs; r++) {
+      final rng = math.Random(r);
+      final moves = [_attack, ...buffs.take(3).map((a) => a.withApCost(math.min(a.resolvedApCost, 4)))];
+      final o = species[r % species.length];
+      final f = fight([mk(s, 10, rng, player: true, moves: moves)], [mk(o, 10, rng, player: false, moves: naiveMoves(o, stageFor(o, 10)), id: 'o')], rng, pp: Pol.tactical, ep: Pol.tactical);
+      if (f.won) w++;
+      if (f.actions > 40) long++;
+    }
+    out.writeln('Stapler (nur Buffs/Heal: ${buffs.take(3).map((a) => a.id).join(',')}) 1v1 Lv 10: Sieg ${ci(w, runs)} · Kämpfe > 40 Aktionen ${pct(long / runs)}');
+    File('$dir/loop_$tag.txt').writeAsStringSync(out.toString());
+  });
+}
+
+// keep imports used
+// ignore: unused_element
+final _keep = [MainStatusKind.burn, SecondaryDebuffKind.blind, SelfBuffKind.armor];

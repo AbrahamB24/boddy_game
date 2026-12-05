@@ -1,0 +1,9 @@
+# Typ-Rundlauf (before) — 1v1 gleiche Seltenheit, Lv 10 und 30, beide optimal
+fire       46% [42%–50%] n=576
+stone      53% [48%–58%] n=456
+water      48% [44%–52%] n=576
+ice        58% [54%–61%] n=672
+light      54% [49%–59%] n=336
+plant      37% [33%–41%] n=576
+shadow     66% [62%–71%] n=456
+lightning  42% [38%–46%] n=672

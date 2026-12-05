@@ -4,7 +4,7 @@ Single Source of Truth für alle Zielwerte. Werkzeuge (Balance-Simulator,
 Kampf-Monte-Carlo, Stat-Budget-Validator) prüfen die Ist-Werte **gegen dieses
 Dokument** — geändert wird zuerst hier, dann im Code.
 
-Stand: 2026-07-16 · Anker vom User festgelegt.
+Stand: 2026-07-16 · Anker vom User festgelegt. Kampf-Design zuletzt 2026-12-05 (§4e).
 
 ## 1. Anker (Spielgefühl, entschieden)
 
@@ -198,9 +198,9 @@ unschaffbar wird. Ein Test wacht darüber.
 | Standardangriff: 2 AP (fest) | Dials.basicAttackApCost, combatant.dart/combat_engine.dart | 2 (war 3) | **2026-09-08 (User: „attack soll so balanciert werden, dass es nur 2 AP kostet").** Bis dahin war Attacks Preis eine REINE KALIBRIERUNGS-KOINZIDENZ: `apCost` stand auf 0 (auto), und `kBasicAttackPower` (40, fixe Konstante) war so gewählt, dass 40÷13≈3 exakt den Dial traf. Ein Dial-Wechsel allein hätte das auseinanderlaufen lassen — jetzt trägt Attack (die echte DB-Zeile UND beide Code-Fallbacks) einen EXPLIZITEN `apCost: kBasicAttackApCost`, unabhängig von Power/PowerProAP. Schaden/Power von Attack (40) bleibt unverändert — nur der Preis sank. Ein generischer Power-40-Move preist weiterhin über die normale Formel (≈3 AP), NICHT über diesen Pin |
 | Neue billige Support-Moves | `supabase/add_cheap_support_moves.sql` | 5 neue, je 1 AP | **2026-09-08, gleicher User-Wunsch.** 3 schwache Selbst-Buffs (spurt/deckung/anheizen: 20 %, 1 Zug — bewusst schwächer als die bestehenden kampfrausch/zeitdruck/panzerung, die bei ihrer 2026-09-08 angehobenen Stärke weiter 3 AP kosten) und 2 „Growl"-artige 0-Schaden-Debuff-Moves (einschuechterung/stolperfalle: 60 % Chance, 20 %, 2 Züge). Alle NEUTRAL (jedes Monster lernbar), alle ERGÄNZEND — nichts an den bestehenden, stärkeren Buffs/Debuffs wurde verändert |
 | Neue Effekte (Pokémon-Anleihen) | ability_effects.dart, Migration 0032 | — | **2026-07-30.** `sleep` (Hauptstatus, 85 % Zugausfall, 2 Züge — der schwerste Zugfresser, darum kurz), `attackDown`/`defenseDown` (Sekundär-Debuffs à la Growl/Screech — vorher konnte man nur Zugzahl senken, nie Härte), `regen` (HP/Zug auf dem Anwender, tickt im gleichen Upkeep wie ein DoT), `recoil` (Rückstoss, kann den Anwender selbst K.O. schlagen). Alle mit Power/AP-Preis wie oben. `attackDown`/`defenseDown`/`blind` waren bis 2026-09-08 von KEINEM Monster benutzt (nur die Engine existierte) — seit `supabase/add_ability_variety.sql` tragen 8 bestehende „Stark"-Moves (eine pro Typ) einen davon |
-| Buff-/Debuff-Stärke & Dauer | Dials (Monster → Effekte · Buffs & Debuffs) | Armor/Haste/Slow/Expose 40 %, Rage/Blind/Weaken 35 %, Dauer je 3 Züge | **Angehoben 2026-09-08 (User: „Buffs und Debuffs sollen sich wirklich lohnen").** Vorher feste Konstanten in `status_effects.dart` (25-30 %, 2 Züge) — jetzt Dials, gelesen als `1 ± GameTuning.i.raw(...)`. Nur der KATALOG-Default steigt; eine Fähigkeit mit eigenem `self_buff_value`/`inflict_debuff_value`/`*_turns` bleibt unverändert. Bewusst NICHT umgesetzt: Stacking (Neu-Anwenden frischt weiterhin nur die Dauer auf) — würde die AP-Bepreisung bei variabler Stapeltiefe und die „ein Effekt pro Familie"-Regel aufbrechen |
+| Buff-/Debuff-Stärke & Dauer | Dials (Monster → Effekte · Buffs & Debuffs) | Armor/Haste/Slow/Expose 40 %, Rage/Blind/Weaken 35 %, Dauer je 3 Züge | **Angehoben 2026-09-08 (User: „Buffs und Debuffs sollen sich wirklich lohnen").** Vorher feste Konstanten in `status_effects.dart` (25-30 %, 2 Züge) — jetzt Dials, gelesen als `1 ± GameTuning.i.raw(...)`. Nur der KATALOG-Default steigt; eine Fähigkeit mit eigenem `self_buff_value`/`inflict_debuff_value`/`*_turns` bleibt unverändert. Bewusst NICHT umgesetzt: Stacking (Neu-Anwenden frischt weiterhin nur die Dauer auf) — würde die AP-Bepreisung bei variabler Stapeltiefe und die „ein Effekt pro Familie"-Regel aufbrechen. **2026-12-05 (§4e):** Buffs mit Ziel `allAllies`/`ally` landen jetzt wirklich auf dem Team bzw. dem bedürftigsten Verbündeten (vorher immer nur auf dem Anwender); die Fähigkeiten tragen ihre eigenen Werte (meist 3 Züge), der Katalog bleibt Rückfall |
 | Mehrfachtreffer (Cleave/Serienangriff) | ability_defs.extra_hit_chance/extra_hit_same_target, Migration 0043 | 0 = einfacher Treffer, max. 3 Treffer | **2026-09-08 (User: „nicht nur 1 gegner treffen sondern 2 oder 3… mit jedem Treffer sinkt die Chance").** Nach dem 1. Treffer wird `extraHitChance` bis zu 2× gewürfelt — Treffer 3 braucht also `extraHitChance²`, sinkt also automatisch. `extraHitSameTarget=false` = **Cleave** (ein weiterer LEBENDER Gegner, tut allein nichts extra), `true` = **Serienangriff** (dasselbe Ziel erneut). Bepreisung folgt demselben Power-Modell: `totalPower += power×Chance + power×Chance²` — kein neuer Umrechnungs-Dial nötig. `CombatEngine._resolveOneHit` ist der EINE Treffer-Resolver, den sowohl der Haupttreffer als auch jeder Extra-Treffer aufrufen |
-| ⚡ AP AKTIONSPUNKTE (statt Energie) | creature_enums + Dials (Monster → AP) | Vorrat 4/6/8, Regen 3/4/5 | **Vorrat pro EVOLUTIONSSTUFE, Rest bleibt liegen** (User 2026-07-20; nicht level-abhängig): zu Beginn jedes eigenen Zuges kommen die Regen-AP dazu, gedeckelt auf den Vorrat — kein Vollauffüllen, alles darüber verfällt. Start: wer zuerst dran ist 2 AP, alle anderen 3. Angriff 3 AP, Switch 2 AP (zahlt das ABGEHENDE Monster, das eintretende regeneriert nicht), Buff 2 AP, sonstige Fähigkeit 2–8 AP aus `AbilityDef.resolvedApCost`. Ein Zug endet erst, wenn die günstigste Aktion nicht mehr bezahlbar ist — oder per «End Turn», was den Rest anspart. Das `energyCost`-Feld ist gelöscht, Fähigkeiten kosten nur AP |
+| ⚡ AP AKTIONSPUNKTE (statt Energie) | creature_enums + Dials (Monster → AP) | Vorrat 4/6/8, Regen 2/3/4 (Doku korrigiert 2026-12-05; Code seit 2026-09-07) | **Vorrat pro EVOLUTIONSSTUFE, Rest bleibt liegen** (User 2026-07-20; nicht level-abhängig): zu Beginn jedes eigenen Zuges kommen die Regen-AP dazu, gedeckelt auf den Vorrat — kein Vollauffüllen, alles darüber verfällt. Start: wer zuerst dran ist 2 AP, alle anderen 3. Angriff 2 AP (40 Power, typlos), Switch 2 AP (zahlt das ABGEHENDE Monster, das eintretende regeneriert nicht), Buff 2 AP, sonstige Fähigkeit 2–8 AP aus `AbilityDef.resolvedApCost`. Ein Zug endet erst, wenn die günstigste Aktion nicht mehr bezahlbar ist — oder per «End Turn», was den Rest anspart. Das `energyCost`-Feld ist gelöscht, Fähigkeiten kosten nur AP. **Seit 2026-12-05 (§4e)** trägt jede Fähigkeit einen expliziten AP-Preis UND eine Stufe (`unlock_stage`); vorher stand live jede auf Stufe 1, und `Combatant._capToStage` kappte darum jede 6–8-AP-Fähigkeit eines Spielers auf 4 AP |
 | catchRate (Fang) | capture_math | — | NUR noch Fenster-Breite (kQteMaxWidthBonus +120%, kQteWindowCatchK 100), NICHT Ring-Tempo. Zählt das AKTIVE Monster beim Fang, nicht die Gruppe → Catcher einwechseln (User 2026-07-17) |
 | kWildStatMult (nicht-Boss-Wilde) | combatant.dart | 0.95 (war 0.85, User 2026-11-30: etwas härter) | Nur Battle-Stats; gefangene behalten volle Gene. 3v1-Fangkampf gleiches Lv ≈ 100 % / ~17 % HP (nach Budget-Umstellung 2026-07-17) |
 | kCaptureWildStatMult (nur Fang-Kämpfe) | capture_math | 0.75 | ×0.85 Wild-Malus ≈ 0.64 gesamt. Fangen ist QTE-Skill-Check, der Kampf davor nur der Hebel (User-Report 2026-07-17: Oneshots durch STAB×Typ×Crit-Stack bis 4,5×). Achtung: Stack kann Oneshots bei Off-Budget-Spezies weiterhin erlauben — Budgets via authoring ⚖️ fixen |
@@ -433,6 +433,124 @@ Jetzt Stufe 2 in Ära II: Epic 18–20 (Infernoclaw/Vineguard 18, Tidelord 20),
 Rare 16–20, Uncommon 14–15; Stufe 3 behält den Abstand von 25 Level (Lv 39–45,
 Ära IV–V). Commons (7–15 / 25–36) und Legendäre (Level = Gebäude) unverändert.
 Gleiche SQL.
+
+### 4e. Kampf-Design: Fähigkeiten, AP, Buffs/Debuffs (combat-designer, 2026-12-05)
+
+User-Auftrag: „Legendäre stärker, aber alle Fähigkeiten sinnvoll, Buffs und
+Debuffs wichtig, Abwechslung, viel für den Trainer zu optimieren."
+Werkzeug: `docs/qa/combat/2026-12-05/` — `design.js` ist die EINE Quelle der
+Fähigkeiten-Tabelle (erzeugt `ability_defs_after.json` und
+`supabase/balance_kampf_2026-12-05.sql`), `combat_probe_test.dart.txt` misst
+gegen die echte Engine, `ability_inventory.md` ist das Inventar.
+
+**Befund vorher (live 2026-12-05):**
+- JEDE Fähigkeit stand auf `unlock_stage` 0. `Combatant._capToStage` kappt den
+  Preis eines Spieler-Moves auf den Vorrat seiner Lernstufe → alle 6–8-AP-
+  Ultimates kosteten Spieler 4 AP und gewannen 80–100 % der Duelle gegen
+  Attack. Der eigentliche AP-Haushalt war ausser Kraft.
+- Buffs landeten IMMER auf dem Anwender, egal welches Ziel die Fähigkeit
+  nannte; Regen eines Heil-Moves ebenso. Ein „Team-Buff" war unmöglich.
+- 11 Status-Arten hatten keine einzige Fähigkeit (Gift, Freeze, Petrify,
+  Paralyse, Soaked, Dazzled, Schlaf, Verwirrung, Regression, Regen, Rückstoss).
+- Riders bewegten die Siegchance < 3,3 Pp; 14 von 50 Fähigkeiten wurden in
+  keinem optimierten Build gewählt.
+- Falsche Texte: „Acts first" (Priorität holt nur den NÄCHSTEN eigenen Zug
+  30 % näher), Bite „crit chance (not yet simulated)", Tsunami „slows".
+
+**Regeln seither:**
+1. *AP-Ökonomie.* Ein Zug endet erst, wenn nichts mehr bezahlbar ist; der
+   Durchsatz ist also AP pro Zug (Regen 2/3/4). Messgrösse: Schaden-Äquivalent
+   pro AP. Attack (40 P, 2 AP, typlos) = 20/AP ist die Rückfallebene; jeder
+   getypte Schadens-Move liegt mit STAB (×1,5) darüber, die 8-AP-Ultimates
+   bei ≈ 26–29/AP. Vorher lagen die 4-AP-„Mid"-Moves mit 18,75/AP UNTER
+   Attack und waren tot.
+2. *Stufe = Preis.* Jede Fähigkeit hat einen expliziten AP-Preis und eine
+   Stufe, die ihn bezahlen kann: Stufe 1 ≤ 4 AP, Stufe 2 ≤ 6, Stufe 3 ≤ 8.
+   Ein ausgerüsteter Move über der Stufe des Monsters bleibt gelernt, wird
+   aber nicht ins Kampf-Deck gelegt (`Combatant._equippedMoves`).
+3. *Riders zählen.* Status/Debuffs mit ≥ 50 % Chance oder sicher, meist 3
+   Züge; Buffs 3 Züge. Heilchance eines Hauptstatus (Dials
+   `statusCureChanceBase/Step`) 0,12/0,12 → 0,06/0,10, damit ein Status
+   im Schnitt seine Dauer erlebt (User-Regel „jede Runde grösser" bleibt).
+4. *Typ-Identität* (je Typ Offensiv / Debuff / Support / Utility):
+   Feuer = Offensive (Brand, Rage-Selbstbuff „Kindle", grösster Nuke);
+   Eis = Kontrolle (Frost, Slow-Nebel, Priorität, Team-Rüstung);
+   Pflanze = Ausdauer (Gift, Lifesteal, Team-Regen „Bloom");
+   Blitz = Tempo (Paralyse, Serien, Haste, priorisierter Nuke);
+   Wasser = Support (Soaked, Einzel-/Team-Heilung mit Reinigung);
+   Stein = Verteidigung (Expose, Petrify, Team-Wall);
+   Licht = Präzision/Reinigung (Blind, Dazzle, „Purify", Team-Haste);
+   Schatten = Debuffs (Furcht, Weaken, Blind-Feld, Fluch = Regression).
+   Neutral (alle): 1-AP-Füller (Trip, Quick Sprint, Guard), War Cry (Team),
+   Lullaby (Schlaf), Confuse Ray, Focus Strike (sicheres Expose).
+5. *Wilde zeigen ihren Typ.* Wilde wählen bis zu zwei Moves ihres eigenen
+   Typs zuerst, Rest nach Stärke; eine Grundform (Stufe 1) kennt nur Attack +
+   zwei Moves (einer davon vom eigenen Typ). Vorher hatte jedes junge Wild
+   dieselben zwei neutralen Support-Moves.
+6. *Legendäre:* ein bis zwei Signatur-Fähigkeiten, nur von der eigenen Art
+   lernbar (`ability_defs.signature_species`): Solarion „Solar Crown"
+   (Team-Rage + Reinigung) und „Judgement Light" (Flächen-Dazzle), Terraking
+   „Titan Bulwark" (Team-Rüstung + Regen) und „Primal Quake" (Flächen-
+   Regression). Nie die einzige sinnvolle Wahl — gleiche AP-Bepreisung.
+
+**NEU (3 Wirkungen, je mit Test + Kurztext):**
+- *Team-/Verbündeten-Buff:* `self_buff` auf einer Fähigkeit mit Ziel
+  `allAllies` landet auf jedem Verbündeten, mit Ziel `ally` auf dem
+  bedürftigsten (`CombatEngine.neediestAlly`: niedrigster HP-Anteil, jedes
+  Leiden zählt wie 15 % fehlende HP). Regen eines Heil-Moves landet auf
+  seinen Zielen.
+- *Reinigung (`cleanse`):* entfernt Hauptstatus UND alle Sekundär-Debuffs
+  des Ziels (Buffs bleiben). Power-Wert 20 (`kCleansePower`).
+- *Signatur (`signature_species`):* nur die genannte Art kann die Fähigkeit
+  lernen; Kampfkarte zeigt „Signature move".
+
+**Taktische KI** (`lib/features/creatures/services/combat_ai.dart`): bewertet
+jede Option in HP-Äquivalent pro AP (Schaden, Kill, Riders × Restdauer,
+Heilung, Buffs, Reinigung) und spart AP, wenn der beste Move nächsten Zug
+bezahlbar ist. Sie ist der „optimale Trainer" der Messungen; im Spiel spielen
+Gegner und Auto-Kampf weiter mit der bisherigen KI.
+
+**Messung** (Probe, ≥ 200 Kämpfe je Zelle, Wilson-95 %-Intervall): siehe
+Tabelle unten und `docs/qa/combat/2026-12-05/*_before.txt` / `*_after3.txt`.
+
+„Vorher" = Live-Fähigkeiten mit dem neuen Code und derselben Probe
+(`*_before_final.txt`), „Nachher" = Runde 4 (`*_after4.txt`); gleiche Seeds,
+n je Zelle 216–600. Taktisch = `TacticalAi`, naiv = bisherige Auto-KI +
+„die drei grössten Zahlen".
+
+| Prüfung | Ziel | Vorher | Nachher |
+|---|---|---|---|
+| 3v1 gleiches Lv 10 (naiv / taktisch) | ≥ 95 % | 100 / 100 % | 100 / 100 % |
+| 3v2 gleiches Lv 10, Aktionen (naiv) | 4–6 (3v2 länger) | 99 %, 6 | 99 %, 11 |
+| 3v1 Wild +8 (naiv) | — | 99 % | 97 % |
+| 1v1 Wild +8 (naiv / taktisch) | ≈ 50 % | 33 / 32 % | 15 / 24 % |
+| Boss Knoten 20 (naiv / taktisch) | 8–10 Aktionen | 50 % / 71 %, 12 Akt. | 24 % / 50 %, 13 Akt. |
+| Treffer ≥ 50 % Max-HP aus Vollleben (naiv) | ≤ 50 % | 33 % | 16–19 % |
+| Leiter Lv 10 L>E / E>R / R>U / U>C | 65–80 %, keiner > 85 % | 76 / 51 / 58 / 36 % | 73 / 61 / 60 / 33 % |
+| Leiter Lv 30 | dto. | 75 / 52 / 60 / 45 % | 63 / 58 / 59 / 40 % |
+| Fenster Lv 10 (gut gebaut eine Stufe tiefer vs naiv) | ≥ 50 % | 24 / 24 / 35 / 69 % | 49 / 38 / 67 / 91 % |
+| Fenster Lv 30 | ≥ 50 % | 36 / 31 / 34 / 70 % | 25 / 47 / 85 / 93 % |
+| Ablation Buffs/Debuffs/Status: Boss | ≥ −15 Pp | 75 → 63 % (−12) | 53 → 38 % (−15) |
+| Ablation: 3v2 Wild +4 | ≥ −15 Pp | 95 → 95 % (0) | 96 → 95 % (−1) |
+| Typ-Rundlauf Spanne | 45–55 % | 38 (Pflanze) – 67 % (Schatten) | 43 (Blitz) – 60 % (Schatten) |
+| Nie im optimalen Build (1v1 + Team) | 0 | 6 von 50 | 10 von 68 |
+| Buff-Stapler (3 Selbst-Buffs) | kein Loop | 30 %, 0 % > 40 Akt. | 51 %, 1 % > 40 Akt. |
+
+Pfad-Probe (balance-systems-Probe A, naive Auto-KI, Starter auf Knotenlevel,
+`path_before.txt` → `path_after4.txt`): Knoten 2–4, 7–19 bei 93–100 %;
+Knoten 1/3/5/6/10/13 von 95–100 % auf 87–93 % (junge Wilde haben jetzt ihren
+Typ-Move); Knoten 15 (2v2) 72 → 75 %; **Region-Boss Knoten 20: 38 → 17 %**.
+Die Signaturen sind es nicht (ohne sie 21 %); es ist die allgemein stärkere
+Getypt-Offensive gegen die alten Arten-Movesets der Probe-Starter.
+
+**Offen (bewusst nicht gelöst, User-Entscheidung):** Uncommon < Common
+(33–40 %) und Epic ≈ Rare kommen aus den Arten (Commons entwickeln sich früher,
+§4c/§4d), nicht aus den Fähigkeiten; ein kampfeigener Seltenheits-Multiplikator
+wäre der Hebel (Probe-Option `PROBE_RARMULT`, nicht eingebaut). Der Boss ist
+spürbar härter; Gegenmittel wären Boss-Multiplikator oder Solarions Level.
+Riders bewegen die Siegchance je Move meist 2–8 Pp (Schlaf, Verwirrung,
+Freeze bis 13 Pp, Regression/Weaken im 3v3 5–7 Pp); Armor, Haste, Paralyse,
+Petrify und Cleanse bleiben unter 5 Pp.
 
 ## 5. Werkzeuge & Vorgehen
 
