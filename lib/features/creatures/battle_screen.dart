@@ -29,6 +29,7 @@ import 'models/area.dart' show AreaDef;
 import 'models/combatant.dart';
 import 'models/creature_enums.dart';
 import 'models/status_effects.dart';
+import 'models/xp_balance.dart' show kReplayXpFactor;
 import 'models/creature_instance.dart';
 import '../social/models/pvp_match.dart';
 import '../social/services/friends_service.dart';
@@ -45,6 +46,7 @@ import 'services/creatures_controller.dart';
 import 'services/pvp_combatant_snapshot.dart';
 import 'services/pvp_sync_service.dart';
 import 'widgets/battle_scene.dart';
+import 'widgets/battle_fx.dart';
 import 'widgets/creature_backdrop.dart';
 import 'widgets/level_up_fx.dart';
 import 'widgets/creature_card.dart';
@@ -61,7 +63,7 @@ import '../common/widgets/monster_tile_grid.dart';
 import '../settlement/widgets/building_icon.dart';
 import '../../core/ui/pressable.dart';
 import '../../core/theme/voxel_kit.dart'
-    show vr, VoxelBackdrop, VoxelBar, VoxelShape;
+    show vr, VoxelBackdrop, VoxelShape;
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
@@ -172,12 +174,16 @@ class BattleScreen extends StatefulWidget {
   /// judged for STARS (see battle_stars.dart) and has its XP scaled by them.
   final int? battleNumber;
 
+  /// Multiplies the XP this fight pays (the guild tower pays more). 1 = normal.
+  final double xpFactor;
+
   const BattleScreen({
     super.key,
     required this.team,
     required this.enemies,
     this.title = 'Battle',
     this.battleNumber,
+    this.xpFactor = 1.0,
     this.area,
     this.isCapture = false,
     this.guaranteedCatch = false,
@@ -413,6 +419,7 @@ class _BattleScreenState extends State<BattleScreen>
     _levelUpFxShown = true;
     showLevelUps(context, _levelUps);
   }
+
   // The one-time gold paid for stars reached for the first time (0 on a rematch
   // that did not beat the record) — shown in the victory card.
   int _starGold = 0;
@@ -429,6 +436,134 @@ class _BattleScreenState extends State<BattleScreen>
   int _lastActionSeqSeen = 0;
   // The last two combat-log lines shown in the middle bar (user 2026-07-18).
   final List<_LogLine> _log = [];
+
+  // ── Battle FX pass (user 2026-12-06: "der Kampf könnte noch Animationen
+  // brauchen") ─────────────────────────────────────────────────────────
+  //
+  // THE HEALTH SHOWN LAGS THE ENGINE'S. The engine applies an action's HP the
+  // instant it resolves, but the hit is only SEEN landing after the attacker's
+  // lunge — so the bars used to drop (and the numbers fly) a beat before
+  // anything touched anybody. [_hpHeld] is the snapshot of every combatant's
+  // HP as of the last settled moment; while it is set the plates draw THAT, and
+  // [_releaseHp] (called at the moment of impact) lets them move to the truth.
+  Map<String, int> _hpLast = {};
+  Map<String, int>? _hpHeld;
+
+  /// What the plate and the info bar should show for [c] right now.
+  int _shownHp(Combatant c) => _hpHeld?[c.id] ?? c.hp;
+
+  Map<String, int> _snapHp() => {
+    for (final c in [..._engine.players, ..._engine.enemies]) c.id: c.hp,
+  };
+
+  void _releaseHp() {
+    if (_hpHeld == null) return;
+    _hpLast = _snapHp();
+    if (mounted) {
+      setState(() => _hpHeld = null);
+    } else {
+      _hpHeld = null;
+    }
+  }
+
+  // Camera: how hard the next impact shakes, and the zoom-punch of a crit.
+  double _shakeAmp = 3;
+  late final AnimationController _fxPunch;
+  bool _punchHard = false;
+  // The struck one dodged (a miss) — it slides aside instead of flinching.
+  bool _fxMiss = false;
+
+  // One-shot effects over ONE monster's own sprite, by combatant id.
+  final Map<String, List<BattleFxSpec>> _spriteFx = {};
+  int _fxSeq = 0;
+  // The status each combatant wore at the last settled moment — a mark that
+  // vanishes is a cleanse (or an expiry), and gets its sparkle.
+  Map<String, MainStatusKind?> _statusLast = {};
+  // Spell orbs and drain streams flying between two monsters.
+  final List<({int id, Offset from, Offset to, Color color, Duration delay, Duration duration, int count, double jitter})>
+  _flights = [];
+  final Map<String, GlobalKey> _spriteKeys = {};
+  GlobalKey _spriteKey(Combatant c) =>
+      _spriteKeys.putIfAbsent(c.id, () => GlobalKey(debugLabel: 'sprite-${c.id}'));
+
+  void _addSpriteFx(
+    Combatant c,
+    BattleFxKind kind, {
+    Color color = Colors.white,
+    Duration delay = Duration.zero,
+    MainStatusKind? status,
+  }) {
+    if (!mounted) return;
+    setState(() {
+      (_spriteFx[c.id] ??= []).add(
+        BattleFxSpec(
+          id: _fxSeq++,
+          kind: kind,
+          color: color,
+          delay: delay,
+          status: status,
+        ),
+      );
+    });
+  }
+
+  void _removeSpriteFx(String cid, int id) {
+    if (!mounted) return;
+    setState(() {
+      final l = _spriteFx[cid];
+      if (l == null) return;
+      l.removeWhere((s) => s.id == id);
+      if (l.isEmpty) _spriteFx.remove(cid);
+    });
+  }
+
+  /// The point [fy] (0 = top, 1 = feet) down the middle of [c]'s sprite box in
+  /// GLOBAL coordinates (null if it is not on screen).
+  Offset? _globalCentre(Combatant c, {double fy = 0.55}) {
+    final ctx = _spriteKeys[c.id]?.currentContext;
+    final box = ctx?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize || !box.attached) return null;
+    return box.localToGlobal(Offset(box.size.width / 2, box.size.height * fy));
+  }
+
+  /// Where the floating numbers live (see [_floatsLayer]) — so a number can be
+  /// placed over the monster's REAL position instead of a guessed slot.
+  final GlobalKey _floatsKey = GlobalKey(debugLabel: 'battle-floats');
+
+  /// [c]'s head, in the floating layer's own coordinates; null = fall back to
+  /// the old slot alignment.
+  Offset? _headInFloats(Combatant c) {
+    final g = _globalCentre(c, fy: 0.25);
+    final layer = _floatsKey.currentContext?.findRenderObject();
+    if (g == null || layer is! RenderBox || !layer.hasSize) return null;
+    return layer.globalToLocal(g);
+  }
+
+  void _addFlight(
+    Combatant from,
+    Combatant to,
+    Color color, {
+    Duration delay = Duration.zero,
+    Duration duration = const Duration(milliseconds: 340),
+    int count = 1,
+    double jitter = 0,
+  }) {
+    final a = _globalCentre(from);
+    final b = _globalCentre(to);
+    if (a == null || b == null || !mounted) return;
+    setState(() {
+      _flights.add((
+        id: _fxSeq++,
+        from: a,
+        to: b,
+        color: color,
+        delay: delay,
+        duration: duration,
+        count: count,
+        jitter: jitter,
+      ));
+    });
+  }
 
   // ── Floating combat text (user 2026-07-20) ────────────────
   // Damage/heal numbers that pop over the struck monster and drift up. Fed by
@@ -985,6 +1120,16 @@ class _BattleScreenState extends State<BattleScreen>
       vsync: this,
       duration: const Duration(milliseconds: 950),
     );
+    // The camera's zoom-punch + red edge flash of a critical hit.
+    _fxPunch = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
+    _hpLast = _snapHp();
+    _statusLast = {
+      for (final c in [..._engine.players, ..._engine.enemies])
+        c.id: c.mainStatus,
+    };
     // Entry animation (user 2026-07-24): the fighters slide onto the field
     // before the fight begins, so the combat has a proper "Auftritt". The
     // action loop is held until they've arrived.
@@ -1098,7 +1243,12 @@ class _BattleScreenState extends State<BattleScreen>
     _fx.dispose();
     _fxReact.dispose();
     _fxStatus.dispose();
+    _hitStopTimer?.cancel();
+    if (_hitStopDone != null && !_hitStopDone!.isCompleted) {
+      _hitStopDone!.complete();
+    }
     _fxKo.dispose();
+    _fxPunch.dispose();
     _entry.dispose();
     _idle.dispose();
     _engine.removeListener(_onEngineChanged);
@@ -1196,6 +1346,8 @@ class _BattleScreenState extends State<BattleScreen>
       _engine.dispose();
       _engine = _buildFreshEngine();
       _engine.addListener(_onEngineChanged);
+      _hpHeld = null;
+      _hpLast = _snapHp();
       for (final raw in fresh.actionLog) {
         _applyRemoteAction(PvpAction.fromJson(raw), checkDesync: false);
       }
@@ -1391,11 +1543,15 @@ class _BattleScreenState extends State<BattleScreen>
     // along with any of them (a hit, a DoT tick, recoil), and the engine
     // clears its own field the instant it happens.
     _detectKos();
+    _detectStatusEnds();
     // A new log line means an action just landed — spawn its floating numbers
     // and play the hit pulse on the struck side (derived from the events, not
     // the actor, so it's right even after the turn advances).
     final isNewAction = _engine.actionSeq != _lastActionSeqSeen;
     if (isNewAction) {
+      // Freeze the health the plates show at its PRE-action value until the
+      // blow lands (see [_hpHeld]). An older hold keeps its older snapshot.
+      _hpHeld ??= Map.of(_hpLast);
       _lastActionSeqSeen = _engine.actionSeq;
       // The FULL history is kept now (user 2026-08-28: "Kampflog
       // aufklappbar machen, damit der ganze Log angezeigt wird") — the
@@ -1409,6 +1565,11 @@ class _BattleScreenState extends State<BattleScreen>
             : _engine.lastEvents.first.actor?.imageUrl;
         _log.add(_LogLine(_engine.lastAction, icon));
       }
+    }
+    if (!isNewAction && !_presenting) {
+      // Nothing is being shown: the plates simply tell the truth.
+      _hpHeld = null;
+      _hpLast = _snapHp();
     }
     setState(() {});
     if (!isNewAction) {
@@ -1433,8 +1594,29 @@ class _BattleScreenState extends State<BattleScreen>
     // whenComplete runs either way and the underlying error still
     // propagates/logs, but the fight itself can no longer wedge on it.
     _consumeCombatEvents().whenComplete(() {
+      // Whatever the presentation did or did not manage to show, the bars
+      // end on the truth.
+      _releaseHp();
       if (mounted) _scheduleAutoIfNeeded();
     });
+  }
+
+  /// A mark that was on a combatant at the last look and is gone now is a
+  /// cleanse (or the status simply running out): a white sweep and sparkles.
+  void _detectStatusEnds() {
+    final now = <String, MainStatusKind?>{};
+    for (final c in [..._engine.players, ..._engine.enemies]) {
+      now[c.id] = c.mainStatus;
+      final was = _statusLast[c.id];
+      if (was != null && c.mainStatus == null && c.alive) {
+        _addSpriteFx(
+          c,
+          BattleFxKind.cleanse,
+          delay: const Duration(milliseconds: 150),
+        );
+      }
+    }
+    _statusLast = now;
   }
 
   /// Compares the last field arrays this screen saw against the engine's
@@ -1451,6 +1633,18 @@ class _BattleScreenState extends State<BattleScreen>
         if (was != null && !was.alive && !_koPlaying.containsKey(was.id)) {
           _koPlaying[was.id] = _KoEntry(was, i, isEnemy);
           foundNew = true;
+          // The dust that rises as it sinks through the ground.
+          _addSpriteFx(
+            was,
+            BattleFxKind.ko,
+            delay: const Duration(milliseconds: 480),
+          );
+        }
+        // Somebody NEW standing where somebody else stood (a switch, or the
+        // enemy's reserve stepping up): a column of light and a flash.
+        final cur = i < current.length ? current[i] : null;
+        if (cur != null && cur.alive && (was == null || was.id != cur.id)) {
+          _addSpriteFx(cur, BattleFxKind.swap);
         }
       }
     }
@@ -1497,14 +1691,33 @@ class _BattleScreenState extends State<BattleScreen>
       }
       return;
     }
-    if (_engine.outcome != null) return;
+    if (_engine.outcome != null) {
+      // The fight is over: no lunge to wait for, but the last blow still
+      // shows its number and its burst.
+      for (final e in events) {
+        _spawnFloat(e);
+        _impactFx(e);
+      }
+      _releaseHp();
+      return;
+    }
     CombatEvent? struck; // first damage/miss on a target = who reacts
     CombatEvent? first;
     var sawBuff = false;
     var sawDebuff = false;
     var sawCharging = false;
+    // What is spawned WITH the swing (heals, buffs, ticks) and what waits for
+    // the blow to land (damage numbers, impact bursts, the bars): see
+    // [_playHit]'s onImpact.
+    final atImpact = <CombatEvent>[];
     for (final e in events) {
-      _spawnFloat(e);
+      if (!e.heal && (e.miss || e.amount > 0 || e.typeMult != 1.0) &&
+          !identical(e.actor, e.target)) {
+        atImpact.add(e);
+      } else {
+        _spawnFloat(e);
+        _impactFx(e);
+      }
       first ??= e;
       if (!e.heal && (e.miss || e.amount > 0)) struck ??= e;
       if (e.buff) sawBuff = true;
@@ -1540,9 +1753,23 @@ class _BattleScreenState extends State<BattleScreen>
       _fxImpact = (s.miss || s.element == CreatureElement.neutral)
           ? Colors.white
           : s.element.color;
+      _fxMiss = s.miss;
+      // How hard the camera is knocked: a resisted hit barely, a super
+      // effective one clearly, a crit most, a miss not at all.
+      _shakeAmp = s.miss
+          ? 0
+          : s.crit
+          ? 7
+          : s.typeMult > 1.0
+          ? 5
+          : s.typeMult < 1.0
+          ? 1.6
+          : 3;
+      _punchHard = !s.miss && s.crit;
       if (!s.miss) {
         s.crit ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact();
       }
+      _launchFlights(events);
     }
     // s.actor, not _engine.currentActor read later inside _playHit — the
     // engine's turn cursor can already have moved on to whoever's next by
@@ -1558,7 +1785,121 @@ class _BattleScreenState extends State<BattleScreen>
     // its own doc) and was already used correctly for the log icon; this
     // was the one remaining place still re-deriving "who acted" from live
     // state instead of reading it off the event.
-    await _playHit(target: s.target, actor: s.actor, reacts: isHit);
+    await _playHit(
+      target: s.target,
+      actor: s.actor,
+      reacts: isHit,
+      hitStop: isHit && !s.miss
+          ? Duration(milliseconds: s.crit ? 120 : (s.typeMult > 1.0 ? 80 : 45))
+          : Duration.zero,
+      onImpact: () {
+        for (final e in atImpact) {
+          _spawnFloat(e);
+          _impactFx(e);
+        }
+        _releaseHp();
+        if (_punchHard && mounted) _fxPunch.forward(from: 0);
+      },
+    );
+  }
+
+  // The hit-stop's wait — a Timer that [dispose] can cancel (a bare
+  // Future.delayed would outlive the screen).
+  Timer? _hitStopTimer;
+  Completer<void>? _hitStopDone;
+  Future<void> _hitStopWait(Duration d) {
+    final done = Completer<void>();
+    _hitStopDone = done;
+    _hitStopTimer = Timer(d, () {
+      if (!done.isCompleted) done.complete();
+    });
+    return done.future;
+  }
+
+  /// The spell orbs (and drain streams) of this action: a non-neutral move
+  /// launches an orb that arrives as the lunge ends; a lifesteal sends the
+  /// stolen life back to the attacker.
+  void _launchFlights(List<CombatEvent> events) {
+    final span = _fx.duration!;
+    final windup = span * _kLungeWindupFraction;
+    final fly = span - windup;
+    final ability = _engine.lastAbility;
+    for (final e in events) {
+      final actor = e.actor;
+      if (actor == null || e.heal || e.miss && e.element == CreatureElement.neutral) {
+        continue;
+      }
+      if (identical(actor, e.target)) continue;
+      if (!e.miss && e.amount <= 0) continue;
+      if (e.element != CreatureElement.neutral) {
+        _addFlight(
+          actor,
+          e.target,
+          e.element.color,
+          delay: windup,
+          duration: fly,
+          jitter: e.element == CreatureElement.lightning ? 7 : 0,
+        );
+      }
+    }
+    // Lifesteal: red motes flowing target → attacker, once the blow has landed.
+    if (ability != null && ability.lifestealPct > 0) {
+      for (final e in events) {
+        if (!e.heal) continue;
+        final src = events.where((x) => !x.heal && x.actor != null).firstOrNull;
+        if (src == null) break;
+        _addFlight(
+          src.target,
+          e.target,
+          const Color(0xFFE0455F),
+          delay: span + const Duration(milliseconds: 120),
+          duration: const Duration(milliseconds: 420),
+          count: 6,
+        );
+        break;
+      }
+    }
+  }
+
+  /// The burst / glow that goes with [e] over the monster it landed on.
+  void _impactFx(CombatEvent e) {
+    final t = e.target;
+    if (e.heal && e.amount > 0) {
+      _addSpriteFx(t, BattleFxKind.heal);
+    }
+    if (e.buff) {
+      _addSpriteFx(t, BattleFxKind.buff, color: const Color(0xFFFFE08A));
+    }
+    if (e.debuff) {
+      _addSpriteFx(t, BattleFxKind.debuff);
+    }
+    if (e.status != null) {
+      _addSpriteFx(
+        t,
+        BattleFxKind.statusPop,
+        color: e.element == CreatureElement.neutral
+            ? Colors.white
+            : e.element.color,
+        delay: const Duration(milliseconds: 380),
+        status: e.status,
+      );
+    }
+    if (!e.heal && !e.miss && e.amount > 0 && !identical(e.actor, t)) {
+      final color = e.element == CreatureElement.neutral
+          ? Colors.white
+          : e.element.color;
+      _addSpriteFx(
+        t,
+        e.crit
+            ? BattleFxKind.hitCrit
+            : e.typeMult > 1.0
+            ? BattleFxKind.hitSuper
+            : e.typeMult < 1.0
+            ? BattleFxKind.hitResist
+            : BattleFxKind.hit,
+        color: color,
+      );
+    }
   }
 
   /// Every sound of ONE resolved action, layered so that no two moves sound alike
@@ -1728,7 +2069,12 @@ class _BattleScreenState extends State<BattleScreen>
     } else {
       text = '-${e.amount}';
       color = e.crit ? UiPalette.goldInk : UiPalette.warn;
-      if (e.crit) scale = 1.45;
+      // The number's size says how big the blow was: a scratch is small, a
+      // third of the health is big, a crit bigger still.
+      final ratio = e.target.maxHp <= 0 ? 0.0 : e.amount / e.target.maxHp;
+      scale = 0.9 + (ratio * 2.2).clamp(0.0, 0.6);
+      if (e.crit) scale = scale * 1.2 + 0.15;
+      if (e.typeMult < 1.0) scale *= 0.85;
     }
     // "Critical!" alongside the effectiveness tag, not instead of it (user
     // 2026-08-29: "kritische Treffer... im Kampf speziell hervorheben, falls
@@ -1754,6 +2100,7 @@ class _BattleScreenState extends State<BattleScreen>
         onEnemy: !e.target.isPlayerSide,
         alignX: _slotAlignX(e.target),
         tag: tag,
+        at: _headInFloats(e.target),
       ),
     );
     // The rising crosses (user 2026-09-15) ride ALONGSIDE the "+N" number,
@@ -1762,11 +2109,13 @@ class _BattleScreenState extends State<BattleScreen>
     if (e.heal && e.amount > 0) {
       final alignX = _slotAlignX(e.target);
       final onEnemy = !e.target.isPlayerSide;
+      final at = _headInFloats(e.target);
       for (var i = 0; i < 3; i++) {
         _healCrosses.add(
           _HealCross(
             id: _healCrossSeq++,
             alignX: alignX,
+            at: at,
             onEnemy: onEnemy,
             xJitter: (i - 1) * 0.05,
             delay: Duration(milliseconds: i * 130),
@@ -1807,12 +2156,24 @@ class _BattleScreenState extends State<BattleScreen>
     required Combatant target,
     Combatant? actor,
     bool reacts = true,
+    Duration hitStop = Duration.zero,
+    VoidCallback? onImpact,
   }) async {
     // try/finally so EVERY exit path — including the early `!mounted`
     // return — clears this; see its own doc for why that matters.
     _presenting = true;
+    var impacted = false;
+    void impact() {
+      if (impacted) return;
+      impacted = true;
+      onImpact?.call();
+    }
+
     try {
       _fxLungeTarget = target;
+      // Nothing to wait for: a heal, a buff or a debuff sweep shows its
+      // numbers, glow and bars WITH the gesture, not after a swing.
+      if (!reacts || _fxStatusKind != _StatusFx.none) impact();
       if (_fxStatusKind != _StatusFx.none) {
         await _fxStatus.forward(from: 0);
         if (mounted) {
@@ -1844,8 +2205,20 @@ class _BattleScreenState extends State<BattleScreen>
         if (reacts) _fxTarget = target;
       });
       if (!reacts) return;
+      // THE BLOW LANDS: a tiny freeze (longer for a crit), then the bars drop,
+      // the number pops and the target flinches — all on the same beat.
+      if (hitStop > Duration.zero) {
+        await _hitStopWait(hitStop);
+        if (!mounted) return;
+      }
+      impact();
       await _fxReact.forward(from: 0);
-      if (mounted) setState(() => _fxTarget = null);
+      if (mounted) {
+        setState(() {
+          _fxTarget = null;
+          _fxMiss = false;
+        });
+      }
     } finally {
       _presenting = false;
     }
@@ -1939,7 +2312,13 @@ class _BattleScreenState extends State<BattleScreen>
       return 0;
     }
     // More stars, more XP (user 2026-09-28) — only in a numbered campaign fight.
-    final bonus = _stars?.xpMultiplier ?? 1.0;
+    var bonus = (_stars?.xpMultiplier ?? 1.0) * widget.xpFactor;
+    // A campaign battle that was won before pays less (kReplayXpFactor); the
+    // frontier battle is number battlesCleared + 1 and is not a repeat.
+    final n = widget.battleNumber;
+    if (n != null && n <= SettlementController().battlesCleared) {
+      bonus *= kReplayXpFactor;
+    }
     return (_engine.totalXpReward / _engine.players.length * bonus).round();
   }
 
@@ -2239,7 +2618,9 @@ class _BattleScreenState extends State<BattleScreen>
                   ),
                 ],
               ),
-              if (_floats.isNotEmpty) _floatsLayer(),
+              // Always mounted: the numbers are placed against THIS layer's own
+              // box (see [_headInFloats]).
+              _floatsLayer(),
             ],
           ),
         ),
@@ -2348,8 +2729,8 @@ class _BattleScreenState extends State<BattleScreen>
               foe: _engine.enemies.first,
               wild: widget.isCapture,
               mineRating: _pvpMineRating,
-              mineTeam: widget.isPvp ? _engine.players.take(3).toList() : const [],
-              foeTeam: widget.isPvp ? _engine.enemies.take(3).toList() : const [],
+              mineTeam: _engine.players.take(3).toList(),
+              foeTeam: _engine.enemies.take(3).toList(),
               foeRating: _pvpFoeRating,
               onDone: () {
                 if (!mounted) return;
@@ -2381,13 +2762,46 @@ class _BattleScreenState extends State<BattleScreen>
         // not just the arena: top bar and action panel jolt with it, which is
         // what reads as the CAMERA moving rather than one sprite.
         body: AnimatedBuilder(
-          animation: _fxReact,
+          animation: Listenable.merge([_fxReact, _fxPunch]),
           builder: (context, child) {
             final t = _fxReact.value;
+            // [_shakeAmp]: harder for a super-effective hit, hardest for a
+            // crit, barely for a resisted one, none for a miss.
             final shake = _fxReact.isAnimating
-                ? math.sin(t * math.pi * 10) * 3 * (1 - t)
+                ? math.sin(t * math.pi * 10) * _shakeAmp * (1 - t)
                 : 0.0;
-            return Transform.translate(offset: Offset(shake, 0), child: child);
+            // A crit also punches the camera IN for a beat, with the screen's
+            // edges flashing red.
+            final p = _fxPunch.isAnimating
+                ? math.sin(_fxPunch.value * math.pi)
+                : 0.0;
+            return Transform.translate(
+              offset: Offset(shake, 0),
+              child: Transform.scale(
+                scale: 1 + 0.035 * p,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    child!,
+                    if (p > 0)
+                      IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: RadialGradient(
+                              radius: 0.95,
+                              colors: [
+                                const Color(0x00FF2A2A),
+                                Color.fromRGBO(255, 42, 42, 0.38 * p),
+                              ],
+                              stops: const [0.55, 1.0],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
           },
           // ONE battlefield behind EVERYTHING (user 2026-09-21: "den Kampfscreen/
           // Hintergrund durchgehend machen"): the ground says WHERE you are and
@@ -2403,6 +2817,7 @@ class _BattleScreenState extends State<BattleScreen>
                 ),
               ),
               body,
+              if (_flights.isNotEmpty) _flightsLayer(),
             ],
           ),
         ),
@@ -2697,6 +3112,19 @@ class _BattleScreenState extends State<BattleScreen>
                     onTap: () => setState(() => _infoAbilityId = null),
                   ),
                 ),
+              // Same for the Items / Change pages: a tap beside the card closes
+              // it (not in a forced switch — there Change must be answered).
+              if (popupH == null &&
+                  popup != null &&
+                  !forced &&
+                  !_choosingBait &&
+                  _deckTab != _DeckTab.attack)
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(() => _deckTab = _DeckTab.attack),
+                  ),
+                ),
               if (popup != null)
                 Positioned(
                   left: 0,
@@ -2760,27 +3188,30 @@ class _BattleScreenState extends State<BattleScreen>
           builder: (context) {
             final firstReal = _firstRealAbility(actor);
             final secondReal = _secondRealAbility(actor);
+            // Cheapest on the left, the dearest on the right (user 2026-12-05).
+            final sorted = [...actor.abilities]
+              ..sort(
+                (a, b) => _effectiveApCost(a).compareTo(_effectiveApCost(b)),
+              );
             return Row(
               children: [
-                for (var i = 0; i < actor.abilities.length; i++) ...[
+                for (var i = 0; i < sorted.length; i++) ...[
                   if (i > 0) const SizedBox(width: _kTileGap),
                   Expanded(
                     child: _maybeAnchoredAbilityTile(
-                      actor.abilities[i],
+                      sorted[i],
                       firstReal,
                       secondReal,
                       _abilityBtn(
-                        actor.abilities[i].name,
-                        _effectiveApCost(actor.abilities[i]),
-                        element: actor.abilities[i].element,
+                        sorted[i].name,
+                        _effectiveApCost(sorted[i]),
+                        element: sorted[i].element,
                         enabled:
-                            myTurn &&
-                            actor.ap >= _effectiveApCost(actor.abilities[i]),
+                            myTurn && actor.ap >= _effectiveApCost(sorted[i]),
                         onTap: () {
-                          _useAbility(actor.abilities[i]);
+                          _useAbility(sorted[i]);
                         },
-                        ability: actor.abilities[i],
-                        selected: identical(actor.abilities[i], info),
+                        ability: sorted[i],
                       ),
                     ),
                   ),
@@ -2803,7 +3234,7 @@ class _BattleScreenState extends State<BattleScreen>
   //
   // The tutorial's anchors all live here; see [_scriptedBattleAnchor].
 
-  static const double _kTabH = 32;
+  static const double _kTabH = 40;
   static const double _kTileH = 46;
   static const double _kTileGap = 8;
 
@@ -2899,8 +3330,7 @@ class _BattleScreenState extends State<BattleScreen>
     }
 
     return Padding(
-      // Room for the tabs' own 3px drop shadow.
-      padding: const EdgeInsets.only(bottom: 3),
+      padding: EdgeInsets.zero,
       child: Row(
         children: [
           tab(
@@ -2950,17 +3380,26 @@ class _BattleScreenState extends State<BattleScreen>
         ),
       ),
       const SizedBox(width: 6),
+      // Each chip pops when it fills and sags when it is spent, the refill at
+      // the start of a turn running along the row one chip after the other.
       for (var i = 0; i < maxAp; i++)
-        Container(
-          margin: const EdgeInsets.only(right: 4),
-          width: 16,
-          height: 8,
-          decoration: BoxDecoration(
-            color: i < ap ? UiPalette.gold : Colors.transparent,
-            borderRadius: vr(3),
-            border: Border.all(
-              color: i < ap ? UiPalette.goldDeep : UiPalette.tan,
-              width: 1.2,
+        AnimatedScale(
+          scale: i < ap ? 1.0 : 0.82,
+          duration: Duration(milliseconds: 260 + i * 70),
+          curve: Curves.easeOutBack,
+          child: AnimatedContainer(
+            duration: Duration(milliseconds: 220 + i * 70),
+            curve: Curves.easeOut,
+            margin: const EdgeInsets.only(right: 4),
+            width: 16,
+            height: 8,
+            decoration: BoxDecoration(
+              color: i < ap ? UiPalette.gold : Colors.transparent,
+              borderRadius: vr(3),
+              border: Border.all(
+                color: i < ap ? UiPalette.goldDeep : UiPalette.tan,
+                width: 1.2,
+              ),
             ),
           ),
         ),
@@ -3686,7 +4125,9 @@ class _BattleScreenState extends State<BattleScreen>
                   Text(n, style: soft.copyWith(color: UiPalette.text)),
                 if (a.description.isNotEmpty)
                   Text(
-                    shortAbilityDescription(a.description),
+                    // The whole text, both sentences (user 2026-12-05: spell out what
+                    // the effect does exactly).
+                    a.description.trim(),
                     style: soft.copyWith(
                       color: UiPalette.text,
                       fontWeight: FontWeight.w500,
@@ -3726,37 +4167,111 @@ class _BattleScreenState extends State<BattleScreen>
     );
   }
 
-  Widget _floatsLayer() => Positioned.fill(
+  /// The one-shot effects waiting on [c]'s own sprite (see [_spriteFx]).
+  List<Widget> _fxOverlays(Combatant c) {
+    final list = _spriteFx[c.id];
+    if (list == null || list.isEmpty) return const [];
+    return [
+      for (final s in list)
+        Positioned.fill(
+          child: IgnorePointer(
+            child: BattleFxOverlay(
+              key: ValueKey(s.id),
+              spec: s,
+              onDone: () => _removeSpriteFx(c.id, s.id),
+            ),
+          ),
+        ),
+    ];
+  }
+
+  /// Spell orbs and drain streams in flight, over the whole screen.
+  Widget _flightsLayer() => Positioned.fill(
     child: IgnorePointer(
       child: Stack(
         children: [
+          for (final f in _flights)
+            Positioned.fill(
+              child: BattleFlightFx(
+                key: ValueKey('flight${f.id}'),
+                from: f.from,
+                to: f.to,
+                color: f.color,
+                delay: f.delay,
+                duration: f.duration,
+                count: f.count,
+                jitter: f.jitter,
+                onDone: () {
+                  if (!mounted) return;
+                  setState(() => _flights.removeWhere((x) => x.id == f.id));
+                },
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _floatsLayer() => Positioned.fill(
+    child: IgnorePointer(
+      key: _floatsKey,
+      child: Stack(
+        children: [
           for (final f in _floats)
-            Align(
-              alignment: Alignment(
-                (f.alignX + _kFloatRightOffset + ((f.id % 3) - 1) * 0.05).clamp(
-                  -1.0,
-                  1.0,
+            if (f.at != null)
+              // Over the monster's real head, a little to its right (user
+              // 2026-08-29: the number belongs to the right of the monster).
+              Positioned(
+                left: f.at!.dx + 26 + ((f.id % 3) - 1) * 6,
+                top: f.at!.dy - 6,
+                child: FractionalTranslation(
+                  translation: const Offset(-0.5, -0.5),
+                  child: _FloatingNumber(
+                    key: ValueKey(f.id),
+                    data: f,
+                    onDone: () => _removeFloat(f.id),
+                  ),
                 ),
-                f.onEnemy ? -0.42 : 0.16,
+              )
+            else
+              Align(
+                alignment: Alignment(
+                  (f.alignX + _kFloatRightOffset + ((f.id % 3) - 1) * 0.05)
+                      .clamp(-1.0, 1.0),
+                  f.onEnemy ? -0.42 : 0.16,
+                ),
+                child: _FloatingNumber(
+                  key: ValueKey(f.id),
+                  data: f,
+                  onDone: () => _removeFloat(f.id),
+                ),
               ),
-              child: _FloatingNumber(
-                key: ValueKey(f.id),
-                data: f,
-                onDone: () => _removeFloat(f.id),
-              ),
-            ),
           for (final c in _healCrosses)
-            Align(
-              alignment: Alignment(
-                (c.alignX + c.xJitter).clamp(-1.0, 1.0),
-                c.onEnemy ? -0.42 : 0.16,
+            if (c.at != null)
+              Positioned(
+                left: c.at!.dx + c.xJitter * 300,
+                top: c.at!.dy,
+                child: FractionalTranslation(
+                  translation: const Offset(-0.5, -0.5),
+                  child: _RisingCross(
+                    key: ValueKey(c.id),
+                    data: c,
+                    onDone: () => _removeHealCross(c.id),
+                  ),
+                ),
+              )
+            else
+              Align(
+                alignment: Alignment(
+                  (c.alignX + c.xJitter).clamp(-1.0, 1.0),
+                  c.onEnemy ? -0.42 : 0.16,
+                ),
+                child: _RisingCross(
+                  key: ValueKey(c.id),
+                  data: c,
+                  onDone: () => _removeHealCross(c.id),
+                ),
               ),
-              child: _RisingCross(
-                key: ValueKey(c.id),
-                data: c,
-                onDone: () => _removeHealCross(c.id),
-              ),
-            ),
         ],
       ),
     ),
@@ -4013,7 +4528,7 @@ class _BattleScreenState extends State<BattleScreen>
   Widget _arenaHud(double arenaW) {
     // The keys' cluster at the top RIGHT: 34 + 6 + 66, plus its right margin. Flee
     // has its own corner, top LEFT (user 2026-09-21).
-    const cluster = 34 + 6 + 66 + 8.0;
+    const cluster = 40 + 6 + 66 + 8.0;
     // Centred, and never wider than what is left when the cluster's width is kept
     // free on BOTH sides (so the strip stays on the arena's own centre line).
     final stripW = (arenaW - 2 * (cluster + 6)).clamp(0.0, 300.0);
@@ -4142,8 +4657,8 @@ class _BattleScreenState extends State<BattleScreen>
         child: Pressable(
           onTap: onTap,
           child: Container(
-            width: 34,
-            height: 34,
+            width: 40,
+            height: 40,
             alignment: Alignment.center,
             // The app's blue voxel button, like AUTO and the deck tabs.
             decoration: menuButton(locked: onTap == null),
@@ -4247,6 +4762,7 @@ class _BattleScreenState extends State<BattleScreen>
       showHp: true,
       glow: acting,
       sideColor: mine ? UiPalette.better : UiPalette.warn,
+      corner: const SizedBox.shrink(),
     );
   }
 
@@ -4381,28 +4897,6 @@ class _BattleScreenState extends State<BattleScreen>
                           alignment: Alignment.bottomCenter,
                           clipBehavior: Clip.none,
                           children: [
-                            // Whose turn / who is aimed at: a mark ON the
-                            // ground and a pointer over the head (user
-                            // 2026-11-16: the old plate-edge highlight was
-                            // not liked).
-                            if (acting || targeted)
-                              Positioned.fill(
-                                child: IgnorePointer(
-                                  child: AnimatedBuilder(
-                                    animation: _idle,
-                                    builder: (context, _) => CustomPaint(
-                                      painter: _FieldMarkPainter(
-                                        color: targeted
-                                            ? UiPalette.warn
-                                            : UiPalette.goldInk,
-                                        target: targeted,
-                                        feetPad: feetPad,
-                                        t: _idle.value,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
                             // No round ground shadow (user 2026-11-17).
                             Padding(
                               padding: EdgeInsets.only(bottom: feetPad),
@@ -4539,7 +5033,6 @@ class _BattleScreenState extends State<BattleScreen>
                 : 0.0;
             return Container(
               width: (width * 0.8).clamp(92.0, 140.0),
-              padding: const EdgeInsets.fromLTRB(6, 3, 6, 5),
               decoration: ShapeDecoration(
                 color: Color.lerp(stateFill, _fxImpact, hit * 0.75),
                 shape: VoxelShape(notch: 2, edge: edge, lines: 2),
@@ -4547,7 +5040,31 @@ class _BattleScreenState extends State<BattleScreen>
                   BoxShadow(color: Color(0x73000000), offset: Offset(2, 2)),
                 ],
               ),
-              child: child,
+              // The type's own square tiles, like the ability cards.
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Opacity(
+                      opacity: 1 - hit * 0.75,
+                      child: ClipPath(
+                        clipper: ShapeBorderClipper(
+                          shape: VoxelShape(notch: 2),
+                        ),
+                        child: VoxelBackdrop(
+                          color: c.element.color,
+                          vignette: 0.5,
+                          darken: 0.1,
+                          cell: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 3, 6, 5),
+                    child: child,
+                  ),
+                ],
+              ),
             );
           },
           child: _plateBody(c, frac),
@@ -4576,6 +5093,13 @@ class _BattleScreenState extends State<BattleScreen>
               ),
             ),
           ),
+          // The type sits right after the name, on its line, and is never the
+          // part that gets cut when the name is long.
+          const SizedBox(width: 3),
+          Text(
+            c.element.emoji,
+            style: const TextStyle(fontSize: 11, height: 1.1),
+          ),
           const SizedBox(width: 4),
           // The level as a small dark block on the sign.
           Container(
@@ -4595,9 +5119,13 @@ class _BattleScreenState extends State<BattleScreen>
       ),
       const SizedBox(height: 3),
       // The health as the kit's segmented block bar (user 2026-11-17).
-      VoxelBar(
-        value: frac,
-        color: _hpColor(frac),
+      // Glides, trails a ghost of the damage / heal, pulses when nearly dead
+      // (battle FX pass 2026-12-06) — and shows the health as of the moment
+      // the blow LANDS, not the instant the engine resolved it.
+      BattleHpBar(
+        hp: _shownHp(c),
+        maxHp: c.maxHp,
+        colorOf: _hpColor,
         height: 9,
         block: 7,
         onDark: true,
@@ -4818,29 +5346,38 @@ class _BattleScreenState extends State<BattleScreen>
           return SizedBox(
             width: double.infinity,
             height: height,
-            child: ClipRect(
-              // Cuts only BELOW the feet: the isometric sheets overflow their
-              // box upwards and must not be cut there.
-              clipper: const _BelowFeetClipper(),
-              child: Transform.translate(
-                offset: Offset(0, dy),
-                child: Opacity(
-                  opacity: opacity,
-                  child: Transform.scale(
-                    scale: zoom,
-                    alignment: Alignment.bottomCenter,
-                    child: _sprite(
-                      c,
-                      back: back,
-                      url: url,
-                      imgH: imgH,
-                      flash: 0.0,
-                      shadowColor: c.element.shadowColor,
-                      decodeH: targetH,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: ClipRect(
+                    // Cuts only BELOW the feet: the isometric sheets overflow
+                    // their box upwards and must not be cut there.
+                    clipper: const _BelowFeetClipper(),
+                    child: Transform.translate(
+                      offset: Offset(0, dy),
+                      child: Opacity(
+                        opacity: opacity,
+                        child: Transform.scale(
+                          scale: zoom,
+                          alignment: Alignment.bottomCenter,
+                          child: _sprite(
+                            c,
+                            back: back,
+                            url: url,
+                            imgH: imgH,
+                            flash: 0.0,
+                            shadowColor: c.element.shadowColor,
+                            decodeH: targetH,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
+                // The dust of the fall.
+                ..._fxOverlays(c),
+              ],
             ),
           );
         },
@@ -4851,8 +5388,19 @@ class _BattleScreenState extends State<BattleScreen>
     // on one of three would have shaken all three of them.
     final reacts = identical(c, _fxTarget);
     final attacks = identical(c, _fxActor) && !identical(c, _fxTarget);
+    // [_idle] runs forever (60 Hz). Only the turn/target glow + arrow and the
+    // status ambient read it; a sprite showing none of them would otherwise
+    // rebuild its whole subtree every frame for nothing (perf 2026-12-09).
+    // [acting]/[targeted]/mainStatus all change through a setState of the
+    // screen, which calls this again with the right listenables.
+    final needsIdle = targeted || acting || (c.mainStatus != null && c.alive);
     return AnimatedBuilder(
-      animation: Listenable.merge([_fx, _fxReact, _fxStatus, _idle]),
+      animation: Listenable.merge([
+        _fx,
+        _fxReact,
+        _fxStatus,
+        if (needsIdle) _idle,
+      ]),
       builder: (context, _) {
         final t = _fx.value;
         // The reaction reads its OWN controller now, not _fx (user 2026-08-29:
@@ -4862,7 +5410,11 @@ class _BattleScreenState extends State<BattleScreen>
         final active = reacts && _fxReact.isAnimating;
         // The hurt animation is the sprite's own; the struck monster no longer
         // shakes or blinks — its PLATE lights up instead (see [_slotPlate]).
-        const shake = 0.0;
+        //
+        // A MISS is dodged instead: the target slips sideways and back.
+        final shake = (reacts && _fxMiss && _fxReact.isAnimating)
+            ? math.sin(_fxReact.value * math.pi) * (back ? -18.0 : 18.0)
+            : 0.0;
         const flash = 0.0;
         // Attacker lunge: WIND UP a little away from the target first, then a
         // fast swing past the resting point, then a small rebound past 0
@@ -4934,70 +5486,117 @@ class _BattleScreenState extends State<BattleScreen>
         // to cover the player's End Turn too: "Das ist immer so, wenn End
         // Turn gedrückt wird").
         final chargingRing = statusSweep && _fxStatusKind == _StatusFx.charging;
+        final markColor = targeted
+            ? UiPalette.warn
+            : (acting ? UiPalette.gold : null);
         return SizedBox(
+          key: _spriteKey(c),
           width: double.infinity,
           height: height,
-          child: Transform.translate(
-            offset: Offset(shake + lungeDx, lungeDy + bob),
-            child: Padding(
-              // Was 26, then 10, then 4 to clear the HP arc that used to sit
-              // under the sprite (see TypePodium's own history) — that arc
-              // is gone, and the leftover gap kept reading as the monster
-              // floating above its platform (user 2026-08-27, then twice
-              // more on 2026-08-28: "die Monster wieder etwas tiefer und
-              // näher zum Podest nehmen"). Zero now — the platform's own
-              // front rim is enough of a stop on its own.
-              padding: EdgeInsets.zero,
-              // Anchored at the BOTTOM so the feet stay planted on the
-              // platform and the growth reads as "closer", not as
-              // "floating up" or "spreading sideways from the middle".
-              child: Transform.scale(
-                scale: zoom,
-                alignment: Alignment.bottomCenter,
-                child: Stack(
-                  alignment: Alignment.bottomCenter,
-                  children: [
-                    _sprite(
-                      c,
-                      back: back,
-                      url: url,
-                      imgH: imgH,
-                      flash: flash,
-                      shadowColor: glowColor ?? c.element.shadowColor,
-                      decodeH: targetH,
-                      // The reacting sprite flashes in the STRIKING move's
-                      // colour.
-                      flashColor: reacts ? _fxImpact : Colors.white,
-                      // Species with baked 3D art play their own attack and
-                      // hit animations on top of the lunge/shake.
-                      anim: (attacks && lunging)
-                          ? 'attack'
-                          : (active ? 'hurt' : 'idle'),
-                    ),
-                    if (buffSweep || debuffSweep)
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: CustomPaint(
-                            painter: _StatusSweepPainter(
-                              t: _fxStatus.value,
-                              color: buffSweep ? Colors.white : UiPalette.warn,
-                              upward: buffSweep,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: Transform.translate(
+                  offset: Offset(shake + lungeDx, lungeDy + bob),
+                  child: Padding(
+                    // Was 26, then 10, then 4 to clear the HP arc that used to sit
+                    // under the sprite (see TypePodium's own history) — that arc
+                    // is gone, and the leftover gap kept reading as the monster
+                    // floating above its platform (user 2026-08-27, then twice
+                    // more on 2026-08-28: "die Monster wieder etwas tiefer und
+                    // näher zum Podest nehmen"). Zero now — the platform's own
+                    // front rim is enough of a stop on its own.
+                    padding: EdgeInsets.zero,
+                    // Anchored at the BOTTOM so the feet stay planted on the
+                    // platform and the growth reads as "closer", not as
+                    // "floating up" or "spreading sideways from the middle".
+                    child: Transform.scale(
+                      scale: zoom,
+                      alignment: Alignment.bottomCenter,
+                      child: Stack(
+                        alignment: Alignment.bottomCenter,
+                        children: [
+                          _sprite(
+                            c,
+                            back: back,
+                            url: url,
+                            imgH: imgH,
+                            flash: flash,
+                            shadowColor: glowColor ?? c.element.shadowColor,
+                            decodeH: targetH,
+                            // The reacting sprite flashes in the STRIKING move's
+                            // colour.
+                            flashColor: reacts ? _fxImpact : Colors.white,
+                            // Species with baked 3D art play their own attack and
+                            // hit animations on top of the lunge/shake.
+                            anim: (attacks && lunging)
+                                ? 'attack'
+                                : (active ? 'hurt' : 'idle'),
+                          ),
+                          if (buffSweep || debuffSweep)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: CustomPaint(
+                                  painter: _StatusSweepPainter(
+                                    t: _fxStatus.value,
+                                    color: buffSweep
+                                        ? Colors.white
+                                        : UiPalette.warn,
+                                    upward: buffSweep,
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
+                          if (chargingRing)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: CustomPaint(
+                                  painter: _ChargingRingPainter(
+                                    t: _fxStatus.value,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          // The small living effect of a running status
+                          // (embers, bubbles, Zs, snow, sparks …).
+                          if (c.mainStatus != null && c.alive)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: CustomPaint(
+                                  painter: StatusAmbientPainter(
+                                    c.mainStatus!,
+                                    _idle.value,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          // One-shot effects: heal glow, buff/debuff arrows,
+                          // impact bursts, cleanse, swap-in light, status pop.
+                          ..._fxOverlays(c),
+                        ],
                       ),
-                    if (chargingRing)
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: CustomPaint(
-                            painter: _ChargingRingPainter(t: _fxStatus.value),
-                          ),
-                        ),
-                      ),
-                  ],
+                    ),
+                  ),
                 ),
               ),
-            ),
+              // Turn / target marker: a bobbing arrow over the head — gold
+              // for whoever acts, red for the enemy that is targeted.
+              if (markColor != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: -22 + math.sin(_idle.value * 2 * math.pi * 2) * 3,
+                  child: IgnorePointer(
+                    child: Center(
+                      child: CustomPaint(
+                        size: const Size(22, 16),
+                        painter: _TurnArrowPainter(color: markColor),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         );
       },
@@ -5150,7 +5749,7 @@ class _BattleScreenState extends State<BattleScreen>
   // The battle log's fixed height. The log is centred on the seam, so its
   // bottom edge sits _kLogHeight/2 into the lower half — which is where each
   // rank's sprites stop, so the two never overlap.
-  static const double _kLogHeight = 46;
+  static const double _kLogHeight = 54;
 
   Widget _logLine() {
     // The middle bar: overlaid on the seam where the two tiles meet, EDGE TO
@@ -5661,7 +6260,7 @@ class _BattleScreenState extends State<BattleScreen>
       onTap: enabled ? onTap : null,
       child: Container(
         width: 66,
-        height: 32,
+        height: 40,
         alignment: Alignment.center,
         decoration: _autoBattle
             ? (enabled ? selectedTab() : goldButton(active: false))
@@ -6505,6 +7104,10 @@ class _FloatText {
   /// three standing there the number has to land over the one that was hit.
   final double alignX;
   final String? tag; // "Super effective!" / "Resisted" / null
+
+  /// The struck monster's head in the floating layer's own coordinates (battle
+  /// FX pass 2026-12-06) — the number is drawn there, not at a guessed slot.
+  final Offset? at;
   const _FloatText({
     required this.id,
     required this.text,
@@ -6513,6 +7116,7 @@ class _FloatText {
     required this.onEnemy,
     required this.alignX,
     this.tag,
+    this.at,
   });
 }
 
@@ -6613,9 +7217,11 @@ class _HealCross {
   final bool onEnemy;
   final double xJitter;
   final Duration delay;
+  final Offset? at;
   const _HealCross({
     required this.id,
     required this.alignX,
+    this.at,
     required this.onEnemy,
     required this.xJitter,
     required this.delay,
@@ -6882,96 +7488,34 @@ class _BelowFeetClipper extends CustomClipper<Rect> {
   bool shouldReclip(covariant CustomClipper<Rect> oldClipper) => false;
 }
 
-/// The mark for "this one": a stepped (voxel) ring on the ground under the
-/// feet, and a blocky pointer bobbing over the head. Gold = its turn; red with
-/// corner ticks = the enemy being aimed at (user 2026-11-16).
-class _FieldMarkPainter extends CustomPainter {
+/// A chunky down-pointing arrow with a dark outline (turn / target marker).
+class _TurnArrowPainter extends CustomPainter {
   final Color color;
-  final bool target;
-  final double feetPad;
-  final double t;
-
-  const _FieldMarkPainter({
-    required this.color,
-    required this.target,
-    required this.feetPad,
-    required this.t,
-  });
+  const _TurnArrowPainter({required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (!size.isFinite || size.isEmpty) return;
-    final pulse = (math.sin(t * 2 * math.pi) + 1) / 2;
-    final cx = size.width / 2 + size.width * 0.03;
-    final cy = size.height - feetPad - size.width * 0.03;
-    final rx = size.width * 0.36;
-    final ry = rx * 0.36;
-    final ring = Rect.fromCenter(
-      center: Offset(cx, cy),
-      width: rx * 2,
-      height: ry * 2,
-    );
-    canvas.drawOval(
-      ring,
-      Paint()..color = color.withValues(alpha: 0.10 + 0.10 * pulse),
-    );
-    canvas.drawOval(
-      ring,
+    final w = size.width, h = size.height;
+    final path = Path()
+      ..moveTo(w * 0.3, 0)
+      ..lineTo(w * 0.7, 0)
+      ..lineTo(w * 0.7, h * 0.45)
+      ..lineTo(w, h * 0.45)
+      ..lineTo(w * 0.5, h)
+      ..lineTo(0, h * 0.45)
+      ..lineTo(w * 0.3, h * 0.45)
+      ..close();
+    canvas.drawPath(
+      path,
       Paint()
+        ..color = const Color(0xFF1A1208)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 6
-        ..color = const Color(0xAA000000),
+        ..strokeWidth = 3
+        ..strokeJoin = StrokeJoin.round,
     );
-    canvas.drawOval(
-      ring,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.5
-        ..color = color.withValues(alpha: 0.75 + 0.25 * pulse),
-    );
-    if (target) {
-      // Four blocky ticks pointing in at the ring: a reticle.
-      final tick = Paint()..color = color;
-      final edge = Paint()..color = const Color(0xFF000000);
-      void block(Offset c) {
-        canvas.drawRect(Rect.fromCenter(center: c, width: 11, height: 7), edge);
-        canvas.drawRect(Rect.fromCenter(center: c, width: 8, height: 4), tick);
-      }
-
-      block(Offset(ring.left, cy));
-      block(Offset(ring.right, cy));
-      block(Offset(cx, ring.top));
-      block(Offset(cx, ring.bottom));
-    }
-    // The pointer: a stepped chevron over the head, bobbing a little.
-    const px = 3.0;
-    final bob = pulse * 3;
-    final top = size.height * 0.04 + bob;
-    for (var row = 0; row < 4; row++) {
-      final half = (3 - row) * px + px / 2;
-      final r = Rect.fromLTRB(
-        cx - half,
-        top + row * px * 1.4,
-        cx + half,
-        top + (row + 1) * px * 1.4,
-      );
-      canvas.drawRect(r.inflate(1.5), Paint()..color = const Color(0xFF000000));
-    }
-    for (var row = 0; row < 4; row++) {
-      final half = (3 - row) * px + px / 2;
-      canvas.drawRect(
-        Rect.fromLTRB(
-          cx - half,
-          top + row * px * 1.4,
-          cx + half,
-          top + (row + 1) * px * 1.4,
-        ),
-        Paint()..color = color,
-      );
-    }
+    canvas.drawPath(path, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(_FieldMarkPainter old) =>
-      old.t != t || old.color != color || old.target != target;
+  bool shouldRepaint(_TurnArrowPainter old) => old.color != color;
 }

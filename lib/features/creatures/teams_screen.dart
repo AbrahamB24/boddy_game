@@ -14,8 +14,6 @@ import 'models/saved_team.dart';
 import 'services/creature_power.dart';
 import 'services/creatures_controller.dart';
 import 'services/overworld_path.dart';
-import '../common/widgets/monster_tile_grid.dart' show kMonsterTileAspect;
-import 'widgets/creature_card.dart';
 import 'widgets/creature_family.dart';
 import 'widgets/picker_detail_panel.dart';
 import 'widgets/picker_stage.dart';
@@ -115,7 +113,23 @@ class _TeamsScreenState extends State<TeamsScreen> {
   // ── One team ──────────────────────────────────────────────
   // A bit bigger than the old 34px avatars (user 2026-10-04: "ein bisschen
   // grösser"), matching the slot size used in the Edit sheet's drag bar.
-  static const double _kSeatSize = 44;
+  // Seats are the same crew cards the building screen and the pickers show
+  // (user 2026-12-05: "auch ein Monsterpicker, an das neue UI anpassen").
+  static const double _kCardU = 0.74;
+  static const double _kSeatW = CreatureCrewCard.width * _kCardU;
+  static const double _kSeatH = CreatureCrewCard.height * _kCardU;
+
+  Widget _seatCard(CreatureInstance c, int top) {
+    final p = totalPower(c);
+    return CreatureCrewCard(
+      face: CreatureFace.of(c),
+      name: c.displayName,
+      figure: 'Lv ${c.level}',
+      stat: p / top,
+      statLabel: '$p',
+      u: _kCardU,
+    );
+  }
 
   Widget _teamRow(SavedTeam team, int cap) {
     final members = team.memberIds
@@ -132,14 +146,29 @@ class _TeamsScreenState extends State<TeamsScreen> {
         .where((c) => !c.isKo)
         .fold<int>(0, (a, c) => a + totalPower(c));
     final next = nextPartySeat(_settlement.battlesCleared);
+    final top = _ctrl.creatures.fold<int>(1, (m, x) {
+      final p = totalPower(x);
+      return p > m ? p : m;
+    });
     final seats = members.length > cap ? members.length : cap;
+    // The free "+" seats always stand at the right end (user 2026-12-05): the
+    // fighters first, then K.O. ones (which wear the "+" too), then the empty
+    // seats. Each entry is the seat's index in the saved order.
+    bool koSeat(int k) => k < members.length && k < cap && members[k].isKo;
+    final order = [
+      for (var k = 0; k < members.length; k++)
+        if (!koSeat(k)) k,
+      for (var k = 0; k < members.length; k++)
+        if (koSeat(k)) k,
+      for (var k = members.length; k < seats; k++) k,
+    ];
     final sub = over > 0
         ? '$over sits out'
         : missing > 0
         ? '$missing gone'
         : '${members.length}/$cap seats';
     return Container(
-      height: _kSeatSize + 22,
+      height: _kSeatH + 16,
       margin: const EdgeInsets.only(bottom: 5),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: raisedTile(radius: 12, lit: team.isActive),
@@ -189,78 +218,82 @@ class _TeamsScreenState extends State<TeamsScreen> {
             ),
           ),
           Expanded(
-            child: Row(
-              children: [
-                for (var k = 0; k < seats; k++) ...[
-                  if (k < members.length && members[k].isKo && k < cap)
-                    // A K.O. monster cannot fight, so its seat is as good as
-                    // empty (user 2026-09-28: "auch für Monster, welche
-                    // kampfunfähig sind") — the same "+" a free seat wears
-                    // everywhere else in the app (user 2026-10-04: "diese
-                    // sollen überall in der App gleich aussehen"). Still a
-                    // real occupant underneath, so it drags like one.
-                    Tooltip(
-                      message: '${members[k].displayName} is K.O.',
-                      child: _dragSeat(
+            // Big parties shrink the cards together instead of overflowing.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final k in order) ...[
+                    if (k < members.length && members[k].isKo && k < cap)
+                      // A K.O. monster cannot fight, so its seat is as good as
+                      // empty (user 2026-09-28: "auch für Monster, welche
+                      // kampfunfähig sind") — the same "+" a free seat wears
+                      // everywhere else in the app (user 2026-10-04: "diese
+                      // sollen überall in der App gleich aussehen"). Still a
+                      // real occupant underneath, so it drags like one.
+                      Tooltip(
+                        message: '${members[k].displayName} is K.O.',
+                        child: _dragSeat(
+                          index: k,
+                          draggable: true,
+                          acceptsDrop: true,
+                          onDropped: (from) =>
+                              _reorderSeat(team, members, from, k),
+                          child: _emptySeatBox(() => _editTeam(team)),
+                        ),
+                      )
+                    else if (k < members.length)
+                      // Past the cap they hold their place but do not fight.
+                      _dragSeat(
                         index: k,
                         draggable: true,
                         acceptsDrop: true,
                         onDropped: (from) =>
                             _reorderSeat(team, members, from, k),
+                        child: Opacity(
+                          opacity: k >= cap ? 0.4 : 1,
+                          child: _seatCard(members[k], top),
+                        ),
+                      )
+                    else
+                      // Drag a seat here to move it to this empty spot — same
+                      // drop target the filled seats are, just nothing to drag
+                      // FROM.
+                      _dragSeat(
+                        index: k,
+                        draggable: false,
+                        acceptsDrop: true,
+                        onDropped: (from) =>
+                            _reorderSeat(team, members, from, k),
                         child: _emptySeatBox(() => _editTeam(team)),
                       ),
-                    )
-                  else if (k < members.length)
-                    // Past the cap they hold their place but do not fight.
-                    _dragSeat(
-                      index: k,
-                      draggable: true,
-                      acceptsDrop: true,
-                      onDropped: (from) => _reorderSeat(team, members, from, k),
-                      child: Opacity(
-                        opacity: k >= cap ? 0.4 : 1,
-                        child: CreatureAvatar.of(
-                          members[k],
-                          size: _kSeatSize,
-                          showHp: false,
-                        ),
-                      ),
-                    )
-                  else
-                    // Drag a seat here to move it to this empty spot — same
-                    // drop target the filled seats are, just nothing to drag
-                    // FROM.
-                    _dragSeat(
-                      index: k,
-                      draggable: false,
-                      acceptsDrop: true,
-                      onDropped: (from) => _reorderSeat(team, members, from, k),
-                      child: _emptySeatBox(() => _editTeam(team)),
-                    ),
-                  const SizedBox(width: 9),
-                ],
-                if (next != null)
-                  Tooltip(
-                    message: 'Seat ${cap + 1} from battle ${next.battle}',
-                    child: SizedBox(
-                      width: _kSeatSize,
-                      height: _kSeatSize,
-                      child: CustomPaint(
-                        painter: DashedRRectPainter(
-                          color: UiPalette.tan.withValues(alpha: 0.5),
-                          radius: 10,
-                        ),
-                        child: Center(
-                          child: PixelIcon(
-                            Icons.lock_outline,
-                            size: 18,
-                            color: UiPalette.textFaint,
+                    const SizedBox(width: 8),
+                  ],
+                  if (next != null)
+                    Tooltip(
+                      message: 'Seat ${cap + 1} from battle ${next.battle}',
+                      child: SizedBox(
+                        width: _kSeatW,
+                        height: _kSeatH,
+                        child: CustomPaint(
+                          painter: DashedRRectPainter(
+                            color: UiPalette.tan.withValues(alpha: 0.5),
+                            radius: 10,
+                          ),
+                          child: Center(
+                            child: PixelIcon(
+                              Icons.lock_outline,
+                              size: 18,
+                              color: UiPalette.textFaint,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
           SizedBox(
@@ -295,8 +328,8 @@ class _TeamsScreenState extends State<TeamsScreen> {
     behavior: HitTestBehavior.opaque,
     onTap: onTap,
     child: SizedBox(
-      width: _kSeatSize,
-      height: _kSeatSize,
+      width: _kSeatW,
+      height: _kSeatH,
       child: EmptySeat(radius: 10),
     ),
   );
@@ -335,7 +368,7 @@ class _TeamsScreenState extends State<TeamsScreen> {
       data: index,
       feedback: Material(
         color: Colors.transparent,
-        child: SizedBox(width: _kSeatSize, height: _kSeatSize, child: child),
+        child: SizedBox(width: _kSeatW, height: _kSeatH, child: child),
       ),
       childWhenDragging: Opacity(opacity: 0.3, child: tile),
       child: tile,
@@ -372,11 +405,9 @@ class _TeamsScreenState extends State<TeamsScreen> {
 
   /// Opens the builder for [team], or — with null — for a brand-new team.
   Future<void> _editTeam(SavedTeam? team) async {
-    final result = await showModalBottomSheet<_TeamDraft>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (_) => _TeamEditorSheet(team: team),
+    final result = await pushMenu<_TeamDraft>(
+      context,
+      _TeamEditorSheet(team: team),
     );
     if (result == null || !mounted) return;
     final err = team == null
@@ -452,21 +483,11 @@ class _TeamEditorSheet extends StatefulWidget {
 
 class _TeamEditorSheetState extends State<_TeamEditorSheet> {
   late final TextEditingController _name = TextEditingController(
-    text: widget.team?.name ?? '',
+    // No name field any more (user 2026-12-05): a new team is numbered, an
+    // existing one keeps its name.
+    text: widget.team?.name ?? 'Team ${CreaturesController().battleTeams.length + 1}',
   );
   late final List<String> _picked = [...?widget.team?.memberIds];
-
-  /// Set when Save is tapped with an empty name — shows the error under the
-  /// field instead of letting the controller silently drop the team.
-  bool _nameError = false;
-
-  /// The slot bar index currently armed for a swap-in (user 2026-10-04: "ich
-  /// muss Monster austauschen können") — tap a slot (filled or the "+" of an
-  /// empty one), then tap a roster monster, and THAT slot gets it, instead
-  /// of always appending to the end. Null while nothing is armed, which is
-  /// when a roster tap falls back to the old add/remove toggle. Cleared
-  /// after every swap and every drag-reorder.
-  int? _replaceTarget;
 
   /// Tapping a roster row only PREVIEWS it here (user 2026-10-05, "Konzept
   /// 4") — the detail panel's own button is what actually adds, removes or
@@ -491,6 +512,15 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
     super.dispose();
   }
 
+  /// Power per monster and the best of the shown roster, summed ONCE per
+  /// build in [_stage] (perf 2026-12-09): every card used to re-filter,
+  /// re-SORT and re-sum the whole collection — O(n² log n) [totalPower]
+  /// calls on each tap.
+  Map<CreatureInstance, int> _power = Map.identity();
+  int _rosterTop = 1;
+
+  int _powerOf(CreatureInstance c) => _power[c] ?? totalPower(c);
+
   List<CreatureInstance> _roster(CreaturesController ctrl) {
     final q = _query.trim().toLowerCase();
     final list = [
@@ -501,7 +531,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
       final r = switch (_sortKey) {
         'level' => a.level.compareTo(b.level),
         'name' => a.displayName.compareTo(b.displayName),
-        _ => totalPower(a).compareTo(totalPower(b)),
+        _ => _powerOf(a).compareTo(_powerOf(b)),
       };
       return _descending ? -r : r;
     }
@@ -510,165 +540,42 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
     return list;
   }
 
-  /// Arms/disarms [i] as the swap target — see [_replaceTarget]'s own doc.
-  void _tapSlot(int i) =>
-      setState(() => _replaceTarget = _replaceTarget == i ? null : i);
-
-  /// A roster tap. With a slot armed, it fills (or replaces) THAT slot
-  /// instead of the old append/remove toggle — unless [c] is already on
-  /// the team in a DIFFERENT slot, which is ignored rather than
-  /// duplicating it (dragging is how an already-picked monster moves).
+  /// A roster tap: adds the monster, or takes it off the team again.
   void _tapRoster(CreatureInstance c) {
     final existingIndex = _picked.indexOf(c.id);
-    final target = _replaceTarget;
-    if (target != null) {
-      if (existingIndex != -1 && existingIndex != target) return;
-      setState(() {
-        if (target < _picked.length) {
-          _picked[target] = c.id;
-        } else {
-          _picked.add(c.id);
-        }
-        _replaceTarget = null;
-      });
-      return;
-    }
     setState(() {
       if (existingIndex != -1) {
         _picked.removeAt(existingIndex);
-      } else {
+      } else if (_picked.length < CreaturesController().teamSizeCap) {
         _picked.add(c.id);
+      } else {
+        // Only as many seats as may fight right now (more come with the
+        // battles won): the team is full.
+        context.snack(
+          'The team is full — take a monster off first.',
+          error: true,
+        );
       }
     });
   }
 
-  /// A slot tile was dropped onto slot [onto] — reorders within [_picked]
-  /// (fight order). Dropping onto an empty slot (beyond the current
-  /// length) just moves it to the end, the only sensible reading of
-  /// "there" when there's no gap to actually sit in.
-  void _dropOnto(int from, int onto) {
-    if (from == onto) return;
-    setState(() {
-      final id = _picked.removeAt(from);
-      _picked.insert(onto.clamp(0, _picked.length), id);
-      _replaceTarget = null;
-    });
-  }
 
-  /// The line-up — every slot up to [cap] (plus any over-cap picks
-  /// inherited from a team saved before the cap shrank, still shown so
-  /// they can be seen and swapped out rather than silently vanishing).
-  /// Filled slots drag to reorder; every slot (filled or the "+" of an
-  /// empty one) is also a tap target for [_tapSlot].
-  Widget _slotBar(int cap) {
-    final slotCount = _picked.length > cap ? _picked.length : cap;
-    return SizedBox(
-      height: 72,
-      child: Row(
-        children: [
-          for (var i = 0; i < slotCount; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Expanded(child: _slotTile(i, cap)),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _slotTile(int i, int cap) {
-    final filled = i < _picked.length;
-    final overCap = i >= cap;
-    final targeted = _replaceTarget == i;
-    final c = filled ? CreaturesController().byId(_picked[i]) : null;
-
-    final box = Container(
-      decoration: BoxDecoration(
-        color: filled ? null : UiPalette.tan.withValues(alpha: 0.12),
-        gradient: filled
-            ? const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [UiPalette.tileTop, UiPalette.tileBottom],
-              )
-            : null,
-        borderRadius: vr(10),
-        border: Border.all(
-          color: targeted
-              ? UiPalette.gold
-              : overCap
-              ? UiPalette.warn
-              : filled
-              ? UiPalette.goldDeep
-              : UiPalette.tan.withValues(alpha: 0.4),
-          width: targeted ? 2.5 : 1.5,
-        ),
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          if (c != null)
-            CreatureAvatar.of(c, size: 36)
-          else
-            PixelIcon(Icons.add, color: UiPalette.textFaint, size: 22),
-          if (filled)
-            Positioned(
-              top: 2,
-              left: 3,
-              child: Text(
-                '${i + 1}',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w400,
-                  color: UiPalette.accent,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-
-    Widget tile = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _tapSlot(i),
-      child: box,
-    );
-
-    final preDrop = tile;
-    tile = DragTarget<int>(
-      onWillAcceptWithDetails: (details) => details.data != i,
-      onAcceptWithDetails: (details) => _dropOnto(details.data, i),
-      builder: (context, candidates, rejected) => candidates.isEmpty
-          ? preDrop
-          : DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: vr(10),
-                border: Border.all(color: UiPalette.gold, width: 3),
-              ),
-              child: preDrop,
-            ),
-    );
-
-    if (!filled) return tile;
-    return LongPressDraggable<int>(
-      data: i,
-      feedback: Material(
-        color: Colors.transparent,
-        child: SizedBox(width: 56, height: 56, child: box),
-      ),
-      childWhenDragging: Opacity(opacity: 0.3, child: tile),
-      child: tile,
-    );
-  }
-
-  Widget _controlsRow() => Row(
+  /// Search and sort, in the title card like every other monster picker.
+  Widget _headerPills() => Row(
+    mainAxisSize: MainAxisSize.min,
     children: [
-      SearchPill(
+      SizedBox(
+        height: 36,
+        child: SearchPill(
           controller: _search,
           palette: PillPalette.cream,
           onChanged: (v) => setState(() => _query = v),
         ),
+      ),
       const SizedBox(width: 8),
-      MenuPill<String>(
+      SizedBox(
+        height: 36,
+        child: MenuPill<String>(
           palette: PillPalette.cream,
           icon: Icons.swap_vert,
           label: switch (_sortKey) {
@@ -699,136 +606,33 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
             }
           }),
         ),
+      ),
     ],
   );
+
+  void _save() => Navigator.pop(context, _TeamDraft(_name.text, _picked));
 
   @override
   Widget build(BuildContext context) {
     final ctrl = CreaturesController();
     final cap = ctrl.teamSizeCap;
-    // Capped to a FRACTION of the screen's own height now (2026-09-18) —
-    // a plain modal bottom sheet has no natural height limit of its own,
-    // and in landscape's short viewport an uncapped Column of controls +
-    // roster list could ask for more room than exists at all.
-    final maxH = MediaQuery.sizeOf(context).height * 0.86;
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
+    // Built like every other monster picker (user 2026-12-05): search + sort
+    // in the title card, then the stage filling the rest of the screen. The
+    // team's own pieces — name, line-up, Save — are a slim band on top.
+    return MenuScaffold(
+      title: 'Edit ${_name.text}',
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _headerPills(),
+        ],
       ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxH),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [UiPalette.paperTop, UiPalette.paperBottom],
-            ),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
-            border: Border(top: BorderSide(color: UiPalette.gold, width: 2.5)),
-          ),
-          padding: const EdgeInsets.all(16),
-          // SCROLLABLE AS A WHOLE now (user-visible bug, 2026-10-05 QA pass):
-          // the fixed chrome above the roster — title, name field, slot bar,
-          // hint, controls — already eats most of a short landscape
-          // viewport's height on its own, which used to leave the roster's
-          // own `Expanded` as little as ~27px to work with. A plain
-          // `ListView` inside that just clipped silently, but the new
-          // detail panel's commit BUTTON has a real minimum size and ended
-          // up partly outside the Row's own bounds — un-clickable, not just
-          // ugly. Giving the detail/roster row a fixed, GENEROUS height
-          // instead and letting the sheet scroll for the rest if the
-          // viewport is too short to show it all at once keeps both halves
-          // always fully usable.
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.team == null ? 'New team' : 'Edit team',
-                  style: Ui.title(size: 16).copyWith(color: UiPalette.text),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _name,
-                  onChanged: (_) {
-                    if (_nameError) setState(() => _nameError = false);
-                  },
-                  style: Ui.label(size: 14).copyWith(color: UiPalette.text),
-                  decoration: InputDecoration(
-                    errorText: _nameError
-                        ? 'Please enter a team name before saving.'
-                        : null,
-                    errorStyle: TextStyle(color: UiPalette.warn),
-                    enabledBorder: _nameError
-                        ? OutlineInputBorder(
-                            borderRadius: vr(Ui.radiusSmall),
-                            borderSide: BorderSide(color: UiPalette.warn),
-                          )
-                        : null,
-                    hintText: 'Team name (e.g. Steinteam)',
-                    hintStyle: Ui.dim(
-                      size: 13,
-                    ).copyWith(color: UiPalette.textFaint),
-                    filled: true,
-                    fillColor: UiPalette.tan.withValues(alpha: 0.16),
-                    border: OutlineInputBorder(
-                      borderRadius: vr(Ui.radiusSmall),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _slotBar(cap),
-                const SizedBox(height: 6),
-                Text(
-                  _replaceTarget != null
-                      ? 'Tap a monster below, then confirm in the panel, to '
-                            'fill that slot.'
-                      : 'Drag a slot to reorder (fight order) — tap a slot, '
-                            'then a monster, to swap it in.',
-                  style: Ui.dim(size: 11).copyWith(
-                    color: _replaceTarget != null
-                        ? UiPalette.accent
-                        : UiPalette.textSoft,
-                    fontWeight: _replaceTarget != null
-                        ? FontWeight.w400
-                        : FontWeight.normal,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                _controlsRow(),
-                const SizedBox(height: 8),
-                SizedBox(height: 330, child: _stage(ctrl, cap)),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: Pressable(
-                    onTap: () {
-                      if (_name.text.trim().isEmpty) {
-                        setState(() => _nameError = true);
-                        return;
-                      }
-                      Navigator.pop(context, _TeamDraft(_name.text, _picked));
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      alignment: Alignment.center,
-                      decoration: goldButton(),
-                      child: Text(
-                        'Save team',
-                        style: Ui.title(
-                          size: 14,
-                        ).copyWith(color: goldButtonInk()),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 10),
+          Expanded(child: _stage(ctrl, cap)),
+        ],
       ),
     );
   }
@@ -839,21 +643,12 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
   /// adds, removes or swaps a member.
   Widget _stage(CreaturesController ctrl, int cap) {
     final c = _preview;
-    final target = _replaceTarget;
-    final nowId = target != null && target < _picked.length
-        ? _picked[target]
-        : null;
-    final now = nowId == null
-        ? null
-        : ctrl.creatures.where((m) => m.id == nowId).firstOrNull;
     List<Widget>? rows;
     Widget? action;
     if (c != null) {
       final at = _picked.indexOf(c.id);
       final picked = at >= 0;
       final overCap = picked && at >= cap;
-      final armed = target != null;
-      final blocked = armed && picked && at != target;
       final (status, statusColor) = c.isKo
           ? ('K.O.', UiPalette.warn)
           : overCap
@@ -861,30 +656,30 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
           : picked
           ? ('Seat ${at + 1}', UiPalette.better)
           : ('Not picked', UiPalette.textSoft);
-      final label = blocked
-          ? 'On the team already'
-          : armed
-          ? 'Place in slot ${target + 1}'
-          : picked
-          ? 'Remove from team'
-          : 'Add to team';
       rows = [pickerPlateRow('Status', status, valueColor: statusColor)];
-      action = pickerChooseButton(
-        label: label,
-        onTap: blocked
-            ? null
-            : () {
-                _tapRoster(c);
-                setState(() {});
-              },
-      );
+    }
+    // Save sits where the Add button was (user 2026-12-05); a tap on a card
+    // puts it on the team or takes it off again.
+    action = pickerChooseButton(label: 'Save team', onTap: _save);
+    _power = Map.identity();
+    for (final m in ctrl.creatures) {
+      _power[m] = totalPower(m);
     }
     final roster = _roster(ctrl);
+    _rosterTop = roster.fold<int>(1, (m, x) {
+      final p = _powerOf(x);
+      return p > m ? p : m;
+    });
     return PickerStage(
-      currentLabel: target == null ? 'FREE SLOT' : 'SLOT ${target + 1}',
-      current: now == null ? null : CreatureCard(creature: now, showHp: true),
-      preview: c == null ? null : CreatureCard(creature: c, showHp: true),
-      currentCreature: now,
+      combat: true,
+      // Same frame and cards as the building's post screen (user 2026-12-05).
+      showCurrent: false,
+      tileWidth: 112,
+      tileExtra: 14,
+      currentLabel: '',
+      cardAspect: CreatureCrewCard.width / CreatureCrewCard.height,
+      current: null,
+      preview: c == null ? null : _crewCard(c),
       previewCreature: c,
       plateTitle: c?.displayName,
       rows: rows,
@@ -898,44 +693,64 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
   /// One roster card: the monster, its power as a flag, ticked when it is in
   /// the team, dimmed when a swap is armed and it sits in another slot (a tap
   /// there is ignored, see [_tapRoster]). A tap only PREVIEWS it.
+  /// The crew card the building screen uses, reading team power.
+  Widget _crewCard(CreatureInstance c, {double u = 1}) {
+    final p = _powerOf(c);
+    return CreatureCrewCard(
+      face: CreatureFace.of(c),
+      name: c.displayName,
+      figure: 'Lv ${c.level}',
+      stat: p / _rosterTop,
+      statLabel: '$p',
+      u: u,
+    );
+  }
+
   Widget _stageTile(CreatureInstance c, int cap) {
     final at = _picked.indexOf(c.id);
     final picked = at >= 0;
-    final blocked = _replaceTarget != null && picked && at != _replaceTarget;
-    // The tile's own shape: a Stack of only positioned children has no size
-    // of its own, and PickerStage's card strip (a Wrap in a scroll view) gives
-    // it an unbounded height — the Team Editor threw "Stack requires bounded
-    // constraints" and stayed empty (UX pass 2026-11-26).
-    return AspectRatio(
-      aspectRatio: kMonsterTileAspect,
-      child: pickerPreviewFrame(
-        active: _preview?.id == c.id,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Opacity(
-                opacity: blocked ? 0.4 : 1,
-                child: CreatureCard(
-                  creature: c,
-                  showHp: true,
-                  extras: [TileValue('Power', totalPower(c))],
-                  onTap: () => setState(() => _preview = c),
-                ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        pickerPreviewFrame(
+          active: _preview?.id == c.id,
+          child: Opacity(
+            opacity: 1,
+            child: Pressable(
+              onTap: () {
+                _tapRoster(c);
+                setState(() => _preview = c);
+              },
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final u = box.maxWidth / CreatureCrewCard.width;
+                  return SizedBox(
+                    width: box.maxWidth,
+                    height: CreatureCrewCard.height * u,
+                    child: _crewCard(c, u: u),
+                  );
+                },
               ),
             ),
-            if (picked)
-              Positioned(
-                top: 2,
-                left: 2,
-                child: PixelIcon(
-                  Icons.check_circle,
-                  size: 18,
-                  color: at >= cap ? UiPalette.warn : UiPalette.better,
-                ),
-              ),
-          ],
+          ),
         ),
-      ),
+        SizedBox(
+          height: 14,
+          child: Center(
+            child: Text(
+              picked
+                  ? (at >= cap ? 'Over cap' : 'Seat ${at + 1}')
+                  : 'Not picked',
+              maxLines: 1,
+              style: Ui.dim(size: 10).copyWith(
+                color: picked
+                    ? (at >= cap ? UiPalette.warn : UiPalette.better)
+                    : UiPalette.textSoft,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

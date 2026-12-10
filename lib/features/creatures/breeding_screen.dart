@@ -24,6 +24,7 @@ import 'services/breeding_controller.dart';
 import 'services/breeding_cost.dart';
 import 'services/creatures_controller.dart';
 import 'widgets/creature_card.dart';
+import 'widgets/creature_family.dart';
 import 'widgets/gene_bar_toggle.dart';
 import 'widgets/picker_detail_panel.dart';
 import 'widgets/picker_stage.dart';
@@ -273,7 +274,7 @@ class _BreedingPaneState extends State<BreedingPane> {
     } else {
       middle = _centreNote(
         a == null && b == null
-            ? 'Choose two parents — their genes are compared here.'
+            ? 'Choose two parents'
             : 'Now choose the partner.',
       );
     }
@@ -285,11 +286,23 @@ class _BreedingPaneState extends State<BreedingPane> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (picking) _parentColumn(first: true, c: a),
-              if (picking) const SizedBox(width: 12),
-              Expanded(child: middle),
-              if (picking) const SizedBox(width: 12),
-              if (picking) _parentColumn(first: false, c: b),
+              // Both seats empty: the two plus tiles move in to the middle
+              // around the note instead of hugging the edges (user 2026-12-06).
+              if (picking && a == null && b == null) ...[
+                const Spacer(),
+                _parentColumn(first: true, c: a),
+                const SizedBox(width: 16),
+                SizedBox(width: 200, child: middle),
+                const SizedBox(width: 16),
+                _parentColumn(first: false, c: b),
+                const Spacer(),
+              ] else ...[
+                if (picking) _parentColumn(first: true, c: a),
+                if (picking) const SizedBox(width: 12),
+                Expanded(child: middle),
+                if (picking) const SizedBox(width: 12),
+                if (picking) _parentColumn(first: false, c: b),
+              ],
             ],
           ),
         ),
@@ -326,9 +339,10 @@ class _BreedingPaneState extends State<BreedingPane> {
     final both = a != null && b != null;
     return Row(
       children: [
-        _matingChip(),
+        // Only when something is mating: an empty "No pair mating" chip said nothing.
+        if (_breeding.matingJobs.isNotEmpty) _matingChip(),
         if (a != null || b != null) ...[
-          const SizedBox(width: 10),
+          if (_breeding.matingJobs.isNotEmpty) const SizedBox(width: 10),
           // WHICH LEVEL the numbers (and each tile's ⚡) are worked out at …
           LevelRefToggle(
             index: _refIndex,
@@ -474,18 +488,13 @@ class _BreedingPaneState extends State<BreedingPane> {
                 colors: [UiPalette.paperTop, UiPalette.paperBottom],
               ),
               borderRadius: vr(16),
-              border: Border.all(
-                color: UiPalette.tan.withValues(alpha: 0.6),
-              ),
+              border: Border.all(color: UiPalette.tan.withValues(alpha: 0.6)),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Mating',
-                  style: Ui.title(size: 15).copyWith(color: _ink),
-                ),
+                Text('Mating', style: Ui.title(size: 15).copyWith(color: _ink)),
                 const SizedBox(height: 10),
                 if (jobs.isEmpty)
                   Padding(
@@ -591,15 +600,7 @@ class _BreedingPaneState extends State<BreedingPane> {
           onTap: _busy ? null : () => _useAccelerator(job),
         ),
       ),
-    Semantics(
-      label: 'Cancel',
-      button: true,
-      child: GlyphButton(
-        Icons.close,
-        size: 28,
-        onTap: () => _breeding.cancel(job),
-      ),
-    ),
+    CancelGlyph(onTap: () => _breeding.cancel(job)),
   ];
 
   /// breedSpeed items currently in the bag (id → count).
@@ -652,7 +653,7 @@ class _BreedingPaneState extends State<BreedingPane> {
             TextSpan(
               text: saved
                   ? '   −${(cut * 100).round()} % from your breeders'
-                  : '   no breeders posted',
+                  : '',
               style: TextStyle(
                 color: saved ? UiPalette.better : _pageInkFaint,
                 fontWeight: FontWeight.w400,
@@ -724,7 +725,7 @@ class _BreedingPaneState extends State<BreedingPane> {
   /// an unaffordable building are the same thing: a card with nothing in it
   /// yet.
   Widget _emptySlot(bool first) =>
-      EmptyMonsterSlot(label: 'Choose', onTap: () => _pickParent(first));
+      EmptyMonsterSlot(onTap: () => _pickParent(first));
 
   // The gene table's fixed column widths, shared by the header and the rows so
   // every caption sits over the number it names.
@@ -754,12 +755,11 @@ class _BreedingPaneState extends State<BreedingPane> {
       text,
       textAlign: TextAlign.center,
       maxLines: 1,
-      style: (size >= 14 ? Ui.value(size: size) : Ui.dim(size: size))
-          .copyWith(
-            height: 1,
-            color: better ? UiPalette.better : _pageInkFaint,
-            fontWeight: better ? FontWeight.w400 : FontWeight.w400,
-          ),
+      style: (size >= 14 ? Ui.value(size: size) : Ui.dim(size: size)).copyWith(
+        height: 1,
+        color: better ? UiPalette.better : _pageInkFaint,
+        fontWeight: better ? FontWeight.w400 : FontWeight.w400,
+      ),
     ),
   );
 
@@ -814,9 +814,7 @@ class _BreedingPaneState extends State<BreedingPane> {
           value: (value / maxVal).clamp(0.0, 1.0),
           // The winner's bar is the SAME green as its number, so colour and
           // length agree instead of being two separate readings.
-          color: wins
-              ? UiPalette.better
-              : UiPalette.ink.withValues(alpha: 0.3),
+          color: wins ? UiPalette.better : UiPalette.ink.withValues(alpha: 0.3),
           height: 9,
           onDark: false,
         ),
@@ -895,6 +893,206 @@ class _BreedingPaneState extends State<BreedingPane> {
     );
   }
 
+  /// All stats of a previewed candidate in two compact columns (user
+  /// 2026-12-06). The value is the one at the candidate's own level; green or
+  /// red when it beats / trails the monster currently in the slot.
+  Widget _statGrid(
+    CreatureInstance c,
+    CreatureInstance? now,
+    int refIndex,
+    bool growth,
+    ValueChanged<int> onRef,
+    ValueChanged<bool> onGrowth,
+  ) {
+    // Name + level + the gene total, the two switches, then every stat big:
+    // icon · name · voxel bar · figure, in a light tint of the element, "better"
+    // green / red against the monster currently in the slot.
+    final element = c.species?.element ?? CreatureElement.neutral;
+    final barColor = element.color;
+    final level = switch (refIndex) {
+      1 => 1,
+      2 => kCreatureMaxLevel,
+      _ => null,
+    };
+    double figure(CreatureInstance x, CreatureStat s) => growth
+        ? (x.statSlope[s] ?? 0)
+        : x.statValueAtLevel(s, level ?? x.level).toDouble();
+    final values = {for (final s in CreatureStat.values) s: figure(c, s)};
+    final maxVal = values.values.fold<double>(0.001, math.max);
+    Widget cell(CreatureStat s) {
+      final v = values[s]!;
+      final n = now == null ? null : figure(now, s);
+      final beats =
+          n != null && v.toStringAsFixed(1) != n.toStringAsFixed(1) && v > n;
+      final trails =
+          n != null && v.toStringAsFixed(1) != n.toStringAsFixed(1) && v < n;
+      final color = beats
+          ? UiPalette.better
+          : (trails ? const Color(0xFFFF7A66) : UiPalette.text);
+      return SizedBox(
+        height: 31,
+        child: Row(
+          children: [
+            // Label, bar and figure share whatever width the column has: the
+            // fixed 112 + 50 overflowed a narrow panel by 9 px.
+            Flexible(
+              flex: 6,
+              child: Row(
+                children: [
+                  GameIcon(
+                    s == CreatureStat.breeding
+                        ? 'egg_${element.name}'
+                        : s.iconKey,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      s.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Ui.dim(
+                        size: 14,
+                      ).copyWith(color: UiPalette.textSoft),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              flex: 3,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: RecessBar(
+                  value: v / maxVal,
+                  color: barColor,
+                  height: 12,
+                  onDark: true,
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 40,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  growth ? '+${v.toStringAsFixed(1)}' : '${v.round()}',
+                  textAlign: TextAlign.right,
+                  style: Ui.value(size: 17).copyWith(color: color),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final stats = CreatureStat.values;
+    final half = (stats.length + 1) ~/ 2;
+    final gene = _geneScore(c).round();
+    final geneNow = now == null ? null : _geneScore(now).round();
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  c.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Ui.title(size: 17).copyWith(color: UiPalette.text),
+                ),
+              ),
+              // The gene total, big, behind the DNA icon (user 2026-12-06).
+              Flexible(
+                flex: 0,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const GameIcon('dna', size: 26),
+                      const SizedBox(width: 6),
+                      if (geneNow != null && geneNow != gene) ...[
+                        Text(
+                          '$geneNow',
+                          style: Ui.value(
+                            size: 18,
+                          ).copyWith(color: UiPalette.textFaint),
+                        ),
+                        PixelIcon(
+                          Icons.arrow_forward,
+                          size: 16,
+                          color: UiPalette.textSoft,
+                        ),
+                      ],
+                      Text(
+                        '$gene',
+                        style: Ui.value(size: 24).copyWith(
+                          color: geneNow == null || geneNow == gene
+                              ? UiPalette.text
+                              : (gene > geneNow
+                                    ? UiPalette.better
+                                    : const Color(0xFFFF7A66)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              children: [
+                LevelRefToggle(
+                  index: refIndex,
+                  onChanged: onRef,
+                  ink: UiPalette.text,
+                  inkFaint: UiPalette.textFaint,
+                  accent: UiPalette.accent,
+                ),
+                const SizedBox(width: 8),
+                GeneBarToggle(
+                  showGrowth: growth,
+                  onChanged: onGrowth,
+                  ink: UiPalette.text,
+                  inkFaint: UiPalette.textFaint,
+                  accent: UiPalette.accent,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          // Fills the panel's width so the table is not scaled down to fit it.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  children: [for (final s in stats.take(half)) cell(s)],
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  children: [for (final s in stats.skip(half)) cell(s)],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   /// The candidate list for one slot, on the same parchment sheet the worker
   /// picker uses — ranked by GENES, because that is what a parent passes on.
   Future<void> _pickParent(bool first) async {
@@ -911,11 +1109,16 @@ class _BreedingPaneState extends State<BreedingPane> {
     // Tapping a candidate only PREVIEWS it here (user 2026-10-05, "Konzept
     // 4") — the detail panel's own button is what actually picks it.
     CreatureInstance? preview;
+    // The stat table's switches: which level (0 = now, 1 = Lv 1, 2 = max) and
+    // value vs. growth per level.
+    var gridRef = 0;
+    var gridGrowth = false;
     // A full screen, not an overlay (user 2026-11-18).
     final picked = await pushMenu<String>(
       context,
       StatefulBuilder(
         builder: (ctx, setSheet) {
+          _geneTopMemo = null; // summed again once for this build
           final all = _candidatesFor(otherId);
           final options = _sortedCandidates(
             otherId,
@@ -930,68 +1133,75 @@ class _BreedingPaneState extends State<BreedingPane> {
             title: other == null
                 ? 'Pick a parent'
                 : 'Pick the ${other.gender == CreatureGender.male ? '♀' : '♂'} partner',
+            // Filter and sort in the header (user 2026-12-05).
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  height: 36,
+                  child: _filterPill(
+                    all,
+                    filterSpeciesId,
+                    (v) => setSheet(() => filterSpeciesId = v),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  height: 36,
+                  child: _sortPill(
+                    sortStat,
+                    descending,
+                    (v) => setSheet(() {
+                      // Same pick flips the order, as in the egg picker; a
+                      // new field starts best-first.
+                      if (v == sortStat) {
+                        descending = !descending;
+                      } else {
+                        sortStat = v;
+                        descending = true;
+                      }
+                    }),
+                  ),
+                ),
+              ],
+            ),
             child: Stack(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 10, 0, 0),
+                  padding: const EdgeInsets.fromLTRB(0, 4, 0, 0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          _filterPill(
-                              all,
-                              filterSpeciesId,
-                              (v) => setSheet(() => filterSpeciesId = v),
-                            ),
-                          const SizedBox(width: 8),
-                          _sortPill(
-                              sortStat,
-                              descending,
-                              (v) => setSheet(() {
-                                // Same pick flips the order, as in the egg
-                                // picker; a new field starts best-first.
-                                if (v == sortStat) {
-                                  descending = !descending;
-                                } else {
-                                  sortStat = v;
-                                  descending = true;
-                                }
-                              }),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
                       Expanded(
                         child: PickerStage(
-                          currentLabel: 'CHOSEN',
+                          gridTopBleed: 10,
+                          cardScale: 0.62,
+                          hideCards: true,
+                          showCurrent: _byId(chosenId) != null,
+                          tileWidth: 112,
+                          tileExtra: 14,
+                          currentLabel: '',
+                          cardAspect:
+                              CreatureCrewCard.width / CreatureCrewCard.height,
                           current: _byId(chosenId) == null
                               ? null
-                              : CreatureCard(
-                                  creature: _byId(chosenId)!,
-                                  showHp: false,
-                                  atLevel: _refLevel,
-                                ),
-                          preview: preview == null
-                              ? null
-                              : CreatureCard(
-                                  creature: preview!,
-                                  showHp: false,
-                                  atLevel: _refLevel,
-                                ),
+                              : _geneCard(_byId(chosenId)!),
+                          preview: preview == null ? null : _geneCard(preview!),
                           currentCreature: _byId(chosenId),
                           previewCreature: preview,
                           plateTitle: preview?.displayName,
                           placeholder: 'Tap a card to see its genes.',
-                          rows: preview == null
+                          rows: preview == null ? null : const [],
+                          wideRows: preview == null
                               ? null
                               : [
-                                  pickerCompareRow(
-                                    'Genes',
-                                    from: _byId(chosenId) == null
-                                        ? null
-                                        : _geneScore(_byId(chosenId)!).round(),
-                                    to: _geneScore(preview!).round(),
+                                  _statGrid(
+                                    preview!,
+                                    _byId(chosenId),
+                                    gridRef,
+                                    gridGrowth,
+                                    (i) => setSheet(() => gridRef = i),
+                                    (g) => setSheet(() => gridGrowth = g),
                                   ),
                                 ],
                           action: preview == null
@@ -1153,73 +1363,73 @@ class _BreedingPaneState extends State<BreedingPane> {
   /// currently ordered by and whether it is the one already in the slot. A
   /// tap only PREVIEWS it via [onPreview] now — [_pickParent]'s detail panel
   /// is what actually chooses it.
+  /// The building screen's crew card, reading the gene total this list is
+  /// ranked by.
+  /// The best gene total of all candidates, worked out once per picker build
+  /// (perf 2026-12-09: every card re-filtered, re-sorted and re-summed the
+  /// whole collection).
+  int? _geneTopMemo;
+
+  Widget _geneCard(CreatureInstance c, {double u = 1}) {
+    final top = _geneTopMemo ??= _candidatesFor(null).fold<int>(1, (m, x) {
+      final g = _geneScore(x).round();
+      return g > m ? g : m;
+    });
+    final g = _geneScore(c).round();
+    return CreatureCrewCard(
+      face: CreatureFace.of(c),
+      name: c.displayName,
+      figure: 'Lv ${c.level}',
+      stat: g / top,
+      statLabel: '$g',
+      statIcon: 'dna',
+      statScale: 1.5,
+      u: u,
+    );
+  }
+
   Widget _candidateTile(
     CreatureInstance c,
     bool selected,
     bool previewed,
     CreatureStat? sortStat,
     ValueChanged<CreatureInstance> onPreview,
-  ) => Pressable(
-    behavior: HitTestBehavior.opaque,
-    onTap: () => onPreview(c),
-    // The picker lays its tiles out in a Wrap: no height is handed down, so the
-    // tile is given its own proportions (the caption sits BELOW the frame).
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AspectRatio(
-          aspectRatio: kMonsterTileAspect,
-          child: pickerPreviewFrame(
-            active: previewed,
-            // LayoutBuilder OUTSIDE the Stack: the badges are placed off the
-            // tile's own pop-out reserve (17 % of its height), and Positioned
-            // only works as a direct child of the Stack.
+  ) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      pickerPreviewFrame(
+        active: previewed,
+        child: Opacity(
+          opacity: selected ? 0.45 : 1,
+          child: Pressable(
+            onTap: () => onPreview(c),
             child: LayoutBuilder(
               builder: (context, box) {
-                final artTop = box.maxHeight * 0.17;
-                return Stack(
-                  children: [
-                    Positioned.fill(
-                      child: CreatureCard(
-                        creature: c,
-                        showHp: false,
-                        atLevel: _refLevel,
-                      ),
-                    ),
-                    // No separate gene badge any more: the tile's own ⚡ now
-                    // carries the level-1 power, which IS the gene total
-                    // this list is ranked by — printing it twice said the
-                    // same thing in two different words.
-                    if (selected)
-                      Positioned(
-                        top: artTop + 6,
-                        left: 8,
-                        child: const PixelIcon(
-                          Icons.check_circle,
-                          size: 18,
-                          color: UiPalette.better,
-                        ),
-                      ),
-                  ],
+                final u = box.maxWidth / CreatureCrewCard.width;
+                return SizedBox(
+                  width: box.maxWidth,
+                  height: CreatureCrewCard.height * u,
+                  child: _geneCard(c, u: u),
                 );
               },
             ),
           ),
         ),
-        // Only the figure the list is SORTED by (user 2026-07-27). The line
-        // used to fall back to the Breeding gene, which decides nothing
-        // about which parent to pick — the tile's own ⚡ at level 1 already
-        // says everything the default order is based on.
-        if (sortStat != null) ...[
-          const SizedBox(height: 2),
-          Text(
-            '${sortStat.label} ${(c.statBase[sortStat] ?? 0).round()}',
+      ),
+      // The figure the list is SORTED by (user 2026-07-27), else the state.
+      SizedBox(
+        height: 14,
+        child: Center(
+          child: Text(
+            sortStat != null
+                ? '${sortStat.label} ${(c.statBase[sortStat] ?? 0).round()}'
+                : (selected ? 'Chosen' : 'Free'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Ui.dim(size: 10).copyWith(color: _inkSoft),
           ),
-        ],
-      ],
-    ),
+        ),
+      ),
+    ],
   );
 }

@@ -1,3 +1,4 @@
+import 'dart:convert' show jsonDecode;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -5,6 +6,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show rootBundle;
+
+import 'fire_overlay.dart';
 
 /// One animation inside a baked sprite sheet (tool/blender/monster_anim_pro.py
 /// and monster_walk.py write them): [frames] cells laid out left-to-right,
@@ -47,6 +50,13 @@ class MonsterSheetSet {
   final double footX;
   final double footY;
 
+  /// Live fire drawn over a fire-free bake (the fire tiger line): the json the
+  /// bake wrote (tool/blender/tiger_anim.py --fire), which of its views this
+  /// set is ('front' | 'back'), and the stage's look. Null = no fire.
+  final String? fireAsset;
+  final String fireView;
+  final FireStyle fireStyle;
+
   const MonsterSheetSet({
     required this.frameW,
     required this.frameH,
@@ -56,6 +66,9 @@ class MonsterSheetSet {
     this.scale = 1,
     this.footX = 0.5,
     this.footY = 1.0,
+    this.fireAsset,
+    this.fireView = 'front',
+    this.fireStyle = const FireStyle(),
   });
 
   double get aspect => frameW / frameH;
@@ -102,6 +115,34 @@ abstract final class MonsterSheets {
   static final MonsterSheetSet _oceankingBack = _evo(1, true, 1.2);
   static final MonsterSheetSet _titanFront = _evo(2, false, 1.4);
   static final MonsterSheetSet _titanBack = _evo(2, true, 1.4);
+
+  /// The fire tiger line (3 stages): calm (always-on soft loop) + idle (the
+  /// special that comes now and then) + attack + hurt, baked WITHOUT fire; the
+  /// fire is live (see [FireLayered]'s sibling code in the player). Folders:
+  /// assets/images/monsters/tiger_s[stage]/ with front_*/back_*.webp + fire.json.
+  /// Not mapped to a species until the replace-the-starter decision is made.
+  static MonsterSheetSet fireTiger(int stage, {bool back = false}) {
+    final d = 'assets/images/monsters/tiger_s$stage';
+    final v = back ? 'back' : 'front';
+    const intensity = [.45, .7, 1.0];
+    const headR = [.36, .38, .31];
+    const scales = [1.0, 1.1, 1.2];
+    return MonsterSheetSet(
+      frameW: 560,
+      frameH: 448,
+      decodeScale: _battleDecode,
+      scale: scales[stage],
+      anims: {
+        'calm': SheetAnim('$d/${v}_calm.webp', 40, 12),
+        'idle': SheetAnim('$d/${v}_idle.webp', 40, 12, loop: false),
+        'attack': SheetAnim('$d/${v}_attack.webp', 26, 16, loop: false),
+        'hurt': SheetAnim('$d/${v}_hurt.webp', 10, 14, loop: false),
+      },
+      fireAsset: '$d/fire.json',
+      fireView: v,
+      fireStyle: FireStyle(intensity: intensity[stage], headRadius: headR[stage]),
+    );
+  }
 
   static final Map<String, MonsterSheetSet> _isoCache = {};
   static const List<double> _isoScale = [1.0, 1.2, 1.4];
@@ -189,60 +230,41 @@ abstract final class MonsterSheets {
   ];
 
 
-  // ── Phoenix line (tool/blender/phoenix_anim.py, phoenix_anim12.py) ──
-  // Cinderchick, Flamewing, Solarphoenix, wired to the species id 'blazeling'
-  // (supabase/rename_blazeling_to_phoenix.sql renames it). One idle per stage:
-  // peck, ruffle, rear up and roar. Battle front also has attack and hurt, the
-  // back view only idle. Folders: assets/images/monsters/phoenix_s<stage>/.
-  static const String _phoenixId = 'blazeling';
-  static const List<int> _pxIdleFrames = [28, 30, 30];
-  static const List<double> _pxBattleScale = [1.0, 1.2, 1.4];
-  static const List<double> _pxMapScale = [1.0, 1.15, 1.3];
+  // ── Fire tiger line (tool/blender/tiger_anim.py, docs/monster_standard.md) ──
+  // The fire starter: species id 'blazeling' (supabase/tiger_fire_starter.sql
+  // renames it to Emberkit / Flameprowl / Infernotiger). It replaced the
+  // phoenix line, whose art stays in assets/images/monsters/phoenix_s* unused.
+  // Body baked WITHOUT fire; the fire is live (see fireTiger). Calm loop plus
+  // a special idle now and then, attack, hurt; map: calm + walk.
+  static const String _tigerId = 'blazeling';
+  static const List<double> _tgMapScale = [1.0, 1.1, 1.2];
 
-  static MonsterSheetSet _pxView(int stage, bool back) {
-    final d = 'assets/images/monsters/phoenix_s$stage';
-    final v = back ? 'back' : 'front';
-    return MonsterSheetSet(
-      frameW: 560,
-      frameH: 448,
-      decodeScale: _battleDecode,
-      scale: _pxBattleScale[stage],
-      anims: {
-        'idle': SheetAnim('$d/${v}_idle.webp', _pxIdleFrames[stage], 12),
-        if (!back) ...{
-          'attack': SheetAnim('$d/front_attack.webp', 16, 16, loop: false),
-          'hurt': SheetAnim('$d/front_hurt.webp', 10, 14, loop: false),
-        },
-      },
-    );
-  }
-
-  static final List<MonsterSheetSet> _pxFront = [
-    for (var s = 0; s < 3; s++) _pxView(s, false),
+  static final List<MonsterSheetSet> _tgFront = [
+    for (var s = 0; s < 3; s++) fireTiger(s),
   ];
-  static final List<MonsterSheetSet> _pxBack = [
-    for (var s = 0; s < 3; s++) _pxView(s, true),
+  static final List<MonsterSheetSet> _tgBack = [
+    for (var s = 0; s < 3; s++) fireTiger(s, back: true),
   ];
 
-  static Map<String, MonsterSheetSet> _pxWalkSets(int stage) {
-    final d = 'assets/images/monsters/phoenix_s$stage';
+  static Map<String, MonsterSheetSet> _tgWalkSets(int stage) {
+    final d = 'assets/images/monsters/tiger_s$stage';
     return {
       for (final h in const ['se', 'ne', 'nw', 'sw'])
         h: MonsterSheetSet(
-          frameW: stage == 0 ? 543 : 544,
-          frameH: stage == 0 ? 434 : 435,
+          frameW: 544,
+          frameH: 435,
           decodeScale: 0.5,
-          scale: _pxMapScale[stage],
+          scale: _tgMapScale[stage],
           anims: {
             'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
-            'idle': SheetAnim('$d/${h}_idle.webp', _pxIdleFrames[stage], 12),
+            'idle': SheetAnim('$d/${h}_calm.webp', 40, 12),
           },
         ),
     };
   }
 
-  static final List<Map<String, MonsterSheetSet>> _pxMap = [
-    for (var s = 0; s < 3; s++) _pxWalkSets(s),
+  static final List<Map<String, MonsterSheetSet>> _tgMap = [
+    for (var s = 0; s < 3; s++) _tgWalkSets(s),
   ];
 
   // ── Dragon line (tool/blender/dragon_anim.py) ──
@@ -760,11 +782,65 @@ abstract final class MonsterSheets {
   static final List<Map<String, MonsterSheetSet>> _dvMap = [
     for (var s = 0; s < 3; s++) _dvWalkSets(s),
   ];
+
+  // ── Ice jellyfish line (tool/blender/jelly_anim.py) ──
+  // Stufe 1 pearl jelly, Stufe 2 crowned jelly with curled arms, Stufe 3 frost
+  // sovereign. ONE idle per stage (60 frames). Wired to the ice species
+  // 'snowmote'; supabase/snowmote_jellyfish_art.sql sets names + image URLs.
+  // Folders: assets/images/monsters/jelly_s<stage>/.
+  static const String _jellyId = 'snowmote';
+  static const int _jyIdleFrames = 60;
+
+  static MonsterSheetSet _jyView(int stage, bool back) {
+    final d = 'assets/images/monsters/jelly_s$stage';
+    final v = back ? 'back' : 'front';
+    return MonsterSheetSet(
+      frameW: 560,
+      frameH: 448,
+      decodeScale: _battleDecode,
+      scale: 1.0,
+      anims: {
+        'idle': SheetAnim('$d/${v}_idle.webp', _jyIdleFrames, 12),
+        if (!back) ...{
+          'attack': SheetAnim('$d/front_attack.webp', 20, 16, loop: false),
+          'hurt': SheetAnim('$d/front_hurt.webp', 10, 14, loop: false),
+        },
+      },
+    );
+  }
+
+  static final List<MonsterSheetSet> _jyFront = [
+    for (var s = 0; s < 3; s++) _jyView(s, false),
+  ];
+  static final List<MonsterSheetSet> _jyBack = [
+    for (var s = 0; s < 3; s++) _jyView(s, true),
+  ];
+
+  static Map<String, MonsterSheetSet> _jyWalkSets(int stage) {
+    final d = 'assets/images/monsters/jelly_s$stage';
+    return {
+      for (final h in const ['se', 'ne', 'nw', 'sw'])
+        h: MonsterSheetSet(
+          frameW: 544,
+          frameH: 435,
+          decodeScale: 0.5,
+          scale: 1.0,
+          anims: {
+            'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
+            'idle': SheetAnim('$d/${h}_idle.webp', _jyIdleFrames, 12),
+          },
+        ),
+    };
+  }
+
+  static final List<Map<String, MonsterSheetSet>> _jyMap = [
+    for (var s = 0; s < 3; s++) _jyWalkSets(s),
+  ];
   /// Species that have baked, animated art (battle, lists, map).
   static bool hasBaked(String? speciesId) =>
       speciesId == 'tidelord' ||
       speciesId == 'glimmergnaw' ||
-      speciesId == _phoenixId ||
+      speciesId == _tigerId ||
       speciesId == _dragonId ||
       speciesId == _duckId ||
       speciesId == _owlId ||
@@ -773,7 +849,8 @@ abstract final class MonsterSheets {
       speciesId == _shadowcatId ||
       speciesId == _leafId ||
       speciesId == _deerId ||
-      speciesId == _penguinId;
+      speciesId == _penguinId ||
+      speciesId == _jellyId;
 
   /// The map headings, named by the screen direction of the world axis they
   /// walk along: se = +x, ne = +y, nw = -x, sw = -y.
@@ -823,8 +900,8 @@ abstract final class MonsterSheets {
     if (speciesId == 'glimmergnaw' && stage >= 0 && stage < 3) {
       return (back ? _ggBack : _ggFront)[stage];
     }
-    if (speciesId == _phoenixId && stage >= 0 && stage < 3) {
-      return (back ? _pxBack : _pxFront)[stage];
+    if (speciesId == _tigerId && stage >= 0 && stage < 3) {
+      return (back ? _tgBack : _tgFront)[stage];
     }
     if (speciesId == _dragonId && stage >= 0 && stage < 3) {
       return (back ? _drBack : _drFront)[stage];
@@ -849,6 +926,9 @@ abstract final class MonsterSheets {
     }
     if (speciesId == _penguinId && stage >= 0 && stage < 3) {
       return (back ? _pgBack : _pgFront)[stage];
+    }
+    if (speciesId == _jellyId && stage >= 0 && stage < 3) {
+      return (back ? _jyBack : _jyFront)[stage];
     }
     if (speciesId == _deerId && stage >= 0 && stage < 3) {
       return (back ? _dvBack : _dvFront)[stage];
@@ -887,11 +967,11 @@ abstract final class MonsterSheets {
       if (url.contains('creature-images/glimmergnaw_$s.png')) {
         return (set: _ggFront[s], back: false);
       }
-      if (url.contains('creature-images/${_phoenixId}_${s}_back.png')) {
-        return (set: _pxBack[s], back: true);
+      if (url.contains('creature-images/${_tigerId}_${s}_back.png')) {
+        return (set: _tgBack[s], back: true);
       }
-      if (url.contains('creature-images/${_phoenixId}_$s.png')) {
-        return (set: _pxFront[s], back: false);
+      if (url.contains('creature-images/${_tigerId}_$s.png')) {
+        return (set: _tgFront[s], back: false);
       }
       if (url.contains('creature-images/${_dragonId}_${s}_back.png')) {
         return (set: _drBack[s], back: true);
@@ -941,6 +1021,12 @@ abstract final class MonsterSheets {
       if (url.contains('creature-images/${_penguinId}_$s.png')) {
         return (set: _pgFront[s], back: false);
       }
+      if (url.contains('creature-images/${_jellyId}_${s}_back.png')) {
+        return (set: _jyBack[s], back: true);
+      }
+      if (url.contains('creature-images/${_jellyId}_$s.png')) {
+        return (set: _jyFront[s], back: false);
+      }
       if (url.contains('creature-images/${_deerId}_${s}_back.png')) {
         return (set: _dvBack[s], back: true);
       }
@@ -960,8 +1046,8 @@ abstract final class MonsterSheets {
     if (speciesId == 'glimmergnaw' && stage >= 0 && stage < _ggMap.length) {
       return _ggMap[stage][heading];
     }
-    if (speciesId == _phoenixId && stage >= 0 && stage < _pxMap.length) {
-      return _pxMap[stage][heading];
+    if (speciesId == _tigerId && stage >= 0 && stage < _tgMap.length) {
+      return _tgMap[stage][heading];
     }
     if (speciesId == _dragonId && stage >= 0 && stage < _drMap.length) {
       return _drMap[stage][heading];
@@ -986,6 +1072,9 @@ abstract final class MonsterSheets {
     }
     if (speciesId == _penguinId && stage >= 0 && stage < _pgMap.length) {
       return _pgMap[stage][heading];
+    }
+    if (speciesId == _jellyId && stage >= 0 && stage < _jyMap.length) {
+      return _jyMap[stage][heading];
     }
     if (speciesId == _deerId && stage >= 0 && stage < _dvMap.length) {
       return _dvMap[stage][heading];
@@ -1383,8 +1472,75 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
   Duration _now = Duration.zero;
   Duration _t0 = Duration.zero;
 
-  SheetAnim get _anim =>
-      widget.set.anims[widget.anim] ?? widget.set.anims['idle']!;
+  /// Two-tier rest (user 2026-12-07): a set with a 'calm' sheet keeps a soft
+  /// always-on loop ('calm') and plays the special 'idle' only now and then.
+  bool get _twoTier =>
+      widget.anim == 'idle' && widget.set.anims.containsKey('calm');
+  bool _special = false;
+
+  // ── Live fire (fire tiger line) ──
+  FireSim? _fire;
+  String? _fireFor;
+  Map<String, List<FireAnchors>>? _fireData;
+  final ValueNotifier<FireAnchors?> _fireAnch = ValueNotifier<FireAnchors?>(null);
+  final ValueNotifier<int> _fireTick = ValueNotifier<int>(0);
+  Duration _fireLast = Duration.zero;
+
+  /// Name of the clip that is showing right now.
+  String get _animKey {
+    if (_twoTier) return _special ? 'idle' : 'calm';
+    return widget.set.anims.containsKey(widget.anim) ? widget.anim : 'idle';
+  }
+
+  void _ensureFire() {
+    final set = widget.set;
+    final asset = set.fireAsset;
+    if (asset == null) {
+      _fire?.dispose();
+      _fire = null;
+      _fireData = null;
+      _fireFor = null;
+      _fireAnch.value = null;
+      return;
+    }
+    final key = '$asset#${set.fireView}';
+    if (_fireFor == key) return;
+    _fireFor = key;
+    _fireData = null;
+    _fire?.dispose();
+    final sim = FireSim(style: set.fireStyle);
+    _fire = sim;
+    sim.init().then((_) {
+      if (mounted && _fire == sim) setState(() {});
+    });
+    _loadFire(asset, set.fireView).then((d) {
+      if (mounted && _fireFor == key) _fireData = d;
+    }, onError: (_) {});
+  }
+
+  void _fireStep(Duration elapsed) {
+    final sim = _fire;
+    final data = _fireData;
+    if (sim == null || data == null) return;
+    final dt = (elapsed - _fireLast).inMicroseconds / 1e6;
+    _fireLast = elapsed;
+    final key = _animKey;
+    final list = data[key] ?? data['idle'] ?? data['calm'];
+    if (list == null || list.isEmpty) return;
+    final a = list[_frame.value.clamp(0, list.length - 1)];
+    _fireAnch.value = a;
+    // flames surge on the strong moves
+    sim.boostTarget = key == 'attack' || key == 'idle' ? 1.0 : 0.0;
+    sim.step(dt, a);
+    _fireTick.value++;
+  }
+
+  SheetAnim get _anim {
+    if (_twoTier) {
+      return widget.set.anims[_special ? 'idle' : 'calm']!;
+    }
+    return widget.set.anims[widget.anim] ?? widget.set.anims['idle']!;
+  }
 
   @override
   void initState() {
@@ -1392,6 +1548,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     _ticker = createTicker(_tick);
     if (widget.animate) _ticker.start();
     _ensureImage();
+    _ensureFire();
   }
 
   @override
@@ -1405,8 +1562,10 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
       _t0 = _now; // a new animation starts from its first frame
       _frame.value = 0;
       _playing = false;
+      _special = false;
       _nextPlay = Duration.zero;
       _ensureImage();
+      _ensureFire();
     }
   }
 
@@ -1428,6 +1587,13 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     _loading = asset;
     final width = _decodeWidthOf(widget.set);
     _hold(_sheetKey(asset, width));
+    if (_twoTier) {
+      // Warm the other tier so the hand-over never waits for a decode.
+      final other = widget.set.anims[_special ? 'calm' : 'idle'];
+      if (other != null) {
+        _loadSheet(other.asset, width: width).then((_) {}, onError: (_) {});
+      }
+    }
     // Already decoded: switch in THIS frame. Waiting a microtask for the
     // future drew the new animation's frame numbers on the old sheet for a
     // frame — a visible flicker each time a walker turns a corner.
@@ -1476,9 +1642,105 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
   Duration _gap(Duration from) =>
       from + Duration(milliseconds: 2500 + _rng.nextInt(5500));
 
+  // ── Off-screen pause (perf 2026-12-09) ──
+  // A picker's card strip builds EVERY card (a Wrap in a scroll view) and a
+  // grid keeps a cache band of cards beyond its edges: 60 owned monsters
+  // were 60 players repainting ~22 times a frame, though a dozen showed.
+  // Inside a scroll view a player now holds its picture while it is farther
+  // than half a viewport outside the visible area, and picks its clock up
+  // again before it scrolls into view. Outside a scroll view (battle, map
+  // walkers, detail screens) nothing changes.
+  ScrollableState? _scrollable;
+  ScrollPosition? _scrollPos;
+  bool _offscreen = false;
+  bool _visDirty = true;
+  Duration? _visAt;
+
+  void _onScrolled() => _visDirty = true;
+
+  void _watchScroll(ScrollableState? s) {
+    final pos = s?.position;
+    _scrollable = s;
+    if (identical(pos, _scrollPos)) return;
+    _scrollPos?.removeListener(_onScrolled);
+    _scrollPos = pos?..addListener(_onScrolled);
+    _visDirty = true;
+  }
+
+  bool _onScreen() {
+    final s = _scrollable;
+    if (s == null || !s.mounted) return true;
+    final box = context.findRenderObject();
+    final vp = s.context.findRenderObject();
+    if (box is! RenderBox ||
+        vp is! RenderBox ||
+        !box.attached ||
+        !vp.attached ||
+        !box.hasSize ||
+        !vp.hasSize) {
+      return true;
+    }
+    final r = MatrixUtils.transformRect(
+      box.getTransformTo(vp),
+      Offset.zero & box.size,
+    );
+    final view = Offset.zero & vp.size;
+    return r.overlaps(view.inflate(vp.size.longestSide * 0.5));
+  }
+
   void _tick(Duration elapsed) {
+    if (_scrollable != null) {
+      final at = _visAt;
+      if (_visDirty ||
+          at == null ||
+          elapsed < at ||
+          elapsed - at >= const Duration(milliseconds: 250)) {
+        _visDirty = false;
+        _visAt = elapsed;
+        final was = _offscreen;
+        _offscreen = !_onScreen();
+        // The fire sim steps by wall time: no giant step after a pause.
+        if (was && !_offscreen) _fireLast = elapsed;
+      }
+      if (_offscreen) return;
+    }
+    _tickClip(elapsed);
+    if (_fire != null) _fireStep(elapsed);
+  }
+
+  void _tickClip(Duration elapsed) {
     _now = elapsed;
     final a = _anim;
+    if (_twoTier) {
+      if (_nextPlay == Duration.zero) _nextPlay = _gap(elapsed);
+      final n = ((elapsed - _t0).inMicroseconds * a.fps / 1e6).floor();
+      if (_special) {
+        if (n >= a.frames) {
+          // Special done: back to the calm loop, which starts on its rest pose
+          // exactly like the special ends on it (seam gate 0.000).
+          _special = false;
+          _t0 = elapsed;
+          _nextPlay = _gap(elapsed);
+          _frame.value = 0;
+          _ensureImage();
+        } else if (n != _frame.value) {
+          _frame.value = n;
+        }
+      } else {
+        final idx = n % a.frames;
+        // Switch only at the loop boundary so the calm loop never jumps.
+        if (elapsed >= _nextPlay && idx == 0 && n > 0) {
+          _special = true;
+          _t0 = elapsed;
+          _frame.value = 0;
+          _ensureImage();
+        } else if (idx != _frame.value) {
+          _frame.value = idx;
+        }
+      }
+      if (_breath.value != 0) _breath.value = 0;
+      return;
+    }
     if (_resting) {
       if (_nextPlay == Duration.zero) _nextPlay = _gap(elapsed);
       // No waiting for the breath to die down first: that was a dead stop
@@ -1541,15 +1803,20 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
 
   @override
   void dispose() {
+    _scrollPos?.removeListener(_onScrolled);
     _hold(null);
     _ticker.dispose();
     _frame.dispose();
     _breath.dispose();
+    _fire?.dispose();
+    _fireAnch.dispose();
+    _fireTick.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (widget.animate) _watchScroll(Scrollable.maybeOf(context));
     final set = widget.set;
     final fill = (widget.fill * set.scale).clamp(0.0, 0.98);
     if (widget.tight) {
@@ -1565,6 +1832,9 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
               lift: widget.lift,
               crop: _crop,
               tight: true,
+              fire: _fire,
+              fireAnchors: _fireAnch,
+              fireTick: _fireTick,
             ),
           ),
         ),
@@ -1593,6 +1863,9 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
             crop: widget.normH == null ? null : _crop,
             normH: widget.normH,
             normMaxAspect: widget.normMaxAspect,
+            fire: _fire,
+            fireAnchors: _fireAnch,
+            fireTick: _fireTick,
           ),
         ),
       ),
@@ -1608,6 +1881,23 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
   }
 }
 
+/// Fire anchors by asset, then clip name -> one [FireAnchors] per frame.
+final Map<String, Future<Map<String, List<FireAnchors>>>> _fireCache = {};
+
+Future<Map<String, List<FireAnchors>>> _loadFire(String asset, String view) {
+  return _fireCache.putIfAbsent('$asset#$view', () async {
+    final j = jsonDecode(await rootBundle.loadString(asset)) as Map<String, dynamic>;
+    final clips = (j['views'] as Map<String, dynamic>)[view] as Map<String, dynamic>;
+    return {
+      for (final e in clips.entries)
+        e.key: [
+          for (final f in e.value as List)
+            FireAnchors.fromFlat([for (final n in f as List) (n as num).toDouble()]),
+        ],
+    };
+  });
+}
+
 class _SheetPainter extends CustomPainter {
   final ui.Image? image;
   final ValueNotifier<int> frame;
@@ -1615,6 +1905,8 @@ class _SheetPainter extends CustomPainter {
   final MonsterSheetSet set;
   final double fill;
   final double lift;
+  final FireSim? fire;
+  final ValueNotifier<FireAnchors?>? fireAnchors;
   final Rect? crop;
   final bool tight;
   final double? normH;
@@ -1631,7 +1923,18 @@ class _SheetPainter extends CustomPainter {
     this.tight = false,
     this.normH,
     this.normMaxAspect = 1.5,
-  }) : super(repaint: Listenable.merge([frame, breath]));
+    this.fire,
+    this.fireAnchors,
+    Listenable? fireTick,
+  }) : super(repaint: Listenable.merge([frame, breath, ?fireTick]));
+
+  void _behind(Canvas c, Rect dst) =>
+      fire?.paintBehind(c, dst, Size(set.frameW, set.frameH));
+
+  void _glow(Canvas c, Rect dst) {
+    final a = fireAnchors?.value;
+    if (a != null) fire?.paintGlow(c, dst, Size(set.frameW, set.frameH), a);
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1672,7 +1975,9 @@ class _SheetPainter extends CustomPainter {
         canvas.scale(1 - 0.008 * b, 1 + 0.025 * b);
         canvas.translate(-px, -py);
       }
+      _behind(canvas, dstT);
       canvas.drawImageRect(img, src, dstT, _paint);
+      _glow(canvas, dstT);
       if (b != 0) canvas.restore();
       return;
     }
@@ -1704,7 +2009,9 @@ class _SheetPainter extends CustomPainter {
         canvas.scale(1 - 0.008 * bN, 1 + 0.025 * bN);
         canvas.translate(-px, -footY);
       }
+      _behind(canvas, dstN);
       canvas.drawImageRect(img, src, dstN, _paint);
+      _glow(canvas, dstN);
       if (bN != 0) canvas.restore();
       return;
     }
@@ -1727,7 +2034,9 @@ class _SheetPainter extends CustomPainter {
       canvas.scale(1 - 0.008 * b, 1 + 0.025 * b);
       canvas.translate(-px, -py);
     }
+    _behind(canvas, dst);
     canvas.drawImageRect(img, src, dst, _paint);
+    _glow(canvas, dst);
     if (b != 0) canvas.restore();
   }
 
@@ -1740,6 +2049,7 @@ class _SheetPainter extends CustomPainter {
   bool shouldRepaint(_SheetPainter old) =>
       old.image != image ||
       old.set != set ||
+      old.fire != fire ||
       old.fill != fill ||
       old.crop != crop ||
       old.normH != normH ||

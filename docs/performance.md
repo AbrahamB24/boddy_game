@@ -299,7 +299,54 @@ Mediane überall gleich oder besser → Start-Zoom ist nicht schlechter als vor
 Runde 2. S1-Ausreisser (Build p95, Raster p95) in diesem einen Paar höher —
 bei 1 Paar unbelegt.
 
+## Runde 5, 2026-12-09: Picker, Team-Editor, Kampf-Leerlauf
+
+Gemessen mit deterministischen Zählern im Widget-Test (Debug-JIT, 932 × 430;
+Probes liegen nicht im Repo). Web-Zeitmessung entfiel: fremde
+`chrome-headless-shell`-Prozesse hielten die Maschine unter Last.
+
+| Szenario | Messgrösse | vorher | nachher |
+|---|---|---|---|
+| Team-Editor öffnen, 100 Monster | `totalPower`-Aufrufe je Aufbau | 173 818 (≈ 630 ms im Test-VM) | 100 |
+| Monster-Picker öffnen, 100 Monster | `totalPower`-Aufrufe je Aufbau | 14 018 (≈ 50 ms) | 100 |
+| Picker mit 60 Sheet-Monstern, Leerlauf | Sheet-Repaints je Frame | 21,9 | 5,8 |
+| Kampf Leerlauf (Spielerzug), 6 Kämpfer | gemalte RenderObjects je Frame (p50) | 626 | 461 |
+| dito | Element-Rebuilds je Frame (p50) | 34 | 17 |
+
+Fixes:
+- **O(n²) in Pickern:** Jede Karte faltete über alle Monster (`top` für den
+  Wertbalken), der Team-Editor filterte und **sortierte** dafür pro Karte die
+  ganze Sammlung neu. Jetzt einmal pro Aufbau (`_powerOf`/`_top` in
+  `monster_picker_screen.dart` und `teams_screen.dart`, `_topMemo` in
+  `battle_prep_screen.dart`, `expedition_launch_sheet.dart`,
+  `caravan_picker_screen.dart`, `_geneTopMemo` in `breeding_screen.dart`).
+  Regel: **nie** in einer Zelle über die ganze Liste rechnen — einmal im
+  Build, Ergebnis in die Zellen reichen. Sortieren mit vorberechnetem Schlüssel
+  (auch `collection_screen.dart`).
+- **Off-Screen-Pause der Sheet-Player** (`MonsterSheetPlayer._tick`): In einer
+  Scroll-Ansicht hält ein Player sein Bild, solange er mehr als eine halbe
+  Viewport-Länge ausserhalb der Sicht liegt (Prüfung bei jedem Scroll-Schritt
+  und alle 250 ms). Ausserhalb von Scroll-Ansichten (Kampf, Karten-Walker)
+  unverändert. Gepinnt: `test/monster_sheet_offscreen_test.dart`.
+- **Kampf:** Die Sprite-Gruppen hörten alle auf `_idle` (läuft endlos, 60 Hz);
+  jetzt nur die, die es lesen (am Zug, anvisiert, Status-Ambient).
+- Verworfen: eigene `RepaintBoundary` je Kampf-Sprite — 461 vs. 457 gemalte
+  Objekte, also kein Effekt (die Spalten liegen schon unter einer
+  Opacity-Ebene).
+
 ## Offene Hebel (nach erwartetem Gewinn)
+
+0. **Picker-Kartenleiste ist nicht lazy** (`PickerStage._grid`: `Wrap` in
+   `SingleChildScrollView`): beim Öffnen werden alle Karten gebaut und gelayoutet.
+   Seit Runde 5 malen ferne Karten nicht mehr, gebaut werden sie weiter.
+   Lazy-Gitter wäre der nächste Schritt (Kacheln haben unterschiedliche Höhen
+   → `SliverGrid` mit fester Höhe nur, wo alle Kacheln gleich sind).
+0. **Siedlungs-Ansicht baut bei jedem Controller-Notify komplett neu**
+   (`settlement_screen.dart` `_rebuild` auf `SettlementController`,
+   `ExpeditionController`, `PvpNotifier`, …); der 10-s-Produktionstick
+   notifiziert immer. Kacheln kommen aus `_tileCache`, aber Chrome/HUD und die
+   Kartenschleife laufen. Nicht gemessen; Kandidat für einen Rebuild-Zuschnitt
+   (HUD in eigene `ListenableBuilder`).
 
 1. Monsters-Screen: das Bauen selbst kostet beim Öffnen noch 45–160 ms Build
    (warm wie kalt). Kandidat: Grid/Filter-Leiste zerlegen.

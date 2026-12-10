@@ -15,12 +15,14 @@ import 'models/creature_enums.dart';
 import 'models/creature_instance.dart';
 import 'models/species_def.dart';
 import 'services/capture_math.dart';
+import 'services/creature_power.dart';
 import 'services/creatures_controller.dart';
 import 'services/expedition_controller.dart';
 import '../settlement/data/gather_defs.dart';
 import 'services/expedition_targets.dart';
 import 'services/gather_math.dart';
 import 'widgets/creature_card.dart';
+import 'widgets/creature_family.dart';
 import 'widgets/picker_detail_panel.dart';
 import 'widgets/picker_stage.dart';
 import '../common/widgets/empty_monster_slot.dart';
@@ -345,7 +347,8 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
             ? _groupSection(
                 header: false,
                 tileWidth: tileW,
-                caption: (c) => '🪤 ${c.statValue(CreatureStat.catchRate)}',
+                caption: (c) =>
+                    '🪤 ${c.statValue(CreatureStat.catchRate)}   ⚔️ ${combatPower(c)}',
               )
             : _groupSection(
                 header: false,
@@ -589,11 +592,6 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
           child: Row(
             children: [
               Text(r.label, style: Ui.label(size: 11).copyWith(color: r.color)),
-              const SizedBox(width: 6),
-              Text(
-                '${qteHitsRequired(r)} hit${qteHitsRequired(r) > 1 ? 's' : ''}',
-                style: Ui.dim(size: 9).copyWith(color: kInkFaint),
-              ),
               const Spacer(),
               if (r == CreatureRarity.legendary && !legendaryUnlocked)
                 Text(
@@ -818,6 +816,10 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
         final r = switch (sortKey) {
           'level' => a.level.compareTo(b.level),
           'name' => a.displayName.compareTo(b.displayName),
+          'carry' => a
+              .statValue(CreatureStat.carry)
+              .compareTo(b.statValue(CreatureStat.carry)),
+          'combat' => combatPower(a).compareTo(combatPower(b)),
           _ => primary(a).compareTo(primary(b)),
         };
         return descending ? -r : r;
@@ -831,111 +833,106 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
     // overlay auftaucht").
     await pushMenu<void>(
       context,
-      Stack(
-        children: [
-          MenuScaffold(
-            // Named for what it picks, not the question that opens it (user
-            // 2026-08-31: "dieser Screen heisst Group") — the same word the
-            // section above it already carries.
-            title: 'Group',
-            child: StatefulBuilder(
-              // Its own builder so a pick repaints the picker; the places behind it
-              // catch up when it closes.
-              builder: (sheetCtx, setSheetState) {
-                final candidates = filtered();
-                return Column(
+      StatefulBuilder(
+        // One builder around the scaffold so a pick or a search repaints the
+        // header pills and the stage together.
+        builder: (sheetCtx, setSheetState) {
+          final candidates = filtered();
+          return Stack(
+            children: [
+              MenuScaffold(
+                // Named for what it picks (user 2026-08-31: "dieser Screen
+                // heisst Group").
+                title: 'Group',
+                // Search and sort in the header, as on the building's post
+                // screen (user 2026-12-05).
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        kMonsterTilePageMargin,
-                        4,
-                        kMonsterTilePageMargin,
-                        8,
-                      ),
-                      child: Row(
-                        children: [
-                          SearchPill(
-                              controller: _pickerSearch,
-                              palette: PillPalette.cream,
-                              onChanged: (v) => setSheetState(() => query = v),
-                            ),
-                          const SizedBox(width: 8),
-                          MenuPill<String>(
-                              palette: PillPalette.cream,
-                              icon: Icons.swap_vert,
-                              label: switch (sortKey) {
-                                'level' => 'Level',
-                                'name' => 'Name',
-                                _ => _isHunt ? 'Catch' : 'Mining',
-                              },
-                              engaged: sortKey != null || !descending,
-                              value: sortKey ?? '',
-                              entries: [
-                                MapEntry('', _isHunt ? 'Catch' : 'Mining'),
-                                const MapEntry('level', 'Level'),
-                                const MapEntry('name', 'Name'),
-                              ],
-                              trailing: PixelIcon(
-                                descending
-                                    ? Icons.arrow_downward
-                                    : Icons.arrow_upward,
-                                size: 14,
-                                color: UiPalette.goldInk,
-                              ),
-                              selectedTrailing: descending ? '↓' : '↑',
-                              onSelected: (v) => setSheetState(() {
-                                final picked = v.isEmpty ? null : v;
-                                if (picked == sortKey) {
-                                  descending = !descending;
-                                } else {
-                                  sortKey = picked;
-                                  descending = true;
-                                }
-                              }),
-                            ),
-                        ],
+                    SizedBox(
+                      height: 36,
+                      child: SearchPill(
+                        controller: _pickerSearch,
+                        palette: PillPalette.cream,
+                        onChanged: (v) => setSheetState(() => query = v),
                       ),
                     ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          kMonsterTilePageMargin,
-                          0,
-                          kMonsterTilePageMargin,
-                          10,
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      height: 36,
+                      child: MenuPill<String>(
+                        palette: PillPalette.cream,
+                        icon: Icons.swap_vert,
+                        label: switch (sortKey) {
+                          'level' => 'Level',
+                          'name' => 'Name',
+                          'carry' => 'Carry',
+                          'combat' => 'Combat',
+                          _ => _isHunt ? 'Catch' : 'Mining',
+                        },
+                        engaged: sortKey != null || !descending,
+                        value: sortKey ?? '',
+                        entries: [
+                          MapEntry('', _isHunt ? 'Catch' : 'Mining'),
+                          _isHunt
+                              ? const MapEntry('combat', 'Combat')
+                              : const MapEntry('carry', 'Carry'),
+                          const MapEntry('level', 'Level'),
+                          const MapEntry('name', 'Name'),
+                        ],
+                        trailing: PixelIcon(
+                          descending ? Icons.arrow_downward : Icons.arrow_upward,
+                          size: 14,
+                          color: UiPalette.goldInk,
                         ),
-                        child: _pickerStage(
-                          candidates,
-                          swapping,
-                          preview,
-                          sheetCtx,
-                          setSheetState,
-                          (p) => setSheetState(() {
-                            preview = p;
-                            previewed.value = p;
-                          }),
-                        ),
+                        selectedTrailing: descending ? '↓' : '↑',
+                        onSelected: (v) => setSheetState(() {
+                          final picked = v.isEmpty ? null : v;
+                          if (picked == sortKey) {
+                            descending = !descending;
+                          } else {
+                            sortKey = picked;
+                            descending = true;
+                          }
+                        }),
                       ),
                     ),
                   ],
-                );
-              },
-            ),
-          ),
-          // Tutorial: the roster card, then its Add button — nothing else here
-          // is reachable (sibling of the scaffold so the header dims too).
-          if (_huntTutorial)
-            ValueListenableBuilder<CreatureInstance?>(
-              valueListenable: previewed,
-              builder: (_, p, _) => IntroSpotlightOverlay(
-                key: ValueKey(p == null),
-                anchorName: p == null ? 'hunt-picker-card' : 'hunt-picker-add',
-                hint: p == null
-                    ? 'Tap your monster.'
-                    : 'Add it to the hunt group.',
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: _pickerStage(
+                    candidates,
+                    swapping,
+                    preview,
+                    sheetCtx,
+                    setSheetState,
+                    (p) => setSheetState(() {
+                      preview = p;
+                      previewed.value = p;
+                    }),
+                  ),
+                ),
               ),
-            ),
-        ],
+              // Tutorial: the roster card, then its Add button — nothing else
+              // here is reachable (sibling of the scaffold so the header dims
+              // too).
+              if (_huntTutorial)
+                ValueListenableBuilder<CreatureInstance?>(
+                  valueListenable: previewed,
+                  builder: (_, p, _) => IntroSpotlightOverlay(
+                    key: ValueKey(p == null),
+                    anchorName: p == null
+                        ? 'hunt-picker-card'
+                        : 'hunt-picker-add',
+                    hint: p == null
+                        ? 'Tap your monster.'
+                        : 'Add it to the hunt group.',
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
     previewed.dispose();
@@ -968,21 +965,47 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
     Widget? action;
     if (c != null) {
       final picked = _selected.contains(c.id);
+      // What the points mean in the spot's resource: mining = units/hour,
+      // carry = units per trip.
+      final spot = widget.target.spot;
+      final dials = spot == null ? null : gatherDefFor(spot.resource);
       rows = [
         pickerCompareRow(
           _isHunt ? 'Catch' : 'Mining',
           from: now == null ? null : stat(now),
           to: stat(c),
+          note: dials == null || _isHunt
+              ? null
+              : '${_fmtNum(dials.ratePerHour(stat(c)))} ${spot!.resource}/h',
         ),
-        pickerCompareRow(
-          'Carry',
-          from: now?.statValue(CreatureStat.carry),
-          to: c.statValue(CreatureStat.carry),
-        ),
+        // A hunt is fought before it is caught: the four fighting stats, one
+        // row each. A gather shows carry (the load cap).
+        if (_isHunt)
+          for (final s in const [
+            CreatureStat.hp,
+            CreatureStat.attack,
+            CreatureStat.defense,
+            CreatureStat.speed,
+          ])
+            pickerCompareRow(
+              s.label,
+              from: now?.statValue(s),
+              to: c.statValue(s),
+            )
+        else
+          pickerCompareRow(
+            'Carry',
+            from: now?.statValue(CreatureStat.carry),
+            to: c.statValue(CreatureStat.carry),
+            note: dials == null
+                ? null
+                : '${_fmtNum(dials.loadCap(c.statValue(CreatureStat.carry)))} '
+                      '${spot!.resource}',
+          ),
       ];
       action = pickerChooseButton(
         label: swapping
-            ? 'Swap in'
+            ? 'Change'
             : (picked ? 'Remove from group' : 'Add to group'),
         onTap: () {
           if (_swapTargetId != null) {
@@ -1003,18 +1026,17 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
         },
       );
     }
+    _topMemo = null; // summed again once for this build, see [_crewCard]
     return PickerStage(
-      banner: pickerBanner(
-        _isHunt ? 'HUNT' : 'MINING',
-        swapping ? 'Pick the replacement' : 'Pick who joins the group',
-        trailing: Text(
-          '${_members.length} / $_groupCap',
-          style: Ui.value(size: 16).copyWith(color: UiPalette.gold),
-        ),
-      ),
-      currentLabel: swapping ? 'SWAPPING OUT' : 'FREE SEAT',
-      current: now == null ? null : CreatureCard(creature: now, showHp: false),
-      preview: c == null ? null : CreatureCard(creature: c, showHp: false),
+      // Same frame as the building's post screen (user 2026-12-05).
+      gridTopBleed: 10,
+      showCurrent: now != null,
+      tileWidth: 112,
+      tileExtra: 14,
+      currentLabel: '',
+      cardAspect: CreatureCrewCard.width / CreatureCrewCard.height,
+      current: now == null ? null : _crewCard(now),
+      preview: c == null ? null : _crewCard(c),
       currentCreature: now,
       previewCreature: c,
       plateTitle: c?.displayName,
@@ -1055,47 +1077,77 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
     ValueChanged<CreatureInstance> onPreview,
   ) {
     final picked = _selected.contains(c.id);
-    return pickerPreviewFrame(
-      active: preview?.id == c.id,
-      // The strip's Wrap gives a tile a width and no height; this Stack only
-      // holds positioned children, so without a shape of its own it had
-      // infinite height and the picker never opened ("wenn ich auf das plus
-      // drücke, kommt nichts").
-      child: AspectRatio(
-        aspectRatio: kMonsterTileAspect,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Opacity(
-                opacity: picked ? 0.45 : 1,
-                child: CreatureCard(
-                  creature: c,
-                  showHp: false,
-                  // The stat this trip is actually judged on, in the tile
-                  // itself (user 2026-08-31: "den gleichen Stil übernehmen" —
-                  // the work-post picker's flag on the tile)
-                  // instead of a caption line below it.
-                  extras: [
-                    TileValue(
-                      _isHunt ? 'Catch' : 'Mining',
-                      _isHunt
-                          ? c.statValue(CreatureStat.catchRate)
-                          : gatherPowerOf(c),
-                    ),
-                  ],
-                  onTap: () => onPreview(c),
-                ),
+    // The very card the building's post screen shows (user 2026-12-05).
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        pickerPreviewFrame(
+          active: preview?.id == c.id,
+          child: Opacity(
+            opacity: picked ? 0.45 : 1,
+            child: Pressable(
+              onTap: () => onPreview(c),
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final u = box.maxWidth / CreatureCrewCard.width;
+                  return SizedBox(
+                    width: box.maxWidth,
+                    height: CreatureCrewCard.height * u,
+                    child: _crewCard(c, u: u),
+                  );
+                },
               ),
             ),
-            if (picked)
-              const Positioned(
-                top: 2,
-                left: 2,
-                child: PixelIcon(Icons.check_circle, size: 18, color: kAccent),
-              ),
-          ],
+          ),
         ),
-      ),
+        SizedBox(
+          height: 14,
+          child: Center(
+            child: Text(
+              picked ? 'In group' : 'Free',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Ui.dim(size: 10).copyWith(
+                color: picked ? UiPalette.textSoft : UiPalette.better,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The crew card the building screen uses, reading this trip's stat
+  /// (catch rate on a hunt, mining power on a gather).
+  /// The best stat among [_available], summed once per picker build (perf
+  /// 2026-12-09: every card re-summed the whole list, O(n²)).
+  int? _topMemo;
+
+  Widget _crewCard(CreatureInstance c, {double u = 1}) {
+    int stat(CreatureInstance m) =>
+        (_isHunt ? m.statValue(CreatureStat.catchRate) : gatherPowerOf(m))
+            .round();
+    final top = _topMemo ??= _available.fold<int>(1, (m, x) {
+      final v = stat(x);
+      return v > m ? v : m;
+    });
+    return CreatureCrewCard(
+      face: CreatureFace.of(c),
+      name: c.displayName,
+      figure: 'Lv ${c.level}',
+      stat: stat(c) / top,
+      statLabel: '${stat(c)}',
+      statIcon: _isHunt
+          ? CreatureStat.catchRate.iconKey
+          : CreatureStat.gathering.iconKey,
+      // A hunt is fought before it is caught, so the fighting stats matter
+      // next to catch; carry only fills a gather load.
+      moreStats: [
+        _isHunt
+            ? (CreatureStat.attack.iconKey, '${combatPower(c)}')
+            : (CreatureStat.carry.iconKey, '${c.statValue(CreatureStat.carry)}'),
+      ],
+      u: u,
     );
   }
 

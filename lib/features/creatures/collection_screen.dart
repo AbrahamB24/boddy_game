@@ -23,6 +23,7 @@ import 'services/creature_power.dart';
 import 'services/creatures_controller.dart';
 import 'starter_preview_screen.dart';
 import 'teams_screen.dart';
+import 'widgets/element_rail.dart';
 import 'widgets/trading_card.dart';
 import 'widgets/creature_card.dart';
 import '../../core/theme/voxel_icons.dart';
@@ -122,8 +123,11 @@ class _CollectionScreenState extends State<CollectionScreen> {
       }
       return true;
     }).toList();
+    // Summed once per monster, not twice per comparison (perf 2026-12-09).
+    final power = Map<CreatureInstance, int>.identity();
+    int powerOf(CreatureInstance c) => power[c] ??= totalPower(c);
     int byPower(CreatureInstance a, CreatureInstance b) =>
-        totalPower(b).compareTo(totalPower(a));
+        powerOf(b).compareTo(powerOf(a));
     switch (_sort) {
       case _SortMode.newest:
         break; // controller order IS catch order
@@ -247,7 +251,18 @@ class _CollectionScreenState extends State<CollectionScreen> {
       child: Column(
         children: [
           _hub(
-            icon: Icons.shield,
+            // Team = the group in front, crossed swords behind (user 2026-12-05).
+            art: const SizedBox(
+              width: 26,
+              height: 24,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(top: -1, child: GameIcon('swords', size: 24)),
+                  Positioned(bottom: -1, child: GameIcon('groups', size: 18)),
+                ],
+              ),
+            ),
             tip: teams.isEmpty ? 'Teams · none yet' : 'Teams · ${teams.length}',
             stat: 'Teams',
             onTap: () async {
@@ -267,9 +282,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
             ),
           ),
           _hub(
-            icon: Icons.castle,
-            tip: 'Lairs · $lairs',
-            stat: 'Lairs',
+            icon: Icons.fitness_center,
+            tip: 'Training · $lairs',
+            stat: 'Training',
             onTap: () async {
               await pushMenu(context, const LairScreen());
               if (mounted) setState(() {});
@@ -289,7 +304,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
   /// One hub = ONE small button (user 2026-11-10): the door's glyph with its
   /// one figure underneath; the full name is the tooltip.
   Widget _hub({
-    required IconData icon,
+    IconData? icon,
+    Widget? art,
     required String tip,
     required String stat,
     required VoidCallback onTap,
@@ -308,11 +324,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              PixelIcon(
-                  icon,
-                  size: 20,
-                  color: highlight ? UiPalette.ink : UiPalette.text,
-                ),
+              art ??
+                  PixelIcon(
+                    icon!,
+                    size: 20,
+                    color: highlight ? UiPalette.ink : UiPalette.text,
+                  ),
               const SizedBox(height: 3),
               Text(
                 stat,
@@ -789,64 +806,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
   /// The element filter as a rail of pixel-icon buttons. Never scrolls: the
   /// nine buttons share whatever height there is (user 2026-11-10), the icons
   /// shrinking with them.
-  Widget _elementRail() {
-    final entries = <(String, String, bool, VoidCallback)>[
-      // No "All" star: several types can be switched on at once; none on =
-      // everything shows (user 2026-11-17).
-      for (final e in CreatureElement.values)
-        if (e != CreatureElement.neutral)
-          (
-            e.label,
-            _elementIconKey(e),
-            _elementFilters.contains(e),
-            () => setState(() {
-              if (!_elementFilters.remove(e)) _elementFilters.add(e);
-            }),
-          ),
-    ];
-    return LayoutBuilder(
-      builder: (context, box) {
-        const gap = 4.0;
-        final n = entries.length;
-        final side = ((box.maxHeight - gap * (n - 1)) / n).clamp(22.0, 40.0);
-        final icon = side >= 34 ? 24.0 : 16.0;
-        return Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            for (var i = 0; i < n; i++) ...[
-              if (i > 0) const SizedBox(height: gap),
-              Tooltip(
-                message: entries[i].$1,
-                child: Pressable(
-                  onTap: entries[i].$4,
-                  child: Container(
-                    width: side + 4,
-                    height: side,
-                    alignment: Alignment.center,
-                    // The kit's stepped plate: gold while this element is on.
-                    decoration: entries[i].$3 ? selectedTab() : menuButton(),
-                    child: GameIcon(entries[i].$2, size: icon),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        );
-      },
-    );
-  }
-
-  static String _elementIconKey(CreatureElement e) => switch (e) {
-    CreatureElement.fire => 'flame',
-    CreatureElement.ice => 'ice',
-    CreatureElement.plant => 'sprout',
-    CreatureElement.lightning => 'bolt',
-    CreatureElement.water => 'drop',
-    CreatureElement.stone => 'stone',
-    CreatureElement.light => 'sun',
-    CreatureElement.shadow => 'moon',
-    CreatureElement.neutral => 'star',
-  };
+  Widget _elementRail() => ElementRail(
+    selected: _elementFilters,
+    onToggle: (e) => setState(() {
+      if (!_elementFilters.remove(e)) _elementFilters.add(e);
+    }),
+  );
 
   void _openCreature(CreatureInstance c) =>
       pushMenu(context, CreatureDetailScreen(creatureId: c.id));
@@ -874,7 +839,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
           // own clip would cut them 8 px below it (the hairline's gap), so
           // the grid paints unclipped and this clip reaches up to the line.
           child: ClipRect(
-            clipper: const _ReachUpClipper(8),
+            clipper: const _ReachUpClipper(8, 8),
             child: GridView.builder(
               clipBehavior: Clip.none,
               padding: const EdgeInsets.only(top: 14, bottom: 10, right: 6),
@@ -901,14 +866,15 @@ class _CollectionScreenState extends State<CollectionScreen> {
 /// Clips to the child's box, but [up] pixels taller at the top.
 class _ReachUpClipper extends CustomClipper<Rect> {
   final double up;
-  const _ReachUpClipper(this.up);
+  final double down;
+  const _ReachUpClipper(this.up, [this.down = 0]);
 
   @override
   Rect getClip(Size size) =>
-      Rect.fromLTWH(0, -up, size.width, size.height + up);
+      Rect.fromLTWH(0, -up, size.width, size.height + up + down);
 
   @override
-  bool shouldReclip(_ReachUpClipper old) => old.up != up;
+  bool shouldReclip(_ReachUpClipper old) => old.up != up || old.down != down;
 }
 
 /// Lifts its child a few pixels while the mouse is over it (web/desktop);

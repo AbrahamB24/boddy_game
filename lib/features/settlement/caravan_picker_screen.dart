@@ -1,17 +1,15 @@
 import 'package:flutter/material.dart' hide Text;
-import '../../core/theme/kit_inputs.dart';
 
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_theme.dart';
 import '../common/widgets/filter_pills.dart';
-import '../common/widgets/monster_tile_grid.dart';
 import '../creatures/models/creature_enums.dart';
 import '../creatures/models/creature_instance.dart';
 import '../creatures/services/creatures_controller.dart';
-import '../creatures/widgets/creature_card.dart';
+import '../creatures/widgets/creature_family.dart';
+import '../../core/ui/pressable.dart';
 import '../creatures/widgets/picker_detail_panel.dart';
 import '../creatures/widgets/picker_stage.dart';
-import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
 /// Filling ONE PLACE in the Market's caravan — the egg picker's twin (the
@@ -43,11 +41,9 @@ class CaravanPickerScreen extends StatefulWidget {
 
 class _CaravanPickerScreenState extends State<CaravanPickerScreen> {
   static final Color _inkSoft = UiPalette.textSoft;
-  static const Color _accent = UiPalette.goldDeep;
 
   /// Room UNDER a tile for its carry/speed line, on top of the tile's own
   /// height. See the grid's comment: a caption must not cost tile.
-  static const double _kCaptionHeight = 17;
 
   static final PillPalette _pills = PillPalette.cream;
 
@@ -70,7 +66,6 @@ class _CaravanPickerScreenState extends State<CaravanPickerScreen> {
     super.dispose();
   }
 
-  int get _cap => _creatures.teamSizeCap;
 
   /// Already in the caravan — shown, but not pickable twice.
   bool _loaded(CreatureInstance c) => widget.selected.any((p) => p.id == c.id);
@@ -99,26 +94,21 @@ class _CaravanPickerScreenState extends State<CaravanPickerScreen> {
         // How full the caravan is — the cap grows with the linear path, so it
         // is worth seeing while you pick rather than discovering when a place
         // stops appearing.
-        trailing: KitReadout('${widget.selected.length}/$_cap'),
+        // Search and sort in the header (user 2026-12-05).
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(height: 36, child: _searchPill()),
+            const SizedBox(width: 8),
+            SizedBox(height: 36, child: _sortPill()),
+          ],
+        ),
         // No card of its own any more (user 2026-09-30, "hier und
         // andernorts sind noch die alten Kästchen vorhanden") —
         // MenuScaffold is already the one card on screen.
         child: Padding(
           padding: const EdgeInsets.fromLTRB(0, 10, 0, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  _searchPill(),
-                  const SizedBox(width: 8),
-                  _sortPill(),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Expanded(child: _stage(options)),
-            ],
-          ),
+          child: _stage(options),
         ),
       );
     },
@@ -130,63 +120,65 @@ class _CaravanPickerScreenState extends State<CaravanPickerScreen> {
   /// neither its level progress nor its wounds are part of that. A tap only
   /// PREVIEWS it in [_detail] now (user 2026-10-05, "Konzept 4") — the panel's
   /// own button is what actually loads it.
+  /// The building screen's crew card, reading carry (what decides a hauler).
+  /// The best carry among [_options], summed once per [_stage] build (perf
+  /// 2026-12-09: every card re-filtered, re-sorted and re-summed the list).
+  int? _topMemo;
+
+  Widget _crewCard(CreatureInstance c, {double u = 1}) {
+    final top = _topMemo ??= _options.fold<int>(1, (m, x) {
+      final v = x.statValue(CreatureStat.carry);
+      return v > m ? v : m;
+    });
+    final v = c.statValue(CreatureStat.carry);
+    return CreatureCrewCard(
+      face: CreatureFace.of(c),
+      name: c.displayName,
+      figure: 'Lv ${c.level}',
+      stat: v / top,
+      statLabel: '$v',
+      statIcon: CreatureStat.carry.iconKey,
+      u: u,
+    );
+  }
+
   Widget _tile(CreatureInstance c) {
     final loaded = _loaded(c);
-    final previewed = _preview?.id == c.id;
-    return Opacity(
-      opacity: loaded ? 0.4 : 1,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // The tile at its OWN height; the caption below is what made the cell
-          // taller, so nothing here has to give any of it back.
-          AspectRatio(
-            aspectRatio: kMonsterTileAspect,
-            child: pickerPreviewFrame(
-              active: previewed,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    // THE tile, with nothing switched off (user 2026-07-27:
-                    // "genau diese Kachel"): the place it lands in on the
-                    // Market is the same tile, so the one you are comparing
-                    // against here has to be too.
-                    child: CreatureCard(
-                      creature: c,
-                      showHp: false,
-                      onTap: loaded
-                          ? null
-                          : () => setState(() => _preview = c),
-                    ),
-                  ),
-                  if (loaded)
-                    const Positioned(
-                      top: 0,
-                      left: 0,
-                      child: PixelIcon(
-                        Icons.check_circle,
-                        size: 18,
-                        color: _accent,
-                      ),
-                    ),
-                ],
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        pickerPreviewFrame(
+          active: _preview?.id == c.id,
+          child: Opacity(
+            opacity: loaded ? 0.4 : 1,
+            child: Pressable(
+              onTap: loaded ? null : () => setState(() => _preview = c),
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final u = box.maxWidth / CreatureCrewCard.width;
+                  return SizedBox(
+                    width: box.maxWidth,
+                    height: CreatureCrewCard.height * u,
+                    child: _crewCard(c, u: u),
+                  );
+                },
               ),
             ),
           ),
-          SizedBox(
-            height: _kCaptionHeight,
-            child: Center(
-              child: Text(
-                '🎒 ${c.statValue(CreatureStat.carry)}   '
-                '⏱ ${c.statValue(CreatureStat.speed)}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Ui.dim(size: 10).copyWith(color: _inkSoft),
+        ),
+        SizedBox(
+          height: 14,
+          child: Center(
+            child: Text(
+              loaded ? 'Loaded' : 'Free',
+              maxLines: 1,
+              style: Ui.dim(size: 10).copyWith(
+                color: loaded ? _inkSoft : UiPalette.better,
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -195,22 +187,30 @@ class _CaravanPickerScreenState extends State<CaravanPickerScreen> {
   Widget _stage(List<CreatureInstance> options) {
     final c = _preview;
     final loaded = c != null && _loaded(c);
+    _topMemo = null; // summed again once for this build, see [_crewCard]
     return PickerStage(
-      currentLabel: 'NEXT HAULER',
-      preview: c == null ? null : CreatureCard(creature: c, showHp: false),
+      gridTopBleed: 10,
+      showCurrent: false,
+      tileWidth: 112,
+      currentLabel: '',
+      cardAspect: CreatureCrewCard.width / CreatureCrewCard.height,
+      preview: c == null ? null : _crewCard(c),
       previewCreature: c,
       tileElements: [for (final o in options) o.species?.element],
       plateTitle: c?.displayName,
       rows: c == null
           ? null
-          : [pickerPlateRow('Carry', '${c.statValue(CreatureStat.carry)}')],
+          : [
+              pickerPlateRow('Carry', '${c.statValue(CreatureStat.carry)}'),
+              pickerPlateRow('Speed', '${c.statValue(CreatureStat.speed)}'),
+            ],
       action: c == null
           ? null
           : pickerChooseButton(
               label: loaded ? 'Already loaded' : 'Add this hauler',
               onTap: loaded ? null : () => Navigator.pop(context, [c]),
             ),
-      tileExtra: _kCaptionHeight,
+      tileExtra: 14,
       emptyText: _query.isEmpty
           ? 'Nobody is free to travel.'
           : 'No monster matches.',

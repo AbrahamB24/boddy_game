@@ -5,7 +5,8 @@ import '../../core/theme/voxel_icons.dart';
 import '../common/widgets/filter_pills.dart';
 import 'models/creature_instance.dart';
 import 'services/creature_power.dart';
-import 'widgets/creature_card.dart';
+import '../../core/ui/pressable.dart';
+import 'widgets/creature_family.dart';
 import 'widgets/picker_detail_panel.dart';
 import 'widgets/picker_stage.dart';
 
@@ -59,6 +60,25 @@ class _MonsterPickerScreenState extends State<MonsterPickerScreen> {
     super.dispose();
   }
 
+  /// Power of every option and the best of them, summed ONCE per build (perf
+  /// 2026-12-09): the sort and every card used to re-sum all options, which
+  /// is O(n²) [totalPower] calls on each tap.
+  Map<CreatureInstance, int> _power = Map.identity();
+  int _top = 1;
+
+  int _powerOf(CreatureInstance c) => _power[c] ?? totalPower(c);
+
+  void _sumPower() {
+    _power = Map.identity();
+    var top = 1;
+    for (final c in widget.options) {
+      final p = totalPower(c);
+      _power[c] = p;
+      if (p > top) top = p;
+    }
+    _top = top;
+  }
+
   List<CreatureInstance> get _filtered {
     final q = _query.trim().toLowerCase();
     final list = [
@@ -69,7 +89,7 @@ class _MonsterPickerScreenState extends State<MonsterPickerScreen> {
       final r = switch (_sortKey) {
         'level' => a.level.compareTo(b.level),
         'name' => a.displayName.compareTo(b.displayName),
-        _ => totalPower(a).compareTo(totalPower(b)),
+        _ => _powerOf(a).compareTo(_powerOf(b)),
       };
       return _descending ? -r : r;
     }
@@ -80,18 +100,36 @@ class _MonsterPickerScreenState extends State<MonsterPickerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    _sumPower();
     final list = _filtered;
     final c = _preview;
     return MenuScaffold(
       title: widget.title,
+      // Search and sort in the header (user 2026-12-05).
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: 36,
+            child: SearchPill(
+              controller: _search,
+              palette: PillPalette.cream,
+              onChanged: (v) => setState(() => _query = v),
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(height: 36, child: _sortPill()),
+        ],
+      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(0, 10, 0, 0),
         child: PickerStage(
-          banner: widget.bannerText == null
-              ? null
-              : pickerBanner(widget.bannerLabel ?? '', widget.bannerText!),
+          gridTopBleed: 10,
+          tileWidth: 112,
+          tileExtra: 14,
+          cardAspect: CreatureCrewCard.width / CreatureCrewCard.height,
           showCurrent: false,
-          preview: c == null ? null : CreatureCard(creature: c, showHp: false),
+          preview: c == null ? null : _crewCard(c),
           previewCreature: c,
           plateTitle: c?.displayName,
           rows: c == null || widget.rowsFor == null ? null : widget.rowsFor!(c),
@@ -102,17 +140,6 @@ class _MonsterPickerScreenState extends State<MonsterPickerScreen> {
                   onTap: () => Navigator.pop(context, c),
                 ),
           emptyText: widget.emptyText,
-          controls: Row(
-            children: [
-              SearchPill(
-                  controller: _search,
-                  palette: PillPalette.cream,
-                  onChanged: (v) => setState(() => _query = v),
-                ),
-              const SizedBox(width: 8),
-              _sortPill(),
-            ],
-          ),
           tiles: [for (final m in list) _tile(m)],
           tileElements: [for (final m in list) m.species?.element],
         ),
@@ -120,13 +147,40 @@ class _MonsterPickerScreenState extends State<MonsterPickerScreen> {
     );
   }
 
-  Widget _tile(CreatureInstance c) => pickerPreviewFrame(
-    active: _preview?.id == c.id,
-    child: CreatureCard(
-      creature: c,
-      showHp: false,
-      onTap: () => setState(() => _preview = c),
-    ),
+  /// The building screen's crew card, reading power.
+  Widget _crewCard(CreatureInstance c, {double u = 1}) {
+    final p = _powerOf(c);
+    return CreatureCrewCard(
+      face: CreatureFace.of(c),
+      name: c.displayName,
+      figure: 'Lv ${c.level}',
+      stat: p / _top,
+      statLabel: '$p',
+      u: u,
+    );
+  }
+
+  Widget _tile(CreatureInstance c) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      pickerPreviewFrame(
+        active: _preview?.id == c.id,
+        child: Pressable(
+          onTap: () => setState(() => _preview = c),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final u = box.maxWidth / CreatureCrewCard.width;
+              return SizedBox(
+                width: box.maxWidth,
+                height: CreatureCrewCard.height * u,
+                child: _crewCard(c, u: u),
+              );
+            },
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
+    ],
   );
 
   Widget _sortPill() => MenuPill<String>(

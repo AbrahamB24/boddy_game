@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart' hide Text;
-import '../../core/theme/kit_inputs.dart';
 import '../../core/theme/kit_buttons.dart';
 
 import '../../core/theme/ui_kit.dart';
@@ -16,8 +15,7 @@ import 'models/saved_team.dart';
 import 'services/battle_rewards.dart';
 import 'services/creature_power.dart';
 import 'services/creatures_controller.dart';
-import '../common/widgets/monster_tile_grid.dart' show kMonsterTileAspect;
-import 'widgets/creature_card.dart';
+import 'widgets/creature_family.dart';
 import 'widgets/enemy_card.dart';
 import 'widgets/trading_card.dart';
 import 'widgets/picker_detail_panel.dart';
@@ -577,7 +575,9 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
         _selected.add(c.id);
       }
     });
-    return slotIndex != null || _selected.length >= widget.partySize;
+    // Always back to the team overview (user 2026-12-06): the next monster is
+    // picked from there.
+    return true;
   }
 }
 
@@ -661,9 +661,23 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
   Widget build(BuildContext context) => Stack(
     children: [
       MenuScaffold(
-        title: 'Who fights?',
-        trailing: KitReadout(
-          '${widget.chosen()} of ${widget.partySize} chosen',
+        title: 'Pick a monster',
+        // Search and sort live in the header, as on the building's post
+        // screen (user 2026-12-05); the "n of n chosen" readout is gone.
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 36,
+              child: SearchPill(
+                controller: _search,
+                palette: _pills,
+                onChanged: (v) => setState(() => _query = v),
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(height: 36, child: _sortPill()),
+          ],
         ),
         // No card of its own any more (user 2026-09-30, "hier und
         // andernorts sind noch die alten Kästchen vorhanden") —
@@ -694,18 +708,18 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
     final c = _preview;
     final now = widget.current;
     final picked = c != null && widget.isPicked(c);
+    _topMemo = null; // summed again once for this build, see [_crewCard]
     return PickerStage(
-      banner: pickerBanner(
-        'BATTLE TEAM',
-        widget.seat == null
-            ? 'Pick the next fighter'
-            : 'Pick who takes seat ${widget.seat! + 1}',
-      ),
-      currentLabel: widget.seat == null
-          ? 'NEXT SEAT'
-          : 'SEAT ${widget.seat! + 1}',
-      current: now == null ? null : CreatureCard(creature: now, showHp: true),
-      preview: c == null ? null : CreatureCard(creature: c, showHp: true),
+      combat: true,
+      // Same frame as the building's post screen (user 2026-12-05).
+      gridTopBleed: 10,
+      showCurrent: now != null,
+      tileWidth: 112,
+      tileExtra: 14,
+      currentLabel: '',
+      cardAspect: CreatureCrewCard.width / CreatureCrewCard.height,
+      current: now == null ? null : _crewCard(now),
+      preview: c == null ? null : _crewCard(c),
       currentCreature: now,
       previewCreature: c,
       plateTitle: c?.displayName,
@@ -721,26 +735,36 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
       action: c == null
           ? null
           : pickerChooseButton(
-              label: picked ? 'Remove' : (now == null ? 'Place' : 'Swap'),
+              label: picked ? 'Remove' : (now == null ? 'Place' : 'Change'),
               onTap: () {
                 final close = widget.onPick(c);
                 setState(() {});
                 if (close) Navigator.pop(context);
               },
             ),
-      controls: Row(
-        children: [
-          SearchPill(
-              controller: _search,
-              palette: _pills,
-              onChanged: (v) => setState(() => _query = v),
-            ),
-          const SizedBox(width: 8),
-          _sortPill(),
-        ],
-      ),
       tiles: [for (final c in _filtered) _tile(c)],
       tileElements: [for (final c in _filtered) c.species?.element],
+    );
+  }
+
+  /// The crew card the building screen uses, reading combat power.
+  /// The best combat power of [widget.ready], summed once per [_stage] build
+  /// (perf 2026-12-09: every card re-summed all of them, O(n²)).
+  int? _topMemo;
+
+  Widget _crewCard(CreatureInstance c, {double u = 1}) {
+    final top = _topMemo ??= widget.ready.fold<int>(1, (m, x) {
+      final p = combatPower(x);
+      return p > m ? p : m;
+    });
+    final p = combatPower(c);
+    return CreatureCrewCard(
+      face: CreatureFace.of(c),
+      name: c.displayName,
+      figure: 'Lv ${c.level}',
+      stat: p / top,
+      statLabel: '$p',
+      u: u,
     );
   }
 
@@ -754,51 +778,62 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
     // card inside the Stack below then asked for an infinite one — the picker
     // blanked and threw while the tutorial spotlight was on (live QA
     // 2026-11-25: a dead, dimmed screen right after tapping "Add").
-    final card = AspectRatio(
-      aspectRatio: kMonsterTileAspect,
-      child: Stack(
-        children: [
-          Opacity(
-            opacity: picked ? 0.45 : 1,
-            child: pickerPreviewFrame(
-              active: previewed,
-              child: CreatureCard(
-                creature: c,
-                showHp: true,
-                onTap: () {
-                  if (widget.isTutorial) {
-                    final close = widget.onPick(c);
-                    setState(() {});
-                    if (close) Navigator.pop(context);
-                    return;
-                  }
-                  setState(() => _preview = c);
-                },
+    // The very card the building's post screen shows (user 2026-12-05).
+    final card = pickerPreviewFrame(
+      active: previewed,
+      child: Opacity(
+        opacity: picked ? 0.45 : 1,
+        child: Pressable(
+          onTap: () {
+            if (widget.isTutorial) {
+              final close = widget.onPick(c);
+              setState(() {});
+              if (close) Navigator.pop(context);
+              return;
+            }
+            setState(() => _preview = c);
+          },
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final u = box.maxWidth / CreatureCrewCard.width;
+              return SizedBox(
+                width: box.maxWidth,
+                height: CreatureCrewCard.height * u,
+                child: _crewCard(c, u: u),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    final tile = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        card,
+        SizedBox(
+          height: 14,
+          child: Center(
+            child: Text(
+              picked ? 'In team' : 'Ready',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Ui.dim(size: 10).copyWith(
+                color: picked ? UiPalette.textSoft : UiPalette.better,
               ),
             ),
           ),
-          if (picked)
-            const Positioned(
-              top: 2,
-              left: 2,
-              child: PixelIcon(
-                Icons.check_circle,
-                size: 18,
-                color: UiPalette.better,
-              ),
-            ),
-        ],
-      ),
+        ),
+      ],
     );
     // The tutorial's one ready monster (see [IntroSpotlightOverlay] above) —
     // untagged once picked, since picking it closes the picker anyway.
     if (widget.isTutorial && !picked) {
       return KeyedSubtree(
         key: IntroSpotlightAnchors.of('teampicker-tile'),
-        child: card,
+        child: tile,
       );
     }
-    return card;
+    return tile;
   }
 
   Widget _sortPill() => MenuPill<String>(
