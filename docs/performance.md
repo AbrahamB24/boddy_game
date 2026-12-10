@@ -205,6 +205,12 @@ wieder entfernt — bei Bedarf neu einbauen und danach wieder entfernen.
    per Playwright-CDP `Profiler.start/stop`, Selbst-/Inklusivzeit nach
    Funktion. `main.dart.js:<Zeile>` → Klasse: rückwärts nach
    `A.<Klasse>.prototype = {` suchen.
+7. **Kampf im Web erreichen (Runde 6):** Wegwerf-Account, Monster vorher per
+   REST heilen (`PATCH /rest/v1/creatures?user_id=eq.<eigene id>` mit
+   `current_hp: -1`, nur eigene Zeilen), dann „Welcome back"-Continue
+   (466,298) ×2 → Schnellmenü (830,403) → Map (327,390) → Gegnerkarte (620,382)
+   → Fight (855,390) → Attack (364,401) / Spark (548,401). rAF-Intervalle per
+   `addInitScript` sammeln — kein Dart-Probe nötig.
 6. **Vorher Last prüfen:** `Get-Process chrome-headless-shell` — ein verwaister
    Headless-Chrome (SwiftShader) hat einmal tagelang ~6 Kerne gefressen; die
    absoluten Zeiten sind dann wertlos, nur abwechselnde A/B-Läufe zählen.
@@ -334,25 +340,56 @@ Fixes:
   Objekte, also kein Effekt (die Spalten liegen schon unter einer
   Opacity-Ebene).
 
+## Runde 6, 2026-12-10: Picker lazy, Karten-Rebuild, Kampf-Effekte, Culling
+
+| Szenario | Messgrösse | vorher | nachher | Methode |
+|---|---|---|---|---|
+| Monster-Picker öffnen, 100 Monster | gebaute Karten | 100 | 8 (12 beim Scrollen) | Widget-Test |
+| dito | Position der sichtbaren Karten | — | identisch (alle 8 Rechtecke gleich) | Widget-Test |
+| Karte, 100 Häuser + 300 Strassen: ein Eltern-Neuaufbau (= jede Controller-Meldung, z. B. 10-s-Tick) | zusätzliche Element-Rebuilds | +817 | +17 | Widget-Test, Ambient-Takt als Kontrolle abgezogen |
+| dito | zusätzliche Paints | 0 | 0 | dito |
+| Kampf erster Treffer/erster Angriff (Web-Release, kalte Shader, 3 A/B-Paare) | grösstes rAF-Intervall | 33 ms | 33 ms (mit Vorwärmen) | Playwright headed, d3d11 |
+
+Fixes:
+- **`PickerStage._grid` lazy:** `ListView.builder` über Zeilen (je eine `Row`,
+  8 px Abstand, oben bündig, gleiche Spaltenzahl wie der alte `Wrap`) statt
+  `Wrap` in `SingleChildScrollView`. Gebaut wird nur, was nahe der Sicht ist.
+- **Karte bei Eltern-Neuaufbau:** Die `KeyedSubtree`-Hülle jeder Kachel
+  (`_keyedTile`) und die Nachtlichter (`_nightLightOf`, `_lightCache`) werden
+  wiederverwendet, solange Gebäude und Def dieselben Objekte sind — vorher
+  neu je Build (Nachtlichter: `Positioned` → `_NightLightsOf` →
+  `AnimatedBuildingArt` je Haus). Gepinnt: `test/map_parent_rebuild_test.dart`.
+
+Gemessen und **bewusst nicht** geändert:
+- **Kampf-Effekte vorwärmen:** Ein Vorwärmer (jede `BattleFxKind`, Flug-Orbs
+  mit Unschärfe, Status-Ambient unter dem Ladescreen) brachte nichts — erster
+  Angriff max 33 ms, erster Spark 17–34 ms mit wie ohne. Wieder ausgebaut.
+  Die Effekte kompilieren im Web keine spürbaren Shader.
+- **Gebäude-Culling:** Beim Start-Zoom liegen 275 von 304 Ebenen der Karte im
+  Bild (100 Häuser, kompaktes Dorf) → Culling spart dort ~10 %; nah
+  herangezoomt waren Pan/Idle schon Build ~12 ms / Raster ~8 ms (Runde 3).
+  Gewinn klein, Risiko in `settlement_map.dart` hoch → offen gelassen.
+- **HUD der Siedlungs-Ansicht:** Der Rest des Screens (Chrome/HUD) baut bei
+  jeder Meldung weiter neu; der `SettlementScreen` lässt sich im Test nicht
+  ohne Supabase bauen, die Karte (der grosse Teil) ist erledigt.
+
+Neuer Befund: **Kampfeintritt** hat in allen 6 Läufen 3–4 Frames über 50 ms
+(max 117–150 ms, mit und ohne Vorwärmen) — Ursache noch nicht zugeordnet
+(Kandidaten: Seitenübergang, Sheet-Dekodierung der Gegner, Intro).
+
 ## Offene Hebel (nach erwartetem Gewinn)
 
-0. **Picker-Kartenleiste ist nicht lazy** (`PickerStage._grid`: `Wrap` in
-   `SingleChildScrollView`): beim Öffnen werden alle Karten gebaut und gelayoutet.
-   Seit Runde 5 malen ferne Karten nicht mehr, gebaut werden sie weiter.
-   Lazy-Gitter wäre der nächste Schritt (Kacheln haben unterschiedliche Höhen
-   → `SliverGrid` mit fester Höhe nur, wo alle Kacheln gleich sind).
-0. **Siedlungs-Ansicht baut bei jedem Controller-Notify komplett neu**
-   (`settlement_screen.dart` `_rebuild` auf `SettlementController`,
-   `ExpeditionController`, `PvpNotifier`, …); der 10-s-Produktionstick
-   notifiziert immer. Kacheln kommen aus `_tileCache`, aber Chrome/HUD und die
-   Kartenschleife laufen. Nicht gemessen; Kandidat für einen Rebuild-Zuschnitt
-   (HUD in eigene `ListenableBuilder`).
+0. **Kampfeintritt-Spitzen** 117–150 ms (siehe Runde 6) — per CPU-Profil
+   (`--profile` + CDP) zuordnen.
+0. **HUD-Rebuild** der Siedlungs-Ansicht bei jeder Controller-Meldung (nur
+   noch Chrome/HUD, die Karte ist gecacht) — HUD in eigene `ListenableBuilder`.
 
 1. Monsters-Screen: das Bauen selbst kostet beim Öffnen noch 45–160 ms Build
    (warm wie kalt). Kandidat: Grid/Filter-Leiste zerlegen.
 2. Gebäude-Ambient bei Start-Zoom bleibt der grösste Kartenposten (fast alle
    Häuser in Sicht, 11 Hz).
-3. Widget-Culling der Gebäude/Strassen (Hit-Test unberührt) — hohes Risiko.
+3. Widget-Culling der Gebäude/Strassen (Hit-Test unberührt) — hohes Risiko,
+   laut Runde 6 beim Start-Zoom nur ~10 % Ebenen ausserhalb der Sicht.
 4. Kampf-Precache (Web) für Arten ohne Sheets nutzt `NetworkImage` ohne
    `cacheWidth` → Key-Mismatch; Zielbreite ist dort unbekannt.
 5. **Supabase-Zeilenlimit:** `SettlementService.loadBuildings` lädt

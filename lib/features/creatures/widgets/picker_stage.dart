@@ -6,7 +6,6 @@ import '../../../core/theme/voxel_icons.dart';
 import '../../../core/theme/voxel_kit.dart' show vr;
 import '../../../core/ui/game_text.dart';
 import '../../../core/ui/pressable.dart';
-import '../../../core/ui/scroll_cue.dart';
 import '../../common/widgets/monster_tile_grid.dart';
 import '../models/creature_enums.dart';
 import '../models/creature_instance.dart';
@@ -26,7 +25,12 @@ import 'picker_detail_panel.dart';
 
 /// One "old → new" line on the stage's plate, with a green/red change chip.
 /// [from] null = nothing in the seat yet, so only the new figure shows.
-Widget pickerCompareRow(String label, {int? from, required int to}) {
+Widget pickerCompareRow(
+  String label, {
+  int? from,
+  required int to,
+  String? note,
+}) {
   final d = from == null ? null : to - from;
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 2),
@@ -37,7 +41,7 @@ Widget pickerCompareRow(String label, {int? from, required int to}) {
           width: 68,
           child: Text(
             label,
-            style: Ui.dim(size: 13).copyWith(color: UiPalette.textSoft),
+            style: Ui.dim(size: 14).copyWith(color: UiPalette.textSoft),
           ),
         ),
         if (from != null) ...[
@@ -51,17 +55,35 @@ Widget pickerCompareRow(String label, {int? from, required int to}) {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: PixelIcon(Icons.arrow_forward, size: 15, color: UiPalette.textSoft),
+            child: PixelIcon(
+              Icons.arrow_forward,
+              size: 15,
+              color: UiPalette.textSoft,
+            ),
           ),
         ],
         SizedBox(
           width: 42,
           child: Text(
             '$to',
-            style: Ui.value(size: 16).copyWith(color: UiPalette.text),
+            style: Ui.value(size: 14).copyWith(color: UiPalette.text),
           ),
         ),
         if (d != null && d != 0) _pickerDelta(d),
+        if (note != null) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: PixelIcon(
+              Icons.arrow_forward,
+              size: 15,
+              color: UiPalette.textSoft,
+            ),
+          ),
+          Text(
+            note,
+            style: Ui.dim(size: 14).copyWith(color: UiPalette.textSoft),
+          ),
+        ],
       ],
     ),
   );
@@ -105,7 +127,9 @@ Widget pickerPlateRow(String label, String value, {Color? valueColor}) =>
           ),
           Text(
             value,
-            style: Ui.value(size: 15).copyWith(color: valueColor ?? UiPalette.text),
+            style: Ui.value(
+              size: 15,
+            ).copyWith(color: valueColor ?? UiPalette.text),
           ),
         ],
       ),
@@ -160,7 +184,73 @@ String pickerElementIconKey(CreatureElement e) => switch (e) {
   CreatureElement.neutral => 'star',
 };
 
+const _kPickerElements = [
+  CreatureElement.fire,
+  CreatureElement.ice,
+  CreatureElement.plant,
+  CreatureElement.lightning,
+  CreatureElement.water,
+  CreatureElement.stone,
+  CreatureElement.light,
+  CreatureElement.shadow,
+];
+
+/// The type filter of a [PickerStage], held by the screen so the buttons can
+/// stand in the screen's own header ([PickerTypeRow]) while the stage filters
+/// its cards by it. Several types at once; none on = everyone.
+class PickerFilter extends ChangeNotifier {
+  final Set<CreatureElement> elements = {};
+
+  void toggle(CreatureElement e) {
+    if (!elements.remove(e)) elements.add(e);
+    notifyListeners();
+  }
+}
+
+/// The eight type buttons in one row, for a header (user 2026-12-05: "die
+/// Typicons auf die gleiche Linie wie Fish Shop").
+class PickerTypeRow extends StatelessWidget {
+  final PickerFilter filter;
+  final double size;
+  const PickerTypeRow({super.key, required this.filter, this.size = 34});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: filter,
+    builder: (context, _) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < _kPickerElements.length; i++) ...[
+          if (i > 0) const SizedBox(width: 4),
+          Tooltip(
+            message: _kPickerElements[i].label,
+            child: Pressable(
+              onTap: () => filter.toggle(_kPickerElements[i]),
+              child: Container(
+                width: size,
+                height: size,
+                alignment: Alignment.center,
+                decoration: filter.elements.contains(_kPickerElements[i])
+                    ? selectedTab()
+                    : menuButton(),
+                child: GameIcon(
+                  pickerElementIconKey(_kPickerElements[i]),
+                  size: size - 12,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
 class PickerStage extends StatefulWidget {
+  /// A filter the screen owns (its buttons are a [PickerTypeRow] elsewhere);
+  /// the stage then draws no rail of its own.
+  final PickerFilter? filter;
+
   /// The monster standing in the seat now, as a [CreatureCard]; null shows the
   /// dashed empty seat.
   final Widget? current;
@@ -211,12 +301,44 @@ class PickerStage extends StatefulWidget {
   /// Overrides the card width of the strip.
   final double? tileWidth;
 
+  /// Width / height of the sidebar's cards ([current] and [preview]).
+  final double cardAspect;
+
   /// What the screen needs from the pick (requirement, enemy, route…), shown
   /// above the grid. Null = nothing.
   final Widget? banner;
 
+  /// Only a pick FOR A BATTLE shows power and the four combat figures (user
+  /// 2026-12-05: "nur das festhalten, was für den Kampf wichtig ist bei einem
+  /// Kampf, für das Gebäude bei einem Gebäude, für Expeditionen etc."). Every
+  /// other seat — a building post, an expedition, a hauler, a breeding parent —
+  /// shows what that seat reads, through [rows], and nothing else.
+  final bool combat;
+
+  /// How far the card grid's scroll area reaches up past its own top (to the
+  /// divider above), with the content padded down by the same amount.
+  final double gridTopBleed;
+
+  /// Shrinks the sidebar's cards to give [rows] more room (breeding: the stat
+  /// table). 1 = the usual size.
+  final double cardScale;
+
+  /// Extra lines shown after [rows], laid out at the panel's full width (not
+  /// wrapped in a scale-down box, so they may use Expanded).
+  final List<Widget>? wideRows;
+
+  /// No card row in the side panel at all: [wideRows] get all of it (breeding
+  /// parents, user 2026-12-06).
+  final bool hideCards;
+
   const PickerStage({
+    this.wideRows,
+    this.hideCards = false,
+    this.cardScale = 1,
+    this.gridTopBleed = 0,
     this.banner,
+    this.filter,
+    this.combat = false,
     super.key,
     this.current,
     this.currentLabel = 'NOW',
@@ -236,6 +358,7 @@ class PickerStage extends StatefulWidget {
     this.showCurrent = true,
     this.railOnTop = false,
     this.tileWidth,
+    this.cardAspect = kMonsterTileAspect,
   });
 
   @override
@@ -244,18 +367,35 @@ class PickerStage extends StatefulWidget {
 
 class _PickerStageState extends State<PickerStage> {
   /// Several types at once; empty = no constraint (as in the library).
-  final Set<CreatureElement> _filters = {};
+  final Set<CreatureElement> _own = {};
+  Set<CreatureElement> get _filters => widget.filter?.elements ?? _own;
 
-  static const _railElements = [
-    CreatureElement.fire,
-    CreatureElement.ice,
-    CreatureElement.plant,
-    CreatureElement.lightning,
-    CreatureElement.water,
-    CreatureElement.stone,
-    CreatureElement.light,
-    CreatureElement.shadow,
-  ];
+  static const _railElements = _kPickerElements;
+
+  void _refilter() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.filter?.addListener(_refilter);
+  }
+
+  @override
+  void didUpdateWidget(PickerStage old) {
+    super.didUpdateWidget(old);
+    if (old.filter != widget.filter) {
+      old.filter?.removeListener(_refilter);
+      widget.filter?.addListener(_refilter);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.filter?.removeListener(_refilter);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -263,9 +403,8 @@ class _PickerStageState extends State<PickerStage> {
       final w = box.maxWidth.isFinite ? box.maxWidth : 700.0;
       final h = box.maxHeight.isFinite ? box.maxHeight : 330.0;
       final sideW = (w * 0.37).clamp(230.0, 340.0);
-      final tileW =
-          widget.tileWidth ?? (h < 300 ? 66.0 : 78.0);
-      final hasRail = widget.tileElements != null;
+      final tileW = widget.tileWidth ?? (h < 300 ? 66.0 : 78.0);
+      final hasRail = widget.tileElements != null && widget.filter == null;
       final above = widget.railOnTop && widget.controls != null;
       final body = Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -285,7 +424,29 @@ class _PickerStageState extends State<PickerStage> {
                   SizedBox(height: 36, child: widget.controls),
                   const SizedBox(height: 8),
                 ],
-                Expanded(child: _grid(tileW)),
+                // The cards run on down into the menu's 8 px margin, to the
+                // lighter edge of the frame (user 2026-12-05).
+                // The viewport also reaches UP to the divider by
+                // [gridTopBleed], the content starting that far down: at the
+                // top it looks as before, scrolled the cards pass under the line.
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, gb) => gb.maxHeight.isFinite
+                        ? Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                top: -widget.gridTopBleed,
+                                height: gb.maxHeight + widget.gridTopBleed + 8,
+                                child: _grid(tileW),
+                              ),
+                            ],
+                          )
+                        : _grid(tileW),
+                  ),
+                ),
               ],
             ),
           ),
@@ -385,52 +546,83 @@ class _PickerStageState extends State<PickerStage> {
                 style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
               ),
             )
-          : ScrollCue(
-              axis: Axis.vertical,
-              builder: (context, controller) => SingleChildScrollView(
-                controller: controller,
-                child: LayoutBuilder(
-                  builder: (context, box) {
-                    var w = tileW;
-                    if (bare && box.maxWidth.isFinite) {
-                      final cols = ((box.maxWidth + 8) / (tileW + 8))
-                          .floor()
-                          .clamp(1, 99);
-                      w = (box.maxWidth - 8 * (cols - 1)) / cols;
-                    }
-                    return Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final t in tiles) SizedBox(width: w, child: t),
-                      ],
+          // No "more" tab (user 2026-12-05): the cards run down to the frame's
+          // bottom edge and simply scroll.
+          // LAZY rows (perf 2026-12-10): the strip used to be one Wrap in a
+          // scroll view, so opening a picker built and laid out EVERY card
+          // (100 owned monsters = 100 cards for ~8 on screen). The rows below
+          // place the cards exactly as that Wrap did — same columns, 8 px
+          // apart both ways, each row as tall as its tallest card, top-aligned
+          // — but only the rows near the view are built.
+          : LayoutBuilder(
+              builder: (context, box) {
+                var w = tileW;
+                var cols = 1;
+                if (box.maxWidth.isFinite) {
+                  cols = ((box.maxWidth + 8) / (tileW + 8)).floor().clamp(
+                    1,
+                    99,
+                  );
+                  if (bare) w = (box.maxWidth - 8 * (cols - 1)) / cols;
+                }
+                final rows = (tiles.length + cols - 1) ~/ cols;
+                return ListView.builder(
+                  padding: EdgeInsets.only(top: widget.gridTopBleed),
+                  itemCount: rows,
+                  itemBuilder: (context, r) {
+                    final from = r * cols;
+                    final to = (from + cols).clamp(0, tiles.length);
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: r < rows - 1 ? 8 : 0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var i = from; i < to; i++) ...[
+                            if (i > from) const SizedBox(width: 8),
+                            SizedBox(width: w, child: tiles[i]),
+                          ],
+                        ],
+                      ),
                     );
                   },
-                ),
-              ),
+                );
+              },
             ),
     );
   }
 
   Widget _sidebar(double w, double h) {
-    const pad = 10.0;
+    // Wide-row panels (the breeding stat table) use less side padding.
+    final pad = widget.wideRows != null ? 5.0 : 10.0;
     final c = widget.previewCreature;
     final now = widget.currentCreature;
-    var cardH = (h * 0.40).clamp(96.0, 150.0);
-    // Leave the info column (name, power) at least 88 px beside the cards.
+    final asp = widget.cardAspect;
+    // Without the info column (non-combat seats) the cards take the width.
+    var cardH = widget.combat
+        ? (h * 0.44).clamp(104.0, 165.0)
+        : (h * 0.62).clamp(120.0, 215.0);
+    // Room for what appears once a monster is previewed (the compare rows and
+    // the button) is kept free from the start, so the cards never shrink when
+    // a pick is made (user 2026-12-05).
+    {
+      cardH = cardH.clamp(
+        104.0,
+        (h - 2 * pad - (widget.combat ? 160 : 135)).clamp(104.0, 215.0),
+      );
+    }
+    cardH *= widget.cardScale;
+    // A combat pick leaves the info column (power) at least 88 px.
     final inner = w - 2 * pad;
     double used(double ch) =>
-        ch * kMonsterTileAspect +
-        (widget.showCurrent ? ch * 0.7 * kMonsterTileAspect + 32 : 0) +
-        10;
-    while (cardH > 70 && used(cardH) > inner - 88) {
+        ch * asp + (widget.showCurrent ? ch * 0.78 * asp + 32 : 0) + 10;
+    while (cardH > 70 && used(cardH) > inner - (widget.combat ? 88 : 0)) {
       cardH -= 4;
     }
-    final cardW = cardH * kMonsterTileAspect;
-    final miniH = cardH * 0.7;
-    final miniW = miniH * kMonsterTileAspect;
+    final cardW = cardH * asp;
+    final miniH = cardH * 0.78;
+    final miniW = miniH * asp;
     return Container(
-      padding: const EdgeInsets.all(pad),
+      padding: EdgeInsets.all(pad),
       decoration: BoxDecoration(
         borderRadius: vr(12),
         border: Border.all(color: UiPalette.tan.withValues(alpha: 0.9)),
@@ -438,44 +630,58 @@ class _PickerStageState extends State<PickerStage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Not scrollable (user 2026-12-05: "alles auf einer Seite"): what does
+          // not fit in the height is scaled down to fit instead.
           Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _cardRow(cardW, cardH, miniW, miniH, c, now),
-                  if (c != null) ...[
-                    const SizedBox(height: 8),
-                    _combatGrid(c, now),
-                    const SizedBox(height: 6),
-                    _bestRoles(c),
-                  ],
-                  if (widget.rows != null) ...[
-                    const SizedBox(height: 6),
-                    if (widget.plateTitle != null && c == null)
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                width: inner,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!widget.hideCards)
+                      _cardRow(cardW, cardH, miniW, miniH, c, now),
+                    if (c != null && !widget.hideCards) ...[
+                      const SizedBox(height: 8),
+                      if (widget.combat) _combatGrid(c, now),
+                    ],
+                    if (widget.rows != null) ...[
+                      const SizedBox(height: 6),
+                      if (widget.plateTitle != null && c == null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text(
+                            widget.plateTitle!,
+                            style: Ui.title(
+                              size: 14,
+                            ).copyWith(color: UiPalette.text),
+                          ),
+                        ),
+                      if (widget.combat || c == null)
+                        for (final r in widget.rows!)
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: r,
+                          ),
+                      // Rows that fill the panel's width themselves.
+                      if (widget.wideRows != null) ...widget.wideRows!,
+                    ] else if (c == null)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
+                        padding: const EdgeInsets.only(top: 8),
                         child: Text(
-                          widget.plateTitle!,
-                          style: Ui.title(size: 14).copyWith(color: UiPalette.text),
+                          widget.placeholder,
+                          textAlign: TextAlign.center,
+                          style: Ui.dim(
+                            size: 12,
+                          ).copyWith(color: UiPalette.textFaint),
                         ),
                       ),
-                    for (final r in widget.rows!)
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: r,
-                      ),
-                  ] else if (c == null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        widget.placeholder,
-                        textAlign: TextAlign.center,
-                        style: Ui.dim(size: 12).copyWith(color: UiPalette.textFaint),
-                      ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -501,18 +707,23 @@ class _PickerStageState extends State<PickerStage> {
     final power = c == null ? null : totalPower(c);
     final dPower = (c != null && now != null) ? power! - totalPower(now) : null;
     return Row(
+      // A lone card (no "now" card, no name block beside it) sits in the
+      // middle of the panel instead of hugging the left edge.
+      mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         if (widget.showCurrent) ...[
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                widget.currentLabel,
-                maxLines: 1,
-                style: Ui.label(size: 10).copyWith(color: UiPalette.textSoft),
-              ),
-              const SizedBox(height: 3),
+              if (widget.currentLabel.isNotEmpty) ...[
+                Text(
+                  widget.currentLabel,
+                  maxLines: 1,
+                  style: Ui.label(size: 10).copyWith(color: UiPalette.textSoft),
+                ),
+                const SizedBox(height: 3),
+              ],
               SizedBox(
                 width: miniW,
                 height: miniH,
@@ -520,7 +731,7 @@ class _PickerStageState extends State<PickerStage> {
                     ? FittedBox(
                         child: SizedBox(
                           width: 84,
-                          height: 84 / kMonsterTileAspect,
+                          height: 84 / widget.cardAspect,
                           child: widget.current,
                         ),
                       )
@@ -548,59 +759,83 @@ class _PickerStageState extends State<PickerStage> {
                   ),
                 ),
               )
-            : pickerPreviewFrame(
-                active: true,
-                child: SizedBox(
-                  width: cardW,
-                  height: cardH,
-                  child: widget.preview,
-                ),
-              ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: c == null
-              ? const SizedBox.shrink()
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      c.displayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Ui.title(size: 17).copyWith(color: UiPalette.text),
-                    ),
-                    Text(
-                      '${rarity?.label ?? ''} · ${c.species?.element.label ?? ''}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Ui.dim(size: 13).copyWith(
-                        color: rarity?.color ?? UiPalette.textSoft,
+            : SizedBox(width: cardW, height: cardH, child: widget.preview),
+        // Non-combat seats (breeding parents): the screen's own rows (the
+        // gene total) sit beside the card, so the stat table below gets the
+        // full height and width (user 2026-12-06).
+        if (!widget.combat && widget.rows != null && c != null) ...[
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final r in widget.rows!)
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: r,
+                  ),
+              ],
+            ),
+          ),
+        ],
+        if (widget.combat) ...[
+          const SizedBox(width: 10),
+          Expanded(
+            child: c == null
+                ? const SizedBox.shrink()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        c.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Ui.title(
+                          size: 17,
+                        ).copyWith(color: UiPalette.text),
                       ),
-                    ),
-                    Text(
-                      'Lv ${c.level}',
-                      style: Ui.dim(size: 13).copyWith(color: UiPalette.textSoft),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'POWER',
-                      style: Ui.label(size: 10).copyWith(color: UiPalette.textSoft),
-                    ),
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 4,
-                      children: [
-                        Text(
-                          '$power',
-                          style: Ui.value(size: 22).copyWith(color: UiPalette.text),
-                        ),
-                        if (dPower != null && dPower != 0) _pickerDelta(dPower),
-                      ],
-                    ),
-                  ],
-                ),
-        ),
+                      Text(
+                        '${rarity?.label ?? ''} · ${c.species?.element.label ?? ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Ui.dim(
+                          size: 13,
+                        ).copyWith(color: rarity?.color ?? UiPalette.textSoft),
+                      ),
+                      Text(
+                        'Lv ${c.level}',
+                        style: Ui.dim(
+                          size: 13,
+                        ).copyWith(color: UiPalette.textSoft),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'POWER',
+                        style: Ui.label(
+                          size: 10,
+                        ).copyWith(color: UiPalette.textSoft),
+                      ),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 4,
+                        children: [
+                          Text(
+                            '$power',
+                            style: Ui.value(
+                              size: 22,
+                            ).copyWith(color: UiPalette.text),
+                          ),
+                          if (dPower != null && dPower != 0)
+                            _pickerDelta(dPower),
+                        ],
+                      ),
+                    ],
+                  ),
+          ),
+        ],
       ],
     );
   }
@@ -645,42 +880,6 @@ class _PickerStageState extends State<PickerStage> {
                 Expanded(child: cell(stats[i])),
                 const SizedBox(width: 12),
                 Expanded(child: cell(stats[i + 1])),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
-  /// The three work roles this monster is best at, as "building bonuses":
-  /// the stat a post reads decides how much it adds there.
-  Widget _bestRoles(CreatureInstance c) {
-    final roles = [...kCivilianStats]
-      ..sort((a, b) => c.statValue(b).compareTo(c.statValue(a)));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'BEST AT (BUILDING BONUS)',
-          style: Ui.label(size: 10).copyWith(color: UiPalette.textSoft),
-        ),
-        for (final s in roles.take(3))
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 1),
-            child: Row(
-              children: [
-                GameIcon(s.iconKey, size: 16),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    s.label,
-                    style: Ui.dim(size: 13).copyWith(color: UiPalette.text),
-                  ),
-                ),
-                Text(
-                  '${c.statValue(s)}',
-                  style: Ui.value(size: 15).copyWith(color: UiPalette.gold),
-                ),
               ],
             ),
           ),

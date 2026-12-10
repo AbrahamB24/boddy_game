@@ -31,6 +31,7 @@ import 'build_pop_fx.dart';
 import 'building_icon.dart';
 import 'building_life.dart';
 import 'building_occluder.dart';
+import 'cloud_shadows.dart';
 import 'day_night.dart';
 import '../../../core/tuning/game_tuning.dart';
 import 'road_walkers.dart';
@@ -1674,21 +1675,11 @@ class SettlementMapState extends State<SettlementMap>
       if (split.contains(b)) {
         final mine = [...?inside[b.id]]
           ..sort((p, q) => (p.gx + p.gy).compareTo(q.gx + q.gy));
-        out.add(
-          KeyedSubtree(
-            key: ValueKey(b.id),
-            child: _buildingTile(b, faded: faded.contains(b.id)),
-          ),
-        );
+        out.add(_keyedTile(b, faded: faded.contains(b.id)));
         out.addAll(mine.map((w) => _insideWalkerView(b, w)));
         continue;
       }
-      out.add(
-        KeyedSubtree(
-          key: ValueKey(b.id),
-          child: _buildingTile(b, faded: faded.contains(b.id)),
-        ),
-      );
+      out.add(_keyedTile(b, faded: faded.contains(b.id)));
     }
     while (wi < queue.length) {
       out.add(_walkerView(queue[wi++]));
@@ -2026,40 +2017,14 @@ class SettlementMapState extends State<SettlementMap>
                           ),
                           // Day / night: the real clock's moonlight over ground and
                           // buildings, under the build-mode outlines.
+                          // Cloud shadows, by day only (motion kit).
+                          const CloudShadows(),
                           const DayNightOverlay(),
                           // Lit windows and lanterns ABOVE the darkness.
                           _NightLights(
                             build: () => [
                               for (final b in widget.ctrl.buildings)
-                                if (!b.isStored && b.isComplete && !b.isPaused)
-                                  if (placedDefOf(b) case final d?)
-                                    if (!d.isRoad && !d.isBuildPlot)
-                                      if (animFor(d.artId, d.gridW, d.gridH)
-                                          case final spec?)
-                                        if (spec.layers.any(
-                                          (l) =>
-                                              l.kind == AnimKind.glow ||
-                                              l.kind == AnimKind.flicker,
-                                        ))
-                                          if (isoBounds(
-                                                b.gridX,
-                                                b.gridY,
-                                                d.gridW,
-                                                d.gridH,
-                                              )
-                                              case final iso)
-                                            Positioned(
-                                              left: iso.left,
-                                              top: iso.top,
-                                              width: iso.width,
-                                              height: iso.height,
-                                              child: _NightLightsOf(
-                                                def: d,
-                                                spec: spec,
-                                                seed: b.id.hashCode,
-                                                area: ambientAreaOf(iso),
-                                              ),
-                                            ),
+                                if (_nightLightOf(b) case final w?) w,
                             ],
                           ),
                           // ── WHICH TILES ARE TAKEN (user 2026-11-05) ──
@@ -2207,6 +2172,74 @@ class SettlementMapState extends State<SettlementMap>
       tile: tile,
     );
     return tile;
+  }
+
+  /// Night-light widgets, reused while their building and def are the same
+  /// objects (perf 2026-12-10). The settlement screen rebuilds the map on
+  /// every controller notification (the 10 s tick among them), and a fresh
+  /// light per building meant ~400 element rebuilds and a repaint of every
+  /// light layer each time. Null = this building has no lights.
+  final Map<String, ({PlacedBuilding building, BuildingDef? def, Widget? w})>
+  _lightCache = {};
+
+  Widget? _nightLightOf(PlacedBuilding b) {
+    final d = placedDefOf(b);
+    final hit = _lightCache[b.id];
+    if (hit != null && identical(hit.building, b) && identical(hit.def, d)) {
+      return hit.w;
+    }
+    Widget? w;
+    if (d != null &&
+        !b.isStored &&
+        b.isComplete &&
+        !b.isPaused &&
+        !d.isRoad &&
+        !d.isBuildPlot) {
+      final spec = animFor(d.artId, d.gridW, d.gridH);
+      if (spec != null &&
+          spec.layers.any(
+            (l) => l.kind == AnimKind.glow || l.kind == AnimKind.flicker,
+          )) {
+        final iso = isoBounds(b.gridX, b.gridY, d.gridW, d.gridH);
+        w = Positioned(
+          left: iso.left,
+          top: iso.top,
+          width: iso.width,
+          height: iso.height,
+          child: _NightLightsOf(
+            def: d,
+            spec: spec,
+            seed: b.id.hashCode,
+            area: ambientAreaOf(iso),
+          ),
+        );
+      }
+    }
+    if (_lightCache.length > widget.ctrl.buildings.length + 64) {
+      final live = {for (final x in widget.ctrl.buildings) x.id};
+      _lightCache.removeWhere((id, _) => !live.contains(id));
+    }
+    _lightCache[b.id] = (building: b, def: d, w: w);
+    return w;
+  }
+
+  /// The [KeyedSubtree] a cached tile is slotted into the layer with, reused
+  /// while the tile itself is the same widget — a new wrapper around an
+  /// identical tile still cost one element rebuild per building and road on
+  /// every map build (perf 2026-12-10).
+  final Map<String, ({Widget tile, Widget keyed})> _keyedTiles = {};
+
+  Widget _keyedTile(PlacedBuilding b, {required bool faded}) {
+    final tile = _buildingTile(b, faded: faded);
+    final hit = _keyedTiles[b.id];
+    if (hit != null && identical(hit.tile, tile)) return hit.keyed;
+    final keyed = KeyedSubtree(key: ValueKey(b.id), child: tile);
+    if (_keyedTiles.length > widget.ctrl.buildings.length + 64) {
+      final live = {for (final x in widget.ctrl.buildings) x.id};
+      _keyedTiles.removeWhere((id, _) => !live.contains(id));
+    }
+    _keyedTiles[b.id] = (tile: tile, keyed: keyed);
+    return keyed;
   }
 
   Widget _noRoadBadgeAt(BuildingDef def) {
