@@ -72,12 +72,19 @@ void main() {
         for (final h in ['se', 'ne', 'nw', 'sw'])
           MonsterSheets.map('glimmergnaw', stage, h)!,
       ],
-      // Phoenix line (species id blazeling): attack and hurt on the front only.
+      // Fire tiger line (species id blazeling): calm + idle + attack + hurt, both views.
       for (var stage = 0; stage < 3; stage++) ...[
         MonsterSheets.battle('blazeling', stage, back: false)!,
         MonsterSheets.battle('blazeling', stage, back: true)!,
         for (final h in ['se', 'ne', 'nw', 'sw'])
           MonsterSheets.map('blazeling', stage, h)!,
+      ],
+      // Frost otter line (species id frostpup): calm + idle + attack + hurt, both views, live ice.
+      for (var stage = 0; stage < 3; stage++) ...[
+        MonsterSheets.battle('frostpup', stage, back: false)!,
+        MonsterSheets.battle('frostpup', stage, back: true)!,
+        for (final h in ['se', 'ne', 'nw', 'sw'])
+          MonsterSheets.map('frostpup', stage, h)!,
       ],
       // Duck line (species id droplet).
       for (var stage = 0; stage < 3; stage++) ...[

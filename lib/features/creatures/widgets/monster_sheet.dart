@@ -8,6 +8,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'fire_overlay.dart';
+import 'ice_overlay.dart';
 
 /// One animation inside a baked sprite sheet (tool/blender/monster_anim_pro.py
 /// and monster_walk.py write them): [frames] cells laid out left-to-right,
@@ -57,6 +58,13 @@ class MonsterSheetSet {
   final String fireView;
   final FireStyle fireStyle;
 
+  /// Live ice drawn over an ice-free bake (the frost otter line): the json the
+  /// bake wrote (tool/blender/otter_anim.py --live), which view this set is
+  /// and the stage's pulse. Null = no ice.
+  final String? iceAsset;
+  final String iceView;
+  final IceStyle iceStyle;
+
   const MonsterSheetSet({
     required this.frameW,
     required this.frameH,
@@ -69,6 +77,9 @@ class MonsterSheetSet {
     this.fireAsset,
     this.fireView = 'front',
     this.fireStyle = const FireStyle(),
+    this.iceAsset,
+    this.iceView = 'front',
+    this.iceStyle = const IceStyle(),
   });
 
   double get aspect => frameW / frameH;
@@ -836,6 +847,73 @@ abstract final class MonsterSheets {
   static final List<Map<String, MonsterSheetSet>> _jyMap = [
     for (var s = 0; s < 3; s++) _jyWalkSets(s),
   ];
+
+  // ── Frost otter line (tool/blender/otter.py + otter_anim.py) ──
+  // Stufe 1 pup with one tiny tail crystal, Stufe 2 with a hinted crystal comb,
+  // Stufe 3 guardian with a full comb and a big tail fan. Wired to the ice
+  // species 'frostpup'; supabase/frostpup_otter_art.sql sets names + image URLs.
+  // Body baked WITHOUT crystals/whiskers; they are live (ice_overlay.dart) and
+  // pulse. Calm loop + a special idle now and then, attack, hurt; map: calm + walk.
+  // Folders: assets/images/monsters/otter_s<stage>/ with front_*/back_*.webp,
+  // <heading>_*.webp and ice.json.
+  static const String _otterId = 'frostpup';
+  static const List<double> _otScale = [1.0, 1.1, 1.2];
+  static const List<IceStyle> _otIce = [
+    IceStyle(pattern: 0, glow: .8),
+    IceStyle(pattern: 1, glow: .9),
+    IceStyle(pattern: 2, glow: 1.0),
+  ];
+
+  static MonsterSheetSet _otView(int stage, bool back) {
+    final d = 'assets/images/monsters/otter_s$stage';
+    final v = back ? 'back' : 'front';
+    return MonsterSheetSet(
+      frameW: 560,
+      frameH: 448,
+      decodeScale: _battleDecode,
+      scale: _otScale[stage],
+      anims: {
+        'calm': SheetAnim('$d/${v}_calm.webp', 40, 12),
+        'idle': SheetAnim('$d/${v}_idle.webp', 40, 12, loop: false),
+        'attack': SheetAnim('$d/${v}_attack.webp', 26, 16, loop: false),
+        'hurt': SheetAnim('$d/${v}_hurt.webp', 10, 14, loop: false),
+      },
+      iceAsset: '$d/ice.json',
+      iceView: v,
+      iceStyle: _otIce[stage],
+    );
+  }
+
+  static final List<MonsterSheetSet> _otFront = [
+    for (var s = 0; s < 3; s++) _otView(s, false),
+  ];
+  static final List<MonsterSheetSet> _otBack = [
+    for (var s = 0; s < 3; s++) _otView(s, true),
+  ];
+
+  static Map<String, MonsterSheetSet> _otWalkSets(int stage) {
+    final d = 'assets/images/monsters/otter_s$stage';
+    return {
+      for (final h in const ['se', 'ne', 'nw', 'sw'])
+        h: MonsterSheetSet(
+          frameW: 544,
+          frameH: 435,
+          decodeScale: 0.5,
+          scale: _otScale[stage],
+          iceAsset: '$d/ice.json',
+          iceView: h,
+          iceStyle: _otIce[stage],
+          anims: {
+            'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
+            'idle': SheetAnim('$d/${h}_calm.webp', 40, 12),
+          },
+        ),
+    };
+  }
+
+  static final List<Map<String, MonsterSheetSet>> _otMap = [
+    for (var s = 0; s < 3; s++) _otWalkSets(s),
+  ];
   /// Species that have baked, animated art (battle, lists, map).
   static bool hasBaked(String? speciesId) =>
       speciesId == 'tidelord' ||
@@ -850,7 +928,8 @@ abstract final class MonsterSheets {
       speciesId == _leafId ||
       speciesId == _deerId ||
       speciesId == _penguinId ||
-      speciesId == _jellyId;
+      speciesId == _jellyId ||
+      speciesId == _otterId;
 
   /// The map headings, named by the screen direction of the world axis they
   /// walk along: se = +x, ne = +y, nw = -x, sw = -y.
@@ -926,6 +1005,9 @@ abstract final class MonsterSheets {
     }
     if (speciesId == _penguinId && stage >= 0 && stage < 3) {
       return (back ? _pgBack : _pgFront)[stage];
+    }
+    if (speciesId == _otterId && stage >= 0 && stage < 3) {
+      return (back ? _otBack : _otFront)[stage];
     }
     if (speciesId == _jellyId && stage >= 0 && stage < 3) {
       return (back ? _jyBack : _jyFront)[stage];
@@ -1021,6 +1103,12 @@ abstract final class MonsterSheets {
       if (url.contains('creature-images/${_penguinId}_$s.png')) {
         return (set: _pgFront[s], back: false);
       }
+      if (url.contains('creature-images/${_otterId}_${s}_back.png')) {
+        return (set: _otBack[s], back: true);
+      }
+      if (url.contains('creature-images/${_otterId}_$s.png')) {
+        return (set: _otFront[s], back: false);
+      }
       if (url.contains('creature-images/${_jellyId}_${s}_back.png')) {
         return (set: _jyBack[s], back: true);
       }
@@ -1072,6 +1160,9 @@ abstract final class MonsterSheets {
     }
     if (speciesId == _penguinId && stage >= 0 && stage < _pgMap.length) {
       return _pgMap[stage][heading];
+    }
+    if (speciesId == _otterId && stage >= 0 && stage < _otMap.length) {
+      return _otMap[stage][heading];
     }
     if (speciesId == _jellyId && stage >= 0 && stage < _jyMap.length) {
       return _jyMap[stage][heading];
@@ -1518,6 +1609,51 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     }, onError: (_) {});
   }
 
+  // ── Live ice (frost otter line) ──
+  IceSim? _ice;
+  String? _iceFor;
+  IceData? _iceData;
+
+  void _ensureIce() {
+    final set = widget.set;
+    final asset = set.iceAsset;
+    if (asset == null) {
+      _ice = null;
+      _iceData = null;
+      _iceFor = null;
+      return;
+    }
+    final key = '$asset#${set.iceView}';
+    if (_iceFor == key) return;
+    _iceFor = key;
+    _iceData = null;
+    _ice = IceSim(style: set.iceStyle);
+    loadIce(asset, set.iceView).then((d) {
+      if (mounted && _iceFor == key) _iceData = d;
+    }, onError: (_) {});
+  }
+
+  /// The anchors of the frame that is showing, or null (not loaded / no clip).
+  (IceData, List<double>)? _iceNow() {
+    final d = _iceData;
+    if (d == null) return null;
+    final list = d.clips[_animKey] ?? d.clips['calm'];
+    if (list == null || list.isEmpty) return null;
+    return (d, list[_frame.value.clamp(0, list.length - 1)]);
+  }
+
+  void _iceStep(Duration elapsed) {
+    final sim = _ice;
+    if (sim == null) return;
+    final dt = (elapsed - _fireLast).inMicroseconds / 1e6;
+    _fireLast = elapsed;
+    final key = _animKey;
+    // the crystals flare on the strong moves
+    sim.boostTarget = widget.set.anims.containsKey('attack') && (key == 'attack' || key == 'idle') ? 1.0 : 0.0;
+    sim.step(dt);
+    _fireTick.value++;
+  }
+
   void _fireStep(Duration elapsed) {
     final sim = _fire;
     final data = _fireData;
@@ -1549,6 +1685,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     if (widget.animate) _ticker.start();
     _ensureImage();
     _ensureFire();
+    _ensureIce();
   }
 
   @override
@@ -1566,6 +1703,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
       _nextPlay = Duration.zero;
       _ensureImage();
       _ensureFire();
+      _ensureIce();
     }
   }
 
@@ -1706,6 +1844,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     }
     _tickClip(elapsed);
     if (_fire != null) _fireStep(elapsed);
+    if (_ice != null) _iceStep(elapsed);
   }
 
   void _tickClip(Duration elapsed) {
@@ -1835,6 +1974,8 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
               fire: _fire,
               fireAnchors: _fireAnch,
               fireTick: _fireTick,
+              ice: _ice,
+              iceNow: _iceNow,
             ),
           ),
         ),
@@ -1866,6 +2007,8 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
             fire: _fire,
             fireAnchors: _fireAnch,
             fireTick: _fireTick,
+            ice: _ice,
+            iceNow: _iceNow,
           ),
         ),
       ),
@@ -1907,6 +2050,8 @@ class _SheetPainter extends CustomPainter {
   final double lift;
   final FireSim? fire;
   final ValueNotifier<FireAnchors?>? fireAnchors;
+  final IceSim? ice;
+  final (IceData, List<double>)? Function()? iceNow;
   final Rect? crop;
   final bool tight;
   final double? normH;
@@ -1925,11 +2070,19 @@ class _SheetPainter extends CustomPainter {
     this.normMaxAspect = 1.5,
     this.fire,
     this.fireAnchors,
+    this.ice,
+    this.iceNow,
     Listenable? fireTick,
   }) : super(repaint: Listenable.merge([frame, breath, ?fireTick]));
 
   void _behind(Canvas c, Rect dst) =>
       fire?.paintBehind(c, dst, Size(set.frameW, set.frameH));
+
+  void _iceDraw(Canvas c, Rect dst) {
+    final s = ice;
+    final n = iceNow?.call();
+    if (s != null && n != null) s.paint(c, dst, Size(set.frameW, set.frameH), n.$1, n.$2);
+  }
 
   void _glow(Canvas c, Rect dst) {
     final a = fireAnchors?.value;
@@ -1978,6 +2131,7 @@ class _SheetPainter extends CustomPainter {
       _behind(canvas, dstT);
       canvas.drawImageRect(img, src, dstT, _paint);
       _glow(canvas, dstT);
+      _iceDraw(canvas, dstT);
       if (b != 0) canvas.restore();
       return;
     }
@@ -2012,6 +2166,7 @@ class _SheetPainter extends CustomPainter {
       _behind(canvas, dstN);
       canvas.drawImageRect(img, src, dstN, _paint);
       _glow(canvas, dstN);
+      _iceDraw(canvas, dstN);
       if (bN != 0) canvas.restore();
       return;
     }
@@ -2037,6 +2192,7 @@ class _SheetPainter extends CustomPainter {
     _behind(canvas, dst);
     canvas.drawImageRect(img, src, dst, _paint);
     _glow(canvas, dst);
+    _iceDraw(canvas, dst);
     if (b != 0) canvas.restore();
   }
 

@@ -66,6 +66,9 @@ flutter:
     - assets/images/monsters/tidelord/
     - assets/images/monsters/tidelord_s1/
     - assets/images/monsters/tidelord_s2/
+    - assets/images/monsters/tiger_s0/
+    - assets/images/monsters/tiger_s1/
+    - assets/images/monsters/tiger_s2/
     - assets/images/monsters/glimmergnaw_s0/
     - assets/images/monsters/glimmergnaw_s1/
     - assets/images/monsters/glimmergnaw_s2/
@@ -99,6 +102,12 @@ flutter:
     - assets/images/monsters/deer_s0/
     - assets/images/monsters/deer_s1/
     - assets/images/monsters/deer_s2/
+    - assets/images/monsters/jelly_s0/
+    - assets/images/monsters/jelly_s1/
+    - assets/images/monsters/jelly_s2/
+    - assets/images/monsters/otter_s0/
+    - assets/images/monsters/otter_s1/
+    - assets/images/monsters/otter_s2/
     - assets/images/terrain/
     - assets/sfx/
     - assets/music/
