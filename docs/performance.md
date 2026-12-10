@@ -451,17 +451,45 @@ liegen in `ImageCache.putIfAbsent`, und davon sind ~30 ms `TimelineTask`
 das. Der Rest sind echte Ladevorgänge (Cache-Fehlzugriffe: Asset-Bilder
 ~15 ms, Netzbilder) und Key-Hashing. Kein Fix in dieser Runde.
 
+## Runde 9, 2026-12-10: Icons vorladen, Karten-Ticker
+
+**Monsters-Screen, was beim ersten Öffnen nachgeladen wird** (Playwright
+loggt die Requests ab dem Klick): 13 Pixel-Icons (`assets/images/icons/…`:
+x, swords, sun, statTrainer, sprout, sort, search, moon, ice, groups, filter,
+egg_base, book) und 1 Netzbild (`infernoclaw_0.png`, Art ohne Sheet).
+Fix: `CardScene.precache` (läuft im Ladescreen, Web und Handy) dekodiert
+alle 167 kleinen Icons mit demselben Provider wie `GameIcon` (`AssetImage`,
+ohne cacheWidth): zusammen **~1,8 MB** dekodiert (24-px-Art), also auch auf
+dem Handy unbedenklich. Das Voxel-Ei (320 px, je Grösse dekodiert) bleibt
+draussen. Key-Gleichheit gepinnt durch `test/game_icon_precache_key_test.dart`.
+
+| Monsters erstes Öffnen (Profil-Build, 2 Paare, B zuerst) | A vorher | B nachher |
+|---|---|---|
+| Bild-Requests ab Klick (Assets + Netz) | 14 | 2 (egg_base, 1 Netzbild) |
+| Main-Thread-Blöcke > 40 ms, Summe | 723 / 579 ms | 672 / 587 ms |
+| davon Bild-Laden/Dekodieren („img") | 30 / 27 ms | 12 / 14 ms |
+| grösster Block | 265 / 381 ms | 562 / 398 ms |
+
+Die Fehlzugriffe sind weg, die Bildarbeit halbiert — an der **Frame-Zeit**
+ist das im Rauschen **unbelegt** (die Blöcke verschmelzen je Lauf anders).
+Die grossen Posten beim ersten Öffnen sind Layout (~130–195 ms) und Raster
+(~150–220 ms, kalte Shader) — nächster Hebel, nicht Bilder.
+
+**Karten-Ticker aus dem LayoutBuilder lösen: nicht gemacht.** Nach Runde 8
+kostet die Layout-Welle in der eigenen Boundary der Karte nur noch **12
+Paints je Frame** (Test-Dorf, 180 Frames); der Rest sind die Animationen
+selbst in ihren eigenen Boundaries (z. B. 24 Plaketten × 4). Ein Umbau
+(eigene LayoutBuilder-Bereiche mit fester Grösse um Ambient, Walker,
+Plaketten) brächte fast nichts.
+
 ## Offene Hebel (nach erwartetem Gewinn)
 
 0. **Kampfeintritt-Rest:** ~250 ms Shader-Kompilierung bleiben (Intro-Overlay,
    kippende Pfad-Karte) — beides im Ladescreen mitzeichnen.
-0. Die Karte selbst wird im Leerlauf weiter jeden Frame in ihrer eigenen
-   Boundary neu gezeichnet (Layout-Welle des LayoutBuilders, ~110 Paints im
-   Test-Dorf). Weiter senken: die tickenden Teile (Ambient, Walker,
-   Plaketten) aus dem Build-Bereich des LayoutBuilders nehmen.
-1. Monsters-Screen erstes Öffnen: Blöcke 213 / 247 / 102 ms im Profil-Build,
-   davon ~30 ms Profil-Overhead (s. Runde 8); der Rest sind Cache-Fehlzugriffe
-   — herausfinden, welche Bilder beim Öffnen noch nicht vorgeladen sind.
+1. Monsters-Screen erstes Öffnen: nach Runde 9 sind Layout (~130–195 ms)
+   und Raster mit kalten Shadern (~150–220 ms) die Posten — die Karten-Grid
+   unter dem Seitenübergang im Ladescreen mitwärmen (`_WarmUpStage` zeichnet
+   bisher nur 12 Karten ohne MenuScaffold) und das Layout des Screens messen.
 2. Gebäude-Ambient bei Start-Zoom bleibt der grösste Kartenposten (fast alle
    Häuser in Sicht, 11 Hz).
 3. Widget-Culling der Gebäude/Strassen (Hit-Test unberührt) — hohes Risiko,

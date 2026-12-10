@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/game_icon_data.dart' show kGameIconKeys;
+import '../../../core/theme/voxel_icons.dart' show gameIconAsset;
 import '../models/creature_enums.dart';
 
 /// The picture behind a monster on its trading card: the TYPE MOSAIC (user
@@ -12,8 +14,24 @@ class CardScene extends StatelessWidget {
 
   const CardScene({super.key, required this.element, this.speciesId});
 
-  /// Nothing to decode any more; kept so the loading screen compiles.
-  static Future<void> precache(BuildContext context) => Future.value();
+  /// The mosaic itself has nothing to decode. What a card (and every other
+  /// screen) does draw is the game's pixel icons: the Monsters screen's first
+  /// open loaded 13 of them (crown, gender, type, filter …) while it was
+  /// building (performance round 9). All 167 small icons, decoded once in the
+  /// loading screen: ~1.8 MB in all (24 px art), so phones load them too.
+  /// The voxel egg is left out — it is decoded per size (`cacheWidth`).
+  ///
+  /// Same provider as [GameIcon]'s `Image.asset` (no cacheWidth → a plain
+  /// [AssetImage]), so the ImageCache key matches.
+  static Future<void> precache(BuildContext context) => Future.wait([
+    for (final key in kGameIconKeys)
+      if (key != 'egg')
+        precacheImage(
+          AssetImage(gameIconAsset(key)),
+          context,
+          onError: (_, _) {},
+        ),
+  ]);
 
   @override
   Widget build(BuildContext context) =>
