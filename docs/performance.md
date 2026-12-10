@@ -423,24 +423,45 @@ keine Züge, lädt keine Sheets (Test: keine geplanten Frames nach 5 s).
 Rest (~250 ms) kommt vermutlich vom Intro-Overlay und der kippenden alten
 Seite (Pfad-Karte unter Perspektive) — nicht mitgewärmt.
 
+## Runde 8, 2026-12-10: Siedlung im Leerlauf, Monsters-Screen
+
+**Befund (Siedlung):** dieselbe LayoutBuilder-Falle wie im Kampf (Runde 7).
+Die ganze Karte steht unter dem `LayoutBuilder` von `SettlementMap.build`;
+jede tickende Sache darauf (Ambient-Uhr 11 Hz, Strassen-Walker,
+„keine Strasse"-Plaketten 60 Hz) plant dessen Layout neu, und dieses Layout
+markierte die nächste RepaintBoundary — die **Seite** der Siedlung — zum
+Neuzeichnen: Kopfleiste (`_VoxelBarPainter`, `VoxelShape`), Quick-Pad, Glocke
+usw. in jedem Frame (Debug-Web-Probe: 391 Render-Objekte je Leerlauf-Frame).
+Fix: `RepaintBoundary` um den LayoutBuilder der Karte (`settlement_map.dart`).
+Gepinnt durch `test/map_sibling_repaint_test.dart`: ein HUD-Painter neben der
+Karte wird in 180 Leerlauf-Frames **0×** statt **180×** gezeichnet.
+
+| Siedlung 25 s Leerlauf, Profil-Build, CDP (2 Paare, B zuerst) | A vorher | B nachher |
+|---|---|---|
+| Paint (`flushPaint`) gesamt | 5644 / 7737 ms | 1703 / 2095 ms |
+| davon `_VoxelBarPainter._paintPx` (Kopfleiste) | 1500 / 2113 ms | 77 / 62 ms |
+| Raster | 3977 / 5186 ms | 3402 / 4469 ms |
+| Main-Thread belegt | 76 / 100 % | 55 / 72 % |
+| rAF-Frames, p95 | 1506 / 1334, 16,8 / 33,4 ms | 1494 / 1505, 16,8 / 16,8 ms |
+
+**Monsters-Screen erstes Öffnen:** Die ~83 ms unter
+`_createErrorHandlerAndKey` sind kein Schlüssel-Problem: ~72 ms davon
+liegen in `ImageCache.putIfAbsent`, und davon sind ~30 ms `TimelineTask`
+(`performance.mark`) — **nur im Profil-/Debug-Build**, im Release entfällt
+das. Der Rest sind echte Ladevorgänge (Cache-Fehlzugriffe: Asset-Bilder
+~15 ms, Netzbilder) und Key-Hashing. Kein Fix in dieser Runde.
+
 ## Offene Hebel (nach erwartetem Gewinn)
 
 0. **Kampfeintritt-Rest:** ~250 ms Shader-Kompilierung bleiben (Intro-Overlay,
    kippende Pfad-Karte) — beides im Ladescreen mitzeichnen.
-0. **Siedlung im Leerlauf zeichnet die ganze Seite jeden Frame neu**
-   (Debug-Web-Probe, QA-Dorf: 391 Render-Objekte in der Seiten-Boundary je
-   Frame, 450–470 Paints/Frame; Profil-Build: Main-Thread im Leerlauf fast
-   voll, `_VoxelBarPainter`/`VoxelShape`/`_ShapeDecorationPainter` der
-   Kopfleiste in jedem Frame). Die Ursache ist **noch nicht zugeordnet**:
-   keine Rebuilds auf Seitenebene, und die `markNeedsPaint`-Stacks liessen
-   sich im Debug-Web nicht mitschneiden. Nächster Schritt: Widget-Test mit
-   `SettlementScreen`-Kopfleiste oder Probe mit Zähler je Boundary-Kind.
-   Das ist wichtiger als der reine HUD-Rebuild (der 10-s-Tick).
-1. Monsters-Screen erstes Öffnen (Profil-Build): Blöcke 213 / 247 / 102 ms;
-   davon ~90 ms `_ImageState.didChangeDependencies → _resolveImage →
-   ImageProvider._createErrorHandlerAndKey` (Schlüssel-Auflösung je Bild
-   aller Karten) und ~50 ms `_ScaffoldLayout`. Kandidat: Provider/Keys der
-   Karten-Bilder einmal auflösen und wiederverwenden.
+0. Die Karte selbst wird im Leerlauf weiter jeden Frame in ihrer eigenen
+   Boundary neu gezeichnet (Layout-Welle des LayoutBuilders, ~110 Paints im
+   Test-Dorf). Weiter senken: die tickenden Teile (Ambient, Walker,
+   Plaketten) aus dem Build-Bereich des LayoutBuilders nehmen.
+1. Monsters-Screen erstes Öffnen: Blöcke 213 / 247 / 102 ms im Profil-Build,
+   davon ~30 ms Profil-Overhead (s. Runde 8); der Rest sind Cache-Fehlzugriffe
+   — herausfinden, welche Bilder beim Öffnen noch nicht vorgeladen sind.
 2. Gebäude-Ambient bei Start-Zoom bleibt der grösste Kartenposten (fast alle
    Häuser in Sicht, 11 Hz).
 3. Widget-Culling der Gebäude/Strassen (Hit-Test unberührt) — hohes Risiko,

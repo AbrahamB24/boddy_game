@@ -39,7 +39,8 @@ import 'terrain_layer.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 import '../../creatures/services/creatures_controller.dart';
 import '../../../core/ui/pressable.dart';
-import '../../../core/theme/voxel_kit.dart' show Voxel, VoxelShape, VoxelBar, voxelDrop;
+import '../../../core/theme/voxel_kit.dart'
+    show Voxel, VoxelShape, VoxelBar, voxelDrop;
 import 'voxel_hud.dart' show VoxelHud, VoxelCell;
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/ui/game_text.dart';
@@ -793,7 +794,8 @@ class SettlementMapState extends State<SettlementMap>
     }
     Feel.place();
     // A purchase (not a move) is built to the sound of a hammer.
-    if (moveId == null) Feel.sfx(Sfx.buildStart, volume: 0.85, haptic: FeelHaptic.light);
+    if (moveId == null)
+      Feel.sfx(Sfx.buildStart, volume: 0.85, haptic: FeelHaptic.light);
     // The ring that says "set down here".
     final setDown = _aimDefOf(type);
     if (setDown != null) {
@@ -1344,7 +1346,9 @@ class SettlementMapState extends State<SettlementMap>
                     Flexible(
                       child: Text(
                         'Delete ${def.name}?',
-                        style: Ui.title(size: 15).copyWith(color: UiPalette.text),
+                        style: Ui.title(
+                          size: 15,
+                        ).copyWith(color: UiPalette.text),
                       ),
                     ),
                   ],
@@ -1615,7 +1619,16 @@ class SettlementMapState extends State<SettlementMap>
         final d = placedDefOf(b);
         if (d == null) continue;
         if (!_artRect(d, b.gridX, b.gridY).overlaps(wRect)) continue;
-        final o = isoDrawOrder(wx, wy, 1, 1, b.gridX, b.gridY, d.gridW, d.gridH);
+        final o = isoDrawOrder(
+          wx,
+          wy,
+          1,
+          1,
+          b.gridX,
+          b.gridY,
+          d.gridW,
+          d.gridH,
+        );
         if (o >= 0) {
           // b is behind the walker: it must come BEFORE it
           costAt++; // slot 0 puts the walker before b
@@ -1820,285 +1833,298 @@ class SettlementMapState extends State<SettlementMap>
         !showGhost && !_chaining && !widget.editMode && !widget.roadMode;
     _syncWalkers(walkersShown);
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // ── THE MAP IS THE BOUNDARY (user 2026-08-09) ──
-        // "Es darf niemals aus dem Spielfeld hinausgezoomt/gescrollt werden."
-        //
-        // Zooming out is bounded by making the smallest allowed scale the one
-        // at which the map already covers the viewport — the LARGER of the two
-        // ratios, so it covers both axes and not just the tighter one. Panning
-        // is bounded by _clampedToMap, which every write to the matrix goes
-        // through, including the ones that bypass InteractiveViewer (the camera
-        // moves and the edge-scroll).
-        final minScale = minMapScale(
-          Size(constraints.maxWidth, constraints.maxHeight),
-        );
-        final maxScale = max(minScale, kMaxMapZoom);
-        final view = Size(constraints.maxWidth, constraints.maxHeight);
-        final resized = _viewport != null && _viewport != view;
-        _viewport = view;
-        _syncVisible();
+    // Its own repaint boundary (performance round 8): every ticking thing on
+    // the map (ambient clock, walkers, badges) sits under the LayoutBuilder
+    // below, and a dirty element there re-runs its layout — which marked the
+    // whole settlement page, header and quick pad included, for repaint on
+    // every frame.
+    return RepaintBoundary(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // ── THE MAP IS THE BOUNDARY (user 2026-08-09) ──
+          // "Es darf niemals aus dem Spielfeld hinausgezoomt/gescrollt werden."
+          //
+          // Zooming out is bounded by making the smallest allowed scale the one
+          // at which the map already covers the viewport — the LARGER of the two
+          // ratios, so it covers both axes and not just the tighter one. Panning
+          // is bounded by _clampedToMap, which every write to the matrix goes
+          // through, including the ones that bypass InteractiveViewer (the camera
+          // moves and the edge-scroll).
+          final minScale = minMapScale(
+            Size(constraints.maxWidth, constraints.maxHeight),
+          );
+          final maxScale = max(minScale, kMaxMapZoom);
+          final view = Size(constraints.maxWidth, constraints.maxHeight);
+          final resized = _viewport != null && _viewport != view;
+          _viewport = view;
+          _syncVisible();
 
-        if (!_txInitialized) {
-          _txInitialized = true;
+          if (!_txInitialized) {
+            _txInitialized = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              _txCtrl.value = _homeTransform(minScale, view);
+              _focusHealAnchorForTutorial();
+            });
+          } else if (resized) {
+            // The viewport can change under a transform that was legal when it
+            // was set — a rotation, a keyboard, a resized desktop window — and
+            // minScale changes with it. InteractiveViewer only re-clamps on the
+            // next gesture, so until the player touches the map they would be
+            // looking at the void beside it.
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              final scale = _txCtrl.value.getMaxScaleOnAxis();
+              if (scale >= minScale) {
+                _txCtrl.value = clampMapTransform(
+                  _txCtrl.value,
+                  view,
+                  topInset: widget.topInset,
+                );
+                return;
+              }
+              _txCtrl.value = _homeTransform(minScale, view);
+            });
+          }
+
+          // Retried every build, not just the first one — see
+          // [_healFocusedStep]'s own doc comment on why the one-shot attempt
+          // above is not enough by itself.
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            _txCtrl.value = _homeTransform(minScale, view);
-            _focusHealAnchorForTutorial();
+            if (mounted) _focusHealAnchorForTutorial();
           });
-        } else if (resized) {
-          // The viewport can change under a transform that was legal when it
-          // was set — a rotation, a keyboard, a resized desktop window — and
-          // minScale changes with it. InteractiveViewer only re-clamps on the
-          // next gesture, so until the player touches the map they would be
-          // looking at the void beside it.
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            final scale = _txCtrl.value.getMaxScaleOnAxis();
-            if (scale >= minScale) {
-              _txCtrl.value = clampMapTransform(
-                _txCtrl.value,
-                view,
-                topInset: widget.topInset,
-              );
-              return;
-            }
-            _txCtrl.value = _homeTransform(minScale, view);
-          });
-        }
 
-        // Retried every build, not just the first one — see
-        // [_healFocusedStep]'s own doc comment on why the one-shot attempt
-        // above is not enough by itself.
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _focusHealAnchorForTutorial();
-        });
-
-        return Listener(
-          onPointerSignal: _onWheel,
-          child: Stack(
-            children: [
-              InteractiveViewer(
-                constrained: false,
-                minScale: minScale,
-                maxScale: maxScale,
-                // Explicit, though it is the default: zero margin is what stops a
-                // pan from bringing the map's edge inside the viewport, and it is
-                // half of the boundary rule above. A reader should not have to
-                // know the default to know the rule is being kept.
-                boundaryMargin: EdgeInsets.zero,
-                transformationController: _txCtrl,
-                child: Listener(
-                  behavior: HitTestBehavior.translucent,
-                  onPointerSignal: (e) {
-                    if (e is PointerScrollEvent) _wheelSeen = _txChanges;
-                  },
-                  child: GestureDetector(
-                    onTapUp: (d) => _handleTap(d.localPosition),
-                    onLongPressStart: (d) => _handleLongPress(d.localPosition),
-                    // The camera's rect, for the smoke, lights and swaying
-                    // parts: far off screen they skip the clock ticks.
-                    child: AmbientView(
-                    visible: _visible,
-                    // ITS OWN LAYER (performance round 2026-12-02): a pan or
-                    // pinch only changes the InteractiveViewer's matrix, but
-                    // without a boundary here every frame of it re-painted
-                    // this whole Stack — hundreds of tiles' wrappers — into
-                    // the transform's layer. Now the frame re-uses the layer
-                    // and only the matrix changes.
-                    child: RepaintBoundary(child: SizedBox(
-                      width: mapW,
-                      height: mapH,
-                      child: Stack(
-                        children: [
-                          // Replaced the single baked map_background.png (user
-                          // 2026-09-07: "der Background muss wirklich noch
-                          // deutlich überarbeitet werden... genau gleich
-                          // aufgelöst [wie] die Gebäude") — matching the
-                          // buildings' own sharpness across the WHOLE map in one
-                          // image would need a ~117760×58880px source (measured:
-                          // ~270 px/world-unit for a building vs ~22 for the old
-                          // whole-map bake), tens of gigabytes. TerrainLayer
-                          // tiles a small, sharp ground swatch and places detail
-                          // props individually instead — see its own doc comment.
-                          Positioned.fill(
-                            child: RepaintBoundary(
-                              child: TerrainLayer(
-                                buildableRegion: widget.ctrl.buildableRegion,
-                                visible: _visible,
-                              ),
-                            ),
-                          ),
-                          if (showGhost ||
-                              _chaining ||
-                              widget.editMode ||
-                              widget.roadMode)
-                            Positioned.fill(
-                              // Fades in when a session opens, and — while a
-                              // building is held — washes the ground it may
-                              // stand on, so the legal spots are SEEN instead
-                              // of felt for.
-                              child: TweenAnimationBuilder<double>(
-                                tween: Tween(begin: 0.0, end: 1.0),
-                                duration: const Duration(milliseconds: 260),
-                                curve: Curves.easeOut,
-                                builder: (context, v, grid) => v >= 1
-                                    ? grid!
-                                    : Opacity(opacity: v, child: grid),
-                                child: CustomPaint(
-                                  painter: _GridPainter(
-                                    buildableRegion:
-                                        widget.ctrl.buildableRegion,
-                                    fill:
-                                        ghostDef != null &&
-                                        showGhost &&
-                                        !ghostDef.isBuildPlot,
+          return Listener(
+            onPointerSignal: _onWheel,
+            child: Stack(
+              children: [
+                InteractiveViewer(
+                  constrained: false,
+                  minScale: minScale,
+                  maxScale: maxScale,
+                  // Explicit, though it is the default: zero margin is what stops a
+                  // pan from bringing the map's edge inside the viewport, and it is
+                  // half of the boundary rule above. A reader should not have to
+                  // know the default to know the rule is being kept.
+                  boundaryMargin: EdgeInsets.zero,
+                  transformationController: _txCtrl,
+                  child: Listener(
+                    behavior: HitTestBehavior.translucent,
+                    onPointerSignal: (e) {
+                      if (e is PointerScrollEvent) _wheelSeen = _txChanges;
+                    },
+                    child: GestureDetector(
+                      onTapUp: (d) => _handleTap(d.localPosition),
+                      onLongPressStart: (d) =>
+                          _handleLongPress(d.localPosition),
+                      // The camera's rect, for the smoke, lights and swaying
+                      // parts: far off screen they skip the clock ticks.
+                      child: AmbientView(
+                        visible: _visible,
+                        // ITS OWN LAYER (performance round 2026-12-02): a pan or
+                        // pinch only changes the InteractiveViewer's matrix, but
+                        // without a boundary here every frame of it re-painted
+                        // this whole Stack — hundreds of tiles' wrappers — into
+                        // the transform's layer. Now the frame re-uses the layer
+                        // and only the matrix changes.
+                        child: RepaintBoundary(
+                          child: SizedBox(
+                            width: mapW,
+                            height: mapH,
+                            child: Stack(
+                              children: [
+                                // Replaced the single baked map_background.png (user
+                                // 2026-09-07: "der Background muss wirklich noch
+                                // deutlich überarbeitet werden... genau gleich
+                                // aufgelöst [wie] die Gebäude") — matching the
+                                // buildings' own sharpness across the WHOLE map in one
+                                // image would need a ~117760×58880px source (measured:
+                                // ~270 px/world-unit for a building vs ~22 for the old
+                                // whole-map bake), tens of gigabytes. TerrainLayer
+                                // tiles a small, sharp ground swatch and places detail
+                                // props individually instead — see its own doc comment.
+                                Positioned.fill(
+                                  child: RepaintBoundary(
+                                    child: TerrainLayer(
+                                      buildableRegion:
+                                          widget.ctrl.buildableRegion,
+                                      visible: _visible,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
-                          // ── GROUND FIRST, THEN WHAT STANDS ON IT ──
-                          // (user 2026-08-01: "die Strasse ist jetzt über dem
-                          // Gebäude").
-                          //
-                          // Depth alone cannot fix that. A road one tile in FRONT
-                          // of a building is genuinely nearer the viewer, so it
-                          // sorts later — and then its flat tile paints over the
-                          // wall that leans into that space, because a tall sprite
-                          // occupies tiles its footprint does not.
-                          //
-                          // So roads are a LAYER, not a competitor: they are
-                          // ground, and nothing that lies on the ground may cover
-                          // something standing on it.
-                          // ALL ROADS IN ONE LAYER (performance round
-                          // 2026-12-02). Each road tile used to be its own
-                          // repaint boundary — ~640 picture layers in a big
-                          // town, which the web engine measures and composites
-                          // on every frame of every pan and animation. Roads
-                          // are flat pictures that change only when a road
-                          // does, so one shared layer draws the same pixels.
-                          Positioned.fill(
-                            child: RepaintBoundary(
-                              child: Stack(
-                                clipBehavior: Clip.none,
-                                children: _layer(
-                                  roads: true,
-                                  ghostDef: ghostDef,
-                                  gx: gx,
-                                  gy: gy,
-                                  faded: faded,
+                                if (showGhost ||
+                                    _chaining ||
+                                    widget.editMode ||
+                                    widget.roadMode)
+                                  Positioned.fill(
+                                    // Fades in when a session opens, and — while a
+                                    // building is held — washes the ground it may
+                                    // stand on, so the legal spots are SEEN instead
+                                    // of felt for.
+                                    child: TweenAnimationBuilder<double>(
+                                      tween: Tween(begin: 0.0, end: 1.0),
+                                      duration: const Duration(
+                                        milliseconds: 260,
+                                      ),
+                                      curve: Curves.easeOut,
+                                      builder: (context, v, grid) => v >= 1
+                                          ? grid!
+                                          : Opacity(opacity: v, child: grid),
+                                      child: CustomPaint(
+                                        painter: _GridPainter(
+                                          buildableRegion:
+                                              widget.ctrl.buildableRegion,
+                                          fill:
+                                              ghostDef != null &&
+                                              showGhost &&
+                                              !ghostDef.isBuildPlot,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                // ── GROUND FIRST, THEN WHAT STANDS ON IT ──
+                                // (user 2026-08-01: "die Strasse ist jetzt über dem
+                                // Gebäude").
+                                //
+                                // Depth alone cannot fix that. A road one tile in FRONT
+                                // of a building is genuinely nearer the viewer, so it
+                                // sorts later — and then its flat tile paints over the
+                                // wall that leans into that space, because a tall sprite
+                                // occupies tiles its footprint does not.
+                                //
+                                // So roads are a LAYER, not a competitor: they are
+                                // ground, and nothing that lies on the ground may cover
+                                // something standing on it.
+                                // ALL ROADS IN ONE LAYER (performance round
+                                // 2026-12-02). Each road tile used to be its own
+                                // repaint boundary — ~640 picture layers in a big
+                                // town, which the web engine measures and composites
+                                // on every frame of every pan and animation. Roads
+                                // are flat pictures that change only when a road
+                                // does, so one shared layer draws the same pixels.
+                                Positioned.fill(
+                                  child: RepaintBoundary(
+                                    child: Stack(
+                                      clipBehavior: Clip.none,
+                                      children: _layer(
+                                        roads: true,
+                                        ghostDef: ghostDef,
+                                        gx: gx,
+                                        gy: gy,
+                                        faded: faded,
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
-                          ),
-                          // BACK TO FRONT among themselves — and the monsters
-                          // walking the roads among them (user 2026-11-03), so a
-                          // building in front of a walker hides it. Its own
-                          // Stack under a listener: a walker stepping onto a new
-                          // cell re-sorts THIS layer only, not the whole map.
-                          Positioned.fill(
-                            child: ValueListenableBuilder<int>(
-                              valueListenable: _walkers.order,
-                              builder: (context, _, _) => Stack(
-                                clipBehavior: Clip.none,
-                                children: _layer(
-                                  roads: false,
-                                  ghostDef: ghostDef,
-                                  gx: gx,
-                                  gy: gy,
-                                  faded: faded,
-                                  walkers: walkersShown
-                                      ? _walkers.walkers
-                                      : const [],
+                                // BACK TO FRONT among themselves — and the monsters
+                                // walking the roads among them (user 2026-11-03), so a
+                                // building in front of a walker hides it. Its own
+                                // Stack under a listener: a walker stepping onto a new
+                                // cell re-sorts THIS layer only, not the whole map.
+                                Positioned.fill(
+                                  child: ValueListenableBuilder<int>(
+                                    valueListenable: _walkers.order,
+                                    builder: (context, _, _) => Stack(
+                                      clipBehavior: Clip.none,
+                                      children: _layer(
+                                        roads: false,
+                                        ghostDef: ghostDef,
+                                        gx: gx,
+                                        gy: gy,
+                                        faded: faded,
+                                        walkers: walkersShown
+                                            ? _walkers.walkers
+                                            : const [],
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
-                          ),
-                          // Day / night: the real clock's moonlight over ground and
-                          // buildings, under the build-mode outlines.
-                          // Cloud shadows, by day only (motion kit).
-                          const CloudShadows(),
-                          const DayNightOverlay(),
-                          // Lit windows and lanterns ABOVE the darkness.
-                          _NightLights(
-                            build: () => [
-                              for (final b in widget.ctrl.buildings)
-                                if (_nightLightOf(b) case final w?) w,
-                            ],
-                          ),
-                          // ── WHICH TILES ARE TAKEN (user 2026-11-05) ──
-                          // The grid under the buildings is hidden by their
-                          // sprites, so in build mode the occupied cells are
-                          // outlined ABOVE them: one amber diamond per tile.
-                          if (showGhost || widget.editMode)
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                child: CustomPaint(
-                                  painter: _OccupiedPainter([
+                                // Day / night: the real clock's moonlight over ground and
+                                // buildings, under the build-mode outlines.
+                                // Cloud shadows, by day only (motion kit).
+                                const CloudShadows(),
+                                const DayNightOverlay(),
+                                // Lit windows and lanterns ABOVE the darkness.
+                                _NightLights(
+                                  build: () => [
                                     for (final b in widget.ctrl.buildings)
-                                      if (b.id != _aimMoveId)
-                                        if (placedDefOf(b) case final d?)
-                                          // roads are ground, and a build plot
-                                          // only widens the buildable area
-                                          if (!d.isRoad && !d.isBuildPlot)
-                                            (
-                                              b.gridX,
-                                              b.gridY,
-                                              d.gridW,
-                                              d.gridH,
-                                            ),
-                                  ]),
+                                      if (_nightLightOf(b) case final w?) w,
+                                  ],
                                 ),
-                              ),
+                                // ── WHICH TILES ARE TAKEN (user 2026-11-05) ──
+                                // The grid under the buildings is hidden by their
+                                // sprites, so in build mode the occupied cells are
+                                // outlined ABOVE them: one amber diamond per tile.
+                                if (showGhost || widget.editMode)
+                                  Positioned.fill(
+                                    child: IgnorePointer(
+                                      child: CustomPaint(
+                                        painter: _OccupiedPainter([
+                                          for (final b in widget.ctrl.buildings)
+                                            if (b.id != _aimMoveId)
+                                              if (placedDefOf(b) case final d?)
+                                                // roads are ground, and a build plot
+                                                // only widens the buildable area
+                                                if (!d.isRoad && !d.isBuildPlot)
+                                                  (
+                                                    b.gridX,
+                                                    b.gridY,
+                                                    d.gridW,
+                                                    d.gridH,
+                                                  ),
+                                        ]),
+                                      ),
+                                    ),
+                                  ),
+                                if (_pulse case final p?) _placePulse(p),
+                              ],
                             ),
-                          if (_pulse case final p?) _placePulse(p),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                // ── The controls, in SCREEN space ─────────────────
+                // They ride above the InteractiveViewer but cover only the ghost
+                // and its handles — everything else falls through to the viewer,
+                // which is what makes "beside it I can scroll" true without a mode
+                // switch. The AnimatedBuilder is what keeps them pinned while the
+                // map moves under them.
+                if (showGhost || _chaining)
+                  // Positioned.fill, because a bare Stack whose children are ALL
+                  // positioned collapses to nothing and takes every control with it.
+                  Positioned.fill(
+                    child: AnimatedBuilder(
+                      animation: Listenable.merge([_txCtrl, _glide]),
+                      builder: (context, _) => Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          if (showGhost) ..._aimControls(ghostDef, gx, gy),
+                          if (_chaining) ..._chainControls(),
                         ],
                       ),
-                    )),
                     ),
                   ),
-                ),
-              ),
 
-              // ── The controls, in SCREEN space ─────────────────
-              // They ride above the InteractiveViewer but cover only the ghost
-              // and its handles — everything else falls through to the viewer,
-              // which is what makes "beside it I can scroll" true without a mode
-              // switch. The AnimatedBuilder is what keeps them pinned while the
-              // map moves under them.
-              if (showGhost || _chaining)
-                // Positioned.fill, because a bare Stack whose children are ALL
-                // positioned collapses to nothing and takes every control with it.
-                Positioned.fill(
-                  child: AnimatedBuilder(
-                    animation: Listenable.merge([_txCtrl, _glide]),
-                    builder: (context, _) => Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        if (showGhost) ..._aimControls(ghostDef, gx, gy),
-                        if (_chaining) ..._chainControls(),
-                      ],
-                    ),
-                  ),
-                ),
-
-              // ── Mode banners ──────────────────────────────────
-              // Pinned to the BOTTOM, not `top: 54`. That offset was tuned to a
-              // 44px header; the header is two rows plus a safe area now (~100px
-              // on a phone), so the banners — and the "Done" button that leaves
-              // the mode — were buried underneath it. Reported as "I can't close
-              // the road menu".
-              //
-              // Bottom is also simply the right place: it's in thumb reach, and
-              // the settlement screen hides its quick menu while a mode is
-              // active, so nothing else is competing for the space.
-              if (!_chaining && !showGhost && widget.editMode)
-                _bottomBanner(_editIdleBanner(), maxWidth: 620),
-            ],
-          ),
-        );
-      },
+                // ── Mode banners ──────────────────────────────────
+                // Pinned to the BOTTOM, not `top: 54`. That offset was tuned to a
+                // 44px header; the header is two rows plus a safe area now (~100px
+                // on a phone), so the banners — and the "Done" button that leaves
+                // the mode — were buried underneath it. Reported as "I can't close
+                // the road menu".
+                //
+                // Bottom is also simply the right place: it's in thumb reach, and
+                // the settlement screen hides its quick menu while a mode is
+                // active, so nothing else is competing for the space.
+                if (!_chaining && !showGhost && widget.editMode)
+                  _bottomBanner(_editIdleBanner(), maxWidth: 620),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -2646,7 +2672,8 @@ class SettlementMapState extends State<SettlementMap>
     Color? ink,
   }) {
     final enabled = onTap != null;
-    const size = 34.0; // was 40 (user 2026-11-30: box a bit too big, icons smaller)
+    const size =
+        34.0; // was 40 (user 2026-11-30: box a bit too big, icons smaller)
     return Semantics(
       label: label,
       button: true,
@@ -2659,27 +2686,23 @@ class SettlementMapState extends State<SettlementMap>
           decoration: ShapeDecoration(
             // The ✓ is a tile like the others with a gold rim, not a flat
             // gold slab (user 2026-11-30: it looked odd and not really golden).
-            color: enabled
-                ? UiPalette.tileBottom
-                : UiPalette.lockedBottom,
-            shape: VoxelShape(
-              notch: 2,
-              light: VoxelHud.rim,
-            ),
+            color: enabled ? UiPalette.tileBottom : UiPalette.lockedBottom,
+            shape: VoxelShape(notch: 2, light: VoxelHud.rim),
             shadows: voxelDrop(
               depth: 2,
-              color: !enabled
-                  ? UiPalette.lockedShadow
-                  : UiPalette.tanShadow,
+              color: !enabled ? UiPalette.lockedShadow : UiPalette.tanShadow,
             ),
           ),
-          child: Center(child: PixelIcon(
-            icon,
-            size: 24, // exactly the sprite's 24 px grid, centred in the 34 box
-            color: !enabled
-                ? UiPalette.ink.withValues(alpha: 0.4)
-                : (ink ?? (primary ? UiPalette.gold : UiPalette.text)),
-          )),
+          child: Center(
+            child: PixelIcon(
+              icon,
+              size:
+                  24, // exactly the sprite's 24 px grid, centred in the 34 box
+              color: !enabled
+                  ? UiPalette.ink.withValues(alpha: 0.4)
+                  : (ink ?? (primary ? UiPalette.gold : UiPalette.text)),
+            ),
+          ),
         ),
       ),
     );
@@ -3002,7 +3025,10 @@ class SettlementMapState extends State<SettlementMap>
             _tagFact(Icons.open_with, 'Moving')
           else ...[
             if (def.constructionSecondsAt(1) > 0)
-              _tagFact(Icons.schedule, fmtDuration(def.constructionSecondsAt(1))),
+              _tagFact(
+                Icons.schedule,
+                fmtDuration(def.constructionSecondsAt(1)),
+              ),
             if (def.resourceCost.isEmpty)
               _tagFact(Icons.sell_outlined, 'Free')
             else
@@ -3258,7 +3284,10 @@ class SettlementMapState extends State<SettlementMap>
         children: [
           PixelIcon(icon, size: 15, color: UiPalette.accent),
           const SizedBox(width: 6),
-          Text(label, style: Ui.label(size: 12).copyWith(color: UiPalette.text)),
+          Text(
+            label,
+            style: Ui.label(size: 12).copyWith(color: UiPalette.text),
+          ),
         ],
       ),
     ),
@@ -3278,7 +3307,6 @@ class SettlementMapState extends State<SettlementMap>
     ),
   );
 }
-
 
 // ── Building tile widget ──────────────────────────────────
 class _BuildingTile extends StatelessWidget {
@@ -3527,21 +3555,21 @@ class _BuildingTile extends StatelessWidget {
               child: VoxelCell(
                 padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
                 child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${(building.constructionProgress * 100).floor()} %',
-                    style: Voxel.text(size: 14, color: UiPalette.text),
-                  ),
-                  const SizedBox(height: 3),
-                  VoxelBar(
-                    value: building.constructionProgress,
-                    color: UiPalette.better,
-                    height: 8,
-                    block: 7,
-                    onDark: true,
-                  ),
-                ],
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${(building.constructionProgress * 100).floor()} %',
+                      style: Voxel.text(size: 14, color: UiPalette.text),
+                    ),
+                    const SizedBox(height: 3),
+                    VoxelBar(
+                      value: building.constructionProgress,
+                      color: UiPalette.better,
+                      height: 8,
+                      block: 7,
+                      onDark: true,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -3699,11 +3727,7 @@ class _NightLightsState extends State<_NightLights> {
   Widget build(BuildContext context) {
     if (nightK() <= 0.02) return const SizedBox.shrink();
     final lights = Stack(clipBehavior: Clip.none, children: widget.build());
-    return Positioned.fill(
-      child: IgnorePointer(
-        child: lights,
-      ),
-    );
+    return Positioned.fill(child: IgnorePointer(child: lights));
   }
 }
 
@@ -4092,7 +4116,10 @@ class _ChainArrowState extends State<_ChainArrow>
     );
     if (widget.erase) {
       img = ColorFiltered(
-        colorFilter: const ColorFilter.mode(Color(0xFFFF6A5A), BlendMode.modulate),
+        colorFilter: const ColorFilter.mode(
+          Color(0xFFFF6A5A),
+          BlendMode.modulate,
+        ),
         child: img,
       );
     }
