@@ -62,8 +62,7 @@ import '../common/widgets/kit_page.dart';
 import '../common/widgets/monster_tile_grid.dart';
 import '../settlement/widgets/building_icon.dart';
 import '../../core/ui/pressable.dart';
-import '../../core/theme/voxel_kit.dart'
-    show vr, VoxelBackdrop, VoxelShape;
+import '../../core/theme/voxel_kit.dart' show vr, VoxelBackdrop, VoxelShape;
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
@@ -177,6 +176,13 @@ class BattleScreen extends StatefulWidget {
   /// Multiplies the XP this fight pays (the guild tower pays more). 1 = normal.
   final double xpFactor;
 
+  /// Shader warm-up only (performance round 7, web): drawn once, hidden
+  /// under the loading screen, so the browser compiles the battle's WebGL
+  /// programs there instead of in the first frame of the first real fight
+  /// (~240 ms of `getProgramParameter`). No music, no sounds, no intro, no
+  /// turns — the field simply stands there, already arrived.
+  final bool warmUp;
+
   const BattleScreen({
     super.key,
     required this.team,
@@ -191,6 +197,7 @@ class BattleScreen extends StatefulWidget {
     this.isPvp = false,
     this.pvpSeed,
     this.pvpMatch,
+    this.warmUp = false,
   });
 
   @override
@@ -480,11 +487,24 @@ class _BattleScreenState extends State<BattleScreen>
   // vanishes is a cleanse (or an expiry), and gets its sparkle.
   Map<String, MainStatusKind?> _statusLast = {};
   // Spell orbs and drain streams flying between two monsters.
-  final List<({int id, Offset from, Offset to, Color color, Duration delay, Duration duration, int count, double jitter})>
+  final List<
+    ({
+      int id,
+      Offset from,
+      Offset to,
+      Color color,
+      Duration delay,
+      Duration duration,
+      int count,
+      double jitter,
+    })
+  >
   _flights = [];
   final Map<String, GlobalKey> _spriteKeys = {};
-  GlobalKey _spriteKey(Combatant c) =>
-      _spriteKeys.putIfAbsent(c.id, () => GlobalKey(debugLabel: 'sprite-${c.id}'));
+  GlobalKey _spriteKey(Combatant c) => _spriteKeys.putIfAbsent(
+    c.id,
+    () => GlobalKey(debugLabel: 'sprite-${c.id}'),
+  );
 
   void _addSpriteFx(
     Combatant c,
@@ -1041,6 +1061,7 @@ class _BattleScreenState extends State<BattleScreen>
   void initState() {
     super.initState();
     _isFirstBattleTutorial =
+        !widget.warmUp &&
         SettlementController().introStep == IntroStep.firstNode;
     if (_isFirstBattleTutorial) _battleCallout = 0;
     _engine = CombatEngine(
@@ -1143,6 +1164,8 @@ class _BattleScreenState extends State<BattleScreen>
         AnimationController(
           vsync: this,
           duration: const Duration(milliseconds: 620),
+          // A warm-up stands already arrived (no status change, no listener).
+          value: widget.warmUp ? 1 : 0,
         )..addStatusListener((s) {
           if (s == AnimationStatus.completed && mounted) {
             setState(() => _entering = false);
@@ -1150,6 +1173,16 @@ class _BattleScreenState extends State<BattleScreen>
             _onEngineChanged();
           }
         });
+    if (widget.warmUp) {
+      // Drawn, never played: the command deck shows, nothing ticks, no
+      // music, no sheet loading, no turn is ever started.
+      _entering = false;
+      _idle = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 1900),
+      );
+      return;
+    }
     // The fighters walk on only once their sheets are decoded (capped at 2.5 s
     // so a slow phone never hangs here): otherwise they slid in as empty boxes
     // and popped in mid-walk. Mostly instant - the player's own monsters were
@@ -1259,7 +1292,7 @@ class _BattleScreenState extends State<BattleScreen>
         PvpNotifier.instance.openBattleId = null;
       }
     }
-    Feel.stopBattleMusic();
+    if (!widget.warmUp) Feel.stopBattleMusic();
     super.dispose();
   }
 
@@ -1711,7 +1744,8 @@ class _BattleScreenState extends State<BattleScreen>
     // [_playHit]'s onImpact.
     final atImpact = <CombatEvent>[];
     for (final e in events) {
-      if (!e.heal && (e.miss || e.amount > 0 || e.typeMult != 1.0) &&
+      if (!e.heal &&
+          (e.miss || e.amount > 0 || e.typeMult != 1.0) &&
           !identical(e.actor, e.target)) {
         atImpact.add(e);
       } else {
@@ -1826,7 +1860,9 @@ class _BattleScreenState extends State<BattleScreen>
     final ability = _engine.lastAbility;
     for (final e in events) {
       final actor = e.actor;
-      if (actor == null || e.heal || e.miss && e.element == CreatureElement.neutral) {
+      if (actor == null ||
+          e.heal ||
+          e.miss && e.element == CreatureElement.neutral) {
         continue;
       }
       if (identical(actor, e.target)) continue;
@@ -2611,8 +2647,18 @@ class _BattleScreenState extends State<BattleScreen>
                     // its bottom edge (user 2026-11-04) — see [_commandLayer].
                     child: Stack(
                       children: [
-                        Positioned.fill(child: _arena()),
-                        _commandLayer(context),
+                        // Arena and command deck repaint on their own
+                        // (performance round 7): a button's implicit
+                        // animation or a waiting monster's tile must not
+                        // repaint the whole screen for its few frames.
+                        Positioned.fill(
+                          child: RepaintBoundary(child: _arena()),
+                        ),
+                        Positioned.fill(
+                          child: RepaintBoundary(
+                            child: Stack(children: [_commandLayer(context)]),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -4215,64 +4261,68 @@ class _BattleScreenState extends State<BattleScreen>
   Widget _floatsLayer() => Positioned.fill(
     child: IgnorePointer(
       key: _floatsKey,
-      child: Stack(
-        children: [
-          for (final f in _floats)
-            if (f.at != null)
-              // Over the monster's real head, a little to its right (user
-              // 2026-08-29: the number belongs to the right of the monster).
-              Positioned(
-                left: f.at!.dx + 26 + ((f.id % 3) - 1) * 6,
-                top: f.at!.dy - 6,
-                child: FractionalTranslation(
-                  translation: const Offset(-0.5, -0.5),
+      // Own repaint boundary (performance round 7): a rising number must not
+      // repaint the whole battle screen on every frame of its flight.
+      child: RepaintBoundary(
+        child: Stack(
+          children: [
+            for (final f in _floats)
+              if (f.at != null)
+                // Over the monster's real head, a little to its right (user
+                // 2026-08-29: the number belongs to the right of the monster).
+                Positioned(
+                  left: f.at!.dx + 26 + ((f.id % 3) - 1) * 6,
+                  top: f.at!.dy - 6,
+                  child: FractionalTranslation(
+                    translation: const Offset(-0.5, -0.5),
+                    child: _FloatingNumber(
+                      key: ValueKey(f.id),
+                      data: f,
+                      onDone: () => _removeFloat(f.id),
+                    ),
+                  ),
+                )
+              else
+                Align(
+                  alignment: Alignment(
+                    (f.alignX + _kFloatRightOffset + ((f.id % 3) - 1) * 0.05)
+                        .clamp(-1.0, 1.0),
+                    f.onEnemy ? -0.42 : 0.16,
+                  ),
                   child: _FloatingNumber(
                     key: ValueKey(f.id),
                     data: f,
                     onDone: () => _removeFloat(f.id),
                   ),
                 ),
-              )
-            else
-              Align(
-                alignment: Alignment(
-                  (f.alignX + _kFloatRightOffset + ((f.id % 3) - 1) * 0.05)
-                      .clamp(-1.0, 1.0),
-                  f.onEnemy ? -0.42 : 0.16,
-                ),
-                child: _FloatingNumber(
-                  key: ValueKey(f.id),
-                  data: f,
-                  onDone: () => _removeFloat(f.id),
-                ),
-              ),
-          for (final c in _healCrosses)
-            if (c.at != null)
-              Positioned(
-                left: c.at!.dx + c.xJitter * 300,
-                top: c.at!.dy,
-                child: FractionalTranslation(
-                  translation: const Offset(-0.5, -0.5),
+            for (final c in _healCrosses)
+              if (c.at != null)
+                Positioned(
+                  left: c.at!.dx + c.xJitter * 300,
+                  top: c.at!.dy,
+                  child: FractionalTranslation(
+                    translation: const Offset(-0.5, -0.5),
+                    child: _RisingCross(
+                      key: ValueKey(c.id),
+                      data: c,
+                      onDone: () => _removeHealCross(c.id),
+                    ),
+                  ),
+                )
+              else
+                Align(
+                  alignment: Alignment(
+                    (c.alignX + c.xJitter).clamp(-1.0, 1.0),
+                    c.onEnemy ? -0.42 : 0.16,
+                  ),
                   child: _RisingCross(
                     key: ValueKey(c.id),
                     data: c,
                     onDone: () => _removeHealCross(c.id),
                   ),
                 ),
-              )
-            else
-              Align(
-                alignment: Alignment(
-                  (c.alignX + c.xJitter).clamp(-1.0, 1.0),
-                  c.onEnemy ? -0.42 : 0.16,
-                ),
-                child: _RisingCross(
-                  key: ValueKey(c.id),
-                  data: c,
-                  onDone: () => _removeHealCross(c.id),
-                ),
-              ),
-        ],
+          ],
+        ),
       ),
     ),
   );
@@ -4544,7 +4594,9 @@ class _BattleScreenState extends State<BattleScreen>
               width: stripW,
               child: KeyedSubtree(
                 key: IntroSpotlightAnchors.of('battle-turnorder'),
-                child: _initiativeStrip(),
+                // Own repaint boundary (performance round 7): the waiting
+                // monsters' tiles animate inside a LayoutBuilder.
+                child: RepaintBoundary(child: _initiativeStrip()),
               ),
             ),
           ),
@@ -4840,102 +4892,113 @@ class _BattleScreenState extends State<BattleScreen>
     // is remembered for when the turn comes back), only the marker's
     // visibility is gated.
     final targeted = isEnemy && identical(c0, _target) && _engine.isPlayerTurn;
-    return Pressable(
-      behavior: HitTestBehavior.opaque,
-      onTap: (isEnemy && !koing)
-          ? () => setState(() => _targetId = c0.id)
-          : null,
-      // Long-press to size up a wild mid-fight (user 2026-09-14: "auch
-      // während des Kampfes, will ich bei einem wilden Monster die Werte
-      // ansehen können") — a plain tap already picks the attack target, so
-      // the stat preview needs a gesture of its own rather than fighting it
-      // for the same one.
-      onLongPress: (isEnemy && !koing)
-          ? () => openWildPreview(context, c0)
-          : null,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          // THE MONSTER STANDS ON THE GROUND (user 2026-11-04: "es soll in
-          // diesem Stil sein, d.h. die Monster stehen wirklich am Boden"): no
-          // podium, no bowl, no disc. The plate hangs above its head
-          // ("Schildchen 3"), the sprite's feet rest in a shadow thrown in the
-          // map's own tint — and both slide in together.
-          Expanded(
-            // Entry slide (user 2026-07-24): the enemy sweeps in from the
-            // right, the player from the left, fading up, staggered by slot.
-            child: AnimatedBuilder(
-              animation: _entry,
-              builder: (context, child) {
-                final raw = (_entry.value * 1.3 - slot * 0.12).clamp(0.0, 1.0);
-                final t = Curves.easeOutCubic.transform(raw);
-                final dx = (1 - t) * (isEnemy ? 300.0 : -300.0);
-                return Transform.translate(
-                  offset: Offset(dx, 0),
-                  child: Opacity(opacity: t, child: child),
-                );
-              },
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, box) {
-                        // The feet sit a hair above the slot's bottom edge,
-                        // inside the shadow.
-                        final feetPad = box.maxHeight * 0.05;
-                        final room = box.maxHeight - feetPad;
-                        // The isometric sheets are laid out at exactly their
-                        // calibrated size; only a flat sprite is scaled up.
-                        final iso = _isIso(c0);
-                        final target = iso
-                            ? room
-                            : (room + (isEnemy ? 14 : 16)) *
-                                  (back ? 0.92 : 1.0) *
-                                  _kSpriteScale;
-                        return Stack(
-                          alignment: Alignment.bottomCenter,
-                          clipBehavior: Clip.none,
-                          children: [
-                            // No round ground shadow (user 2026-11-17).
-                            Padding(
-                              padding: EdgeInsets.only(bottom: feetPad),
-                              child: _bigSprite(
-                                c0,
-                                back: !isEnemy,
-                                height: room,
-                                targetH: target,
-                                acting: acting,
-                                targeted: targeted,
-                                koing: koing,
+    // Own repaint boundary (performance round 7): every ticking animation in
+    // the slot (idle breathing, target glow, status FX) sits inside the
+    // LayoutBuilder below, and a dirty element inside a LayoutBuilder re-runs
+    // its layout. The slot is a relayout boundary already (the arena gives it
+    // a fixed size), but without this boundary that relayout repainted the
+    // WHOLE battle screen every frame (~350 render objects).
+    return RepaintBoundary(
+      child: Pressable(
+        behavior: HitTestBehavior.opaque,
+        onTap: (isEnemy && !koing)
+            ? () => setState(() => _targetId = c0.id)
+            : null,
+        // Long-press to size up a wild mid-fight (user 2026-09-14: "auch
+        // während des Kampfes, will ich bei einem wilden Monster die Werte
+        // ansehen können") — a plain tap already picks the attack target, so
+        // the stat preview needs a gesture of its own rather than fighting it
+        // for the same one.
+        onLongPress: (isEnemy && !koing)
+            ? () => openWildPreview(context, c0)
+            : null,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            // THE MONSTER STANDS ON THE GROUND (user 2026-11-04: "es soll in
+            // diesem Stil sein, d.h. die Monster stehen wirklich am Boden"): no
+            // podium, no bowl, no disc. The plate hangs above its head
+            // ("Schildchen 3"), the sprite's feet rest in a shadow thrown in the
+            // map's own tint — and both slide in together.
+            Expanded(
+              // Entry slide (user 2026-07-24): the enemy sweeps in from the
+              // right, the player from the left, fading up, staggered by slot.
+              child: AnimatedBuilder(
+                animation: _entry,
+                builder: (context, child) {
+                  final raw = (_entry.value * 1.3 - slot * 0.12).clamp(
+                    0.0,
+                    1.0,
+                  );
+                  final t = Curves.easeOutCubic.transform(raw);
+                  final dx = (1 - t) * (isEnemy ? 300.0 : -300.0);
+                  return Transform.translate(
+                    offset: Offset(dx, 0),
+                    child: Opacity(opacity: t, child: child),
+                  );
+                },
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, box) {
+                          // The feet sit a hair above the slot's bottom edge,
+                          // inside the shadow.
+                          final feetPad = box.maxHeight * 0.05;
+                          final room = box.maxHeight - feetPad;
+                          // The isometric sheets are laid out at exactly their
+                          // calibrated size; only a flat sprite is scaled up.
+                          final iso = _isIso(c0);
+                          final target = iso
+                              ? room
+                              : (room + (isEnemy ? 14 : 16)) *
+                                    (back ? 0.92 : 1.0) *
+                                    _kSpriteScale;
+                          return Stack(
+                            alignment: Alignment.bottomCenter,
+                            clipBehavior: Clip.none,
+                            children: [
+                              // No round ground shadow (user 2026-11-17).
+                              Padding(
+                                padding: EdgeInsets.only(bottom: feetPad),
+                                child: _bigSprite(
+                                  c0,
+                                  back: !isEnemy,
+                                  height: room,
+                                  targetH: target,
+                                  acting: acting,
+                                  targeted: targeted,
+                                  koing: koing,
+                                ),
                               ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                  // The plate hangs UNDER the feet (user 2026-11-16).
-                  // Closer to the monster (user 2026-11-17).
-                  Transform.translate(
-                    offset: const Offset(0, -9),
-                    child: KeyedSubtree(
-                      key: hpAnchor
-                          ? IntroSpotlightAnchors.of('battle-hp')
-                          : null,
-                      child: _slotPlate(
-                        c0,
-                        acting: acting,
-                        targeted: targeted,
-                        width: width,
+                            ],
+                          );
+                        },
                       ),
                     ),
-                  ),
-                ],
+                    // The plate hangs UNDER the feet (user 2026-11-16).
+                    // Closer to the monster (user 2026-11-17).
+                    Transform.translate(
+                      offset: const Offset(0, -9),
+                      child: KeyedSubtree(
+                        key: hpAnchor
+                            ? IntroSpotlightAnchors.of('battle-hp')
+                            : null,
+                        child: _slotPlate(
+                          c0,
+                          acting: acting,
+                          targeted: targeted,
+                          width: width,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

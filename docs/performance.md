@@ -377,15 +377,70 @@ Neuer Befund: **Kampfeintritt** hat in allen 6 Läufen 3–4 Frames über 50 ms
 (max 117–150 ms, mit und ohne Vorwärmen) — Ursache noch nicht zugeordnet
 (Kandidaten: Seitenübergang, Sheet-Dekodierung der Gegner, Intro).
 
+## Runde 7, 2026-12-10: Kampf-Repaints, Kampfeintritt
+
+**Werkzeug:** `flutter build web --profile` + CDP-Profil (200 µs), die
+Samples nach **Main-Thread-Arbeitsblöcken** gruppiert (Lücke < 1,5 ms = ein
+Block), nicht nach rAF-Zeiten: die Profil-Zeitbasis und `performance.now()`
+lassen sich nicht sauber ausrichten. Namen bleiben im Profil-Build lesbar;
+Zeilennummer → Klasse über das nächste `A.<Klasse>.prototype = {` davor.
+
+**Befund 1, Kampf-Leerlauf:** Der ganze Kampfscreen (die Seiten-
+RepaintBoundary der Route, ~350 Render-Objekte) wurde **jeden Frame** neu
+gezeichnet. Ursache: Jede tickende Animation in einem Feld-Slot (Atmen,
+Ziel-Glühen, Status) sitzt in einem `LayoutBuilder`; ein schmutziges Element
+in einem LayoutBuilder plant dessen Layout neu (`scheduleLayoutCallback`), das
+Layout markiert `needsPaint` bis zur nächsten RepaintBoundary — und das war die
+Seite. Dasselbe für Schadenszahlen (`_floatsLayer`), Zugleiste, Arena-
+LayoutBuilder und die impliziten Animationen der Kommandoleiste.
+Fix: `RepaintBoundary` um jeden Feld-Slot, die Zahlen-Ebene, die Zugleiste,
+die Arena und die Kommandoleiste (`battle_screen.dart`). Gepinnt durch
+`test/battle_idle_repaint_test.dart`.
+
+| Kampf-Leerlauf (Widget-Test, 932×430, 3 gg. 3) | vorher | nachher |
+|---|---|---|
+| Paints je Frame p50 / p90 | 450–455 / 455–572 | 110 / 110 (4 von 4 Läufen) |
+| Seiten-Boundary neu gezeichnet | jeden Frame (347–352 Objekte) | nie im Leerlauf (Test: < 40 von 120 Frames) |
+
+Web-Release A/B (Runde 6 gegen Runde 7 ohne Warm-up, 3 Paare abwechselnd,
+`battle-idle` 6 s): Frames 335/332/358 → 360/356/358, p95 33,3/33,3/16,8 →
+16,8/16,8/16,8 ms. Karte und Kampfeintritt in diesen Läufen unverändert.
+
+**Befund 2, Kampfeintritt:** Der grösste Block beim Eintritt (480–1430 ms
+Main-Thread) ist zu ~240 ms **WebGL-Shader-Kompilierung**
+(`getProgramParameter`/`getShaderParameter` im `Surface.flush`).
+Fix: `BattleScreen(warmUp: true)` — der echte Kampfscreen wird einmal unter
+dem Ladescreen gezeichnet (`_WarmUpStage`, nur Web; 3 eigene stehende Monster
+gegen eines ihrer Art, halb transparent und 0,99 skaliert wie der
+Seitenübergang). `warmUp` startet keine Musik, keine Sounds, kein Intro,
+keine Züge, lädt keine Sheets (Test: keine geplanten Frames nach 5 s).
+
+| Kampfeintritt, Profil-Build, 9 s ab „Fight" | A ohne | B mit Warm-up |
+|---|---|---|
+| Shader-Kompilierung gesamt, Lauf 1 / 2 | 334 / 481 ms | 249 / 261 ms |
+| grösster Main-Thread-Block, Lauf 1 / 2 | 1434 / 553 ms | 480 / 512 ms |
+
+Rest (~250 ms) kommt vermutlich vom Intro-Overlay und der kippenden alten
+Seite (Pfad-Karte unter Perspektive) — nicht mitgewärmt.
+
 ## Offene Hebel (nach erwartetem Gewinn)
 
-0. **Kampfeintritt-Spitzen** 117–150 ms (siehe Runde 6) — per CPU-Profil
-   (`--profile` + CDP) zuordnen.
-0. **HUD-Rebuild** der Siedlungs-Ansicht bei jeder Controller-Meldung (nur
-   noch Chrome/HUD, die Karte ist gecacht) — HUD in eigene `ListenableBuilder`.
-
-1. Monsters-Screen: das Bauen selbst kostet beim Öffnen noch 45–160 ms Build
-   (warm wie kalt). Kandidat: Grid/Filter-Leiste zerlegen.
+0. **Kampfeintritt-Rest:** ~250 ms Shader-Kompilierung bleiben (Intro-Overlay,
+   kippende Pfad-Karte) — beides im Ladescreen mitzeichnen.
+0. **Siedlung im Leerlauf zeichnet die ganze Seite jeden Frame neu**
+   (Debug-Web-Probe, QA-Dorf: 391 Render-Objekte in der Seiten-Boundary je
+   Frame, 450–470 Paints/Frame; Profil-Build: Main-Thread im Leerlauf fast
+   voll, `_VoxelBarPainter`/`VoxelShape`/`_ShapeDecorationPainter` der
+   Kopfleiste in jedem Frame). Die Ursache ist **noch nicht zugeordnet**:
+   keine Rebuilds auf Seitenebene, und die `markNeedsPaint`-Stacks liessen
+   sich im Debug-Web nicht mitschneiden. Nächster Schritt: Widget-Test mit
+   `SettlementScreen`-Kopfleiste oder Probe mit Zähler je Boundary-Kind.
+   Das ist wichtiger als der reine HUD-Rebuild (der 10-s-Tick).
+1. Monsters-Screen erstes Öffnen (Profil-Build): Blöcke 213 / 247 / 102 ms;
+   davon ~90 ms `_ImageState.didChangeDependencies → _resolveImage →
+   ImageProvider._createErrorHandlerAndKey` (Schlüssel-Auflösung je Bild
+   aller Karten) und ~50 ms `_ScaffoldLayout`. Kandidat: Provider/Keys der
+   Karten-Bilder einmal auflösen und wiederverwenden.
 2. Gebäude-Ambient bei Start-Zoom bleibt der grösste Kartenposten (fast alle
    Häuser in Sicht, 11 Hz).
 3. Widget-Culling der Gebäude/Strassen (Hit-Test unberührt) — hohes Risiko,
@@ -413,3 +468,12 @@ gelöscht (nur `menu_ground.png` wird benutzt).
   alle 66 ms etwas ändert; ein `Timer` erzeugt nur Frames, wenn er etwas ändert.
 - Was ein Painter „lazy" beim ersten Paint baut, kostet im ersten Spielframe —
   im Ladescreen vorbauen.
+- **LayoutBuilder ist ein eigener Build-Bereich:** Jede tickende Animation
+  irgendwo darunter plant das Layout des LayoutBuilders neu, und das Layout
+  markiert `needsPaint` bis zur nächsten RepaintBoundary. Animiertes unter
+  einem LayoutBuilder braucht eine RepaintBoundary dicht darüber (und eine
+  feste Grösse, damit die Layout-Welle dort endet). So zeichnete der Kampf
+  jeden Frame die ganze Seite.
+- Probe-Fenster im Kampf-Widget-Test sind zufallsabhängig (KI-Reihenfolge):
+  mehrere Läufe, und als Invariante „Seite neu gezeichnet in < N von 120
+  Frames" statt einer Paint-Summe.
