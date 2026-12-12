@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Bøddy Musik-Player</title>
+<style>
+body{font:16px system-ui;background:#1d1a16;color:#f3e7cf;margin:0;padding:24px;max-width:760px;margin:auto}
+h1{font-size:22px}
+.t{display:flex;align-items:center;gap:12px;padding:10px 14px;margin:6px 0;background:#2b261f;border-radius:8px;cursor:pointer;border:2px solid transparent}
+.t:hover{background:#352f26}.t.on{border-color:#e6b94d}
+.n{flex:1}.n b{display:block}.n small{color:#b9a98a}.d{color:#b9a98a;font-variant-numeric:tabular-nums}
+#bar{position:sticky;bottom:0;background:#14110e;padding:12px;margin-top:16px;border-radius:8px}
+audio{width:100%}button{font:inherit;padding:6px 14px;border-radius:6px;border:0;background:#e6b94d;cursor:pointer;margin-right:8px}
+</style></head><body>
+<h1>Bøddy – alle Musikstücke</h1>
+<div id="list"></div>
+<div id="bar"><div id="now">Stück antippen</div><audio id="a" controls></audio>
+<p><button id="prev">◀ zurück</button><button id="next">weiter ▶</button><label><input type="checkbox" id="auto" checked> automatisch weiter</label>
+ · <button id="end">Springe 20 s vor Ende (Übergang testen)</button></p></div>
+<script>
+const T=[["village","Village","C-Dur 104 – sanft"],["title","Title","D-Dur 88 – Hymne"],["wild","Wild","G-Dur 120 – hüpfend"],
+["expedition","Expedition","D-Dur 116 – Marsch"],["horizon","Horizon","A-Dur 96 – weit"],["drift","Drift","E-lydisch 112 – schwebend"],
+["harbor","Harbor","B-Dur 108 – Shanty"],["lanterns","Lanterns","G-Dur 76 – Schlaflied"],["festival","Festival","D-Dur 128 – flott"],
+["dawn","Dawn","F-Dur 84 – Sonnenaufgang"],["battle","Battle","Es-Dur 152 – Kampf (Leitmotiv)"],["clash","Clash","A-Dur 140 – Kampf, galoppierend"],["siege","Siege","G-Dur 118 – Kampf, schwer/Halbzeit"]];
+const a=document.getElementById('a'),L=document.getElementById('list');let i=-1;
+const f=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+T.forEach((t,k)=>{const d=document.createElement('div');d.className='t';d.innerHTML=`<span>▶</span><span class=n><b>${t[1]}</b><small>${t[2]}</small></span><span class=d id=d${k}>–</span>`;
+d.onclick=()=>play(k);L.append(d);
+const x=new Audio('../../../assets/music/theme_'+t[0]+'.mp3');x.preload='metadata';x.onloadedmetadata=()=>document.getElementById('d'+k).textContent=f(x.duration)});
+function play(k){i=(k+T.length)%T.length;a.src='../../../assets/music/theme_'+T[i][0]+'.mp3';a.play();
+document.getElementById('now').textContent=T[i][1]+' – '+T[i][2];[...L.children].forEach((e,j)=>e.classList.toggle('on',j==i))}
+a.onended=()=>{if(document.getElementById('auto').checked)play(i+1)};
+prev.onclick=()=>play(i-1);next.onclick=()=>play(i+1);
+end.onclick=()=>{if(a.duration)a.currentTime=Math.max(0,a.duration-20)};
+</script></body></html>

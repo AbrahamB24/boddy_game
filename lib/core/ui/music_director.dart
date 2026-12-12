@@ -21,22 +21,35 @@ enum Music {
   horizon('music/theme_horizon.mp3', 0.45),
   drift('music/theme_drift.mp3', 0.45),
 
+  /// Four more (2026-12-12): shanty, lullaby, fair, sunrise.
+  harbor('music/theme_harbor.mp3', 0.45),
+  lanterns('music/theme_lanterns.mp3', 0.45),
+  festival('music/theme_festival.mp3', 0.45),
+  dawn('music/theme_dawn.mp3', 0.45),
+
   /// The only piece that belongs to one place: a fight.
-  battle('music/theme_battle.mp3', 0.5);
+  battle('music/theme_battle.mp3', 0.5),
+  clash('music/theme_clash.mp3', 0.5),
+  siege('music/theme_siege.mp3', 0.5);
 
   const Music(this.asset, this.volume);
   final String asset;
   final double volume;
 
-  /// The six pieces that may play anywhere outside a fight.
-  static const calm = [village, title, wild, expedition, horizon, drift];
+  /// The ten pieces that may play anywhere outside a fight.
+  /// The three fight pieces; one is drawn per fight (never the same twice in a row).
+  static const fights = [battle, clash, siege];
+
+  bool get isFight => fights.contains(this);
+
+  static const calm = [village, title, wild, expedition, horizon, drift, harbor, lanterns, festival, dawn];
 }
 
 /// Decides which [Music] is audible. Only TWO situations exist (user 2026-11-30:
 /// "ich will nur zwischen Kampf und nicht Kampf unterscheiden"):
 ///
 ///  * **fight**: the battle piece, looping, for as long as any battle screen is open;
-///  * **everything else**: the six calm pieces take turns, in a shuffled order
+///  * **everything else**: the ten calm pieces take turns, in a shuffled order
 ///    that never repeats a piece back to back. Each one is crossfaded into the next
 ///    shortly before it ends. The first is always the village piece, the one
 ///    preloaded behind the loading screen.
@@ -55,7 +68,7 @@ class MusicDirector with WidgetsBindingObserver {
   static const _fadeOut = Duration(milliseconds: 1400);
 
   /// How long before a calm piece ends the next one takes over.
-  static const _handover = Duration(seconds: 9);
+  static const _handover = Duration(seconds: 14);
 
   /// The calm-to-calm crossfade (user 2026-11-30: "die Übergänge sind noch zu
   /// hart"): long and overlapping, the old piece fades out while the next rises.
@@ -65,9 +78,9 @@ class MusicDirector with WidgetsBindingObserver {
   /// 8 s / 7 s overlap WAS two different pieces at full level together. Now the
   /// old one fades out over [_calmOut] and the next only STARTS [_calmGap] into
   /// that, when the old one is already quiet, so they barely overlap.
-  static const _calmOut = Duration(seconds: 5);
-  static const _calmIn = Duration(seconds: 5);
-  static const _calmGap = Duration(milliseconds: 3500);
+  static const _calmOut = Duration(seconds: 9);
+  static const _calmIn = Duration(seconds: 7);
+  static const _calmGap = Duration(seconds: 6);
 
   /// True while a calm-to-calm start is waiting out [_calmGap].
   static bool _pending = false;
@@ -99,13 +112,22 @@ class MusicDirector with WidgetsBindingObserver {
 
   /// What the situation calls for right now (ignores the switch and app state).
   static Music? get desired {
-    if (_battles > 0) return Music.battle;
+    if (_battles > 0) return _fightTrack ??= _nextFight();
     if (!_calmOn) return null;
     return _calmTrack ??= _nextCalm();
   }
 
   /// What is meant to be audible right now (null: silence). Test hook too.
   static Music? get current => _current;
+
+  static Music? _fightTrack;
+  static Music? _lastFight;
+
+  /// A new fight draws a piece other than the previous fight's.
+  static Music _nextFight() {
+    final options = Music.fights.where((m) => m != _lastFight).toList();
+    return _lastFight = options[_rng.nextInt(options.length)];
+  }
 
   static Music _nextCalm() {
     // The very first piece is always the village one (it is the one preloaded).
@@ -181,12 +203,13 @@ class MusicDirector with WidgetsBindingObserver {
 
   static void _advanceOrRestart(Music want) {
     // A finished calm piece moves on to the next one; anything else restarts.
-    if (want != Music.battle) _calmTrack = null;
+    if (!want.isFight) _calmTrack = null;
     _current = null;
     _apply();
   }
 
   static void enterBattle() {
+    if (_battles == 0) _fightTrack = null; // a new fight draws a new piece
     _battles++;
     _apply();
   }
@@ -212,6 +235,8 @@ class MusicDirector with WidgetsBindingObserver {
   static void debugReset({int? seed}) {
     _calmOn = false;
     _battles = 0;
+    _fightTrack = null;
+    _lastFight = null;
     _calmTrack = null;
     _lastCalm = null;
     _bag.clear();
@@ -279,7 +304,7 @@ class MusicDirector with WidgetsBindingObserver {
     if (outgoing != null) _fade(outgoing, 0, outTime, release: true);
     if (want == null) return;
     // Calm to calm: the next piece waits until the old one is nearly silent.
-    if (prev != null && prev != Music.battle && !entering && outgoing != null) {
+    if (prev != null && !prev.isFight && !entering && outgoing != null) {
       _pending = true;
       Timer(_calmGap, () {
         _pending = false;
@@ -302,8 +327,8 @@ class MusicDirector with WidgetsBindingObserver {
         () async {
           try {
             // A fight loops; a calm piece plays once, then hands over.
-            await p.setReleaseMode(want == Music.battle ? ReleaseMode.loop : ReleaseMode.stop);
-            if (want != Music.battle) _watchForHandover(p);
+            await p.setReleaseMode(want.isFight ? ReleaseMode.loop : ReleaseMode.stop);
+            if (!want.isFight) _watchForHandover(p);
             await p.play(AssetSource(want.asset), volume: 0);
             if (_live == p) _fade(p, want.volume * gain, inTime);
           } catch (e) {
@@ -346,7 +371,9 @@ class MusicDirector with WidgetsBindingObserver {
     var i = 0;
     _fades[p] = Timer.periodic(step, (t) {
       i++;
-      final v = from + (to - from) * (i / steps);
+      // Smoothstep: no kink where a fade starts or ends.
+      final u = i / steps;
+      final v = from + (to - from) * (u * u * (3 - 2 * u));
       _levels[p] = v;
       p.setVolume(v.clamp(0.0, 1.0)).catchError((Object _) {});
       if (i >= steps) {
