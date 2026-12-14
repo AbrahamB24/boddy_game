@@ -49,7 +49,7 @@ ART_BOX_DART = os.path.join(ROOT, 'lib', 'features', 'settlement', 'data',
 ART_DART = os.path.join(ROOT, 'lib', 'features', 'settlement', 'data',
                         'building_art.dart')
 
-RENDER_SCALE = 5          # px_per_tile handed to frame(); the archive size
+RENDER_SCALE = int(os.environ.get('BUILD_RENDER_SCALE', 5))          # px_per_tile handed to frame(); the archive size
 # What ships: the archive scaled by this, so every building has the SAME pixel
 # density on the map (the Hatchery's 1227 px render shipped at 960). Capped
 # at 960 px wide for the decode budget (tool/pack_art.py, main.dart).
@@ -378,6 +378,7 @@ def main():
     ap.add_argument('--out')
     ap.add_argument('--remesh', action='store_true',
                     help='old Remesh voxeliser, for comparison')
+    ap.add_argument('--view', type=int, default=0, help='preview from this quarter turn (0-3)')
     ap.add_argument('--turns', help='only these quarter turns, e.g. 2,3 (to finish an interrupted run)')
     ap.add_argument('--overlaps', action='store_true',
                     help='list the parts that touch a roof, then stop')
@@ -432,6 +433,13 @@ def main():
         sheet(mod, headroom, args.samples, args.id)
         return
     if args.preview or args.out:
+        if args.view:                       # a preview from another side
+            az = 90.0 * args.view
+            for o in list(bpy.data.objects):
+                if o.type == 'CAMERA' or (o.type == 'LIGHT' and o.data.type == 'SUN'):
+                    bpy.data.objects.remove(o)
+            K.lighting(azimuth=az)
+            rb.frame(mod.W, mod.H, RENDER_SCALE, headroom, az)
         out = args.out or os.path.join(HERE, '_out', f'{args.id}_preview.png')
         K.render(out)
         print('ART_BOX', args.id, box)

@@ -59,6 +59,15 @@ DIM = {
 # (Remesh depth 8 at scale 0.99 over its 4.1822-tile bounding box, the render
 # that was approved on 2026-11-03). 0.0165 tiles = 8.3 cm.
 VOX = 4.1822 / (0.99 * 256)
+# Plinth, rails and eaves sit on WHOLE voxels (user 2026-12-12: white lines between
+# the beams): a voxel cut by two surfaces takes the plaster behind them.
+DIM['plinth'] = 6 * VOX
+
+
+def on_grid(h):
+    """A height rounded to whole voxels (use for eaves and storeys)."""
+    return round(h / VOX) * VOX
+
 
 PITCH = 50.0                      # roof pitch, degrees
 ROOF_THICK = 0.075                # tile slab thickness (gable_roof's default)
@@ -152,8 +161,19 @@ def D(face, along, depth, h):
     return (along, depth, h) if face in ('s', 'n') else (depth, along, h)
 
 
-def wall_frame(M, face, fixed, a0, a1, z0, z1, nb, braces=(), t=0.052,
-               mid=False, holes=(), mid_through=False, sill_gaps=()):
+def timber_off(face, fixed, t):
+    """How far out (from the wall plane) a timber of thickness t is centred, so its
+    OUTER plane lies on a voxel boundary: a voxel cut by the beam face and the
+    plaster behind it takes the plaster (user 2026-12-12). Returns (off, reach)."""
+    sgn = OUT[face][0] + OUT[face][1]
+    want = fixed + sgn * 0.0367
+    outer = (math.ceil(want / VOX - 1e-6) if sgn > 0 else math.floor(want / VOX + 1e-6)) * VOX
+    reach = abs(outer - fixed)
+    return reach - t / 2, reach
+
+
+def wall_frame(M, face, fixed, a0, a1, z0, z1, nb, braces=(), t=3 * VOX,
+               mid=False, holes=(), mid_through=False, sill_gaps=(), mid_over=False):
     """The half-timber: sill, plate, posts and diagonal braces on one wall.
 
     holes = [(a, w)] - openings (windows, doors) on this wall. Posts, braces
@@ -162,7 +182,7 @@ def wall_frame(M, face, fixed, a0, a1, z0, z1, nb, braces=(), t=0.052,
     centres, so no two end faces sit coplanar (that z-fights as black squares).
     """
     xs = [a0 + (a1 - a0) * i / nb for i in range(nb + 1)]
-    off = 0.012
+    off, reach = timber_off(face, fixed, t)
     spans = [(a - (w / 2 + w * 0.36 + 0.02), a + (w / 2 + w * 0.36 + 0.02))
              for a, w in holes]
     # posts keep out of the shutters too (they used to hide them)
@@ -188,7 +208,7 @@ def wall_frame(M, face, fixed, a0, a1, z0, z1, nb, braces=(), t=0.052,
             if hi < h:
                 nxt.append((hi, h))
         segs0 = nxt
-    e = off + t / 2                      # the corner: the other face's beams stand this far out
+    e = reach                            # the corner: the other face's beams stand this far out
     for l, h in segs0:
         l, h = (l - e if l == a0 else l), (h + e if h == a1 else h)
         beam(P(face, fixed, l, z0 + t / 2, off), P(face, fixed, h, z0 + t / 2, off),
@@ -217,17 +237,31 @@ def wall_frame(M, face, fixed, a0, a1, z0, z1, nb, braces=(), t=0.052,
             if len(inside) < 2:
                 continue
             beam(P(face, fixed, inside[0], zm, off),
-                 P(face, fixed, inside[-1], zm, off), t * 0.85, M['timber'])
+                 P(face, fixed, inside[-1], zm, off), 3 * VOX, M["timber"])
+        if mid_over:                     # one beam through the whole wall, standing proud of the posts
+            beam(P(face, fixed, a0, zm, off + VOX), P(face, fixed, a1, zm, off + VOX), 3 * VOX, M["timber"])
+    # A post is WHOLE voxels wide and centred on a voxel (user 2026-12-12: a
+    # white sliver of plaster split some posts where one straddled the grid)
+    tp = 3 * VOX
+
+    def snap(a):
+        return (round(a / VOX - 0.5) + 0.5) * VOX
     for i, a in enumerate(xs):
         if any(l < a < h for l, h in pspans) and 0 < i < nb:
             continue
-        ae = a + t / 2 if i == 0 else a - t / 2 if i == nb else a   # an end post sits INSIDE the corner
+        if i in (0, nb):
+            # ONE solid corner column, 4 voxels square, both outer planes on the
+            # grid: two posts side by side left a 1-voxel sliver of plaster between
+            # them (user 2026-12-12). The other face builds the very same square.
+            edge = (math.floor((a - 0.0367) / VOX + 1e-6) if i == 0 else math.ceil((a + 0.0367) / VOX - 1e-6)) * VOX
+            ac = edge + 2 * VOX if i == 0 else edge - 2 * VOX
+            dep = 4 * VOX
+            rbox(P(face, fixed, ac, (z0 + z1) / 2, reach - dep / 2),
+                 D(face, 4 * VOX, dep, z1 - z0), (0, 0, 0), M['timber'], bevel=0.002)
+            continue
+        ae = snap(a)
         beam(P(face, fixed, ae, z0 + t / 2, off),
-             P(face, fixed, ae, z1 - t / 2, off), t, M['timber'])
-        if i in (0, nb):                    # one corner post, same on both faces
-            ao = a - e + t / 2 if i == 0 else a + e - t / 2
-            beam(P(face, fixed, ao, z0 + t / 2, off),
-                 P(face, fixed, ao, z1 - t / 2, off), t, M['timber'])
+             P(face, fixed, ae, z1 - t / 2, off), tp, M['timber'])
     for i in braces:
         if hit(xs[i], xs[i + 1]):
             continue
@@ -317,28 +351,35 @@ def _flowers(face, fixed, a, z, w, cols):
                   seg=8, rings=6)
 
 
-def door(M, face, fixed, a, w, h, z0):
-    """A plank door in a timber case, iron straps, ring handle, stone step."""
-    # Every layer stands at least ~1.5 voxels proud of the one behind it:
-    # the voxeliser gives each block the material of the NEAREST surface, and
-    # a door leaf 5 mm in front of the plaster came out as a patchwork of both.
-    t = 0.04
-    off = 0.016
-    rbox(P(face, fixed, a, z0 + h / 2, 0.006), D(face, w, 0.04, h), (0, 0, 0),
-         M['planks'])
-    for da in (-w / 2 - t / 2, w / 2 + t / 2):
-        beam(P(face, fixed, a + da, z0, off), P(face, fixed, a + da, z0 + h + t / 2, off),
-             t, M['timber'])
-    beam(P(face, fixed, a - w / 2 - t / 2, z0 + h + t / 2, off),
-         P(face, fixed, a + w / 2 + t / 2, z0 + h + t / 2, off), t * 1.1, M['timber'])
+def door(M, face, fixed, a, w, h, z0, step="stone"):
+    """A plank door in a timber case, iron straps, ring handle, stone step.
+
+    Everything stands on WHOLE voxels (user 2026-12-13: errors in the beams at
+    the Castle's hall door): the leaf is one voxel proud of the wall, the case
+    two voxels, the straps lie on the leaf; centre line, width and heights are
+    snapped, so no sliver of plaster shows between the case and the leaf and
+    the case has no ragged second outline."""
+    V = VOX
+    ac = round(a / V) * V                    # the door's centre line on a voxel line
+    w = max(2, round(w / V / 2)) * 2 * V     # an even number of voxels wide
+    z0 = round(z0 / V) * V
+    h = round(h / V) * V
+    t = 2 * V
+    rbox(P(face, fixed, ac, z0 + h / 2, V / 2), D(face, w, V, h), (0, 0, 0),
+         M['planks'], bevel=0)
+    for da in (-w / 2 - V, w / 2 + V):
+        beam(P(face, fixed, ac + da, z0, V), P(face, fixed, ac + da, z0 + h + V, V),
+             t, M['timber'], bevel=0)
+    beam(P(face, fixed, ac - w / 2 - t, z0 + h + V, V),
+         P(face, fixed, ac + w / 2 + t, z0 + h + V, V), t, M['timber'], bevel=0)
     for fz in (0.2, 0.75):
-        beam(P(face, fixed, a - w / 2, z0 + h * fz, 0.03),
-             P(face, fixed, a + w / 2, z0 + h * fz, 0.03), 0.02, M['iron'],
-             bevel=0)
-    c = P(face, fixed, a + w * 0.3, z0 + h * 0.5, 0.034)
+        zs = math.floor((z0 + h * fz) / V) * V + V / 2
+        beam(P(face, fixed, ac - w / 2, zs, 1.5 * V),
+             P(face, fixed, ac + w / 2, zs, 1.5 * V), V, M['iron'], bevel=0)
+    c = P(face, fixed, ac + w * 0.3, z0 + h * 0.5, 2 * V)
     ellipsoid(c.x, c.y, c.z, 0.012, 0.012, 0.012, M['iron'], seg=8, rings=6)
-    rbox(P(face, fixed, a, z0 - 0.012, 0.09), D(face, w + 0.2, 0.18, 0.045),
-         (0, 0, 0), M['stone'])
+    rbox(P(face, fixed, ac, z0 - 0.012, 0.09), D(face, w + 0.2, 0.18, 0.045),
+         (0, 0, 0), M[step])
 
 
 # ── roofs ────────────────────────────────────────────────────
@@ -405,6 +446,9 @@ def gable_fill(M, face, fixed, a0, a1, z_base, pitch=PITCH, depth=0.07,
         tri_prism(*pts, fixed - depth, fixed, M[mat], axis='y')
 
 
+GABLE_WINDOW = False                   # T.wing sets it: a centred attic window sits above the collar
+
+
 def gable_wall(M, face, fixed, a0, a1, z_base, pitch=PITCH, depth=0.07,
                king=True, emblem_z=None):
     """The plaster triangle of a gable end on any face, with its king
@@ -421,19 +465,21 @@ def gable_wall(M, face, fixed, a0, a1, z_base, pitch=PITCH, depth=0.07,
         # just under the tiles — gable_roof lifts the slab a full thickness
         # above this edge, so they cannot poke through it any more.
         apex = z_base + rise
-        t = 0.045
+        t = 3 * VOX
+        goff, _ = timber_off(face, fixed, t)
         dz = t / 2 + 0.004                   # rafter top flush under the slab
         top = apex - dz / math.cos(math.radians(pitch))
         for sgn in (-1, 1):
-            beam(P(face, fixed, mid, top, 0.012),
-                 P(face, fixed, mid + sgn * half, z_base, 0.012), t,
+            beam(P(face, fixed, mid, top, goff),
+                 P(face, fixed, mid + sgn * half, z_base, goff), t,
                  M['timber'])
         zc = z_base + rise * 0.45
         reach = (top - zc) / tp               # rafter half-width at the collar
-        beam(P(face, fixed, mid - reach, zc, 0.014),
-             P(face, fixed, mid + reach, zc, 0.014), 0.04, M['timber'])
-        beam(P(face, fixed, mid, zc, 0.012), P(face, fixed, mid, top, 0.012),
-             0.05, M['timber'])
+        beam(P(face, fixed, mid - reach, zc, goff),
+             P(face, fixed, mid + reach, zc, goff), t, M['timber'])
+        zpost = zc + 0.24 if (GABLE_WINDOW and rise >= 0.5) else zc      # leave the window clear
+        beam(P(face, fixed, mid, zpost, goff), P(face, fixed, mid, top, goff),
+             t, M["timber"])
     return z_base + rise
 
 
@@ -486,9 +532,12 @@ def barrel(M, x, y, r=0.085, h=0.2, z=None):
     cyl(x, y, z0 + h * 0.5, prof(0.5), prof(1), h * 0.5, M['planks'], seg=24)
     # whole rings (user 2026-11-09: no single dots): wide, clearly proud of the
     # staves so the voxeliser keeps every one as a closed circle
-    for fz in (0.10, 0.30, 0.70, 0.90):
-        rr = prof(fz) + 0.02
-        cyl(x, y, z0 + h * fz - 0.018, rr, rr, 0.036, M['iron'], seg=24)
+    # (user 2026-12-12: hoops only 1-2 voxels high, but a closed circle all round):
+    # 2 voxels tall, on the grid, 1.2 voxels proud, 32 segments, three of them
+    for fz in (0.12, 0.50, 0.78):
+        rr = prof(fz) + 1.2 * VOX
+        zh = z0 + round(h * fz / VOX) * VOX
+        cyl(x, y, zh, rr, rr, 2 * VOX, M['iron'], seg=32)
     cyl(x, y, z0 + h - 0.002, r * 0.86, r * 0.86, 0.006, M['timber'], seg=16)
 
 
@@ -499,12 +548,131 @@ def sack(M, x, y, s=1.0, rot=0.0, key='sack'):
               rings=6)
 
 
-def crate(M, x, y, s=0.14, rot=0.0, z=None):
+def _cm(M, name):
+    """Crate materials, made on demand so every building's palette has them."""
+    if name not in M:
+        spec = {'crate': ('#c9a062', 0.85), 'crate_dk': ('#7a4a26', 0.85), 'apple': ('#c8352a', 0.5)}[name]
+        M[name] = plain(name, spec[0], rough=spec[1], bump=0.25, bump_scale=90)
+    return M[name]
+
+
+CRATE_KINDS = (1, 2, 3, 6, 9, 1, 4, 6, 9, 2)         # the user's picks 2026-12-13 (1 2 3 6 9, 4 improved)
+
+
+def crate(M, x, y, s=0.14, rot=0.0, z=None, kind=None):
+    """A wooden crate in one of the picked designs (kind 1 slatted-plank crate with braces, 2 slat
+    crate, 3 open apple crate, 4 iron-banded chest, 6 iron-bound crate, 9 panelled timber crate);
+    kind=None picks one by position so a yard shows a mix."""
     z0 = G if z is None else z
-    rbox((x, y, z0 + s / 2), (s, s, s), (0, 0, rot), M['planks'], bevel=0.008)
-    for sg in (-1, 1):
-        rbox((x, y, z0 + s / 2), (s + 0.01, 0.014, s + 0.01), (0, 0, rot),
-             M['timber'], bevel=0.003)
+    if kind is None:
+        kind = CRATE_KINDS[int(abs(x * 37.0 + y * 91.0) * 10) % len(CRATE_KINDS)]
+    c, sn = math.cos(rot), math.sin(rot)
+    h = s / 2
+    lt, dk, ir = _cm(M, 'crate'), _cm(M, 'crate_dk'), M['iron']
+
+    def pt(u, v, zz):
+        return (x + c * u - sn * v, y + sn * u + c * v, zz)
+
+    def rb(u, v, zc, size, mat, bevel=0.002):
+        rbox(pt(u, v, zc), size, (0, 0, rot), mat, bevel=bevel)
+
+    pw = max(0.022, s * 0.15)
+    posts = ((-1, -1), (1, -1), (-1, 1), (1, 1))
+    if kind == 1:                                   # plank crate: horizontal slats on every face, dark frame, brace
+        rb(0, 0, z0 + s / 2, (s - 0.012, s - 0.012, s - 0.006), dk)
+        n = 4
+        for i in range(n):
+            zz = z0 + pw + (s - 2 * pw) * (i + 0.5) / n
+            hh = (s - 2 * pw) / n * 0.8
+            for sg in (-1, 1):
+                rb(sg * (h - 0.004), 0, zz, (0.012, s - 2 * pw, hh), lt, 0.001)
+                rb(0, sg * (h - 0.004), zz, (s - 2 * pw, 0.012, hh), lt, 0.001)
+        for su, sv in posts:
+            rb(su * (h - pw / 2), sv * (h - pw / 2), z0 + s / 2, (pw, pw, s), M['timber'])
+        for zz in (z0 + pw / 2, z0 + s - pw / 2):
+            for sg in (-1, 1):
+                rb(sg * (h - 0.004), 0, zz, (0.016, s - 0.01, pw), M['timber'], 0.001)
+                rb(0, sg * (h - 0.004), zz, (s - 0.01, 0.016, pw), M['timber'], 0.001)
+        lo, hi, d = z0 + pw, z0 + s - pw, h + 0.006
+        for sg in (-1, 1):
+            beam(pt(sg * d, -(h - pw), lo), pt(sg * d, h - pw, hi), 0.014, M['timber'], bevel=0.001)
+            beam(pt(-(h - pw), sg * d, lo), pt(h - pw, sg * d, hi), 0.014, M['timber'], bevel=0.001)
+    elif kind == 2:                                 # slat crate: dark gaps between horizontal slats
+        rb(0, 0, z0 + s / 2, (s - 0.02, s - 0.02, s - 0.02), dk)
+        n = 5
+        for i in range(n):
+            zz = z0 + s * (i + 0.5) / n
+            for sg in (-1, 1):
+                rb(sg * (h - 0.005), 0, zz, (0.014, s, s / n * 0.72), lt, 0.001)
+                rb(0, sg * (h - 0.005), zz, (s, 0.014, s / n * 0.72), lt, 0.001)
+        for su, sv in posts:
+            rb(su * (h - pw / 2), sv * (h - pw / 2), z0 + s / 2, (pw, pw, s), M['timber'])
+    elif kind == 3:                                 # open apple crate with vertical slats
+        hh = s * 0.62
+        n = 6
+        for sg in (-1, 1):
+            for i in range(n):
+                u = -h + s * (i + 0.5) / n
+                rb(sg * (h - 0.005), u, z0 + hh / 2, (0.012, s / n * 0.78, hh), lt, 0.001)
+                rb(u, sg * (h - 0.005), z0 + hh / 2, (s / n * 0.78, 0.012, hh), lt, 0.001)
+        rb(0, 0, z0 + 0.01, (s - 0.01, s - 0.01, 0.02), dk)
+        for su, sv in posts:
+            rb(su * (h - 0.012), sv * (h - 0.012), z0 + hh / 2, (0.026, 0.026, hh), M['timber'])
+        ap = _cm(M, 'apple')
+        for i in range(3):
+            for j in range(3):
+                px, py, pz = pt(-h * 0.55 + i * h * 0.55, -h * 0.55 + j * h * 0.55, z0 + hh - 0.005)
+                ellipsoid(px, py, pz, s * 0.15, s * 0.15, s * 0.13, ap, seg=10, rings=6)
+    elif kind == 6:                                 # dark crate bound in iron, brass studs
+        rb(0, 0, z0 + s / 2, (s, s, s), dk)
+        for sg in (-1, 1):
+            rb(sg * (h + 0.001), 0, z0 + s / 2, (0.008, s, s * 0.12), ir, 0)
+            rb(0, sg * (h + 0.001), z0 + s / 2, (s + 0.018, 0.008, s * 0.12), ir, 0)
+            for zz in (z0 + s * 0.08, z0 + s * 0.92):
+                rb(sg * (h + 0.001), 0, zz, (0.008, s, s * 0.07), ir, 0)
+                rb(0, sg * (h + 0.001), zz, (s + 0.018, 0.008, s * 0.07), ir, 0)
+        for su, sv in posts:
+            for zz in (z0 + s * 0.06, z0 + s * 0.94):
+                px, py, pz = pt(su * (h - 0.01), sv * (h - 0.01), zz)
+                ellipsoid(px, py, pz, 0.011, 0.011, 0.011, M['gold2'] if 'gold2' in M else M['gold'], seg=8, rings=5)
+    elif kind == 9:                                 # heavy timber crate: frame, recessed light panels, overhanging lid
+        pq = s * 0.2
+        rb(0, 0, z0 + s * 0.42, (s - 0.02, s - 0.02, s * 0.84), dk)
+        for sg in (-1, 1):
+            rb(sg * (h - 0.007), 0, z0 + s * 0.42, (0.012, s - pq * 1.1, s * 0.84 - pq * 1.1), lt, 0.001)
+            rb(0, sg * (h - 0.007), z0 + s * 0.42, (s - pq * 1.1, 0.012, s * 0.84 - pq * 1.1), lt, 0.001)
+        for su, sv in posts:
+            rb(su * (h - pq / 2), sv * (h - pq / 2), z0 + s * 0.42, (pq, pq, s * 0.84), M['timber'])
+        rb(0, 0, z0 + s * 0.92, (s + 0.04, s + 0.04, s * 0.16), M['timber'], 0.004)
+        rb(0, 0, z0 + s * 1.0, (s * 0.5, s * 0.1, s * 0.05), dk)
+    else:                                           # 4: the chest - planked body, arched lid, iron bands, lock, feet
+        d = s * 0.78                                # depth (local v)
+        bh = s * 0.58
+        rb(0, 0, z0 + bh / 2 + 0.01, (s, d, bh), dk, 0.003)
+        for i in range(1, 4):                       # plank joints
+            zz = z0 + 0.01 + bh * i / 4
+            for sg in (-1, 1):
+                rb(sg * (h + 0.0005), 0, zz, (0.004, d, 0.004), M['timber'], 0)
+                rb(0, sg * (d / 2 + 0.0005), zz, (s, 0.004, 0.004), M['timber'], 0)
+        for su in (-1, 1):                          # feet
+            for sv in (-1, 1):
+                rb(su * (h - 0.015), sv * (d / 2 - 0.015), z0 + 0.005, (0.03, 0.03, 0.02), M['timber'], 0.001)
+        layers = 5
+        zb = z0 + 0.01 + bh
+        hw = d / 2
+        rise = hw * 0.85
+        for k in range(layers):                     # the lid: an arch of stacked slabs
+            t0, t1 = math.asin(k / layers), math.asin((k + 1) / layers)
+            wk = 2 * hw * math.cos((t0 + t1) / 2)
+            rb(0, 0, zb + rise * (k + 0.5) / layers, (s + 0.01, wk, rise / layers + 0.001), dk, 0.001)
+        for u in (-0.32, 0.32):                     # two iron bands over body and lid
+            rb(u * s, 0, z0 + 0.01 + bh / 2, (0.03, d + 0.008, bh + 0.004), ir, 0)
+            for k in range(layers):
+                t0, t1 = math.asin(k / layers), math.asin((k + 1) / layers)
+                wk = 2 * hw * math.cos((t0 + t1) / 2) + 0.008
+                rb(u * s, 0, zb + rise * (k + 0.5) / layers, (0.03, wk, rise / layers + 0.003), ir, 0)
+        rb(0, -d / 2 - 0.006, zb - 0.01, (s * 0.1, 0.01, s * 0.15), M['gold2'] if 'gold2' in M else M['gold'], 0.001)   # lock plate
+        rb(0, -d / 2 - 0.012, zb - 0.014, (0.012, 0.004, 0.02), ir, 0)
 
 
 def hay_bale(M, x, y, z, sx, sy, sz, rot=0.0):
@@ -770,3 +938,8 @@ def entrance_turned(W, H, face, k, r):
     if abs(x - w / 2) < eps:
         return w, h, 'e', int(math.floor(y + h / 2))
     return w, h, 'w', int(math.floor(y + h / 2))
+
+
+def snapc(a):
+    """Snap a coordinate to the CENTRE of a voxel (for 3-voxel posts)."""
+    return (round(a / VOX - 0.5) + 0.5) * VOX

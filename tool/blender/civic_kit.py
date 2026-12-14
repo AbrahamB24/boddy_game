@@ -13,14 +13,20 @@ import fw_kit as F
 
 def hall(M, x0, x1, y0, y1, eave, axis='y', roof='roof', doors=(), wins=(),
          pitch=F.PITCH, oh=0.1, oe=0.1, lanterns=True, mid=False, z_base=None,
-         win_dz=None, wins_up=(), extra_holes=(), mid_through=False):
+         win_dz=None, wins_up=(), extra_holes=(), mid_through=False,
+         planters=True, beds=True, plinth=True, over=()):
     """A one-storey hall. Ridge along `axis`; its two gables are plain plaster
     triangles with the king-post frame. Doors and windows are cut out of the
     frame so no timber crosses a pane."""
+    # the wall planes on whole voxels, like the timber (user 2026-12-12)
+    x0, x1, y0, y1 = (F.on_grid(v) for v in (x0, x1, y0, y1))
     xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
+    zb0 = G if z_base is None else z_base
+    eave = zb0 + F.on_grid(eave - zb0)         # the wall top on a voxel boundary too
     zb = G if z_base is None else z_base
-    box(xm, ym, zb, x1 - x0 + 0.06, y1 - y0 + 0.06, DIM['plinth'], M['stone_dk'], bevel=0.01)
-    zpl = zb + DIM['plinth']
+    if plinth:
+        box(xm, ym, zb, x1 - x0 + 0.06, y1 - y0 + 0.06, DIM['plinth'], M['stone_dk'], bevel=0.01)
+    zpl = zb + (DIM['plinth'] if plinth else 0.0)
     box(xm, ym, zpl, x1 - x0, y1 - y0, eave - zpl, M['plaster'], bevel=0.008)
     faces = {'s': (y0, x0, x1), 'n': (y1, x0, x1), 'e': (x1, y0, y1), 'w': (x0, y0, y1)}
     holes = {f: [] for f in faces}
@@ -37,7 +43,7 @@ def hall(M, x0, x1, y0, y1, eave, axis='y', roof='roof', doors=(), wins=(),
     for f, (fx, a0, a1) in faces.items():
         nb = max(2, round((a1 - a0) / 0.3))
         F.wall_frame(M, f, fx, a0, a1, zpl, eave, nb, braces=(0, nb - 1), mid=mid,
-                     holes=holes[f], mid_through=mid_through)
+                     holes=holes[f], mid_through=mid_through, mid_over=(f in over))
     for f, a, w, h in doors:
         F.door(M, f, faces[f][0], a, w, h, zpl)
         if lanterns:
@@ -49,7 +55,10 @@ def hall(M, x0, x1, y0, y1, eave, axis='y', roof='roof', doors=(), wins=(),
         f, a, shut, glow, *rest = w
         dz = rest[0] if rest else 0.0
         d = DIM['window_small'] if len(rest) > 1 and rest[1] == 'small' else dims
-        F.window(M, f, faces[f][0], a, zbase + dz, *d, shut, glow)
+        pl = rest[2] if len(rest) > 2 else (auto_planter(f, a) if planters and not (len(rest) > 1 and rest[1] == 'small') else None)
+        F.window(M, f, faces[f][0], a, zbase + dz, *d, shut, glow, planter=pl)
+        if beds and dims is DIM['window'] and not (len(rest) > 1 and rest[1] == 'small'):
+            window_bed(M, f, faces[f][0], a, d[0])
 
     for w in wins:
         _win(w, zc, DIM['window'])
@@ -200,13 +209,11 @@ def cross_flag(M, x, y, z0, h, w):
     for rz in (z0 + h - 0.02, z0 + h - ch - 0.02):
         beam((x, y, rz), (x + cw, y, rz), 0.014, M['timber'], bevel=0.002)
     rbox((cx, y, cz), (cw, 0.012, ch), (0, 0, 0), M['flag_w'], bevel=0.002)
-    rbox((cx, y - 0.02, cz), (cw * 0.26, 0.02, ch * 0.9), (0, 0, 0), M['flag_r'], bevel=0.001)
-    rbox((cx, y - 0.02, cz + ch * 0.06), (cw * 0.9, 0.02, ch * 0.24), (0, 0, 0),
-         M['flag_r'], bevel=0.001)
-    # the same cross on the back, so no view shows a blank cloth
-    rbox((cx, y + 0.02, cz), (cw * 0.26, 0.02, ch * 0.9), (0, 0, 0), M['flag_r'], bevel=0.001)
-    rbox((cx, y + 0.02, cz + ch * 0.06), (cw * 0.9, 0.02, ch * 0.24), (0, 0, 0),
-         M['flag_r'], bevel=0.001)
+    # an equal-armed red cross (user 2026-12-13: all arms the same length)
+    arm, th = 0.78 * cw, 0.26 * cw
+    for dy in (-0.02, 0.02):                    # the same cross on the back
+        rbox((cx, y + dy, cz), (th, 0.02, arm), (0, 0, 0), M['flag_r'], bevel=0.001)
+        rbox((cx, y + dy, cz), (arm, 0.02, th), (0, 0, 0), M['flag_r'], bevel=0.001)
 
 
 
@@ -324,3 +331,45 @@ def iron_gate(M, wy, half=0.25):
             beam((lx, y0, G + z0), (lx, y1, G + z1), 0.021, M['iron'], bevel=0)
         for y, z in pts[1:-1:2]:                              # little scroll balls
             ellipsoid(lx, y, G + z + 0.012, 0.016, 0.016, 0.016, M['iron'], seg=8, rings=5)
+
+
+# ── flowers and climbers on every house (user 2026-12-12: "bei allen Gebäuden
+# mehr Blumenbeete bei den Fenstern und teilweise Kletterpflanzen an den Wänden")
+_BLOOMS = [['fl_red', 'fl_white'], ['fl_pink', 'fl_yel'], ['fl_blue', 'fl_white'],
+           ['fl_yel', 'fl_red'], ['fl_pink', 'fl_white']]
+
+
+def auto_planter(face, a):
+    """A window-box mix picked by position, so neighbours differ but a rebuild is stable."""
+    return _BLOOMS[int(abs(a) * 100 + ord(face)) % len(_BLOOMS)]
+
+
+def window_bed(M, face, fixed, a, w):
+    """A flower bed on the ground in front of a window, as wide as the window."""
+    out = F.OUT[face]
+    cols = _BLOOMS[(int(abs(a) * 37) + ord(face) * 3) % len(_BLOOMS)]
+    cx, cy = (fixed + out[0] * 0.10, a) if face in 'ew' else (a, fixed + out[1] * 0.10)
+    if face in 'ew':
+        F.flower_patch(M, cx, cy, 5, cols, int(abs(a) * 100) + 31, rx=0.03, ry=w * 0.55)
+    else:
+        F.flower_patch(M, cx, cy, 5, cols, int(abs(a) * 100) + 31, rx=w * 0.55, ry=0.03)
+
+
+def climber(M, face, fixed, a, height, seed, z0=None):
+    """A vine climbing a wall from the ground: leaves in a wobbling column that
+    stand proud of the plaster (>1 voxel), a few blossoms."""
+    rnd = random.Random(seed)
+    z0 = G + 0.04 if z0 is None else z0
+    n = max(4, int(height / 0.07))
+    for j in range(n):
+        z = z0 + height * j / (n - 1)
+        wob = 0.05 * math.sin(j * 1.4 + seed)
+        r = rnd.uniform(0.026, 0.04) * (1 - 0.3 * j / n)
+        p = F.P(face, fixed, a + wob, z, 0.035)
+        F.ellipsoid(p.x, p.y, p.z, r, r, r * 0.9, M['leaf2' if j % 2 else 'leaf'], seg=8, rings=6)
+        if j % 3 == 1:
+            q = F.P(face, fixed, a + wob + rnd.choice((-1, 1)) * 0.05, z + 0.02, 0.035)
+            F.ellipsoid(q.x, q.y, q.z, r * 0.8, r * 0.8, r * 0.8, M['leaf'], seg=8, rings=6)
+        if j % 5 == 3:
+            q = F.P(face, fixed, a + wob + 0.03, z, 0.055)
+            F.ellipsoid(q.x, q.y, q.z, 0.014, 0.014, 0.014, M['fl_pink'], seg=6, rings=4)

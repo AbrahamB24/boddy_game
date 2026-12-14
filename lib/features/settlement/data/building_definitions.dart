@@ -2183,9 +2183,12 @@ List<BuildingDef> _buildRoster() {
           id: 'trading_post',
           name: 'Trade Center',
           color: const Color(0xFFC9A227),
-          // A market needs stalls down BOTH sides of the hall, which 3 x 3 could not hold without the awnings overhanging the grass.
-          gridW: 4,
-          gridH: 3,
+          // 6 x 6 (user 2026-12-13): the walled market compound — a half-timbered
+          // house, a cross wing, a stone arcade with a wall walk and a crane, a
+          // corner tower, a shop and a gate round a courtyard the monsters may
+          // walk (entrance: the arched passage in the west).
+          gridW: 6,
+          gridH: 6,
           resourceCost: _rosterCost(1, 1.0),
           constructionHours: _eraBuildHours(300, 1),
           eraIds: const ['era_1'],
@@ -2346,7 +2349,8 @@ List<BuildingDef> _buildRoster() {
           costPerEra: _rosterCostPerEra(civCap, 1.2),
         ),
       );
-    } else if (era == 3) {
+      // Era II (user 2026-12-10): a day-1 Training Grounds (250 XP/h x 4
+      // seats) would take Lv 10 in ~18 h and make the campaign trivial.
       defs.add(
         BuildingDef(
           id: 'training_grounds',
@@ -2354,14 +2358,15 @@ List<BuildingDef> _buildRoster() {
           color: const Color(0xFFD84315),
           gridW: 3,
           gridH: 3,
-          resourceCost: _rosterCost(3, 1.0),
-          constructionHours: _eraBuildHours(360, 3),
-          eraIds: const ['era_3'],
+          resourceCost: _rosterCost(2, 1.0),
+          constructionHours: _eraBuildHours(360, 2),
+          eraIds: const ['era_2'],
           maxCount: 1,
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 1.0),
         ),
       );
+    } else if (era == 3) {
       defs.add(
         BuildingDef(
           id: 'warehouse',
@@ -2493,10 +2498,6 @@ const Map<String, (double, double)> kChimneyAnchor = {
   // anchorY — correct, not a bug: Clip.none all the way up this Stack lets
   // the smoke paint above the box exactly where the beacon really is.
   'refinery_e2': (0.231, 0.732),
-  'small_house': (0.555, 0.134),
-  'small_house_r1': (0.696, 0.235),
-  'small_house_r2': (0.445, 0.291),
-  'small_house_r3': (0.304, 0.191),
   'hatchery': (0.548, 0.371),
   'hatchery_r1': (0.657, 0.452),
   'hatchery_r2': (0.452, 0.496),
@@ -2509,7 +2510,6 @@ const Map<String, (double, double)> kChimneyAnchor = {
   'large_wood_camp_r1': (0.548, 0.491),
   'large_wood_camp_r2': (0.797, 0.630),
   'large_wood_camp_r3': (0.452, 0.729),
-  'castle_r3': (0.252, 0.572),
   'fish_shop': (0.549, 0.440),
   'fish_shop_r1': (0.735, 0.553),
   'fish_shop_r2': (0.451, 0.628),
@@ -2534,9 +2534,18 @@ const Map<String, (double, double)> kChimneyAnchor = {
   'healing_hut_r1': (0.771, 0.597),
   'healing_hut_r2': (0.540, 0.733),
   'healing_hut_r3': (0.229, 0.627),
-  'castle': (0.527, 0.487),
-  'castle_r1': (0.746, 0.597),
-  'castle_r2': (0.473, 0.684),
+  'small_house': (0.475, 0.244),
+  'small_house_r1': (0.637, 0.265),
+  'small_house_r2': (0.525, 0.353),
+  'small_house_r3': (0.363, 0.282),
+  'castle': (0.530, 0.501),
+  'castle_r1': (0.741, 0.609),
+  'castle_r2': (0.470, 0.693),
+  'castle_r3': (0.259, 0.585),
+  'trading_post': (0.496, 0.486),
+  'trading_post_r1': (0.831, 0.617),
+  'trading_post_r2': (0.504, 0.752),
+  'trading_post_r3': (0.169, 0.621),
 };
 
 const Map<String, int> kBuildingUnlockBattle = {

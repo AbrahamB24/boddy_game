@@ -51,7 +51,7 @@ WALKWAY_TO = [(4, 4), (5, 4), (4, 5), (5, 5)]
 
 WALL = 4.2                  # curtain wall centre line, from the middle
 WALL_T = 0.5                # 2.5 m thick
-WALL_TOP = G + 1.5          # 7.5 m
+WALL_TOP = on_grid(G + 1.5)    # 7.5 m, on a voxel boundary like every storey that meets it
 GATE_A = 0.5                # the south gate's x (one cell in from the middle)
 TOWER_R = 0.75
 
@@ -152,7 +152,9 @@ def curtain(M, x0, x1, gap=None, lo=None, hi=None, pad=(0.0, 0.0)):
     L = x1 - x0
     xm = (x0 + x1) / 2
     box(xm, y, G, L, WALL_T + 0.08, 0.18, M['stone_dk'], bevel=0.01)
-    box(xm, y, G + 0.18, L, WALL_T, WALL_TOP - G - 0.18, M['stone'], bevel=0.01)
+    # the wall's faces on whole voxels, so the buildings that stand against it meet it without a gap
+    yo_, yi_ = on_grid(y - WALL_T / 2), on_grid(y + WALL_T / 2)
+    box(xm, (yo_ + yi_) / 2, G + 0.18, L, yi_ - yo_, WALL_TOP - G - 0.18, M['stone'], bevel=0.01)
     # a string course under the battlement, then the teeth on the outer edge
     box(xm, y - WALL_T / 2 + 0.02, WALL_TOP - 0.10, L, 0.08, 0.06,
         M['stone_dk'], bevel=0.004)
@@ -180,8 +182,8 @@ def curtain(M, x0, x1, gap=None, lo=None, hi=None, pad=(0.0, 0.0)):
         spans = nxt
     for a, b in spans:
         a, b = max(a, x0 + pad[0]), min(b, x1 - pad[1])   # a widened walk takes over
-        if b - a > 0.02:
-            box((a + b) / 2, y + WALL_T / 2 - 0.04, WALL_TOP, b - a, 0.08, 0.20,
+        if b - a > 0.10:                      # no slivers beside a building
+            box((a + b) / 2, yi_ - 0.0412, WALL_TOP, b - a, 0.0825, on_grid(0.20),
                 M['stone'], bevel=0.006)
 
 
@@ -193,10 +195,14 @@ def curtain(M, x0, x1, gap=None, lo=None, hi=None, pad=(0.0, 0.0)):
 # landing ends against a wall and not in the air (user 2026-11-30).
 STAIRS = {1: ('wood', 1.9, 3.45), 3: ('stone', -2.1, -0.37), 0: ('ladder', -1.75, -1.75)}
 PAD_LEN = 0.6                               # the main gate's widened walk
-# a door from the great hall's upper floor onto the north wall's walk
-DOORGAP = {2: [(1.96, 2.56), (-2.6, -2.0), (-1.35, -0.75)],   # palas, granary, armory (x = -world x)
-           3: [(1.95, 2.55)]}                  # barracks (x = -world y)
-
+# Where a building stands against the wall, ITS wall is the walk's inner edge
+# (user 2026-12-13: the low parapet must not run along a house wall): the
+# parapet is left out over the whole building, and stops flush at its corner.
+# x in the side's own frame: q=2 is x = -world x, q=3 is x = -world y.
+DOORGAP = {2: [(on_grid(1.08), on_grid(3.44)),         # palas
+               (-on_grid(2.75), -on_grid(1.85)),        # granary
+               (-on_grid(1.6), -on_grid(0.5))],         # armory
+           3: [(on_grid(1.5), on_grid(3.0))]}           # barracks
 
 def stairs(M, xa, xb, kind='stone'):
     """A solid stone stair against the SOUTH wall's inner face (canonical
@@ -221,7 +227,7 @@ def stairs(M, xa, xb, kind='stone'):
         for i in range(0, n, 2):
             pts.append((xa + run * (i + 0.5), G + top * (i + 1) / (n + 1)))
         # the railing runs on along the landing, right up to the tower
-        for dx in (0.40, 0.22, 0.04):
+        for dx in (0.46, 0.30, 0.14):
             pts.append((xb - dx, G + top))
         for px, pz in pts:
             beam((px, yr, pz - 0.02), (px, yr, pz + ph), 0.05, M['timber'])
@@ -340,12 +346,12 @@ def round_tower(M, x, y, name, roofed=False, siege=False):
     # iron hinges
     hz = top + 0.10
     hx, hy = x - 0.30, y + 0.18                 # off centre: the flag, or the Blide, takes the middle
-    box(hx, hy, hz, 0.34, 0.34, 0.04, M['stone_dk'], bevel=0.004)
-    box(hx, hy, hz + 0.04, 0.26, 0.26, 0.05, M['planks'], bevel=0.004)
+    box(hx, hy, hz, 0.34, 0.34, 0.02, M['stone_dk'], bevel=0.004)
+    box(hx, hy, hz + 0.02, 0.26, 0.26, 0.03, M['planks'], bevel=0.004)
     for sg in (-1, 1):
-        box(hx + sg * 0.06, hy, hz + 0.09, 0.034, 0.26, 0.02, M['iron'], bevel=0)
-    cyl(hx, hy - 0.07, hz + 0.09, 0.04, 0.04, 0.02, M['iron'], seg=10)
-    box(hx, hy + 0.11, hz + 0.09, 0.07, 0.034, 0.02, M['iron'], bevel=0)
+        box(hx + sg * 0.06, hy, hz + 0.05, 0.034, 0.26, 0.017, M['iron'], bevel=0)
+    cyl(hx, hy - 0.07, hz + 0.05, 0.04, 0.04, 0.017, M['iron'], seg=10)
+    box(hx, hy + 0.11, hz + 0.05, 0.07, 0.034, 0.017, M['iron'], bevel=0)
     # the way up is INSIDE the tower (user 2026-11-30: no stairs or ladders on
     # the round towers): a ground door on the yard side, a little cobble apron
     tower_door(M, x, y, math.radians(135), r * 0.97, z0=G + 0.2)
@@ -357,7 +363,11 @@ def round_tower(M, x, y, name, roofed=False, siege=False):
         # the Blide stands up here, small, beside the hatch (user 2026-12-01)
         trebuchet(M, x + 0.06, y - 0.26, hz, 0.62, pile=False)
         return None
-    monster_flag(M, x + 0.18, y - 0.05, hz - 0.01, 0.62, 0.30, 'phoenix', 'banner2',
+    # (user 2026-12-12: "auf den Zinnen, nicht auf dem Mauerboden"): the pole
+    # is planted in the top of an outward-facing merlon of the crown
+    am = 2 * math.pi * 12 / 14
+    monster_flag(M, x + math.cos(am) * r * 1.02, y + math.sin(am) * r * 1.02,
+                 top + 0.28, 0.62, 0.30, 'phoenix', 'banner2',
                  anim_name=f'banner{name}', period=2.4)
     return None
 
@@ -426,32 +436,93 @@ def monster_flag(M, x, y, z0, h, w, name, cloth='banner', anim_name=None,
     ellipsoid(x, y, z0 + h + 0.012, pt * 0.8, pt * 0.8, pt * 0.8, M['gold'],
               seg=8, rings=5)
     cw, ch = w, w * 1.15
-    cx, cz = x + cw / 2, z0 + h - ch / 2 - 0.02
-    # Only the CLOTH moves (user 2026-11-30: "die Flagge soll wehen, nicht samt
-    # Mast wackeln"): the pole and its ball stay put; the cloth, its two rods
-    # and the emblem are one layer that sways from the pole's edge.
-    with anim(anim_name or f'flag_{x:+.2f}_{y:+.2f}', 'sway',
-              pivot=(x, y, z0 + h - 0.02), amp=0.35, period=period):
-        for rz in (z0 + h - 0.02, z0 + h - ch - 0.02):
-            beam((x, y, rz), (x + cw, y, rz), 0.014, M['timber'], bevel=0.002)
-        rbox((cx, y, cz), (cw, 0.012, ch), (0, 0, 0), M[cloth], bevel=0.002)
-        px = max(0.033, cw * 0.78 / 7)
-        emblem(M, name, cx, y - 0.006, cz, px, -1)
-        emblem(M, name, cx, y + 0.006, cz, px, +1)
+    ztop = z0 + h - 0.02
+    zmid = ztop - ch / 2
+    # A flag in a steady wind (user 2026-12-12: "realistischer wehen"): the
+    # cloth streams out from the pole, a ripple runs along it and the fly end
+    # droops a little, instead of hanging and swinging like a pendulum. Only
+    # the CLOTH moves, never the pole (user 2026-11-30); it is two bands, an
+    # upper and a lower, that flutter at different speeds, so the folds shift.
+    amp_y = min(0.07, 0.13 * cw)
+
+    def warp(u):
+        t = max(0.0, min(1.0, u / cw))
+        dy = amp_y * t * math.sin(2 * math.pi * 1.2 * t)
+        dz = -0.10 * ch * t * t
+        sl = (amp_y / cw) * (math.sin(2 * math.pi * 1.2 * t)
+                             + t * 2 * math.pi * 1.2 * math.cos(2 * math.pi * 1.2 * t))
+        return dy, dz, math.atan(sl)
+
+    n = max(7, int(round(cw / 0.034)))
+    sw = cw / n
+    an = anim_name or f'flag_{x:+.2f}_{y:+.2f}'
+    # ONE layer for the whole cloth: two bands moving at different speeds tore
+    # the cloth in two (user 2026-12-12: "wie zerschnitten")
+    bands = ((an, ztop - ch, ztop, ztop, 0.20, period),)
+    px = max(0.033, cw * 0.78 / 7)
+    rows = EMBLEMS[name]
+    nr, nc = len(rows), len(rows[0])
+    for bname, zlo, zhi, zpiv, amp, per in bands:
+        with anim(bname, 'sway', pivot=(x, y, zpiv), amp=amp, period=per):
+            for i in range(n):
+                u = 0.004 + (i + 0.5) * sw
+                dy, dz, rot = warp(u)
+                rbox((x + u, y + dy, (zlo + zhi) / 2 + dz),
+                     (sw * 1.25, 0.012, zhi - zlo + 0.004), (0, 0, rot),
+                     M[cloth], bevel=0.002)
+            # the emblem rides the cloth, on both faces (mirrored on the back)
+            for r, line in enumerate(rows):
+                for c, ch_ in enumerate(line):
+                    if ch_ != '#':
+                        continue
+                    zc = ztop - ch / 2 + ((nr - 1) / 2 - r) * px - px / 2
+                    for side in (-1, 1):
+                        cu = (c - (nc - 1) / 2) * px * (1 if side < 0 else -1)
+                        u = cw / 2 + cu
+                        dy, dz, rot = warp(u)
+                        rbox((x + u, y + dy + side * 0.018, zc + dz), (px, 0.024, px),
+                             (0, 0, rot), M['gold'], bevel=0)
 
 
 def wall_banner(M, x, y, name, mat='banner', mon='dragon'):
     """A long banner hung from the battlement on the wall's OUTER face, with
-    a monster on it."""
+    a monster on it. It hangs in a breeze (user 2026-12-12: "natuerlich
+    wehen"): the cloth is built in rows that bulge out and in down its length,
+    and its three bands sway at their own pace, so the folds run."""
     z = WALL_TOP - 0.12
     beam((x - 0.2, y, z), (x + 0.2, y, z), 0.03, M['timber'])
-    with anim(name, 'sway', pivot=(x, y - 0.02, z), amp=0.12, period=3.0):
-        rbox((x, y - 0.02, z - 0.36), (0.32, 0.02, 0.66), (0, 0, 0), M[mat],
-             bevel=0.004)
-        emblem(M, mon, x, y - 0.03, z - 0.33, 0.036, -1)
-        # a pointed foot
-        tri_prism((x - 0.16, z - 0.69), (x + 0.16, z - 0.69), (x, z - 0.82),
-                  y - 0.03, y - 0.01, M[mat], axis='x')
+    rowh = 0.0342                              # two voxels
+    cw, body, foot = 0.32, 0.66, 0.16
+    n = int(round((body + foot) / rowh))
+
+    def bulge(t):                              # outward (-y) only: never into the wall
+        return -0.045 * min(1.0, t * 3.0) * (0.5 + 0.5 * math.sin(2 * math.pi * 1.6 * t))
+    rows = EMBLEMS[mon]
+    nr, nc = len(rows), len(rows[0])
+    px = 0.036
+    bands = ((0, n, 0.14, 2.6),)              # ONE layer: separate bands tore the cloth
+    for k, (r0, r1, amp, per) in enumerate(bands):
+        zp = z - r0 * rowh
+        with anim(f'{name}', 'sway', pivot=(x, y - 0.02, zp), amp=amp, period=per):
+            for i in range(r0, r1):
+                zc = z - (i + 0.5) * rowh
+                t = (i + 0.5) / n
+                v = (i + 0.5) * rowh
+                w = cw if v < body else cw * max(0.08, 1 - (v - body) / foot)
+                rbox((x, y - 0.02 + bulge(t), zc), (w, 0.02, rowh * 1.1), (0, 0, 0),
+                     M[mat], bevel=0.002)
+            zc0 = z - 0.33
+            for r, line in enumerate(rows):
+                for c, ch_ in enumerate(line):
+                    if ch_ != '#':
+                        continue
+                    zz = zc0 + ((nr - 1) / 2 - r) * px - px / 2
+                    i = int((z - zz - px / 2) / rowh)
+                    if not (r0 <= i < r1):
+                        continue
+                    u = (c - (nc - 1) / 2) * px
+                    box(x + u, y - 0.03 + bulge((z - zz - px / 2) / (n * rowh)) - 0.012, zz,
+                        px, 0.024, px, M['gold'], bevel=0)
 
 
 YO, YI = -WALL - 0.42, -WALL + 0.42       # the gate's outer and inner faces
@@ -508,14 +579,14 @@ def gate_timber(M, side):
     """The half-timbered gatehouse: a plaster storey jettied out over the road,
     a gable roof whose ridge runs through the wall, a door on each side onto
     the wall walk."""
-    x0, x1 = GATE_A - 0.85, GATE_A + 0.85      # 8.5 m along the wall
+    x0, x1 = on_grid(GATE_A - 0.85), on_grid(GATE_A + 0.85)      # 8.5 m along the wall
     yo, yi = YO, YI
     z_up = G + 1.30                            # stone up to here
-    z_eave = G + 2.05
+    z_eave = on_grid(G + 2.05)
     passage(M, side, x0, x1, z_up)
     # half-timbered upper storey, jettied out over the road
     j = DIM['jetty']
-    ux0, ux1, uyo, uyi = x0 - 0.02, x1 + 0.02, yo - j, yi + j
+    ux0, ux1, uyo, uyi = (on_grid(v) for v in (x0 - 0.02, x1 + 0.02, yo - j, yi + j))
     box((ux0 + ux1) / 2, (uyo + uyi) / 2, z_up, ux1 - ux0, uyi - uyo,
         z_eave - z_up, M['plaster'], bevel=0.008)
     beam((ux0, uyo, z_up + 0.02), (ux1, uyo, z_up + 0.02), 0.07, M['timber'])
@@ -582,7 +653,9 @@ def gate_tower(M, side):
     dw, dh = DIM['door']
     for face, fixed in (('w', x0), ('e', x1)):
         door(M, face, fixed, ym, dw, dh, WALL_TOP)
-    monster_flag(M, GATE_A, ym, z_top + 0.09, 0.5, 0.3, 'owl',
+    # on the third merlon of the road-side crenellation (_crown's spacing)
+    monster_flag(M, x0 + 0.02 + (x1 - x0 - 0.04) * 2 / 5, yo + 0.01, z_top + 0.28,
+                 0.5, 0.3, 'owl',
                  anim_name=f'banner{side}g', period=2.3)
     return x0, x1
 
@@ -633,12 +706,11 @@ def gate_main(M, side):
     box(GATE_A, ymg + 0.02, z_top - 0.02, x1 - x0 + 0.10, extg + 0.06, 0.04,
         M['stone_dk'], bevel=0.008)
     # The crown's yard-side teeth stop where each second flight arrives.
-    n2 = 5                                        # flight B: walk level -> gate roof
+    n2 = 7                                        # flight B: walk level -> gate roof
     flights = []                                  # (side, xs, xe)
     for sg, xbase in ((-1, x0), (1, x1)):
-        flights.append((sg, xbase + sg * 0.45, xbase - sg * 0.55))
-    skips = [(min(xe, xe + sg * 0.42) - 0.02, max(xe, xe + sg * 0.42) + 0.02)
-             for sg, xs, xe in ((s, a, b) for s, a, b in flights)]
+        flights.append((sg, xbase + sg * PAD_LEN, xbase))   # the flight lies OUTSIDE the gate block, ending at its face
+    skips = None                                  # the parapet runs on into the crown's teeth: no gap
     merlons(M, x0 + 0.08, x1 - 0.08, yo - 0.05 + 0.07, z_top + 0.08)
     merlons(M, x0 + 0.08, x1 - 0.08, yeg + 0.05 - 0.07, z_top + 0.08, skip=skips)
     # The walk widens beside the gate, on BOTH sides alike, out to y = -2.93.
@@ -699,12 +771,14 @@ def gate_main(M, side):
         # the way up inside: a trapdoor on the platform, the flag beside it
         hzp = G + 0.18 + th + 0.08
         hxx, hyy = tx, ty + 0.17
-        box(hxx, hyy, hzp, 0.24, 0.20, 0.03, M['stone_dk'], bevel=0.004)
-        box(hxx, hyy, hzp + 0.03, 0.18, 0.14, 0.04, M['planks'], bevel=0.004)
+        box(hxx, hyy, hzp, 0.24, 0.20, 0.02, M['stone_dk'], bevel=0.004)
+        box(hxx, hyy, hzp + 0.02, 0.18, 0.14, 0.03, M['planks'], bevel=0.004)
         for sx in (-1, 1):
-            box(hxx + sx * 0.05, hyy, hzp + 0.07, 0.03, 0.14, 0.02, M['iron'], bevel=0)
-        cyl(hxx, hyy - 0.05, hzp + 0.07, 0.03, 0.03, 0.02, M['iron'], seg=10)
-        monster_flag(M, tx, ty - 0.13, zt - 0.01, 0.5, 0.28, 'phoenix', 'banner2',
+            box(hxx + sx * 0.05, hyy, hzp + 0.05, 0.03, 0.14, 0.017, M['iron'], bevel=0)
+        cyl(hxx, hyy - 0.05, hzp + 0.05, 0.03, 0.03, 0.017, M['iron'], seg=10)
+        am = 2 * math.pi * 7 / 10 + ph          # an outward merlon of the crown
+        monster_flag(M, tx + math.cos(am) * r * 1.04, ty + math.sin(am) * r * 1.04,
+                     zt + 0.18, 0.5, 0.28, 'phoenix', 'banner2',
                      anim_name=f'banner{side}m{k}', period=2.4 + 0.2 * k)
     # murder holes: two small grilles let INTO the stone of the roof, centred
     # over the passage, 20 cm below the floor, no timber (user 2026-12-03). The
@@ -737,8 +811,6 @@ def gate_main(M, side):
         box(bx, yy, G + 0.34, 0.035, 0.04, 0.52, M['iron'], bevel=0)
     for zz in (G + 0.42, G + 0.62, G + 0.80):
         box(GATE_A, yy, zz, PW, 0.04, 0.035, M['iron'], bevel=0)
-    for sg, xs, xe in flights:                    # a normal door in each flight's end, facing the opening
-        door(M, 'e' if sg < 0 else 'w', xe, ym2, *DIM['door'], G)
     # the road's stone floor runs on under the gate's back part too
     box(GATE_A, ymg, G, PW, extg, 0.02, M["stone_dk"], bevel=0)
     return x0, x1
@@ -874,22 +946,18 @@ def sea_surface(M, x0, x1, y0, y1, z, seed=41):
 def moat_side(M):
     """The SOUTH stretch of the moat (canonical frame), between the wall and
     the edge of the footprint, and the drawbridge over it at the gate."""
-    y0, y1 = -H / 2 + 0.03, -WALL - WALL_T / 2 - 0.06     # outer edge, wall foot
-    ym = (y0 + y1) / 2
-    # A slab, and the ocean's block mosaic on top. The small stone rim round
-    # the outside is gone (user 2026-11-30); only the wall's own foot is left.
-    box(0, ym, G - 0.14, W - 0.06, y1 - y0, 0.10, M['sea0'], bevel=0)
-    sea_surface(M, -(W - 0.06) / 2, (W - 0.06) / 2, y0, y1, G - 0.035)
-    box(0, y1 + 0.02, G - 0.16, W - 0.06, 0.05, 0.16, M['stone_dk'], bevel=0.004)
+    y0 = -H / 2 + 0.03                                    # the footprint's outer edge
+    # The moat is gone (user 2026-12-12: "Wassergraben entfernen"); what is
+    # left is the drawbridge, lowered onto the ground.
     # the bridge: planks on two beams, chains up to the gatehouse; it ends
     # at the gate's outer face, where the stone threshold begins
     bw = 0.62
     ye = -WALL - 0.42 - 0.005
-    yb = y0 - 0.03                          # the leaf ends at the moat's outer edge (nothing floats beyond it)
+    yb = y0 - 0.22                          # longer, and a little over the footprint's edge (user 2026-12-12)
     for sg in (-1, 1):
         beam((GATE_A + sg * bw * 0.38, yb, G - 0.01),
              (GATE_A + sg * bw * 0.38, ye, G - 0.01), 0.05, M['timber'])
-    n = 10
+    n = max(6, int((ye - yb) / 0.06))
     for i in range(n):
         y = yb + (ye - yb) * (i + 0.5) / n
         rbox((GATE_A, y, G + 0.025), (bw, (ye - yb) / n * 0.92, 0.03), (0, 0, 0),
@@ -933,8 +1001,29 @@ def plaza(M):
     cyl(0, 0, G + 0.83, 0.055, 0.04, 0.28, M['stone'], seg=12)
     cyl(0, 0, G + 1.08, 0.04, 0.012, 0.16, M['sea4'], seg=10)     # the jet
     ellipsoid(0, 0, G + 1.26, 0.06, 0.06, 0.06, M['gold'], egg=0.2)
+    # Spraying water (user 2026-12-12): CONTINUOUS jets, not droplets ("bitte
+    # kontinuierliche Wasserstrahle"): every arc is one unbroken tube of
+    # overlapping segments that leaves the jet's tip and lands in the upper
+    # bowl, and more leave the bowl's rim and land in the basin. The ends dip
+    # under the water, so the stream seems to flow in. The arcs are bobbing
+    # layers with their own pace (a gentle pulse along the whole stream).
+    def arc(r0, r1, z0, z1, lift, ang, tag, per, amp, th=0.034, m=14):
+        pts = []
+        for j in range(m + 1):
+            t = j / m
+            rr = r0 + (r1 - r0) * t
+            zz = G + z0 + (z1 - z0) * t + lift * 4 * t * (1 - t)
+            pts.append((math.cos(ang) * rr, math.sin(ang) * rr, zz))
+        with anim(f'fountain_{tag}', 'bob', amp=amp, period=per):
+            for j, (p, q) in enumerate(zip(pts, pts[1:])):
+                beam(p, q, th, M['sea4'] if j % 3 else M['sea2'], bevel=0.004)
+    for i in range(6):
+        arc(0.03, 0.21, 1.23, 0.84, 0.22, math.pi * i / 3 + 0.2, f'a{i}',
+            1.3 + 0.11 * i, 0.006 + 0.0015 * (i % 3))
+    for i in range(6):
+        arc(0.31, 0.50, 0.83, 0.30, 0.14, math.pi * i / 3 + 0.5, f'b{i}',
+            1.5 + 0.13 * i, 0.005 + 0.0015 * (i % 2))
     for i in range(4):
-        a = math.pi / 4 + math.pi / 2 * i
         a = math.pi / 4 + math.pi / 2 * i
         if i == 1:
             continue                            # the palas stair stands there
@@ -978,9 +1067,9 @@ def barracks(M):
     """The Kaserne, against the west wall: the garrison's quarters — a long stone ground
     floor with a timbered storey on it, two doors onto the west gate's road,
     the company's shields hung between them."""
-    x0, x1, y0, y1 = -3.95, -1.3, -3.0, -1.5   # against the west wall
+    x0, x1, y0, y1 = (on_grid(v) for v in (-3.95, -1.3, -3.0, -1.5))   # against the west wall, wall planes on whole voxels
     xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
-    z1, z2 = G + 0.95, G + 1.90          # eaves above the wall's parapet
+    z1, z2 = on_grid(G + 0.95), on_grid(G + 1.90)          # eaves above the wall's parapet, on the voxel grid
     box(xm, ym, G, x1 - x0 + 0.06, y1 - y0 + 0.06, 0.14, M['stone_dk'], bevel=0.008)
     box(xm, ym, G + 0.14, x1 - x0, y1 - y0, z1 - G - 0.14, M['stone'], bevel=0.008)
     box(xm, ym, z1, x1 - x0, y1 - y0, z2 - z1, M['plaster'], bevel=0.006)
@@ -1028,9 +1117,9 @@ def armory(M):
     """The Zeughaus, NE quarter beside the keep: two storeys of stone with
     only slits for windows, a timbered gable, an iron-studded double door
     under a shield and two crossed swords."""
-    x0, x1, y0, y1 = 0.5, 1.6, 2.2, 3.95
+    x0, x1, y0, y1 = (on_grid(v) for v in (0.5, 1.6, 2.2, 3.95))
     xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
-    z1 = G + 1.95
+    z1 = on_grid(G + 1.95)
     box(xm, ym, G, x1 - x0 + 0.06, y1 - y0 + 0.06, 0.12, M['stone_dk'], bevel=0.008)
     box(xm, ym, G + 0.12, x1 - x0, y1 - y0, z1 - G - 0.12, M['stone'], bevel=0.008)
     box(xm, ym, z1 - 0.06, x1 - x0 + 0.04, y1 - y0 + 0.04, 0.06, M['stone_dk'],
@@ -1212,9 +1301,9 @@ def granary(M):
     """The granary (Kornspeicher), against the north wall between the armory
     and the keep: a stone base, a timbered store above, a gable roof (an
     extra building so the north wall is not left empty)."""
-    x0, x1, y0, y1 = 1.85, 2.75, 2.9, 3.95
+    x0, x1, y0, y1 = (on_grid(v) for v in (1.85, 2.75, 2.9, 3.95))
     xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
-    z1, z2 = G + 0.90, G + 1.95                  # eave above the wall's parapet
+    z1, z2 = on_grid(G + 0.90), on_grid(G + 1.95)                  # eave above the wall's parapet
     box(xm, ym, G, x1 - x0 + 0.06, y1 - y0 + 0.06, 0.12, M['stone_dk'], bevel=0.008)
     box(xm, ym, G + 0.12, x1 - x0, y1 - y0, z1 - G - 0.12, M['stone'], bevel=0.008)
     box(xm, ym, z1, x1 - x0, y1 - y0, z2 - z1, M['plaster'], bevel=0.006)
@@ -1260,9 +1349,9 @@ def palas(M):
     two timbered storeys, its gable to the yard. The MAIN ENTRANCE is on the
     first floor (user 2026-11-30), up a fortified stone stair along the east
     face, with stone parapets and a landing at the door."""
-    x0, x1, y0, y1 = PALAS
+    x0, x1, y0, y1 = (on_grid(v) for v in PALAS)
     xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
-    z1, z2, z3 = G + 0.85, G + 1.55, G + 2.25
+    z1, z2, z3 = (on_grid(v) for v in (G + 0.85, G + 1.55, G + 2.25))
     box(xm, ym, G, x1 - x0 + 0.08, y1 - y0 + 0.08, 0.18, M['stone_dk'], bevel=0.01)
     box(xm, ym, G + 0.18, x1 - x0, y1 - y0, z1 - G - 0.18, M['stone'], bevel=0.01)
     box(xm, ym, z1, x1 - x0, y1 - y0, z3 - z1, M['plaster'], bevel=0.008)
@@ -1355,8 +1444,8 @@ def palas(M):
 def keep(M):
     """The Bergfried, NE quarter: the tallest thing in the settlement — a
     square stone tower, a timbered top storey, a tent roof and a banner."""
-    cx, cy, s = WALL, WALL, 1.5                # the north-east CORNER of the wall
-    top = G + 3.6
+    cx, cy, s = on_grid(WALL), on_grid(WALL), 2 * on_grid(0.75)    # the NE CORNER of the wall; planes on whole voxels
+    top = on_grid(G + 3.6)
     box(cx, cy, G, s + 0.1, s + 0.1, 0.22, M['stone_dk'], bevel=0.012)
     box(cx, cy, G + 0.22, s, s, top - G - 0.22, M['stone'], bevel=0.012)
     # a ring of corbels under the jettied top
@@ -1377,8 +1466,8 @@ def keep(M):
             door(M, face, fixed, mid, *DIM['door'], WALL_TOP)
     # timbered top storey
     j = 0.1
-    t0, t1 = top, top + 0.72
-    ts = s + 2 * j
+    t0, t1 = top, top + on_grid(0.72)
+    ts = s + 2 * on_grid(j)                    # a whole number of voxels each side
     box(cx, cy, t0, ts, ts, t1 - t0, M['plaster'], bevel=0.008)
     win = DIM['window_up']
     for face in ('s', 'n', 'e', 'w'):

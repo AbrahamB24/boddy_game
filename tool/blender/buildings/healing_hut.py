@@ -1,46 +1,42 @@
-"""The Healing Hut: a small cloister of herb gardens, tier B (5 x 4 tiles).
+"""The Hospital (healing hut), rebuilt 1:1 from the user's reference picture
+(2026-12-13): a stone infirmary with terracotta roofs (7 x 6 tiles).
 
-Reads as: the sick are cured here. Three half-timbered terracotta wings round
-a cobbled court with a well and four raised herb beds, a low stone wall with a
-gate in front, two more herb beds outside it, and the white flag with the red
-cross (on the gate pillar and on the north ridge) as the sign of an infirmary.
+Layout as the camera sees it in the reference (x east, y north, camera from +x/-y):
 
-Replaces the herbalist's cottage (user 2026-11-08, from the mockup 'Kreuzgang-
-Hof' plus herb beds plus a healing flag, with the vivid colours of the city
-reference). Same 5 x 4 footprint and the same two doors.
-
-Moving parts: the herbs sway; the windows and lanterns glow by themselves.
-
-Layout (x east, y north; the camera looks from +x/-y):
-
-    north wing (ridge along x), doors onto the court (s) and the road (n)
-    west + east wings (ridge along y) framing the court
-    court: cobbled cross path, well, four herb beds
-    low front wall with a gate; two herb beds outside it
+    nave (ridge along y) on the west side: pointed windows between stepped
+        buttresses, three dormers on the court slope, cross finials, an eight-sided
+        apse with a cone roof at its south end
+    arcade wing (ridge along x) on the north side: round arches on columns, open to
+        the court, beds inside, a door in the back wall, the red-cross banner on
+        its east gable
+    court: well in a cobble ring, raised herb beds, potion stall against the nave,
+        the patients' cart; ONE straight path from the open gate to the arcade door
+    low stone wall, a stone arch over the gate (high enough to walk under), shield
 """
+import math
 import random
 
 from civic_kit import *  # noqa: F401,F403
 from pro_kit import plain, tex_mat
 import fw_kit as F
+import town_kit as T
 
 ID = 'healing_hut'
-W, H = 7, 6             # grown 5x4 -> 7x6 (user 2026-11-09: two storeys, arcade, trees outside the wall)
-ENTRANCE = ('s', 3)     # the one main entrance (user 2026-11-09), x = 0
-WALKWAY_TO = [(3, 3)]   # monsters walk in through the open gate, straight up the path to the arcade (user 2026-11-09)
+W, H = 7, 6
+ENTRANCE = ('s', 3)
+WALKWAY_TO = [(3, 3)]
 HEADROOM = 1.0
-GLOW = {'pane_glow': ('glow', 0.45, 6.0), **LAMP_GLOW}   # lanterns flicker weakly and out of step
+GLOW = {'pane_glow': ('glow', 0.45, 6.0), **LAMP_GLOW}
 
-EAVE = G + 0.75                     # the one-storey side wings
-EAVE2 = G + 1.38                    # the two-storey main wing
-NY0, NY1 = 1.1, 2.15                # main (north) wing, y range
-SY0 = -1.2                          # side wings run SY0 .. NY0
-WING_X = 2.0                        # side wings: WING_X .. 2.8 each side
-AD = 0.36                           # the arcade's depth
-WALL_Y = -2.93                      # the outer wall's south side (with the gate): the footprint's tile line
-WALL_X = 3.43                       # its east / west sides
-WALL_N = 2.93                       # its north side
-CHIMNEY = (-2.0, 1.65, EAVE2 + 0.3 + 0.6 + 0.13)
+NX0, NX1 = -3.0, -1.6               # nave, x range
+NY0, NY1 = -1.2, 2.98                # nave, y range: runs to the plot line like the wing (user 2026-12-13)
+EAVE = G + F.on_grid(1.12)
+WX0, WX1 = -1.6, 1.6                # arcade wing, x range
+WY0, WY1 = 1.78, 2.98               # its y range: its back wall IS the north plot wall
+WEAVE = G + F.on_grid(0.8)
+APSE = ((NX0 + NX1) / 2, NY0, 0.7)  # x, y, radius
+WALL_Y, WALL_X, WALL_N = -2.93, 3.43, 2.93
+CHIMNEY = (-2.3, 1.6, EAVE + 1.05)
 
 
 def cart(M, x, y):
@@ -54,8 +50,8 @@ def cart(M, x, y):
     for sx in (-1, 1):                                          # the head and foot boards
         rbox((x + sx * 0.17, y, zb + 0.04), (0.02, 0.2, 0.055), (0, 0, 0), M['timber'], bevel=0.003)
     rbox((x + 0.02, y, zb + 0.03), (0.24, 0.15, 0.035), (0, 0, 0), M['flag_w'], bevel=0.004)   # blanket
-    rbox((x + 0.02, y, zb + 0.049), (0.1, 0.03, 0.006), (0, 0, 0), M['flag_r'], bevel=0.001)   # its cross
-    rbox((x + 0.02, y, zb + 0.049), (0.03, 0.1, 0.006), (0, 0, 0), M['flag_r'], bevel=0.001)
+    rbox((x + 0.02, y, zb + 0.054), (0.13, 0.04, 0.014), (0, 0, 0), M['flag_r'], bevel=0.001)   # its cross: four equal arms
+    rbox((x + 0.02, y, zb + 0.054), (0.04, 0.13, 0.014), (0, 0, 0), M['flag_r'], bevel=0.001)
     ellipsoid(x + 0.12, y, zb + 0.048, 0.04, 0.055, 0.025, M['flag_w'], seg=10, rings=6)         # pillow
     beam((x, y - 0.14, G + 0.07), (x, y + 0.14, G + 0.07), 0.02, M['timber'], bevel=0.003)       # axle
     for sy in (-1, 1):                                          # the wheels: disc, hub, two spokes
@@ -70,127 +66,343 @@ def cart(M, x, y):
     beam((x - 0.46, y - 0.08, G + 0.085), (x - 0.46, y + 0.08, G + 0.085), 0.022, M['timber'], bevel=0.003)
 
 
-def arcade(M):
-    """The covered walk (Laubengang) round the court on three sides: a row of
-    posts, a beam and a lean-to roof sloping down to the court, a cobbled
-    walkway under it and lanterns hanging from the roof (user 2026-11-09).
 
-    No two roof planes may overlap (user 2026-11-09): the side roofs stop short
-    of the north one, and the high end stays below the wings' eaves."""
-    hi, lo = G + 0.66, G + 0.50
-    reach = AD + 0.05
-    ang = math.atan2(hi - lo, reach)
+def cross_finial(M, x, y, z):
+    box(x, y, z, 0.07, 0.07, 0.05, M['stone_dk'], bevel=0.004)
+    box(x, y, z + 0.05, 0.045, 0.045, 0.16, M['stone'], bevel=0.004)          # equal arms: 0.16 up and across
+    box(x, y, z + 0.05 + 0.058, 0.16, 0.045, 0.045, M['stone'], bevel=0.004)
 
-    def under(d):
-        """The roof's underside at distance d from the wall."""
-        return hi - math.tan(ang) * d - 0.02
 
-    def post(x, y):
-        beam((x, y, G), (x, y, lo), 0.03, M['timber'], bevel=0.004)
-        box(x, y, G, 0.07, 0.07, 0.03, M['stone_dk'], bevel=0.004)
 
-    yo = NY0 - AD
-    y_end = yo                                          # the rail beam ends at the corner post
-    y_roof = NY0                                        # the side roofs run on up to the main wall and cut into the north roof: a real valley (user 2026-11-09)
-    # the walkway first, so the posts stand on it
-    F.cobble_path(M, [(-(WING_X - AD / 2), NY0 - AD / 2), (WING_X - AD / 2, NY0 - AD / 2)],
-                  seed=21, width=0.22)
+def lancet(M, face, fixed, a, zc, tall=True):
+    """A tall pointed stone-framed window: two grid-built windows over each other
+    with a stone transom, jambs, a pointed arch of two slanted beams, a sill."""
+    V = F.VOX
+    h = 16 * V
+    zc = G + round((zc - G - h / 2) / V) * V + h / 2
+    z2 = zc + (18 * V if tall else 0.0)
+    F.window(M, face, fixed, a, zc, *F.DIM['window_up'], None, True)
+    if tall:
+        F.window(M, face, fixed, a, z2, *F.DIM['window_up'], None, True)
+    hw = 6 * V + 0.035
+    zlo, zhi = zc - h / 2, z2 + h / 2
+    if tall:
+        rbox(F.P(face, fixed, a, (zc + z2) / 2, 0.03), F.D(face, 12 * V, 0.05, 2 * V), (0, 0, 0), M['stone_dk'], bevel=0)
     for s in (-1, 1):
-        F.cobble_path(M, [(s * (WING_X - AD / 2), SY0 + 0.05), (s * (WING_X - AD / 2), NY0 - AD / 2)],
-                      seed=22 + s, width=0.22)
-    # north side: along the main wing's south face
-    xi = WING_X - AD                                    # the posts end exactly at the corners (user 2026-11-09)
-    nx = round(2 * xi / 0.4)
-    xs = [-xi + 2 * xi * i / nx for i in range(nx + 1)]
-    for x in xs:
-        if abs(x) > 0.3:                                # the entrance bay stays open
-            post(x, yo)
-    beam((-WING_X, yo, lo), (WING_X, yo, lo), 0.04, M['timber'], bevel=0.004)
-    rbox((0, NY0 - AD / 2 - 0.02, (hi + lo) / 2), (2 * WING_X, reach / math.cos(ang), 0.03),
-         (ang, 0, 0), M['roof2'], bevel=0.004)
-    # west and east sides: along the side wings' inner faces
+        rbox(F.P(face, fixed, a + s * hw, (zlo + zhi) / 2, 0.03), F.D(face, 0.05, 0.05, zhi - zlo + 0.03), (0, 0, 0), M['stone_dk'], bevel=0.003)
+        beam(F.P(face, fixed, a + s * hw, zhi, 0.03), F.P(face, fixed, a, zhi + 0.13, 0.03), 0.05, M['stone_dk'], bevel=0.003)
+    rbox(F.P(face, fixed, a, zhi + 0.14, 0.035), F.D(face, 0.05, 0.055, 0.05), (0, 0, 0), M['stone'], bevel=0.003)
+
+
+def buttress(M, x, y, face):
+    """A stepped buttress on an east/west face (out = +x for 'e')."""
+    sg = 1 if face == 'e' else -1
+    box(x + sg * 0.05, y, G, 0.11, 0.1, 0.72, M['stone_dk'], bevel=0.005)
+    box(x + sg * 0.035, y, G + 0.72, 0.08, 0.1, EAVE - G - 0.72 - 0.02, M['stone_dk'], bevel=0.005)
+
+
+def nave(M):
+    x0, x1, y0, y1 = NX0, NX1, NY0, NY1
+    xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
+    pl = F.DIM['plinth']
+    box(xm, ym, G, x1 - x0 + 0.06, y1 - y0 + 0.06, pl, M['stone_dk'], bevel=0.01)
+    box(xm, ym, G + pl, x1 - x0, y1 - y0, EAVE - G - pl, M['stone'], bevel=0.008)
+    for by in (-0.95, -0.15, 0.65):                            # buttresses on the court side, windows between
+        buttress(M, x1, by, 'e')
+    for a in (-0.55, 0.25):
+        lancet(M, 'e', x1, a, G + 0.42)
+    for by in (-0.95, -0.2, 0.55, 1.3):
+        buttress(M, x0, by, 'w')
+    for a in (-0.58, 0.17, 0.92):
+        lancet(M, 'w', x0, a, G + 0.42)
+    lancet(M, 'n', y1, xm, G + 0.42)
+    ridge = F.gable_roof(M, xm, ym, EAVE, y1 - y0, x1 - x0, 'y', M['roof'], oh=0.07, oe=0.1)
+    F.gable_fill(M, 's', y0, x0, x1, EAVE, mat='stone')
+    F.gable_fill(M, 'n', y1, x0, x1, EAVE, mat='stone')
+    F.window(M, 'n', y1, xm, EAVE + 0.3, *F.DIM['window_small'], None, True)
+    d = 0.18 * (x1 - x0)
+    zd = ridge - (d + 0.32) * math.tan(math.radians(F.PITCH)) - 0.02
+    for a in (-0.55, 0.25, 1.05):                              # three dormers on the court slope
+        T.dormer(M, xm + d, a, zd, 'e')
+    cross_finial(M, xm, y0 - 0.12, ridge - 0.05)
+    cross_finial(M, xm, y1 + 0.12, ridge - 0.05)
+    F.chimney(M, CHIMNEY[0], CHIMNEY[1], ridge - 0.5, 0.6)
+    return ridge
+
+
+def apse(M):
+    """The eight-sided apse at the nave's south end. Built from eight stone slabs
+    turned so the south and east/west faces lie on the voxel grid: those get real
+    grid-built windows, the two diagonal faces get slanted frames."""
+    x, y, r = APSE
+    wall = F.on_grid(0.82)
+    pl = F.DIM['plinth']
+    ap = r * math.cos(math.pi / 8)
+    fw = 2 * r * math.sin(math.pi / 8)
+
+    def ring(depth, inset, z0, h, mat, grow=0.0):
+        for i in range(8):
+            a = i * math.pi / 4
+            d = ap + grow - depth / 2 - inset
+            rbox((x + d * math.cos(a), y + d * math.sin(a), z0 + h / 2),
+                 (depth, fw + 0.06 + 2 * grow * 0.4142, h), (0, 0, a), M[mat], bevel=0.004)
+    ring(0.16, 0.0, G, pl, 'stone_dk', 0.03)
+    ring(0.16, 0.0, G + pl, wall - pl, 'stone')
+    ring(0.16, 0.0, G + wall - 0.04, 0.05, 'stone_dk', 0.04)
+    ys = y - ap                                                     # the south face's plane
+    lancet(M, 's', ys, x, G + 0.36, tall=False)
+    for sx in (-1, 1):                                              # the diagonal faces
+        ang = -math.pi / 2 + sx * math.pi / 4
+        T.tower_window(M, x, y, ang, ap - 0.0, G + 0.5, 0.14, 0.28)
+    top = G + wall
+    F.cyl(x, y, top, r * 1.25, 0.02, 0.7, M['roof'], seg=16, uv=True)
+    cross_finial(M, x, y, top + 0.68)
+
+
+def arcade_wing(M):
+    """Open to the south: round arches on columns, a back wall with the door, beds
+    inside, an east gable wall with a window and the banner."""
+    xm, ym = (WX0 + WX1) / 2, (WY0 + WY1) / 2
+    pl = F.DIM['plinth']
+    box(xm, ym, G, WX1 - WX0, WY1 - WY0, 0.03, M['cobble'], bevel=0.003)
+    box(xm, WY1 - 0.05, G, WX1 - WX0, 0.1, WEAVE - G, M['stone'], bevel=0.008)          # back wall
+    box(xm, WY1 - 0.05, G, WX1 - WX0 + 0.02, 0.14, pl, M['stone_dk'], bevel=0.008)
+    box(WX1 - 0.05, ym, G, 0.1, WY1 - WY0, WEAVE - G, M['stone'], bevel=0.008)          # east end
+    box(WX1 - 0.05, ym, G, 0.14, WY1 - WY0 + 0.02, pl, M['stone_dk'], bevel=0.008)
+    for a in (-0.9, 0.9):
+        F.window(M, 'n', WY1, a, G + 0.3, *F.DIM['window'], None, True)
+    T.arch_door(M, 's', WY1 - 0.1, 0.0, 0.26, 0.44)
+    # columns every 0.6, one exactly at each end; arches between
+    spring = G + 0.42
+    cols = [-1.5 + 0.6 * i for i in range(6)]
+    cy = WY0 + 0.03
+    for x in cols:
+        F.cyl(x, cy, G, 0.05, 0.05, spring - G, M['stone'], seg=12)
+        box(x, cy, G, 0.13, 0.13, 0.04, M['stone_dk'], bevel=0.004)
+        box(x, cy, spring - 0.03, 0.13, 0.13, 0.05, M['stone_dk'], bevel=0.004)
+    top = WEAVE - 0.02
+    for a, b in zip(cols, cols[1:]):
+        xc, r = (a + b) / 2, (b - a) / 2 - 0.03
+        pts = [(xc + r * math.cos(math.pi * k / 8), spring + 0.02 + r * math.sin(math.pi * k / 8)) for k in range(9)]
+        for (x0_, z0_), (x1_, z1_) in zip(pts, pts[1:]):
+            beam((x0_, cy, z0_), (x1_, cy, z1_), 0.055, M['stone'], bevel=0.003)
+    for x in cols:                                              # haunches above each column
+        box(x, cy, spring + 0.02, 0.12, 0.1, top - spring - 0.02, M['stone'], bevel=0.004)
+    box(xm, cy, top - 0.04, WX1 - WX0, 0.1, 0.07, M['stone'], bevel=0.004)
+    ridge = F.gable_roof(M, xm, ym, WEAVE, WX1 - WX0, WY1 - WY0, 'x', M['roof'], oh=0.07, oe=0.06)
+    F.gable_fill(M, 'e', WX1, WY0, WY1, WEAVE, mat='stone')
+    for x in (-1.2, -0.6, 0.6, 1.2):                            # beds, the head at the back wall
+        by = WY1 - 0.32
+        box(x, by, G + 0.03, 0.17, 0.34, 0.06, M['planks'], bevel=0.004)
+        box(x, by - 0.02, G + 0.09, 0.15, 0.28, 0.03, M['flag_w'], bevel=0.004)
+        ellipsoid(x, by + 0.12, G + 0.14, 0.06, 0.05, 0.025, M['flag_w'], seg=10, rings=6)
+        box(x, by - 0.04, G + 0.12, 0.1, 0.03, 0.01, M['flag_r'], bevel=0.001)
+        box(x, by - 0.04, G + 0.12, 0.03, 0.1, 0.01, M['flag_r'], bevel=0.001)
+    for a, b in zip(cols, cols[1:]):
+        sway_lamp(M, (a + b) / 2, cy, spring + 0.28)
+    # the banner on the east wall, hung from a rod
+    bx, by_ = WX1 + 0.012, ym                   # centred on the gable wall, no window beside it
+    bw, bh, bz = 0.56, 0.62, G + 0.45
+    rbox((bx + 0.012, by_, bz), (0.02, bw, bh), (0, 0, 0), M['flag_w'], bevel=0.002)
+    rbox((bx + 0.026, by_, bz), (0.012, 0.14, 0.42), (0, 0, 0), M['flag_r'], bevel=0.001)     # equal-armed cross
+    rbox((bx + 0.026, by_, bz), (0.012, 0.42, 0.14), (0, 0, 0), M['flag_r'], bevel=0.001)
+    beam((bx + 0.02, by_ - bw / 2 - 0.03, bz + bh / 2 + 0.02), (bx + 0.02, by_ + bw / 2 + 0.03, bz + bh / 2 + 0.02), 0.022, M['timber'], bevel=0.002)
+    return ridge
+
+
+def stall(M, x, y):
+    """The potion stall against the nave's east wall: counter, posts, a roof
+    sloping down to the court, bottles, barrel and basket."""
+    xf, xb = x + 0.2, x - 0.2
+    for sy in (-1, 1):
+        beam((xf, y + sy * 0.22, G), (xf, y + sy * 0.22, G + 0.4), 0.03, M['timber'], bevel=0.003)
+        beam((xb, y + sy * 0.22, G), (xb, y + sy * 0.22, G + 0.52), 0.03, M['timber'], bevel=0.003)
+    box(xf - 0.04, y, G, 0.12, 0.44, 0.12, M['planks'], bevel=0.004)
+    box(xf - 0.04, y, G + 0.12, 0.14, 0.46, 0.03, M['planks'], bevel=0.004)
+    rbox((x, y, G + 0.5), (0.5, 0.52, 0.025), (0, 0.22, 0), M['planks'], bevel=0.004)
+    for i, c in enumerate(('red', 'teal', 'mustard', 'fl_blue')):
+        ellipsoid(xf - 0.04, y - 0.15 + 0.1 * i, G + 0.2, 0.022, 0.022, 0.035, M[c], seg=8, rings=5)
+    F.barrel(M, x - 0.1, y + 0.4, 0.09, 0.22)
+
+
+def court_wall(M, gate=0.32, wh=0.26):
+    """plot_wall, but the north side is the arcade wing itself (user 2026-12-13): the
+    wall starts at the wing's east gable and runs on in its line."""
+    wx, wy, wn = WALL_X, WALL_Y, WALL_N
+    for x0, x1 in ((-wx, -gate), (gate, wx)):
+        box((x0 + x1) / 2, wy, G, x1 - x0, 0.1, wh, M['stone'], bevel=0.008)
+        box((x0 + x1) / 2, wy, G + wh, x1 - x0 + 0.02, 0.13, 0.03, M['stone_dk'], bevel=0.005)
+    xa = WX1
+    box((xa + wx) / 2, wn, G, wx - xa, 0.1, wh, M['stone'], bevel=0.008)
+    box((xa + wx) / 2, wn, G + wh, wx - xa + 0.02, 0.13, 0.03, M['stone_dk'], bevel=0.005)
+    ym = (wy + wn) / 2
+    for sx in (-1, 1):
+        box(sx * wx, ym, G, 0.1, wn - wy, wh, M['stone'], bevel=0.008)
+        box(sx * wx, ym, G + wh, 0.13, wn - wy + 0.02, 0.03, M['stone_dk'], bevel=0.005)
+        for py in (wy, wn):
+            box(sx * wx, py, G, 0.15, 0.15, 0.42, M['stone'], bevel=0.01)
+            box(sx * wx, py, G + 0.42, 0.19, 0.19, 0.04, M['stone_dk'], bevel=0.006)
+        box(sx * gate, wy, G, 0.14, 0.14, 0.5, M['stone'], bevel=0.01)
+        box(sx * gate, wy, G + 0.5, 0.18, 0.18, 0.04, M['stone_dk'], bevel=0.006)
+
+
+def court_ivy(M, gate=0.32, seed=1):
+    wx, wy, wn = WALL_X, WALL_Y, WALL_N
+    sides = [(WX1 + 0.25, wn, wx - 0.15, wn, (0, -1)),
+             (-wx + 0.25, wy, -gate - 0.2, wy, (0, 1)), (gate + 0.2, wy, wx - 0.25, wy, (0, 1)),
+             (-wx, wy + 0.25, -wx, wn - 0.25, (1, 0)), (wx, wy + 0.25, wx, wn - 0.25, (-1, 0))]
+    for i, (x0, y0, x1, y1, inw) in enumerate(sides):
+        ivy(M, x0, y0, x1, y1, inw, seed + i)
+        ivy(M, x0, y0, x1, y1, (-inw[0], -inw[1]), seed + 20 + i)
+
+
+def gate_arch(M):
+    """A stone arch over the open gate (springing at 0.78, so every monster walks
+    under it), the red-cross shield on the west pillar."""
+    g = 0.32
+    zs = G + 0.78
     for s in (-1, 1):
-        xo = s * (WING_X - AD)
-        ny = round((yo - SY0) / 0.4)
-        ys = [SY0 + (yo - SY0) * i / ny for i in range(ny + 1)]
-        for y in ys:
-            post(xo, y)
-        beam((xo, SY0, lo), (xo, y_end, lo), 0.04, M['timber'], bevel=0.004)
-        rbox((s * (WING_X - AD / 2 - 0.02), (SY0 + y_roof) / 2, (hi + lo) / 2),
-             (reach / math.cos(ang), y_roof - SY0, 0.03),
-             (0, -s * ang, 0), M['roof2'], bevel=0.004)
-    # lanterns hang BETWEEN the posts, exactly in the middle of each bay (user
-    # 2026-11-09: they hung inside the posts), on a chain from the outer beam
-    for a, b in zip(xs, xs[1:]):
-        sway_lamp(M, (a + b) / 2, yo, lo - 0.02)
-    for s in (-1, 1):
-        for a, b in zip(ys, ys[1:]):
-            sway_lamp(M, s * (WING_X - AD), (a + b) / 2, lo - 0.02)
+        box(s * g, WALL_Y, G + 0.5, 0.14, 0.14, zs - G - 0.5, M['stone'], bevel=0.008)
+        box(s * g, WALL_Y, zs - 0.02, 0.18, 0.18, 0.04, M['stone_dk'], bevel=0.005)
+    pts = [(g * math.cos(math.pi * k / 10), zs + g * math.sin(math.pi * k / 10)) for k in range(11)]
+    for (xa, za), (xb, zb) in zip(pts, pts[1:]):
+        beam((xa, WALL_Y, za), (xb, WALL_Y, zb), 0.085, M['stone'], bevel=0.004)
+    box(0, WALL_Y, zs + g - 0.02, 0.1, 0.12, 0.08, M['stone_dk'], bevel=0.004)
+    rbox((-g + 0.085, WALL_Y, G + 0.58), (0.022, 0.14, 0.2), (0, 0, 0), M['flag_w'], bevel=0.002)
+    rbox((-g + 0.1, WALL_Y, G + 0.6), (0.012, 0.09, 0.03), (0, 0, 0), M['flag_r'], bevel=0.001)
+    rbox((-g + 0.1, WALL_Y, G + 0.6), (0.012, 0.03, 0.09), (0, 0, 0), M['flag_r'], bevel=0.001)
 
 
+def slab_zone(M, cells, seed, skip=()):
+    """Flat flagstones with grass joints: cells = [(x, y)] on a 0.19 grid; each
+    slab is its own size and turn, some are missing so the grass shows."""
+    rnd = random.Random(seed)
+    for x, y in cells:
+        if rnd.random() < 0.18 or any((x - sx) ** 2 + (y - sy) ** 2 < sr * sr for sx, sy, sr in skip):
+            continue
+        sx_, sy_ = rnd.uniform(0.13, 0.165), rnd.uniform(0.13, 0.165)
+        rbox((x + rnd.uniform(-0.012, 0.012), y + rnd.uniform(-0.012, 0.012), G + 0.009),
+             (sx_, sy_, 0.018), (0, 0, rnd.uniform(-0.12, 0.12)),
+             M['cobble'] if rnd.random() < 0.6 else M['stone_dk'], bevel=0.004)
 
 
-def back_side(M):
-    """The north face (user 2026-11-09: 'die Rückseite spannender'): a timber
-    balcony with an outside stair and a door, a bay window, a washing line,
-    barrels and crates - and windows that do not sit in one row."""
-    DW, DH = DIM['door']
-    yb = NY1                                   # the north face
-    zf = G + 0.74                              # the upper floor / balcony level
-    # balcony: floor, four posts, rail, canopy, the door onto it
-    box(0, yb + 0.12, zf - 0.04, 2.5, 0.24, 0.04, M['planks'], bevel=0.004)
-    for x in (-1.2, 1.2):
-        beam((x, yb + 0.2, G), (x, yb + 0.2, zf - 0.04), 0.03, M['timber'], bevel=0.004)
-    n = 9
-    for i in range(n):
-        x = -1.2 + 2.4 * i / (n - 1)
-        beam((x, yb + 0.22, zf), (x, yb + 0.22, zf + 0.15), 0.018, M['timber'], bevel=0.002)
-    for z in (zf + 0.15, zf + 0.07):
-        beam((-1.2, yb + 0.22, z), (1.2, yb + 0.22, z), 0.02, M['timber'], bevel=0.002)
-    for s in (-1, 1):
-        beam((s * 1.2, yb + 0.22, zf), (s * 1.2, yb + 0.22, zf + 0.15), 0.025, M['timber'])
-    F.door(M, 'n', yb, 0.0, DW, DH, zf + 0.0)
-    rbox((0, yb + 0.16, zf + 0.5), (0.55, 0.34, 0.03), (-0.35, 0, 0), M['roof2'], bevel=0.004)
-    F.lantern(M, 'n', yb, 0.2, zf + 0.34)
-    # outside stair down to the ground at the east end
-    for i in range(6):
-        top = zf - 0.04 - 0.105 * (i + 1) + 0.105
-        box(1.32 + 0.13 * i, yb + 0.14, G, 0.13, 0.2, max(0.03, top - G), M['planks'], bevel=0.003)
-    # the stair's rail: posts on the steps' outer edge, hand rail + lower rail
-    # parallel to the slope, joined to the balcony rail at the top
-    ry = yb + 0.235
-    tops = [zf - 0.04 - 0.105 * i for i in range(6)]
-    for i in (0, 2, 4, 5):
-        px = 1.32 + 0.13 * i
-        beam((px, ry, tops[i]), (px, ry, tops[i] + 0.17), 0.022, M['timber'], bevel=0.003)
-    for dz, tt in ((0.17, 0.02), (0.08, 0.014)):
-        beam((1.32, ry, tops[0] + dz), (1.32 + 0.13 * 5, ry, tops[5] + dz), tt, M['timber'], bevel=0.002)
-    beam((1.2, yb + 0.22, zf + 0.15), (1.32, ry, tops[0] + 0.17), 0.02, M['timber'], bevel=0.002)
-    # the small rail on the balcony's west end (it was open there)
-    for y in (yb + 0.05, yb + 0.135):
-        beam((-1.2, y, zf), (-1.2, y, zf + 0.15), 0.018, M['timber'], bevel=0.002)
-    for z in (zf + 0.15, zf + 0.07):
-        beam((-1.2, yb + 0.01, z), (-1.2, yb + 0.22, z), 0.02, M['timber'], bevel=0.002)
-    # the door canopy stands on two posts
-    for x in (-0.28, 0.28):
-        beam((x, yb + 0.22, zf), (x, yb + 0.22, zf + 0.455), 0.026, M['timber'], bevel=0.003)
-    # the bay window (oriel) over the west end, on a corbel, with its own roof
-    box(-1.9, yb + 0.07, zf + 0.0, 0.5, 0.14, 0.44, M['plaster'], bevel=0.006)
-    box(-1.9, yb + 0.07, zf - 0.05, 0.56, 0.17, 0.05, M['timber'], bevel=0.004)
-    rbox((-1.9, yb + 0.08, zf + 0.5), (0.6, 0.28, 0.03), (-0.3, 0, 0), M['roof2'], bevel=0.004)
-    F.window(M, 'n', yb + 0.14, -1.9, zf + 0.22, *DIM['window_up'], 'teal', True)
-    # washing line (the cloths wave), barrels and crates
-    for x in (-2.75, -1.45):
-        beam((x, yb + 0.3, G), (x, yb + 0.3, G + 0.52), 0.022, M['timber'], bevel=0.003)
-    beam((-2.75, yb + 0.3, G + 0.5), (-1.45, yb + 0.3, G + 0.5), 0.008, M['iron'], bevel=0)
-    for k, (x, col) in enumerate(((-2.55, 'flag_w'), (-2.3, 'red'), (-2.05, 'mustard'),
-                                  (-1.75, 'teal'))):
-        with F.anim(f'wash{k}', 'sway', pivot=(x, yb + 0.3, G + 0.5), amp=0.18, period=2.6 + 0.3 * k):
-            rbox((x, yb + 0.3, G + 0.5 - 0.085), (0.13, 0.016, 0.17), (0, 0, 0), M[col], bevel=0.002)
-    barrel(M, -0.75, yb + 0.24, 0.11, 0.26)
-    barrel(M, -0.45, yb + 0.25, 0.09, 0.22)
-    crate(M, 0.7, yb + 0.25, 0.14, 0.3)
-    crate(M, 0.7, yb + 0.25, 0.12, -0.2, z=G + 0.14)
+def bed_frame(M, x0, x1, y0, y1):
+    """A raised bed: four timber boards on stone corner blocks, filled with soil."""
+    xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
+    for y in (y0, y1):
+        box(xm, y, G, x1 - x0, 0.04, 0.085, M['planks'], bevel=0.004)
+    for x in (x0, x1):
+        box(x, ym, G, 0.04, y1 - y0, 0.085, M['planks'], bevel=0.004)
+    for x in (x0, x1):
+        for y in (y0, y1):
+            box(x, y, G, 0.06, 0.06, 0.1, M['stone_dk'], bevel=0.004)
+    box(xm, ym, G + 0.03, x1 - x0 - 0.04, y1 - y0 - 0.04, 0.045, M['soil'], bevel=0.004)
+
+
+def bed_sign(M, x, y):
+    beam((x, y, G), (x, y, G + 0.13), 0.012, M['timber'], bevel=0.002)
+    rbox((x, y, G + 0.12), (0.075, 0.012, 0.05), (0, 0, 0), M['linen'], bevel=0.002)
+
+
+def raised_bed(M, x0, x1, y0, y1, kind, seed):
+    """kind: herb | lavender | cabbage | flowers | beans. The plants sway."""
+    rnd = random.Random(seed)
+    bed_frame(M, x0, x1, y0, y1)
+    z0 = G + 0.075
+    nx = max(2, int((x1 - x0) / 0.1))
+    ny = max(1, int((y1 - y0) / 0.1))
+    pts = [(x0 + 0.05 + (x1 - x0 - 0.1) * (i + 0.5) / nx + rnd.uniform(-0.012, 0.012),
+            y0 + 0.05 + (y1 - y0 - 0.1) * (j + 0.5) / ny + rnd.uniform(-0.012, 0.012))
+           for i in range(nx) for j in range(ny)]
+    with F.anim(f'bed{x0:+.1f}{y0:+.1f}', 'sway', pivot=((x0 + x1) / 2, y0, z0), amp=0.1, period=3.0 + 0.3 * (seed % 4)):
+        for k, (x, y) in enumerate(pts):
+            if kind == 'herb':
+                for d in (-0.02, 0.02):
+                    ellipsoid(x + d, y, z0 + 0.04, 0.03, 0.03, 0.04 + 0.02 * rnd.random(), M['leaf' if k % 2 else 'leaf2'], seg=8, rings=5)
+            elif kind == 'lavender':
+                ellipsoid(x, y, z0 + 0.025, 0.04, 0.04, 0.03, M['leaf'], seg=8, rings=5)
+                for d in (-0.025, 0.0, 0.025):
+                    h = 0.1 + 0.04 * rnd.random()
+                    beam((x + d, y, z0 + 0.03), (x + d, y, z0 + h), 0.008, M['stem'], bevel=0)
+                    ellipsoid(x + d, y, z0 + h + 0.02, 0.012, 0.012, 0.035, M['fl_purple'], seg=6, rings=4)
+            elif kind == 'cabbage':
+                ellipsoid(x, y, z0 + 0.045, 0.052, 0.052, 0.045, M['leaf2'], seg=10, rings=6)
+                ellipsoid(x, y, z0 + 0.065, 0.034, 0.034, 0.035, M['leaf'], seg=8, rings=5)
+            elif kind == 'flowers':
+                ellipsoid(x, y, z0 + 0.02, 0.035, 0.035, 0.025, M['leaf'], seg=8, rings=5)
+                for d, c in ((-0.02, 'fl_red'), (0.02, 'fl_yel' if k % 2 else 'fl_white')):
+                    h = 0.07 + 0.05 * rnd.random()
+                    beam((x + d, y, z0 + 0.02), (x + d, y, z0 + h), 0.007, M['stem'], bevel=0)
+                    ellipsoid(x + d, y, z0 + h, 0.026, 0.026, 0.02, M[c], seg=8, rings=5)
+            elif kind == 'beans':
+                if k % 2 == 0:                               # a pole tripod with climbing beans
+                    top = z0 + 0.3
+                    for a in (0, 2.1, 4.2):
+                        beam((x + 0.05 * math.cos(a), y + 0.04 * math.sin(a), z0), (x, y, top), 0.011, M['timber'], bevel=0)
+                    for t in range(6):
+                        zz = z0 + 0.05 + t * 0.04
+                        rr = 0.05 * (1 - t / 7.0)
+                        ellipsoid(x + rr * 0.6, y, zz, 0.024, 0.024, 0.02, M['leaf' if t % 2 else 'leaf2'], seg=6, rings=4)
+                else:
+                    ellipsoid(x, y, z0 + 0.03, 0.03, 0.03, 0.03, M['leaf2'], seg=6, rings=4)
+    bed_sign(M, x0 + 0.06, y0 - 0.06)
+
+
+def stool_and_basket(M, x, y):
+    cyl(x, y, G + 0.07, 0.04, 0.04, 0.02, M['planks'], seg=12)
+    for k in range(3):
+        a = k * 2.094
+        beam((x + 0.025 * math.cos(a), y + 0.025 * math.sin(a), G), (x + 0.035 * math.cos(a), y + 0.035 * math.sin(a), G + 0.075), 0.012, M['timber'], bevel=0)
+    bx, by = x + 0.16, y + 0.06
+    cyl(bx, by, G, 0.055, 0.07, 0.08, M['straw_dk'], seg=14)
+    cyl(bx, by, G + 0.075, 0.07, 0.07, 0.014, M['straw'], seg=14)
+    for k in range(5):
+        a = k * 1.3
+        ellipsoid(bx + 0.025 * math.cos(a), by + 0.025 * math.sin(a), G + 0.11, 0.022, 0.016, 0.03, M['leaf' if k % 2 else 'leaf2'], seg=6, rings=4)
+
+
+def garden(M):
+    """The refined court (user 2026-12-13): flagstones round the well and along
+    the nave, six raised beds with different crops and signs, planted corners,
+    red-flowering bushes along the wall, a stool, a basket, stock."""
+    M['fl_purple'] = plain('fl_purple', '#8a55c8', rough=0.6, bump=0.0, vary=0.1)
+    wx, wy = 1.1, -0.2
+    cyl(wx, wy, G, 0.4, 0.4, 0.02, M['cobble'], seg=20)
+    well(M, wx, wy)
+    # flagstones: a ring round the well, a walk along the nave wall, a landing in front of the arcade
+    ring = [(wx + 0.19 * i, wy + 0.19 * j) for i in range(-4, 5) for j in range(-4, 5)
+            if 0.43 < math.hypot(0.19 * i, 0.19 * j) < 0.78]
+    slab_zone(M, ring, 7)
+    walk = [(NX1 + 0.17 + 0.19 * i, -1.1 + 0.19 * j) for i in range(2) for j in range(13)]
+    slab_zone(M, walk, 8)
+    land = [(-1.3 + 0.19 * i, 0.95 + 0.0 * i) for i in range(0, 0)]
+    cart(M, -0.95, 0.55)
+    stall(M, NX1 + 0.3, -0.6)
+    stool_and_basket(M, NX1 + 0.55, -0.15)
+    raised_bed(M, 1.75, 2.95, -1.25, -0.8, 'herb', 1)
+    raised_bed(M, 1.95, 3.05, 0.1, 0.5, 'cabbage', 2)
+    raised_bed(M, 0.6, 1.8, 0.55, 0.95, 'lavender', 3)
+    raised_bed(M, -1.4, -0.6, -1.65, -1.25, 'flowers', 4)
+    raised_bed(M, -2.7, -0.8, -2.5, -2.1, 'herb', 5)
+    raised_bed(M, 0.8, 2.5, -2.5, -2.1, 'beans', 6)
+    raised_bed(M, 1.75, 2.95, -1.85, -1.5, 'lavender', 7)
+    # little hedges of herbs along the path's start and bushes with red blooms
+    F.bush(M, -0.55, -1.95, 0.1, 3, ['fl_white'])
+    F.bush(M, 0.62, -1.95, 0.1, 5, ['fl_pink'])
+    for i, (x, y) in enumerate(((-2.0, WALL_Y + 0.22), (2.0, WALL_Y + 0.22), (2.7, WALL_Y + 0.22),
+                                (3.2, -1.3), (3.2, 0.9), (2.4, WALL_N - 0.2),
+                                (3.2, 1.8))):
+        F.bush(M, x, y, 0.17, 10 + i, [['fl_red'], ['fl_red', 'fl_white'], ['fl_pink'], ['fl_yel', 'fl_red']][i % 4])
+    for i, (x, y, cols) in enumerate(((-1.4, -2.75, ['fl_pink', 'fl_white']), (3.15, -0.3, ['fl_white', 'fl_yel']),
+                                      (-3.2, -1.7, ['fl_red', 'fl_yel']), (-3.2, 0.3, ['fl_blue', 'fl_white']),
+                                       (1.6, -2.78, ['fl_blue', 'fl_white']))):
+        F.flower_patch(M, x, y, 14, cols, 31 + i)
+    # stock: barrels, sacks, crates, a pot by the gate
+    F.barrel(M, 3.0, -1.55, 0.11, 0.26)
+    F.barrel(M, 3.05, -1.2, 0.09, 0.22)
+    F.sack(M, 2.9, -2.0, 1.0, 0.4)
+    F.crate(M, 3.0, -2.0, 0.14, 0.3)
+    F.crate(M, -3.2, -0.9, 0.12, -0.2)
 
 
 def build():
@@ -198,88 +410,22 @@ def build():
     reset_lamps()
     M = vivid(mats())
     lamp_mats(M)
-    DW, DH = DIM['door']
+    ridge_n = nave(M)
+    apse(M)
+    ridge_w = arcade_wing(M)
 
-    # main wing, TWO storeys (user 2026-11-09), ridge along x. Window entries:
-    # (face, a, shut, glow[, dz[, 'small']]) - dz staggers the rows.
-    hall(M, -WING_X - 0.8, WING_X + 0.8, NY0, NY1, EAVE2, 'x', 'roof', mid=True,
-         doors=[('s', -0.1, DW, DH)],
-         wins=[('s', -1.5, 'teal', True), ('s', -0.85, 'red', False, 0.05),
-               ('s', 0.9, 'red', False, 0.05), ('s', 1.5, 'teal', True),
-               ('n', -2.4, 'teal', True), ('n', -1.3, 'red', False, 0.1, 'small'),
-               ('n', -0.3, 'teal', True, -0.03), ('n', 0.8, 'red', True, 0.08, 'small')],
-         wins_up=[('s', -1.7, 'teal', True), ('s', -1.1, 'red', False, 0.07),
-                  ('s', -0.55, 'teal', True), ('s', 0.55, 'teal', True, 0.07),
-                  ('s', 1.1, 'red', False), ('s', 1.7, 'teal', True, 0.07),
-                  ('n', -2.5, 'red', True, 0.12, 'small'), ('n', -0.8, 'teal', True, -0.05),
-                  ('n', 0.8, 'red', True, 0.04), ('n', 2.0, 'teal', True, -0.08),
-                  ('n', 2.55, 'red', False, 0.1, 'small'),
-                  ('e', 1.4, 'teal', True), ('w', 1.8, 'teal', True, 0.08)],
-         extra_holes=[('n', 0.0, 0.2), ('n', -1.9, 0.5)], mid_through=True)
-    # west and east wings, ridge along y, one storey
-    ridges = {}
-    for s, (a, b) in ((-1, (-WING_X - 0.8, -WING_X)), (1, (WING_X, WING_X + 0.8))):
-        # the wing's roof ends AT the main wall, it does not run into it (no timber pierces it)
-        ridge = hall(M, a, b, SY0, NY0 - 0.1, EAVE, 'y', 'roof',
-             wins=[('e' if s < 0 else 'w', -0.5, 'teal', True), ('e' if s < 0 else 'w', 0.3, 'red', False),
-                   ('s', (a + b) / 2, 'teal', True), ('w' if s < 0 else 'e', 0.0, 'red', True)],
-             lanterns=False)
-        ridges[s] = ridge
-    F.chimney(M, -WING_X, 1.65, EAVE2 + 0.3, 0.6)
-    # at least one chimney per wing (user 2026-11-09): a second on the main wing, one on each side wing
-    F.chimney(M, 1.3, 1.65, EAVE2 + 0.3, 0.6)
-    for s in (-1, 1):
-        F.chimney(M, s * (WING_X + 0.4), 0.25, ridges[s] - 0.15, 0.5)
-    arcade(M)
-    back_side(M)
+    # court: ONE straight path from the gate to the arcade door; well and cart on opposite sides
+    F.cobble_path(M, [(0.0, WALL_Y), (0.0, WY1 - 0.3)], seed=3)
+    garden(M)
 
-    # court: cobbled cross path, well, four raised herb beds
-    F.cobble_path(M, [(0.0, WALL_Y), (0.0, NY0 - AD + 0.02)], seed=3)   # one straight path, from the gate to the arcade
-    well(M, -0.95, -0.22)                      # beside the path, so the path runs straight
-    cart(M, 1.15, -0.22)                       # the patients' cart, on the other side of the path
-    herb_bed(M, -1.6, -0.55, -1.1, -0.6, 1)
-    herb_bed(M, 0.55, 1.6, -1.1, -0.6, 2)
-    herb_bed(M, -1.6, -0.55, 0.15, 0.55, 3)
-    herb_bed(M, 0.55, 1.6, 0.15, 0.55, 4)
-
-    # the outer wall, on the footprint's outer tile line (user 2026-11-09), the
-    # gate in the south; ivy and moss grow on parts of it
-    plot_wall(M, WALL_X, WALL_Y, WALL_N)
+    court_wall(M)
     iron_gate(M, WALL_Y)
-    wall_ivy(M, WALL_X, WALL_Y, WALL_N)
-
-    # THE sign of the building (exaggerated on purpose, user 2026-11-09): a huge
-    # flag on the gate pillar, a small one on each wing. The cloths wave.
-    with F.anim('flag_gate', 'sway', pivot=(0.32, WALL_Y, G + 0.54), amp=0.05, period=3.0):
-        cross_flag(M, 0.32, WALL_Y, G + 0.54, 2.0, 0.62)
-    # the poles stand IN the wings' ridge caps (the ridge height comes from hall())
-    for s in (-1, 1):
-        fx, fy, fz = s * (WING_X + 0.4), SY0 + 0.25, ridges[s] + 0.05
-        with F.anim(f'flag_wing{s}', 'sway', pivot=(fx, fy, fz), amp=0.06, period=3.2 + 0.2 * s):
-            cross_flag(M, fx, fy, fz, 0.9, 0.3)
-    # the gate path IS the road's carriageway, flowing straight into the road tile
-    F.road_apron(M, W, H, *ENTRANCE, depth=0.11)   # only to the gate (y -3.0 .. -2.89): the stone path inside has no road under it (user 2026-11-09)
-    herb_bed(M, -2.7, -0.8, -2.25, -1.85, 5)          # front yard, inside the wall
-    herb_bed(M, 0.8, 2.7, -2.25, -1.85, 6)
-    F.bush(M, -0.6, -2.0, 0.1, 3, ['fl_white'])
-    F.bush(M, 0.6, -2.0, 0.1, 5, ['fl_pink'])
-    # the map's own trees: in the four corners, clear of the wall and the roofs
-    for tx, ty, kind in ((-2.85, -2.35, 'broadleaf'), (2.85, -2.35, 'conifer'),
-                         (-3.0, 2.6, 'conifer'), (3.0, 2.6, 'broadleaf')):
-        F.map_tree(M, tx, ty, kind, s=2.2)             # big, realistic (user 2026-11-09: first 2x, then still bigger)
-    # bushes and flowers along the wall's inner side
-    for i, x in enumerate((-2.9, -2.4, 2.4, 2.9)):
-        F.bush(M, x, WALL_Y + 0.22, 0.16, 10 + i, ['fl_white', 'fl_pink'][i % 2:i % 2 + 1])
-    for i, (x, y) in enumerate(((-3.2, -1.6), (-3.2, -0.2), (3.2, -1.8), (3.2, 0.6),
-                                (-2.3, WALL_N - 0.2), (2.4, WALL_N - 0.2))):
-        F.bush(M, x, y, 0.18, 20 + i, ['fl_pink'] if i % 2 else ['fl_white'])
-    F.flower_patch(M, -1.4, -2.6, 14, ['fl_pink', 'fl_white'], 31)
-    F.flower_patch(M, 1.4, -2.6, 14, ['fl_white', 'fl_pink'], 32)
-    F.flower_patch(M, -3.15, 0.9, 12, ['fl_pink'], 33)
-    F.flower_patch(M, 3.15, -0.5, 12, ['fl_white'], 34)
-    F.flower_patch(M, 2.7, 2.15, 10, ['fl_pink', 'fl_white'], 35)
-    # stock by the east wing: barrels, a sack, a crate
-    F.barrel(M, 3.2, -1.05, 0.11, 0.26)
-    F.barrel(M, 3.2, -0.75, 0.09, 0.22)
-    F.sack(M, 3.15, -1.35, 1.0, 0.4)
-    F.crate(M, 3.2, 1.5, 0.14, 0.3)
+    gate_arch(M)
+    court_ivy(M)
+    fx, fy, fz = WX1 - 0.3, (WY0 + WY1) / 2, ridge_w + 0.05
+    with F.anim('flag_wing', 'sway', pivot=(fx, fy, fz), amp=0.06, period=3.2):
+        cross_flag(M, fx, fy, fz, 0.9, 0.3)
+    F.road_apron(M, W, H, *ENTRANCE, depth=0.11)
+    for tx, ty, kind in ((-2.85, -2.4, 'conifer'), (2.9, -2.45, 'broadleaf'),
+                         (2.85, 2.35, 'conifer')):
+        F.map_tree(M, tx, ty, kind, s=2.2)
