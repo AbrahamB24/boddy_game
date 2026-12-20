@@ -70,7 +70,8 @@ void main() {
       final hall = _b('hall', 'castle', 0, 0);
       final hut = _b('hut', 'small_house', hx, hy);
       final toEntrance = [
-        for (var y = 4; y <= ry; y++) _b('r$y', 'road', rx, y),
+        for (var x = rx; x <= 10; x++) _b('e$x', 'road', x, ry),
+        for (var y = 4; y < ry; y++) _b('r$y', 'road', 10, y),
       ];
       expect(
         GameEngine.connectedBuildingIds([hall, hut, ...toEntrance]),
@@ -106,11 +107,11 @@ void main() {
     test('the road network starts in front of a gate, not anywhere on the '
         'wall', () {
       final hall = _b('hall', 'castle', 0, 0);
-      // A Warehouse (no model of its own yet: any-side rule) beside a
+      // A Workshop (no model of its own yet: any-side rule) beside a
       // single road cell below the Castle's south wall.
-      final atGate = [_b('r', 'road', 5, 10), _b('h', 'warehouse', 6, 10)];
+      final atGate = [_b('r', 'road', 5, 10), _b('h', 'workshop', 6, 10)];
       expect(GameEngine.connectedBuildingIds([hall, ...atGate]), contains('h'));
-      final atWall = [_b('r', 'road', 2, 10), _b('h', 'warehouse', 3, 10)];
+      final atWall = [_b('r', 'road', 2, 10), _b('h', 'workshop', 3, 10)];
       expect(
         GameEngine.connectedBuildingIds([hall, ...atWall]),
         isNot(contains('h')),

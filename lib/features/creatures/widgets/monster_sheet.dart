@@ -9,6 +9,7 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import 'fire_overlay.dart';
 import 'ice_overlay.dart';
+import 'lamp_overlay.dart';
 
 /// One animation inside a baked sprite sheet (tool/blender/monster_anim_pro.py
 /// and monster_walk.py write them): [frames] cells laid out left-to-right,
@@ -65,6 +66,13 @@ class MonsterSheetSet {
   final String iceView;
   final IceStyle iceStyle;
 
+  /// Live lamp light drawn over a dark-window bake (the lantern golem line):
+  /// the json the bake wrote (lamp.json, see lamp_overlay.dart), which view this
+  /// set is and the stage's look. Null = no lamp.
+  final String? lampAsset;
+  final String lampView;
+  final LampStyle lampStyle;
+
   const MonsterSheetSet({
     required this.frameW,
     required this.frameH,
@@ -80,6 +88,9 @@ class MonsterSheetSet {
     this.iceAsset,
     this.iceView = 'front',
     this.iceStyle = const IceStyle(),
+    this.lampAsset,
+    this.lampView = 'front',
+    this.lampStyle = const LampStyle(),
   });
 
   double get aspect => frameW / frameH;
@@ -151,7 +162,10 @@ abstract final class MonsterSheets {
       },
       fireAsset: '$d/fire.json',
       fireView: v,
-      fireStyle: FireStyle(intensity: intensity[stage], headRadius: headR[stage]),
+      fireStyle: FireStyle(
+        intensity: intensity[stage],
+        headRadius: headR[stage],
+      ),
     );
   }
 
@@ -189,6 +203,9 @@ abstract final class MonsterSheets {
         scale: _isoScale[stage],
         footX: mine ? 0.55 : 0.50,
         footY: 0.75,
+        lampAsset: base.lampAsset,
+        lampView: base.lampView,
+        lampStyle: base.lampStyle,
         anims: {'idle': idle, 'walk': walk, 'attack': walk, 'hurt': idle},
       );
     });
@@ -240,14 +257,13 @@ abstract final class MonsterSheets {
     for (var s = 0; s < 3; s++) _ggWalkSets(s),
   ];
 
-
   // ── Fire tiger line (tool/blender/tiger_anim.py, docs/monster_standard.md) ──
-  // The fire starter: species id 'blazeling' (supabase/tiger_fire_starter.sql
-  // renames it to Emberkit / Flameprowl / Infernotiger). It replaced the
-  // phoenix line, whose art stays in assets/images/monsters/phoenix_s* unused.
+  // The fire starter: species id 'infernoclaw', the epic fire species
+  // (supabase/fire_starter_tiger_infernoclaw.sql renames it to Emberkit /
+  // Flameprowl / Infernotiger). The phoenix line lives on 'blazeling'.
   // Body baked WITHOUT fire; the fire is live (see fireTiger). Calm loop plus
   // a special idle now and then, attack, hurt; map: calm + walk.
-  static const String _tigerId = 'blazeling';
+  static const String _tigerId = 'infernoclaw';
   static const List<double> _tgMapScale = [1.0, 1.1, 1.2];
 
   static final List<MonsterSheetSet> _tgFront = [
@@ -276,6 +292,62 @@ abstract final class MonsterSheets {
 
   static final List<Map<String, MonsterSheetSet>> _tgMap = [
     for (var s = 0; s < 3; s++) _tgWalkSets(s),
+  ];
+
+  // ── Phoenix line (tool/blender/phoenix_anim.py, phoenix_anim12.py) ──
+  // Cinderchick, Flamewing, Solarphoenix, wired to the species id 'blazeling'
+  // (supabase/rename_blazeling_to_phoenix.sql renames it). One idle per stage:
+  // peck, ruffle, rear up and roar. Battle front also has attack and hurt, the
+  // back view only idle. Folders: assets/images/monsters/phoenix_s<stage>/.
+  static const String _phoenixId = 'blazeling';
+  static const List<int> _pxIdleFrames = [28, 30, 30];
+  static const List<double> _pxBattleScale = [1.0, 1.2, 1.4];
+  static const List<double> _pxMapScale = [1.0, 1.15, 1.3];
+
+  static MonsterSheetSet _pxView(int stage, bool back) {
+    final d = 'assets/images/monsters/phoenix_s$stage';
+    final v = back ? 'back' : 'front';
+    return MonsterSheetSet(
+      frameW: 560,
+      frameH: 448,
+      decodeScale: _battleDecode,
+      scale: _pxBattleScale[stage],
+      anims: {
+        'idle': SheetAnim('$d/${v}_idle.webp', _pxIdleFrames[stage], 12),
+        if (!back) ...{
+          'attack': SheetAnim('$d/front_attack.webp', 16, 16, loop: false),
+          'hurt': SheetAnim('$d/front_hurt.webp', 10, 14, loop: false),
+        },
+      },
+    );
+  }
+
+  static final List<MonsterSheetSet> _pxFront = [
+    for (var s = 0; s < 3; s++) _pxView(s, false),
+  ];
+  static final List<MonsterSheetSet> _pxBack = [
+    for (var s = 0; s < 3; s++) _pxView(s, true),
+  ];
+
+  static Map<String, MonsterSheetSet> _pxWalkSets(int stage) {
+    final d = 'assets/images/monsters/phoenix_s$stage';
+    return {
+      for (final h in const ['se', 'ne', 'nw', 'sw'])
+        h: MonsterSheetSet(
+          frameW: stage == 0 ? 543 : 544,
+          frameH: stage == 0 ? 434 : 435,
+          decodeScale: 0.5,
+          scale: _pxMapScale[stage],
+          anims: {
+            'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
+            'idle': SheetAnim('$d/${h}_idle.webp', _pxIdleFrames[stage], 12),
+          },
+        ),
+    };
+  }
+
+  static final List<Map<String, MonsterSheetSet>> _pxMap = [
+    for (var s = 0; s < 3; s++) _pxWalkSets(s),
   ];
 
   // ── Dragon line (tool/blender/dragon_anim.py) ──
@@ -617,7 +689,11 @@ abstract final class MonsterSheets {
     };
   }
 
-  static const List<List<double>> _scMapFrame = [[544, 435], [544, 435], [544, 435]];
+  static const List<List<double>> _scMapFrame = [
+    [544, 435],
+    [544, 435],
+    [544, 435],
+  ];
   static final List<Map<String, MonsterSheetSet>> _scMap = [
     for (var s = 0; s < 3; s++) _scWalkSets(s),
   ];
@@ -914,11 +990,80 @@ abstract final class MonsterSheets {
   static final List<Map<String, MonsterSheetSet>> _otMap = [
     for (var s = 0; s < 3; s++) _otWalkSets(s),
   ];
+
+  // ── Lantern golem line (tool/blender/lantern.py + lantern_anim.py) ──
+  // Stufe 1 small lantern, Stufe 2 with small wings, Stufe 3 with big wings that
+  // are FOLDED in calm/walk and open in the special idle and in the attack.
+  // Wired to the stone species 'monolith'; supabase/monolith_lantern_art.sql sets
+  // names + image URLs. The window is baked DARK; the lamp light (breath, flicker,
+  // sparks) is live (lamp_overlay.dart) over the anchors in lamp.json.
+  // Folders: assets/images/monsters/lantern_s<stage>/ with front_*/back_*.webp,
+  // <heading>_*.webp and lamp.json (battle views front/back + map headings).
+  static const String _lanternId = 'monolith';
+  static const List<double> _lnScale = [1.0, 1.1, 1.2];
+  static const List<LampStyle> _lnLamp = [
+    LampStyle(glow: .8, sparks: .4),
+    LampStyle(glow: .9, sparks: .55),
+    LampStyle(glow: 1.0, sparks: .7, diamond: true),
+  ];
+
+  static MonsterSheetSet _lnView(int stage, bool back) {
+    final d = 'assets/images/monsters/lantern_s$stage';
+    final v = back ? 'back' : 'front';
+    return MonsterSheetSet(
+      frameW: 560,
+      frameH: 448,
+      decodeScale: _battleDecode,
+      scale: _lnScale[stage],
+      anims: {
+        'calm': SheetAnim('$d/${v}_calm.webp', 40, 12),
+        'idle': SheetAnim('$d/${v}_idle.webp', 40, 12, loop: false),
+        'attack': SheetAnim('$d/${v}_attack.webp', 26, 16, loop: false),
+        'hurt': SheetAnim('$d/${v}_hurt.webp', 10, 14, loop: false),
+      },
+      lampAsset: '$d/lamp.json',
+      lampView: v,
+      lampStyle: _lnLamp[stage],
+    );
+  }
+
+  static final List<MonsterSheetSet> _lnFront = [
+    for (var s = 0; s < 3; s++) _lnView(s, false),
+  ];
+  static final List<MonsterSheetSet> _lnBack = [
+    for (var s = 0; s < 3; s++) _lnView(s, true),
+  ];
+
+  static Map<String, MonsterSheetSet> _lnWalkSets(int stage) {
+    final d = 'assets/images/monsters/lantern_s$stage';
+    return {
+      for (final h in const ['se', 'ne', 'nw', 'sw'])
+        h: MonsterSheetSet(
+          frameW: 544,
+          frameH: 435,
+          decodeScale: 0.5,
+          scale: _lnScale[stage],
+          lampAsset: '$d/lamp.json',
+          lampView: h,
+          lampStyle: _lnLamp[stage],
+          anims: {
+            'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
+            'idle': SheetAnim('$d/${h}_calm.webp', 40, 12),
+          },
+        ),
+    };
+  }
+
+  static final List<Map<String, MonsterSheetSet>> _lnMap = [
+    for (var s = 0; s < 3; s++) _lnWalkSets(s),
+  ];
+
   /// Species that have baked, animated art (battle, lists, map).
   static bool hasBaked(String? speciesId) =>
       speciesId == 'tidelord' ||
       speciesId == 'glimmergnaw' ||
       speciesId == _tigerId ||
+      speciesId == _phoenixId ||
       speciesId == _dragonId ||
       speciesId == _duckId ||
       speciesId == _owlId ||
@@ -929,7 +1074,8 @@ abstract final class MonsterSheets {
       speciesId == _deerId ||
       speciesId == _penguinId ||
       speciesId == _jellyId ||
-      speciesId == _otterId;
+      speciesId == _otterId ||
+      speciesId == _lanternId;
 
   /// The map headings, named by the screen direction of the world axis they
   /// walk along: se = +x, ne = +y, nw = -x, sw = -y.
@@ -982,6 +1128,9 @@ abstract final class MonsterSheets {
     if (speciesId == _tigerId && stage >= 0 && stage < 3) {
       return (back ? _tgBack : _tgFront)[stage];
     }
+    if (speciesId == _phoenixId && stage >= 0 && stage < 3) {
+      return (back ? _pxBack : _pxFront)[stage];
+    }
     if (speciesId == _dragonId && stage >= 0 && stage < 3) {
       return (back ? _drBack : _drFront)[stage];
     }
@@ -1008,6 +1157,9 @@ abstract final class MonsterSheets {
     }
     if (speciesId == _otterId && stage >= 0 && stage < 3) {
       return (back ? _otBack : _otFront)[stage];
+    }
+    if (speciesId == _lanternId && stage >= 0 && stage < 3) {
+      return (back ? _lnBack : _lnFront)[stage];
     }
     if (speciesId == _jellyId && stage >= 0 && stage < 3) {
       return (back ? _jyBack : _jyFront)[stage];
@@ -1054,6 +1206,12 @@ abstract final class MonsterSheets {
       }
       if (url.contains('creature-images/${_tigerId}_$s.png')) {
         return (set: _tgFront[s], back: false);
+      }
+      if (url.contains('creature-images/${_phoenixId}_${s}_back.png')) {
+        return (set: _pxBack[s], back: true);
+      }
+      if (url.contains('creature-images/${_phoenixId}_$s.png')) {
+        return (set: _pxFront[s], back: false);
       }
       if (url.contains('creature-images/${_dragonId}_${s}_back.png')) {
         return (set: _drBack[s], back: true);
@@ -1109,6 +1267,12 @@ abstract final class MonsterSheets {
       if (url.contains('creature-images/${_otterId}_$s.png')) {
         return (set: _otFront[s], back: false);
       }
+      if (url.contains('creature-images/${_lanternId}_${s}_back.png')) {
+        return (set: _lnBack[s], back: true);
+      }
+      if (url.contains('creature-images/${_lanternId}_$s.png')) {
+        return (set: _lnFront[s], back: false);
+      }
       if (url.contains('creature-images/${_jellyId}_${s}_back.png')) {
         return (set: _jyBack[s], back: true);
       }
@@ -1137,6 +1301,9 @@ abstract final class MonsterSheets {
     if (speciesId == _tigerId && stage >= 0 && stage < _tgMap.length) {
       return _tgMap[stage][heading];
     }
+    if (speciesId == _phoenixId && stage >= 0 && stage < _pxMap.length) {
+      return _pxMap[stage][heading];
+    }
     if (speciesId == _dragonId && stage >= 0 && stage < _drMap.length) {
       return _drMap[stage][heading];
     }
@@ -1163,6 +1330,9 @@ abstract final class MonsterSheets {
     }
     if (speciesId == _otterId && stage >= 0 && stage < _otMap.length) {
       return _otMap[stage][heading];
+    }
+    if (speciesId == _lanternId && stage >= 0 && stage < _lnMap.length) {
+      return _lnMap[stage][heading];
     }
     if (speciesId == _jellyId && stage >= 0 && stage < _jyMap.length) {
       return _jyMap[stage][heading];
@@ -1267,15 +1437,13 @@ final Map<String, _SheetMeta> _sheetMeta = {};
 Set<String> _pinnedSheets = const {};
 
 /// Decoded bytes currently held by the sheet cache.
-int get sheetCacheBytes =>
-    _sheetMeta.values.fold(0, (sum, m) => sum + m.bytes);
+int get sheetCacheBytes => _sheetMeta.values.fold(0, (sum, m) => sum + m.bytes);
 
 @visibleForTesting
 Set<String> get debugSheetKeys => _sheetDone.keys.toSet();
 
-void _acquireSheet(String key) => (_sheetMeta[key] ??= _SheetMeta()
-      ..touch())
-    .users++;
+void _acquireSheet(String key) =>
+    (_sheetMeta[key] ??= _SheetMeta()..touch()).users++;
 
 void _releaseSheet(String key) {
   final m = _sheetMeta[key];
@@ -1396,7 +1564,12 @@ Future<({ui.Image image, Rect cell})?> monsterFrameZero(String url) async {
   final k = img.width / (set.cols * set.frameW);
   return (
     image: img,
-    cell: Rect.fromLTWH(0, 0, (set.frameW * k).floorToDouble(), (set.frameH * k).floorToDouble()),
+    cell: Rect.fromLTWH(
+      0,
+      0,
+      (set.frameW * k).floorToDouble(),
+      (set.frameH * k).floorToDouble(),
+    ),
   );
 }
 
@@ -1413,10 +1586,10 @@ Future<void> precacheMonsterWalkSheets(String speciesId, int stage) =>
       for (final heading in const ['se', 'ne', 'nw', 'sw'])
         if (MonsterSheets.map(speciesId, stage, heading) case final set?)
           for (final anim in set.anims.values)
-            _loadSheet(anim.asset, width: _decodeWidthOf(set)).then<void>(
-              (_) {},
-              onError: (Object _) {},
-            ),
+            _loadSheet(
+              anim.asset,
+              width: _decodeWidthOf(set),
+            ).then<void>((_) {}, onError: (Object _) {}),
     ]).then<void>((_) {});
 
 /// Decodes the art of the given creatures up front (user 2026-11-03: "alle
@@ -1483,22 +1656,17 @@ Future<void> precacheMonsterSheets(
 /// what a fight draws. Shares its textures with the map walkers. The battle
 /// screen calls this for every combatant before the fighters walk on. Never
 /// throws.
-Future<void> precacheBattleSheets(
-  String? speciesId,
-  int stage, {
-  bool? mine,
-}) =>
+Future<void> precacheBattleSheets(String? speciesId, int stage, {bool? mine}) =>
     Future.wait([
       // A fighter only ever stands on ONE side ([mine] true = lower left),
       // so the battle asks for just that heading: half the decodes.
       for (final m in mine == null ? const [true, false] : [mine])
-        if (MonsterSheets.battleIso(speciesId, stage, mine: m)
-            case final set?)
+        if (MonsterSheets.battleIso(speciesId, stage, mine: m) case final set?)
           for (final anim in {set.anims['idle']!, set.anims['walk']!})
-            _loadSheet(anim.asset, width: _decodeWidthOf(set)).then<void>(
-              (_) {},
-              onError: (Object _) {},
-            ),
+            _loadSheet(
+              anim.asset,
+              width: _decodeWidthOf(set),
+            ).then<void>((_) {}, onError: (Object _) {}),
     ]).then<void>((_) {});
 
 /// Plays one named animation of a [MonsterSheetSet].
@@ -1559,6 +1727,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
   late final Ticker _ticker;
   final ValueNotifier<int> _frame = ValueNotifier<int>(0);
   ui.Image? _image;
+  String? _shownAsset; // the asset of the sheet in [_image]
   String? _loading;
   Duration _now = Duration.zero;
   Duration _t0 = Duration.zero;
@@ -1573,13 +1742,25 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
   FireSim? _fire;
   String? _fireFor;
   Map<String, List<FireAnchors>>? _fireData;
-  final ValueNotifier<FireAnchors?> _fireAnch = ValueNotifier<FireAnchors?>(null);
+  final ValueNotifier<FireAnchors?> _fireAnch = ValueNotifier<FireAnchors?>(
+    null,
+  );
   final ValueNotifier<int> _fireTick = ValueNotifier<int>(0);
   Duration _fireLast = Duration.zero;
 
   /// Name of the clip that is showing right now.
   String get _animKey {
-    if (_twoTier) return _special ? 'idle' : 'calm';
+    if (_twoTier) {
+      // The clip whose sheet is ON SCREEN, not the one that is wanted: while the
+      // idle sheet is still decoding, the calm sheet shows and the lamp/fx rows
+      // must stay on calm, or the light moves and the monster does not.
+      final sa = _shownAsset;
+      if (sa != null) {
+        if (widget.set.anims['idle']?.asset == sa) return 'idle';
+        if (widget.set.anims['calm']?.asset == sa) return 'calm';
+      }
+      return _special ? 'idle' : 'calm';
+    }
     return widget.set.anims.containsKey(widget.anim) ? widget.anim : 'idle';
   }
 
@@ -1607,6 +1788,63 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     _loadFire(asset, set.fireView).then((d) {
       if (mounted && _fireFor == key) _fireData = d;
     }, onError: (_) {});
+  }
+
+  // ── Live lamp (lantern golem line) ──
+  LampSim? _lamp;
+  String? _lampFor;
+  LampData? _lampData;
+
+  void _ensureLamp() {
+    final set = widget.set;
+    final asset = set.lampAsset;
+    if (asset == null) {
+      _lamp = null;
+      _lampData = null;
+      _lampFor = null;
+      return;
+    }
+    final key = '$asset#${set.lampView}';
+    if (_lampFor == key) return;
+    _lampFor = key;
+    _lampData = null;
+    _lamp = LampSim(style: set.lampStyle);
+    loadLamp(asset, set.lampView).then((d) {
+      if (mounted && _lampFor == key) _lampData = d;
+    }, onError: (_) {});
+  }
+
+  /// The window row of the frame that is showing, or null (no window in this view / not loaded).
+  List<double>? _lampNow() {
+    final d = _lampData;
+    if (d == null) return null;
+    final list =
+        d.clips[_animKey] ??
+        d.clips['calm'] ??
+        (d.clips.isEmpty ? null : d.clips.values.first);
+    if (list == null || list.isEmpty) return null;
+    return list[_frame.value.clamp(0, list.length - 1)];
+  }
+
+  void _lampStep(Duration elapsed) {
+    final sim = _lamp;
+    if (sim == null) return;
+    final dt = (elapsed - _fireLast).inMicroseconds / 1e6;
+    _fireLast = elapsed;
+    final key = _animKey;
+    // the light flares on the strong moves
+    sim.boostTarget =
+        widget.set.anims.containsKey('attack') &&
+            (key == 'attack' || key == 'idle')
+        ? 1.0
+        : 0.0;
+    final row = _lampNow();
+    sim.step(
+      dt,
+      row == null || row.length < 11 ? null : Offset.zero,
+      row == null || row.length < 11 ? 0 : row[10],
+    );
+    _fireTick.value++;
   }
 
   // ── Live ice (frost otter line) ──
@@ -1649,7 +1887,11 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     _fireLast = elapsed;
     final key = _animKey;
     // the crystals flare on the strong moves
-    sim.boostTarget = widget.set.anims.containsKey('attack') && (key == 'attack' || key == 'idle') ? 1.0 : 0.0;
+    sim.boostTarget =
+        widget.set.anims.containsKey('attack') &&
+            (key == 'attack' || key == 'idle')
+        ? 1.0
+        : 0.0;
     sim.step(dt);
     _fireTick.value++;
   }
@@ -1686,6 +1928,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     _ensureImage();
     _ensureFire();
     _ensureIce();
+    _ensureLamp();
   }
 
   @override
@@ -1704,6 +1947,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
       _ensureImage();
       _ensureFire();
       _ensureIce();
+      _ensureLamp();
     }
   }
 
@@ -1719,7 +1963,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     if (old != null) _releaseSheet(old);
   }
 
-  void _ensureImage() {
+  void _ensureImage({bool rebuild = false}) {
     final asset = _anim.asset;
     if (_loading == asset) return;
     _loading = asset;
@@ -1737,13 +1981,27 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     // frame — a visible flicker each time a walker turns a corner.
     final ready = _sheetDone[width == null ? asset : '$asset@$width'];
     if (ready != null) {
-      _image = ready;
+      // From the ticker (rebuild) the painter must get the new picture too: it holds
+      // the image it was built with, so without a rebuild the OLD sheet stayed on
+      // screen while the new clip's frame numbers (and the lamp) already ran.
+      if (rebuild && mounted) {
+        setState(() {
+          _image = ready;
+          _shownAsset = asset;
+        });
+      } else {
+        _image = ready;
+        _shownAsset = asset;
+      }
       _ensureCrop();
       return;
     }
     _loadSheet(asset, width: width).then((img) {
       if (!mounted || _loading != asset) return;
-      setState(() => _image = img);
+      setState(() {
+        _image = img;
+        _shownAsset = asset;
+      });
       _ensureCrop();
     }, onError: (_) {});
   }
@@ -1845,6 +2103,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     _tickClip(elapsed);
     if (_fire != null) _fireStep(elapsed);
     if (_ice != null) _iceStep(elapsed);
+    if (_lamp != null) _lampStep(elapsed);
   }
 
   void _tickClip(Duration elapsed) {
@@ -1854,14 +2113,19 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
       if (_nextPlay == Duration.zero) _nextPlay = _gap(elapsed);
       final n = ((elapsed - _t0).inMicroseconds * a.fps / 1e6).floor();
       if (_special) {
-        if (n >= a.frames) {
+        if (_shownAsset != a.asset) {
+          // the idle sheet is not on screen yet: wait on its first frame instead of
+          // running the idle's frame numbers over the calm sheet
+          _t0 = elapsed;
+          if (_frame.value != 0) _frame.value = 0;
+        } else if (n >= a.frames) {
           // Special done: back to the calm loop, which starts on its rest pose
           // exactly like the special ends on it (seam gate 0.000).
           _special = false;
           _t0 = elapsed;
           _nextPlay = _gap(elapsed);
           _frame.value = 0;
-          _ensureImage();
+          _ensureImage(rebuild: true);
         } else if (n != _frame.value) {
           _frame.value = n;
         }
@@ -1872,7 +2136,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
           _special = true;
           _t0 = elapsed;
           _frame.value = 0;
-          _ensureImage();
+          _ensureImage(rebuild: true);
         } else if (idx != _frame.value) {
           _frame.value = idx;
         }
@@ -1976,6 +2240,8 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
               fireTick: _fireTick,
               ice: _ice,
               iceNow: _iceNow,
+              lamp: _lamp,
+              lampNow: _lampNow,
             ),
           ),
         ),
@@ -2009,6 +2275,8 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
             fireTick: _fireTick,
             ice: _ice,
             iceNow: _iceNow,
+            lamp: _lamp,
+            lampNow: _lampNow,
           ),
         ),
       ),
@@ -2029,13 +2297,17 @@ final Map<String, Future<Map<String, List<FireAnchors>>>> _fireCache = {};
 
 Future<Map<String, List<FireAnchors>>> _loadFire(String asset, String view) {
   return _fireCache.putIfAbsent('$asset#$view', () async {
-    final j = jsonDecode(await rootBundle.loadString(asset)) as Map<String, dynamic>;
-    final clips = (j['views'] as Map<String, dynamic>)[view] as Map<String, dynamic>;
+    final j =
+        jsonDecode(await rootBundle.loadString(asset)) as Map<String, dynamic>;
+    final clips =
+        (j['views'] as Map<String, dynamic>)[view] as Map<String, dynamic>;
     return {
       for (final e in clips.entries)
         e.key: [
           for (final f in e.value as List)
-            FireAnchors.fromFlat([for (final n in f as List) (n as num).toDouble()]),
+            FireAnchors.fromFlat([
+              for (final n in f as List) (n as num).toDouble(),
+            ]),
         ],
     };
   });
@@ -2052,6 +2324,8 @@ class _SheetPainter extends CustomPainter {
   final ValueNotifier<FireAnchors?>? fireAnchors;
   final IceSim? ice;
   final (IceData, List<double>)? Function()? iceNow;
+  final LampSim? lamp;
+  final List<double>? Function()? lampNow;
   final Rect? crop;
   final bool tight;
   final double? normH;
@@ -2072,6 +2346,8 @@ class _SheetPainter extends CustomPainter {
     this.fireAnchors,
     this.ice,
     this.iceNow,
+    this.lamp,
+    this.lampNow,
     Listenable? fireTick,
   }) : super(repaint: Listenable.merge([frame, breath, ?fireTick]));
 
@@ -2081,7 +2357,17 @@ class _SheetPainter extends CustomPainter {
   void _iceDraw(Canvas c, Rect dst) {
     final s = ice;
     final n = iceNow?.call();
-    if (s != null && n != null) s.paint(c, dst, Size(set.frameW, set.frameH), n.$1, n.$2);
+    if (s != null && n != null) {
+      s.paint(c, dst, Size(set.frameW, set.frameH), n.$1, n.$2);
+    }
+  }
+
+  void _lampDraw(Canvas c, Rect dst) {
+    final s = lamp;
+    final row = lampNow?.call();
+    if (s != null && row != null) {
+      s.paint(c, dst, Size(set.frameW, set.frameH), row);
+    }
   }
 
   void _glow(Canvas c, Rect dst) {
@@ -2132,6 +2418,7 @@ class _SheetPainter extends CustomPainter {
       canvas.drawImageRect(img, src, dstT, _paint);
       _glow(canvas, dstT);
       _iceDraw(canvas, dstT);
+      _lampDraw(canvas, dstT);
       if (b != 0) canvas.restore();
       return;
     }
@@ -2167,6 +2454,7 @@ class _SheetPainter extends CustomPainter {
       canvas.drawImageRect(img, src, dstN, _paint);
       _glow(canvas, dstN);
       _iceDraw(canvas, dstN);
+      _lampDraw(canvas, dstN);
       if (bN != 0) canvas.restore();
       return;
     }
@@ -2193,6 +2481,7 @@ class _SheetPainter extends CustomPainter {
     canvas.drawImageRect(img, src, dst, _paint);
     _glow(canvas, dst);
     _iceDraw(canvas, dst);
+    _lampDraw(canvas, dst);
     if (b != 0) canvas.restore();
   }
 

@@ -1,4 +1,5 @@
 # Monster art — the prompt
+> **Pflicht:** zuerst `docs/monster_standard.md` (Feuer-Tiger = Standard für alle Monster).
 
 The prompt for Gemini / Nano Banana that produces every monster sprite.
 

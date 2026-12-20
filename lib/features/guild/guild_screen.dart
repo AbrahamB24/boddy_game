@@ -7,36 +7,82 @@ import 'package:flutter/material.dart' hide Text;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/theme/ui_kit.dart';
-import '../../core/theme/ui_theme.dart';
 import '../../core/theme/voxel_kit.dart' show vr, VoxelBar;
-import '../../core/ui/game_text.dart';
-import '../../core/ui/pressable.dart';
+import '../../core/ui/feel.dart';
+import '../../core/ui/motion.dart' show FxSwap;
 import '../../core/ui/snack.dart';
 import '../settlement/settlement_controller.dart';
 import '../social/social_actions.dart' show confirmDialog;
 import '../social/widgets/social_kit.dart';
+import '../../core/theme/voxel_icons.dart';
+import 'guild_kit.dart';
 import 'guild_crest.dart';
 import 'guild_help.dart';
 import 'guild_boss.dart';
+import 'guild_tower.dart';
 import 'guild_models.dart';
 import 'guild_studs.dart';
 import '../creatures/models/creature_instance.dart';
+import '../creatures/models/xp_balance.dart' show kGuildTowerXpFactor;
 import '../creatures/monster_picker_screen.dart';
 import '../creatures/models/species_def.dart';
 import '../creatures/services/breeding_controller.dart';
 import '../creatures/services/creatures_controller.dart';
 import 'guild_quests.dart';
 import 'guild_service.dart';
+import '../onboarding/context_hint.dart';
 
-enum _Tab { overview, members, chat, help, board, boss, ranking, requests, manage }
+enum _Tab { overview, tower, members, chat, help, board, boss, ranking, requests, manage }
 
 /// The guild menu. Without a guild it is a browse list plus "Found a guild";
 /// with one it is the guild's page: members, chat, join requests (officers) and
 /// the leader's settings.
 ///
 /// The game never needs a guild — this screen is only ever opened on purpose.
+/// Everything the screen would load, handed in by a test so a page can be
+/// drawn without a database.
+@visibleForTesting
+class GuildSeed {
+  final String myId;
+  final Guild? guild;
+  final List<GuildMember> members;
+  final List<GuildRequest> requests;
+  final List<GuildQuest> quests;
+  final List<GuildDailyQuest> daily;
+  final List<GuildMessage> chat;
+  final TowerState? tower;
+  final List<TowerRow> towerBoard;
+  final GuildBossState? boss;
+  final List<BossDamageRow> bossBoard;
+  final List<RankedGuild> ranking;
+  final List<Guild> browse;
+  final String tab;
+  final bool creating;
+
+  const GuildSeed({
+    required this.myId,
+    this.guild,
+    this.members = const [],
+    this.requests = const [],
+    this.quests = const [],
+    this.daily = const [],
+    this.chat = const [],
+    this.tower,
+    this.towerBoard = const [],
+    this.boss,
+    this.bossBoard = const [],
+    this.ranking = const [],
+    this.browse = const [],
+    this.tab = 'overview',
+    this.creating = false,
+  });
+}
+
 class GuildScreen extends StatefulWidget {
-  const GuildScreen({super.key});
+  @visibleForTesting
+  final GuildSeed? seed;
+
+  const GuildScreen({super.key, this.seed});
 
   @override
   State<GuildScreen> createState() => _GuildScreenState();
@@ -65,6 +111,7 @@ class _GuildScreenState extends State<GuildScreen> {
   // Guild page
   _Tab _tab = _Tab.overview;
   List<GuildQuest> _quests = [];
+  List<GuildDailyQuest> _daily = [];
   DateTime? _questsEnd;
 
   // Chat
@@ -73,11 +120,13 @@ class _GuildScreenState extends State<GuildScreen> {
   final _chatInput = TextEditingController();
   final _chatScroll = ScrollController();
 
+  String get _myId => widget.seed?.myId ?? _svc.myId;
+
   GuildRole get _myRole => _members
       .firstWhere(
-        (m) => m.userId == _svc.myId,
+        (m) => m.userId == _myId,
         orElse: () => GuildMember(
-          userId: _svc.myId,
+          userId: _myId,
           name: '',
           role: GuildRole.member,
           joinedAt: DateTime.now(),
@@ -88,6 +137,37 @@ class _GuildScreenState extends State<GuildScreen> {
   @override
   void initState() {
     super.initState();
+    final seed = widget.seed;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ContextHints.showOnce(
+        context,
+        id: 'guild',
+        title: 'The Guild',
+        body:
+            'Join a guild to share daily quests and earn marks together. '
+            'Check back every day — the quests refresh.',
+      );
+    });
+    if (seed != null) {
+      _guild = seed.guild;
+      _members = seed.members;
+      _requests = seed.requests;
+      _quests = seed.quests;
+      _daily = seed.daily;
+      _questsEnd = DateTime.now().add(const Duration(days: 3, hours: 4));
+      _chat = seed.chat;
+      _tower = seed.tower;
+      _towerBoard = seed.towerBoard;
+      _boss = seed.boss;
+      _bossBoard = seed.bossBoard;
+      _ranking = seed.ranking;
+      _browse = seed.browse;
+      _creating = seed.creating;
+      _tab = _Tab.values.firstWhere((t) => t.name == seed.tab);
+      _loading = false;
+      return;
+    }
     GuildHelp.instance.addListener(_onHelp);
     GuildStuds.instance.addListener(_onHelp);
     unawaited(GuildStuds.instance.refresh());
@@ -137,7 +217,8 @@ class _GuildScreenState extends State<GuildScreen> {
       }
       final members = await _svc.loadMembers(g.id);
       final q = await GuildQuests.current();
-      final me = members.where((m) => m.userId == _svc.myId);
+      final daily = await GuildDailyQuest.current();
+      final me = members.where((m) => m.userId == _myId);
       final canModerate = me.isNotEmpty && me.first.role.canModerate;
       final requests = canModerate
           ? await _svc.loadRequests(g.id)
@@ -146,6 +227,7 @@ class _GuildScreenState extends State<GuildScreen> {
       setState(() {
         _guild = g;
         _quests = q?.quests ?? _quests;
+        _daily = daily;
         _questsEnd = q?.endsAt ?? _questsEnd;
         _members = members;
         _requests = requests;
@@ -187,7 +269,10 @@ class _GuildScreenState extends State<GuildScreen> {
     setState(() => _busy = true);
     try {
       await action();
-      if (done != null && mounted) context.snack(done);
+      if (done != null && mounted) {
+        Feel.success();
+        context.snack(done);
+      }
     } catch (e) {
       if (mounted) context.snack(guildErrorText(e), error: true);
     }
@@ -201,8 +286,15 @@ class _GuildScreenState extends State<GuildScreen> {
   Widget build(BuildContext context) => MenuScaffold(
     title: _guild?.name ?? 'Guilds',
     trailing: _guild == null
-        ? null
-        : _pill('${_members.length}/$kGuildMaxMembers members'),
+        ? (_creating ? null : const KitReadout('No guild yet'))
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              KitReadout('Level ${_guild!.level}'),
+              const SizedBox(width: 6),
+              KitReadout('${_members.length}/$kGuildMaxMembers members'),
+            ],
+          ),
     child: _loading
         ? Center(child: KitSpinner())
         : (_guild == null
@@ -215,15 +307,6 @@ class _GuildScreenState extends State<GuildScreen> {
                       )
                     : _noGuild())
               : _guildPage()),
-  );
-
-  Widget _pill(String text) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-    decoration: BoxDecoration(
-      color: UiPalette.tan.withValues(alpha: 0.18),
-      borderRadius: vr(9),
-    ),
-    child: Text(text, style: Ui.value(size: 11).copyWith(color: UiPalette.text)),
   );
 
   Widget _field(
@@ -240,120 +323,252 @@ class _GuildScreenState extends State<GuildScreen> {
     maxLines: maxLines,
   );
 
-  Widget _name(String name, [String? sub]) => Expanded(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Ui.label(size: 13).copyWith(color: UiPalette.text),
-        ),
-        if (sub != null)
-          Text(
-            sub,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
-          ),
-      ],
-    ),
-  );
-
   Widget _gap(Widget w) =>
       Padding(padding: const EdgeInsets.only(bottom: 8), child: w);
 
   // ── no guild: browse + found ──────────────────────────────
 
-  Widget _noGuild() => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-    children: [
-      socialHint(
-        'A guild is optional. Members help each other finish building, '
-        'breeding and healing faster, and play for shared goals.',
-      ),
-      if (_creating) _createForm() else _foundButton(),
-      const SizedBox(height: 14),
-      socialSection('Find a guild'),
-      _field(
-        _searchCtrl,
-        'Search by name',
-        onChanged: (_) {
-          _searchDebounce?.cancel();
-          _searchDebounce = Timer(const Duration(milliseconds: 350), _reload);
-        },
-      ),
-      const SizedBox(height: 10),
-      if (_browse.isEmpty) socialHint('No guilds found.'),
-      for (final g in _browse) _gap(_guildRow(g)),
-    ],
-  );
+  Widget _noGuild() => _creating ? _createPage() : _browsePage();
 
-  Widget _foundButton() => Align(
-    alignment: Alignment.centerLeft,
-    child: GoldButton(
-      'Found a guild',
-      onTap: () => setState(() => _creating = true),
-    ),
-  );
+  String _browseFilter = 'a';
 
-  Widget _createForm() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      socialSection('Found a guild'),
-      _field(_newName, 'Guild name (3–24 characters)', maxLength: 24),
-      const SizedBox(height: 8),
-      _field(
-        _newDesc,
-        'Description (optional)',
-        maxLength: 280,
-        maxLines: 2,
-      ),
-      const SizedBox(height: 10),
-      socialSection('Crest'),
-      CrestCreator(
-        crest: _newCrest,
-        onChanged: (c) => setState(() => _newCrest = c),
-      ),
-      const SizedBox(height: 8),
-      Row(
+  Widget _browsePage() {
+    final shown = _browse
+        .where(
+          (g) =>
+              _browseFilter == 'a' ||
+              (_browseFilter == 'o' ? g.isOpen : !g.isOpen),
+        )
+        .toList();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TileButton(
-            _newOpen ? 'Open to everyone' : 'Join by request',
-            onTap: () => setState(() => _newOpen = !_newOpen),
-          ),
-          const Spacer(),
-          TileButton(
-            'Cancel',
-            onTap: () => setState(() => _creating = false),
-          ),
-          const SizedBox(width: 8),
-          GoldButton(
-            'Found it',
-            onTap: _busy
-                ? null
-                : () => _do(
-                    () => _svc.create(
-                      name: _newName.text,
-                      description: _newDesc.text,
-                      crest: _newCrest,
-                      isOpen: _newOpen,
+          SizedBox(
+            width: 268,
+            child: flexTile(
+              pad: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(child: CrestView(_newCrest, size: 62)),
+                  const SizedBox(height: 8),
+                  gt('Found your own guild', size: 15, align: TextAlign.center),
+                  const SizedBox(height: 10),
+                  for (final b in const [
+                    ('help', 'Shorten every build, breed and heal'),
+                    ('flag', 'Climb the endless tower'),
+                    ('skull', 'Beat the weekly boss together'),
+                    ('paw', 'Borrow breeding partners'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 7),
+                      child: Row(
+                        children: [
+                          GameIcon(b.$1, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(child: gt(b.$2, size: 11, dim: true)),
+                        ],
+                      ),
                     ),
-                    done: 'Guild founded.',
+                  const Spacer(),
+                  GoldButton(
+                    'Found a guild',
+                    expand: true,
+                    onTap: () => setState(() => _creating = true),
                   ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: _field(
+                        _searchCtrl,
+                        'Search by name',
+                        onChanged: (_) {
+                          _searchDebounce?.cancel();
+                          _searchDebounce = Timer(
+                            const Duration(milliseconds: 350),
+                            _reload,
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    KitTabs<String>(
+                      items: const [
+                        ('a', 'All'),
+                        ('o', 'Open'),
+                        ('r', 'By request'),
+                      ],
+                      value: _browseFilter,
+                      onChanged: (v) => setState(() => _browseFilter = v),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: shown.isEmpty
+                      ? Center(child: socialHint('No guilds found.'))
+                      : ListView(
+                          children: [for (final g in shown) _gap(_guildRow(g))],
+                        ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
-    ],
+    );
+  }
+
+  Widget _createPage() => Padding(
+    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          width: 300,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              flexTile(
+                pad: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    CrestView(_newCrest, size: 70),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          gt(
+                            _newName.text.trim().isEmpty
+                                ? 'Your guild'
+                                : _newName.text.trim(),
+                            size: 19,
+                            lines: 1,
+                          ),
+                          gt('Level 1 · 1/$kGuildMaxMembers members', size: 10.5, dim: true),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              _field(
+                _newName,
+                'Guild name (3–24 characters)',
+                maxLength: 24,
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 8),
+              _field(
+                _newDesc,
+                'Description (optional)',
+                maxLength: 280,
+                maxLines: 3,
+              ),
+              const Spacer(),
+              Row(
+                children: [
+                  Expanded(
+                    child: KitSegment(
+                      title: 'Open',
+                      sub: 'anyone joins',
+                      icon: Icons.groups_2_outlined,
+                      selected: _newOpen,
+                      onTap: () => setState(() => _newOpen = true),
+                      height: 44,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: KitSegment(
+                      title: 'By request',
+                      sub: 'you decide',
+                      icon: Icons.lock_outline,
+                      selected: !_newOpen,
+                      onTap: () => setState(() => _newOpen = false),
+                      height: 44,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              socialSection(
+                'Crest',
+                trailing: TileButton(
+                  'Surprise me',
+                  icon: Icons.restart_alt,
+                  height: 30,
+                  onTap: () => setState(
+                    () => _newCrest = GuildCrest.random(math.Random()),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: CrestCreator(
+                    crest: _newCrest,
+                    showPreview: false,
+                    onChanged: (c) => setState(() => _newCrest = c),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Spacer(),
+                  TileButton(
+                    'Cancel',
+                    onTap: () => setState(() => _creating = false),
+                  ),
+                  const SizedBox(width: 8),
+                  GoldButton(
+                    'Found it',
+                    onTap: _busy
+                        ? null
+                        : () => _do(
+                            () => _svc.create(
+                              name: _newName.text,
+                              description: _newDesc.text,
+                              crest: _newCrest,
+                              isOpen: _newOpen,
+                            ),
+                            done: 'Guild founded.',
+                          ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
   );
 
   Widget _guildRow(Guild g) {
     final asked = _pending.contains(g.id);
     final Widget action;
     if (g.isFull) {
-      action = _tag('Full');
+      action = gChip('Full');
     } else if (asked) {
       action = TileButton(
         'Cancel request',
@@ -377,62 +592,336 @@ class _GuildScreenState extends State<GuildScreen> {
       );
     }
     return socialRow(
-      height: 54,
+      height: 58,
       child: Row(
         children: [
           CrestView(g.crest, size: 34),
-          const SizedBox(width: 10),
-          _name(
-            g.name,
-            'Level ${g.level} · ${g.memberCount}/$kGuildMaxMembers'
-            '${g.isOpen ? '' : ' · by request'}'
-            '${g.description.isEmpty ? '' : ' · ${g.description}'}',
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                gt(g.name, size: 13.5, lines: 1),
+                gt(
+                  g.description.isEmpty
+                      ? (g.isOpen ? 'Open to everyone' : 'By request')
+                      : g.description,
+                  size: 10.5,
+                  dim: true,
+                  lines: 1,
+                ),
+              ],
+            ),
           ),
+          SizedBox(
+            width: 120,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                gt(
+                  'Level ${g.level} · ${g.memberCount}/$kGuildMaxMembers',
+                  size: 10.5,
+                  dim: true,
+                ),
+                const SizedBox(height: 4),
+                VoxelBar(
+                  value: g.memberCount / kGuildMaxMembers,
+                  height: 7,
+                  block: 8,
+                  color: UiPalette.gold,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
           action,
         ],
       ),
     );
   }
 
-  Widget _tag(String text) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(
-      borderRadius: vr(8),
-      border: Border.all(color: UiPalette.tan.withValues(alpha: 0.55)),
-    ),
-    child: Text(text, style: Ui.dim(size: 10).copyWith(color: UiPalette.textFaint)),
-  );
-
   // ── with a guild ──────────────────────────────────────────
 
-  Widget _guildPage() {
+  Widget _guildPage() => Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SizedBox(
+        width: 168,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 6, 0),
+          child: _rail(),
+        ),
+      ),
+      vHairline(),
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 12, 14, 10),
+          // The page under the rail cross-fades instead of cutting.
+          child: FxSwap(
+            id: _tab,
+            child: switch (_tab) {
+            _Tab.overview => _overviewTab(),
+            _Tab.tower => _towerTab(),
+            _Tab.members => _membersTab(),
+            _Tab.chat => _chatTab(),
+            _Tab.help => _helpTab(),
+            _Tab.board => _boardTab(),
+            _Tab.boss => _bossTab(),
+            _Tab.ranking => _rankingTab(),
+            _Tab.requests => _requestsTab(),
+            _Tab.manage => _manageTab(),
+          },
+          ),
+        ),
+      ),
+    ],
+  );
+
+  /// The guild's navigation: one row per page, down the left (the old strip of
+  /// ten tabs ran off the screen).
+  Widget _rail() {
+    Widget item(String label, String iconName, _Tab tab, {int badge = 0}) =>
+        Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: RailItem(
+            label: label,
+            iconName: iconName,
+            selected: _tab == tab,
+            badge: badge,
+            onTap: () {
+              setState(() => _tab = tab);
+              if (tab == _Tab.chat) _scrollChatDown();
+              if (tab == _Tab.boss) unawaited(_loadBoss());
+              if (tab == _Tab.tower) unawaited(_loadTower());
+              if (tab == _Tab.ranking) unawaited(_loadRanking());
+              if (tab == _Tab.members) unawaited(_loadMemberStats());
+            },
+          ),
+        );
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          item('Guild', 'guild', _Tab.overview),
+          item('Tower', 'flag', _Tab.tower),
+          item('Members', 'groups', _Tab.members),
+          item('Chat', 'chat', _Tab.chat),
+          item('Help', 'help', _Tab.help, badge: GuildHelp.instance.open.length),
+          item('Board', 'scroll', _Tab.board),
+          item('Boss', 'skull', _Tab.boss),
+          item('Ranking', 'trophy', _Tab.ranking),
+          if (_myRole.canModerate)
+            item('Requests', 'personAdd', _Tab.requests, badge: _requests.length),
+          if (_myRole == GuildRole.leader) item('Manage', 'gear', _Tab.manage),
+        ],
+      ),
+    );
+  }
+
+  // Tower ---------------------------------------------------
+
+  TowerState? _tower;
+  List<TowerRow> _towerBoard = [];
+
+  Future<void> _loadTower() async {
+    final c = await GuildTower.claim();
+    if ((c.gold > 0 || c.marks > 0) && mounted) {
+      Feel.sfx(Sfx.coinsBig, haptic: FeelHaptic.light);
+      context.snack(
+        'Tower reward collected: ${c.gold} gold'
+        '${c.marks > 0 ? ' and ${c.marks} marks' : ''}.',
+      );
+    }
+    final s = await GuildTower.state();
+    final board = await GuildTower.board();
+    if (!mounted) return;
+    setState(() {
+      _tower = s;
+      _towerBoard = board;
+    });
+  }
+
+  Future<void> _fightTower() async {
+    final s = _tower;
+    if (s == null || _busy) return;
+    setState(() => _busy = true);
+    final msg = await GuildTower.fight(context, s);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (msg != null) context.snack(msg);
+    await _loadTower();
+    // The marks and the floor may have moved a daily quest.
+    final daily = await GuildDailyQuest.current();
+    if (mounted) setState(() => _daily = daily);
+  }
+
+  String _wait(int secs) {
+    final m = (secs / 60).ceil();
+    return m >= 60 ? '1 h' : '$m min';
+  }
+
+  Widget _towerTab() {
+    final s = _tower;
+    if (s == null) return Center(child: socialHint('Loading the tower…'));
+    final foes = buildTowerFloor(
+      s.floor,
+      partyCap: SettlementController().partyCap,
+    );
+    final boss = isTowerBossFloor(s.floor);
+    final nextBoss = (s.floor ~/ kTowerBossEvery + 1) * kTowerBossEvery;
+    final canFight = s.marks >= kTowerFightMarks && !_busy;
+    final xp = (kGuildTowerXpFactor * 100).round();
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _crestPanel(_guild!),
         Expanded(
+          child: ListView(
+            children: [
+              Row(
+                children: [
+                  microLabel('Floor'),
+                  const SizedBox(width: 8),
+                  goldText('${s.floor}', size: 28),
+                  const SizedBox(width: 14),
+                  gChip('Level ${towerEnemyLevel(s.floor)}'),
+                  const SizedBox(width: 6),
+                  gChip(boss ? 'Boss floor' : 'Boss on floor $nextBoss'),
+                  const Spacer(),
+                  gt('Best ${s.best}', size: 11, dim: true),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 100,
+                child: Row(
+                  children: [
+                    for (var i = 0; i < foes.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(6, 3, 6, 3),
+                          decoration: raisedTile(radius: 9),
+                          child: Column(
+                            children: [
+                              Expanded(
+                                child: monsterPicture(foes[i].imageUrl, 62),
+                              ),
+                              gt(foes[i].name, size: 11.5, lines: 1),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      microLabel('Marks'),
+                      const SizedBox(height: 4),
+                      pips(s.marks.clamp(0, kMarksCap), kMarksCap, size: 12),
+                      const SizedBox(height: 4),
+                      gt(
+                        s.nextMarkSecs > 0
+                            ? 'next one in ${_wait(s.nextMarkSecs)}'
+                            : (s.marks > 0 ? 'pot is full' : 'out of marks'),
+                        size: 10,
+                        color: s.marks > 0 ? UiPalette.better : UiPalette.warn,
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  GoldButton(
+                    canFight || s.marks >= kTowerFightMarks
+                        ? 'Climb · floor ${s.floor}'
+                        : 'Out of marks',
+                    icon: Icons.flag,
+                    height: 42,
+                    fontSize: 13,
+                    onTap: canFight ? _fightTower : null,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  microLabel('This week'),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: VoxelBar(
+                      value: (s.weekFloors / 50).clamp(0.0, 1.0),
+                      height: 9,
+                      block: 8,
+                      color: UiPalette.gold,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  goldText('${s.weekFloors} floors', size: 11),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  rewardTile('coin', 'Gold', '15 / floor', h: 56),
+                  const SizedBox(width: 8),
+                  rewardTile('medal', 'Marks ×3', '10 floors', h: 56, lit: s.weekFloors >= 10),
+                  const SizedBox(width: 8),
+                  rewardTile('medal', 'Marks ×6', '25 floors', h: 56, lit: s.weekFloors >= 25),
+                  const SizedBox(width: 8),
+                  rewardTile('medal', 'Marks ×10', '50 floors', h: 56, lit: s.weekFloors >= 50),
+                ],
+              ),
+              socialHint(
+                'Endless: every floor is harder. A fight costs one mark; marks '
+                'come back one an hour and from the daily quests. Tower '
+                'fights pay $xp% of the usual XP; every 10th floor is a boss. '
+                'A finished week pays out.',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 14),
+        SizedBox(
+          width: 200,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 12, 16, 8),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: _seg(),
-                ),
-              ),
+              socialSection('Climbers this week'),
               Expanded(
-                child: switch (_tab) {
-                  _Tab.overview => _overviewTab(),
-                  _Tab.members => _membersTab(),
-                  _Tab.chat => _chatTab(),
-                  _Tab.help => _helpTab(),
-                  _Tab.board => _boardTab(),
-                  _Tab.boss => _bossTab(),
-                  _Tab.ranking => _rankingTab(),
-                  _Tab.requests => _requestsTab(),
-                  _Tab.manage => _manageTab(),
-                },
+                child: _towerBoard.isEmpty
+                    ? socialHint('Nobody has climbed yet.')
+                    : ListView(
+                        children: [
+                          for (var i = 0; i < _towerBoard.length; i++)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: socialRow(
+                                height: 34,
+                                lit: _towerBoard[i].name == _meName,
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                                child: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 20,
+                                      child: gt('${i + 1}', size: 11.5, dim: true),
+                                    ),
+                                    SocialAvatar(_towerBoard[i].name, size: 24),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: gt(_towerBoard[i].name, size: 12, lines: 1),
+                                    ),
+                                    goldText('${_towerBoard[i].weekFloors}', size: 11.5),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
               ),
             ],
           ),
@@ -441,123 +930,18 @@ class _GuildScreenState extends State<GuildScreen> {
     );
   }
 
-  /// Fixed left panel: crest, name, level progress, member count.
-  Widget _crestPanel(Guild g) {
-    final lv = g.level.clamp(1, kGuildLevelPoints.length);
-    final maxed = lv >= kGuildLevelPoints.length;
-    final from = kGuildLevelPoints[lv - 1];
-    final to = maxed ? from : kGuildLevelPoints[lv];
-    final frac = maxed ? 1.0 : ((g.points - from) / (to - from)).clamp(0.0, 1.0);
-    const light = Color(0xFFEBF5F5);
-    const soft = Color(0xFFB7CBCC);
-    return Container(
-      width: 176,
-      margin: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-      padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF275058),
-        borderRadius: vr(10),
-        border: Border.all(color: const Color(0xFF18383E), width: 3),
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          children: [
-            CrestView(g.crest, size: 76),
-            const SizedBox(height: 8),
-            Text(
-              g.name,
-              textAlign: TextAlign.center,
-              style: Ui.label(size: 17).copyWith(color: light),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'Level $lv · ${g.memberCount} / $kGuildMaxMembers members'
-              '${g.isOpen ? '' : ' · by request'}',
-              textAlign: TextAlign.center,
-              style: Ui.dim(size: 10.5).copyWith(color: soft),
-            ),
-            const SizedBox(height: 10),
-            VoxelBar(value: frac, height: 10, block: 8, color: UiPalette.gold),
-            const SizedBox(height: 4),
-            Text(
-              maxed ? '${g.points} points · top level' : '${g.points} / $to points',
-              style: Ui.dim(size: 10.5).copyWith(color: UiPalette.gold),
-            ),
-            if (g.description.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Text(
-                g.description,
-                textAlign: TextAlign.center,
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
-                style: Ui.dim(size: 10.5).copyWith(color: soft),
-              ),
-            ],
-          ],
+  /// My own name in the member list (to light my row on a board).
+  String get _meName => _members
+      .firstWhere(
+        (m) => m.userId == _myId,
+        orElse: () => GuildMember(
+          userId: '',
+          name: '',
+          role: GuildRole.member,
+          joinedAt: DateTime.now(),
         ),
-      ),
-    );
-  }
-
-  Widget _seg() => Container(
-    padding: const EdgeInsets.all(3),
-    decoration: BoxDecoration(
-      color: UiPalette.tan.withValues(alpha: 0.18),
-      borderRadius: vr(12),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _segItem('Guild', _Tab.overview),
-        _segItem('Members', _Tab.members),
-        _segItem('Chat', _Tab.chat),
-        _segItem('Help', _Tab.help, badge: GuildHelp.instance.open.length),
-        _segItem('Board', _Tab.board),
-        _segItem('Boss', _Tab.boss),
-        _segItem('Ranking', _Tab.ranking),
-        if (_myRole.canModerate)
-          _segItem('Requests', _Tab.requests, badge: _requests.length),
-        if (_myRole == GuildRole.leader) _segItem('Manage', _Tab.manage),
-      ],
-    ),
-  );
-
-  Widget _segItem(String label, _Tab tab, {int badge = 0}) {
-    final on = _tab == tab;
-    return Pressable(
-      onTap: () {
-        setState(() => _tab = tab);
-        if (tab == _Tab.chat) _scrollChatDown();
-        if (tab == _Tab.boss) unawaited(_loadBoss());
-        if (tab == _Tab.ranking) unawaited(_loadRanking());
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: on
-            ? BoxDecoration(
-                color: UiPalette.gold,
-                borderRadius: vr(9),
-                boxShadow: const [
-                  BoxShadow(color: UiPalette.tanShadow, offset: Offset(0, 2)),
-                ],
-              )
-            : null,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                color: on ? UiPalette.text : UiPalette.textSoft,
-              ),
-            ),
-            if (badge > 0) ...[const SizedBox(width: 5), CountBadge(badge)],
-          ],
-        ),
-      ),
-    );
-  }
+      )
+      .name;
 
   // Boss and ranking ---------------------------------------
 
@@ -568,6 +952,7 @@ class _GuildScreenState extends State<GuildScreen> {
   Future<void> _loadBoss() async {
     final gold = await GuildBoss.claim();
     if (gold > 0 && mounted) {
+      Feel.sfx(Sfx.coinsBig, haptic: FeelHaptic.light);
       context.snack('Boss reward collected: $gold gold.');
     }
     final b = await GuildBoss.current();
@@ -601,131 +986,229 @@ class _GuildScreenState extends State<GuildScreen> {
       return Center(child: socialHint('Loading the boss…'));
     }
     final left = b.endsAt.difference(DateTime.now());
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+    final url = kSpeciesDefs[b.speciesId]?.stageAt(2).imageUrl;
+    final top = _bossBoard.fold<int>(1, (a, r) => r.damage > a ? r.damage : a);
+    final hp = (1 - b.fraction).clamp(0.0, 1.0);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        socialSection(
-          'This week’s boss',
-          trailing: Text(
-            left.inDays >= 1 ? '${left.inDays} d left' : '${left.inHours.clamp(0, 99)} h left',
-            style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
-          ),
-        ),
-        socialRow(
-          height: 92,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    '${b.name} · level ${b.level}',
-                    style: Ui.label(size: 15).copyWith(color: UiPalette.text),
-                  ),
-                  const Spacer(),
-                  Text(
-                    b.defeated
-                        ? 'Defeated!'
-                        : '${b.damage} / ${b.maxHp} damage',
-                    style: Ui.dim(size: 11).copyWith(
-                      color: b.defeated ? UiPalette.better : UiPalette.textSoft,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              VoxelBar(
-                value: 1 - b.fraction,
-                height: 12,
-                block: 8,
-                color: b.defeated ? UiPalette.better : UiPalette.warn,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'The whole guild fights this one health bar. You have done '
-                '${b.myDamage} so far.',
-                style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            GoldButton(
-              b.defeated
-                  ? 'Boss defeated'
-                  : (b.attemptsLeft > 0
-                        ? 'Fight · ${b.attemptsLeft}/$kBossAttemptsPerDay left today'
-                        : 'No attempts left today'),
-              onTap: b.defeated || b.attemptsLeft <= 0 || _busy
-                  ? null
-                  : _fightBoss,
-            ),
-          ],
-        ),
-        socialHint(
-          'A normal battle against a strong monster; the share of its health '
-          'your team takes counts for the guild. Gold for every point of '
-          'damage, and a bonus if the boss falls before the week ends.',
-        ),
-        socialSection('Damage this week'),
-        if (_bossBoard.isEmpty) socialHint('Nobody has hit it yet.'),
-        for (var i = 0; i < _bossBoard.length; i++)
-          _gap(
-            socialRow(
-              height: 38,
-              child: Row(
-                children: [
-                  Text('${i + 1}.', style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft)),
-                  const SizedBox(width: 8),
-                  _name(_bossBoard[i].name),
-                  Text(
-                    '${_bossBoard[i].damage}',
-                    style: Ui.value(size: 12).copyWith(color: UiPalette.text),
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _rankingTab() => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-    children: [
-      socialHint('The 50 guilds with the most points.'),
-      if (_ranking.isEmpty) socialHint('Loading the ranking…'),
-      for (final r in _ranking)
-        _gap(
-          socialRow(
-            height: 50,
-            warm: r.id == _guild?.id,
-            child: Row(
+        Expanded(
+          child: flexTile(
+            pad: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  width: 30,
-                  child: Text(
-                    '${r.rank}',
-                    style: Ui.value(size: 13).copyWith(color: UiPalette.text),
-                  ),
+                Row(
+                  children: [
+                    Flexible(child: gt(b.name, size: 16, lines: 1)),
+                    const SizedBox(width: 8),
+                    gChip('Level ${b.level}'),
+                    const Spacer(),
+                    gt(
+                      left.inDays >= 1
+                          ? 'resets in ${left.inDays} d'
+                          : '${left.inHours.clamp(0, 99)} h left',
+                      size: 10.5,
+                      dim: true,
+                    ),
+                  ],
                 ),
-                CrestView(r.crest, size: 30),
-                const SizedBox(width: 10),
-                _name(
-                  r.name,
-                  'Level ${r.level} · ${r.members}/$kGuildMaxMembers members',
+                Expanded(child: Center(child: monsterPicture(url, 120))),
+                Row(
+                  children: [
+                    microLabel('HP'),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: VoxelBar(
+                        value: hp,
+                        height: 13,
+                        block: 8,
+                        color: b.defeated ? UiPalette.better : UiPalette.warn,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    gt(
+                      b.defeated ? 'Defeated!' : '${(hp * 100).round()} %',
+                      size: 12,
+                      color: b.defeated ? UiPalette.better : UiPalette.warn,
+                    ),
+                  ],
                 ),
-                Text(
-                  '${r.points} pts',
-                  style: Ui.value(size: 12).copyWith(color: UiPalette.text),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        microLabel('Tries today'),
+                        const SizedBox(height: 4),
+                        pips(b.attemptsLeft, kBossAttemptsPerDay, size: 13),
+                      ],
+                    ),
+                    const Spacer(),
+                    rewardTile('coin', 'Gold', 'per damage', w: 70, h: 62),
+                    const SizedBox(width: 10),
+                    GoldButton(
+                      b.defeated
+                          ? 'Boss defeated'
+                          : (b.attemptsLeft > 0
+                                ? 'Fight · ${b.attemptsLeft}/$kBossAttemptsPerDay left'
+                                : 'No tries left'),
+                      icon: Icons.sports_martial_arts,
+                      height: 42,
+                      fontSize: 13,
+                      onTap: b.defeated || b.attemptsLeft <= 0 || _busy
+                          ? null
+                          : _fightBoss,
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
         ),
+        const SizedBox(width: 14),
+        SizedBox(
+          width: 238,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              socialSection(
+                'Damage this week',
+                trailing: gt('you ${b.myDamage}', size: 10, dim: true),
+              ),
+              Expanded(
+                child: _bossBoard.isEmpty
+                    ? socialHint('Nobody has hit it yet.')
+                    : ListView(
+                        children: [
+                          for (var i = 0; i < _bossBoard.length; i++)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: socialRow(
+                                height: 40,
+                                lit: _bossBoard[i].name == _meName,
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                                child: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 18,
+                                      child: gt('${i + 1}', size: 11.5, dim: true),
+                                    ),
+                                    SocialAvatar(_bossBoard[i].name, size: 26),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: gt(_bossBoard[i].name, size: 11.5, lines: 1),
+                                              ),
+                                              goldText('${_bossBoard[i].damage}', size: 11.5),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 3),
+                                          VoxelBar(
+                                            value: _bossBoard[i].damage / top,
+                                            height: 6,
+                                            block: 8,
+                                            color: UiPalette.warn,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _rankingTab() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          microLabel('The 50 guilds with the most points'),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
+        child: Row(
+          children: [
+            const SizedBox(width: 72),
+            Expanded(child: gt('GUILD', size: 9.5, color: UiPalette.textFaint)),
+            SizedBox(width: 70, child: gt('LEVEL', size: 9.5, color: UiPalette.textFaint)),
+            SizedBox(width: 70, child: gt('MEMBERS', size: 9.5, color: UiPalette.textFaint)),
+            SizedBox(
+              width: 70,
+              child: gt('POINTS', size: 9.5, color: UiPalette.textFaint, align: TextAlign.right),
+            ),
+          ],
+        ),
+      ),
+      Expanded(
+        child: _ranking.isEmpty
+            ? socialHint('Loading the ranking…')
+            : ListView(
+                children: [
+                  for (final r in _ranking)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 5),
+                      child: socialRow(
+                        height: 42,
+                        lit: r.id == _guild?.id,
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 30,
+                              child: gt(
+                                '${r.rank}',
+                                size: 15,
+                                color: switch (r.rank) {
+                                  1 => UiPalette.gold,
+                                  2 => UiPalette.accent,
+                                  3 => UiPalette.warn,
+                                  _ => UiPalette.textSoft,
+                                },
+                              ),
+                            ),
+                            CrestView(r.crest, size: 26),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: gt(
+                                r.id == _guild?.id ? '${r.name} (yours)' : r.name,
+                                size: 13,
+                                lines: 1,
+                              ),
+                            ),
+                            SizedBox(width: 70, child: gt('Level ${r.level}', size: 11, dim: true)),
+                            SizedBox(
+                              width: 70,
+                              child: gt('${r.members}/$kGuildMaxMembers', size: 11, dim: true),
+                            ),
+                            SizedBox(
+                              width: 70,
+                              child: goldText('${r.points}', size: 12.5),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+      ),
     ],
   );
 
@@ -755,7 +1238,10 @@ class _GuildScreenState extends State<GuildScreen> {
     if (c == null || !mounted) return;
     try {
       await GuildStuds.instance.list(c);
-      if (mounted) context.snack('${c.displayName} is on the board.');
+      if (mounted) {
+        Feel.success();
+        context.snack('${c.displayName} is on the board.');
+      }
     } catch (e) {
       if (mounted) context.snack(guildErrorText(e), error: true);
     }
@@ -788,6 +1274,7 @@ class _GuildScreenState extends State<GuildScreen> {
     final err = await breeding.startWithLoan(mine, s);
     if (!mounted) return;
     setState(() => _busy = false);
+    if (err == null) Feel.sfx(Sfx.breedStart, haptic: FeelHaptic.light);
     context.snack(
       err ?? 'Breeding started with ${s.name}.',
       error: err != null,
@@ -804,69 +1291,190 @@ class _GuildScreenState extends State<GuildScreen> {
     final st = GuildStuds.instance;
     final mine = st.mine;
     final others = st.others;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        socialHint(
-          'List up to $kStudMaxListed of your monsters. A guild mate can breed '
-          'with a copy of its genes once; the monster stays with you, rests '
-          '12 hours, and you earn the fee. Legendaries cannot be listed.',
-        ),
-        socialSection(
-          'Yours · ${mine.length}/$kStudMaxListed',
-          trailing: mine.length >= kStudMaxListed
-              ? null
-              : GoldButton('List a monster', height: 26, onTap: _listMonster),
-        ),
-        if (mine.isEmpty) socialHint('Nothing listed.'),
-        for (final s in mine)
-          _gap(
-            socialRow(
-              child: Row(
-                children: [
-                  _name(
-                    '${s.name} ${s.gender.symbol}',
-                    '${_speciesName(s.speciesId)} · level ${s.level} · '
-                    '${s.isResting ? _rest(s.readyAt) : 'ready'} · ${s.fee} gold',
-                  ),
-                  TileButton(
-                    'Take off',
-                    height: 28,
-                    onTap: () => GuildStuds.instance.unlist(s.creatureId),
-                  ),
-                ],
+        Expanded(
+          flex: 3,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              socialSection(
+                'Breeding partners',
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    gt('loans today ', size: 10.5, dim: true),
+                    pips(st.used, st.limit, size: 9),
+                  ],
+                ),
               ),
-            ),
+              Expanded(
+                child: others.isEmpty
+                    ? socialHint('Nobody has listed a monster yet.')
+                    : ListView(
+                        children: [
+                          for (final s in others)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: socialRow(
+                                height: 64,
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 52,
+                                      height: 52,
+                                      decoration: BoxDecoration(
+                                        color: UiPalette.well,
+                                        borderRadius: vr(8),
+                                      ),
+                                      child: monsterPicture(
+                                        kSpeciesDefs[s.speciesId]?.stageAt(0).imageUrl,
+                                        52,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          gt(
+                                            '${s.name} ${s.gender.symbol} · Lv ${s.level}',
+                                            size: 13,
+                                            lines: 1,
+                                          ),
+                                          gt(
+                                            'from ${s.ownerName} · '
+                                            '${s.isResting ? _rest(s.readyAt) : 'ready'}',
+                                            size: 10,
+                                            dim: true,
+                                            lines: 1,
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Row(
+                                            children: [
+                                              gChip(
+                                                '${_speciesName(s.speciesId)} · ${s.rarity.label}',
+                                                size: 9.5,
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      crossAxisAlignment: CrossAxisAlignment.end,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            const GameIcon('coin', size: 14),
+                                            const SizedBox(width: 4),
+                                            goldText('${s.fee}', size: 13),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        s.isResting
+                                            ? const TileButton('Resting', height: 30, onTap: null)
+                                            : TileButton(
+                                                'Borrow',
+                                                height: 30,
+                                                onTap: _busy || st.used >= st.limit
+                                                    ? null
+                                                    : () => _borrow(s),
+                                              ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+              ),
+            ],
           ),
-        const SizedBox(height: 10),
-        socialSection(
-          'Available · loans today ${st.used}/${st.limit}',
         ),
-        if (others.isEmpty) socialHint('Nobody has listed a monster yet.'),
-        for (final s in others)
-          _gap(
-            socialRow(
-              child: Row(
-                children: [
-                  _name(
-                    '${s.name} ${s.gender.symbol} · ${s.ownerName}',
-                    '${_speciesName(s.speciesId)} · ${s.rarity.label} · level '
-                    '${s.level} · ${s.fee} gold',
-                  ),
-                  if (s.isResting)
-                    _tag(_rest(s.readyAt))
-                  else
-                    GoldButton(
-                      'Borrow',
-                      height: 28,
-                      onTap: _busy || st.used >= st.limit
-                          ? null
-                          : () => _borrow(s),
+        const SizedBox(width: 14),
+        Expanded(
+          flex: 2,
+          child: flexTile(
+            pad: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                socialSection(
+                  'Yours',
+                  trailing: goldText('${mine.length} / $kStudMaxListed', size: 11),
+                ),
+                for (final s in mine)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: UiPalette.well,
+                            borderRadius: vr(6),
+                          ),
+                          child: monsterPicture(
+                            kSpeciesDefs[s.speciesId]?.stageAt(0).imageUrl,
+                            36,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              gt('${s.name} ${s.gender.symbol} · Lv ${s.level}', size: 12, lines: 1),
+                              gt(
+                                '${s.isResting ? _rest(s.readyAt) : 'ready'} · ${s.fee} gold',
+                                size: 10,
+                                dim: true,
+                                lines: 1,
+                              ),
+                            ],
+                          ),
+                        ),
+                        GlyphButton(
+                          Icons.delete_outline,
+                          size: 30,
+                          tooltip: 'Take off',
+                          onTap: () => GuildStuds.instance.unlist(s.creatureId),
+                        ),
+                      ],
                     ),
-                ],
-              ),
+                  ),
+                if (mine.length < kStudMaxListed)
+                  Container(
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: vr(8),
+                      border: Border.all(color: UiPalette.tan.withValues(alpha: 0.5)),
+                    ),
+                    child: gt('free slot', size: 11, color: UiPalette.textFaint),
+                  ),
+                const Spacer(),
+                if (mine.length < kStudMaxListed)
+                  GoldButton('List a monster', expand: true, onTap: _listMonster),
+                const SizedBox(height: 6),
+                gt(
+                  'A mate breeds with a copy of the monster’s genes once; it '
+                  'stays with you, rests 12 hours, and you earn the fee. '
+                  'Legendaries cannot be listed.',
+                  size: 9.5,
+                  color: UiPalette.textFaint,
+                  align: TextAlign.center,
+                ),
+              ],
             ),
           ),
+        ),
       ],
     );
   }
@@ -885,116 +1493,161 @@ class _GuildScreenState extends State<GuildScreen> {
     final now = kGuildBonusByLevel[lv - 1];
     final next = maxed ? now : kGuildBonusByLevel[lv];
     final left = _questsEnd?.difference(DateTime.now());
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-      children: [
-        socialSection('Guild level'),
-        socialRow(
-          height: 72,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    'Level $lv',
-                    style: Ui.label(size: 15).copyWith(color: UiPalette.text),
-                  ),
-                  const Spacer(),
-                  Text(
-                    maxed
-                        ? '${g.points} points · top level'
-                        : '${g.points} / $to points',
-                    style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              VoxelBar(value: frac, height: 10, block: 8, color: UiPalette.gold),
-            ],
-          ),
+    final marks = _daily.fold<int>(0, (a, q) => q.paid ? a : a + q.reward);
+
+    Widget perk(String iconName, String name) => Expanded(
+      child: flexTile(
+        pad: const EdgeInsets.fromLTRB(10, 10, 10, 9),
+        child: Column(
+          children: [
+            GameIcon(iconName, size: 28),
+            const SizedBox(height: 4),
+            goldText(_pct(now), size: 17),
+            gt(name, size: 10.5, dim: true, align: TextAlign.center),
+            const SizedBox(height: 4),
+            gt(
+              maxed ? 'top level' : 'next ${_pct(next)}',
+              size: 9.5,
+              color: UiPalette.textFaint,
+            ),
+          ],
         ),
-        const SizedBox(height: 14),
-        socialSection('What it gives every member'),
-        socialRow(
-          height: 64,
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+    );
+
+    Widget quest(String title, int p, int goal, String reward, bool done) =>
+        Padding(
+          padding: const EdgeInsets.only(bottom: 5),
+          child: socialRow(
+            height: 46,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      '${_pct(now)} build speed · wood and stone yield · battle XP',
-                      style: Ui.label(size: 12.5).copyWith(color: UiPalette.text),
+                    Expanded(child: gt(title, size: 12.5, lines: 1)),
+                    gt(
+                      done ? 'Done · $reward' : '$p / $goal · $reward',
+                      size: 10.5,
+                      color: done ? UiPalette.better : UiPalette.textSoft,
                     ),
-                    Text(
-                      maxed
-                          ? 'The highest bonus.'
-                          : 'Next level: ${_pct(next)}',
-                      style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                VoxelBar(
+                  value: goal <= 0 ? 0 : (p / goal).clamp(0.0, 1.0),
+                  height: 8,
+                  block: 8,
+                  color: done ? UiPalette.better : UiPalette.gold,
+                ),
+              ],
+            ),
+          ),
+        );
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          flex: 5,
+          child: ListView(
+            children: [
+              flexTile(
+                pad: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    CrestView(g.crest, size: 74),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              goldText('Level $lv', size: 20),
+                              const Spacer(),
+                              gChip(g.isOpen ? 'Open to everyone' : 'By request'),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          VoxelBar(value: frac, height: 11, block: 8, color: UiPalette.gold),
+                          const SizedBox(height: 5),
+                          gt(
+                            maxed
+                                ? '${g.points} points · top level'
+                                : '${g.points} / $to points · ${to - g.points} to Level ${lv + 1}',
+                            size: 10.5,
+                            dim: true,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(height: 10),
+              socialSection('Every member gets'),
+              Row(
+                children: [
+                  perk('hammer', 'Build speed'),
+                  const SizedBox(width: 8),
+                  perk('tree', 'Wood & stone'),
+                  const SizedBox(width: 8),
+                  perk('star', 'Battle XP'),
+                ],
+              ),
+              socialHint(
+                'Helping a guild mate earns a point; a finished quest earns '
+                '${GuildQuest.reward}. Points raise the guild level.',
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
-        socialSection(
-          'This week’s quests',
-          trailing: left == null
-              ? null
-              : Text(
-                  left.inDays >= 1
-                      ? '${left.inDays} d left'
-                      : '${left.inHours.clamp(0, 99)} h left',
-                  style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
-                ),
-        ),
-        if (_quests.isEmpty) socialHint('No quests yet — check back soon.'),
-        for (final q in _quests)
-          _gap(
-            socialRow(
-              height: 62,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          q.title,
-                          style: Ui.label(size: 13).copyWith(color: UiPalette.text),
-                        ),
-                      ),
-                      Text(
-                        q.rewarded
-                            ? 'Done · +${GuildQuest.reward} points'
-                            : '${q.progress} / ${q.goal} · +${GuildQuest.reward} points',
-                        style: Ui.dim(size: 10.5).copyWith(
-                          color: q.rewarded ? UiPalette.better : UiPalette.textSoft,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  VoxelBar(
-                    value: q.goal <= 0 ? 0 : q.progress / q.goal,
-                    height: 9,
-                    block: 8,
-                    color: q.rewarded ? UiPalette.better : UiPalette.gold,
-                  ),
-                ],
+        const SizedBox(width: 14),
+        Expanded(
+          flex: 6,
+          child: ListView(
+            children: [
+              socialSection(
+                'Today’s quests',
+                trailing: marks > 0
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const GameIcon('medal', size: 14),
+                          const SizedBox(width: 4),
+                          goldText('$marks marks to win', size: 10.5),
+                        ],
+                      )
+                    : null,
               ),
-            ),
+              if (_daily.isEmpty)
+                socialHint('No daily quests yet — check back soon.'),
+              for (final q in _daily)
+                quest(q.title, q.progress, q.goal, '+${q.reward} marks', q.paid),
+              socialHint(
+                'Marks pay for tower fights. They also come back by '
+                'themselves, one an hour.',
+              ),
+              socialSection(
+                'This week',
+                trailing: left == null
+                    ? null
+                    : gt(
+                        left.inDays >= 1
+                            ? 'ends in ${left.inDays} d'
+                            : '${left.inHours.clamp(0, 99)} h left',
+                        size: 10.5,
+                        dim: true,
+                      ),
+              ),
+              if (_quests.isEmpty)
+                socialHint('No quests yet — check back soon.'),
+              for (final q in _quests)
+                quest(q.title, q.progress, q.goal, '+${GuildQuest.reward} points', q.rewarded),
+            ],
           ),
-        socialHint(
-          'Helping a guild mate earns a point; a finished quest earns '
-          '${GuildQuest.reward}. Points raise the guild level.',
         ),
       ],
     );
@@ -1002,36 +1655,170 @@ class _GuildScreenState extends State<GuildScreen> {
 
   // Members ------------------------------------------------
 
-  Widget _membersTab() => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-    children: [
-      for (final m in _members) _gap(_memberRow(m)),
-      const SizedBox(height: 8),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: TileButton('Leave guild', onTap: _busy ? null : _leave),
-      ),
-    ],
-  );
+  String? _selMember;
+  String _memberFilter = 'a';
 
-  Widget _memberRow(GuildMember m) {
-    final mine = m.userId == _svc.myId;
+  /// What the member detail shows about a player: the week's tower floors and
+  /// boss damage, from the two boards (read-only, no rewards are claimed).
+  Future<void> _loadMemberStats() async {
+    final tower = await GuildTower.board();
+    final boss = await GuildBoss.board();
+    if (!mounted) return;
+    setState(() {
+      _towerBoard = tower;
+      _bossBoard = boss;
+    });
+  }
+
+  String _since(DateTime t) {
+    final d = DateTime.now().difference(t);
+    if (d.inDays >= 60) return '${d.inDays ~/ 30} months ago';
+    if (d.inDays >= 1) return '${d.inDays} d ago';
+    if (d.inHours >= 1) return '${d.inHours} h ago';
+    return 'today';
+  }
+
+  Widget _roleChip(GuildRole r) => r == GuildRole.leader
+      ? goldChip(r.label)
+      : gChip(r.label);
+
+  Widget _membersTab() {
+    final officers = _members.where((m) => m.role != GuildRole.member).length;
+    final list = _members
+        .where(
+          (m) => _memberFilter == 'a' || m.role != GuildRole.member,
+        )
+        .toList();
+    final sel = _members.firstWhere(
+      (m) => m.userId == _selMember,
+      orElse: () => _members.firstWhere(
+        (m) => m.userId == _myId,
+        orElse: () => _members.first,
+      ),
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  KitTabs<String>(
+                    items: [
+                      ('a', 'All ${_members.length}'),
+                      ('o', 'Officers $officers'),
+                    ],
+                    value: _memberFilter,
+                    onChanged: (v) => setState(() => _memberFilter = v),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: ListView(
+                  children: [
+                    for (final m in list)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 5),
+                        child: _memberRow(m, on: m.userId == sel.userId),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 14),
+        SizedBox(width: 232, child: _memberDetail(sel)),
+      ],
+    );
+  }
+
+  Widget _memberRow(GuildMember m, {required bool on}) {
+    final mine = m.userId == _myId;
+    return socialRow(
+      height: 46,
+      lit: on,
+      onTap: () => setState(() => _selMember = m.userId),
+      child: Row(
+        children: [
+          SocialAvatar(m.name, size: 32),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(child: gt(mine ? '${m.name} (you)' : m.name, size: 13, lines: 1)),
+                    if (m.role != GuildRole.member) ...[
+                      const SizedBox(width: 6),
+                      _roleChip(m.role),
+                    ],
+                  ],
+                ),
+                gt('joined ${_since(m.joinedAt)}', size: 10, dim: true),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _memberDetail(GuildMember m) {
+    final mine = m.userId == _myId;
     final me = _myRole;
     final canKick =
         !mine &&
         m.role != GuildRole.leader &&
         (me == GuildRole.leader ||
             (me == GuildRole.officer && m.role == GuildRole.member));
-    return socialRow(
+    final floors = _towerBoard.where((r) => r.name == m.name);
+    final dmg = _bossBoard.where((r) => r.name == m.name);
+    Widget stat(String iconName, String label, String value) => Padding(
+      padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         children: [
-          SocialAvatar(m.name),
-          const SizedBox(width: 10),
-          _name(mine ? '${m.name} (you)' : m.name, m.role.label),
-          if (me == GuildRole.leader && !mine) ...[
-            TileButton(
+          GameIcon(iconName, size: 16),
+          const SizedBox(width: 8),
+          Expanded(child: gt(label, size: 11, dim: true)),
+          gt(value, size: 12),
+        ],
+      ),
+    );
+    return flexTile(
+      pad: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              SocialAvatar(m.name, size: 48),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    gt(m.name, size: 16, lines: 1),
+                    _roleChip(m.role),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          stat('clock', 'Joined', _since(m.joinedAt)),
+          stat('flag', 'Tower, this week', floors.isEmpty ? '—' : '${floors.first.weekFloors} floors'),
+          stat('skull', 'Boss damage', dmg.isEmpty ? '—' : '${dmg.first.damage}'),
+          const Spacer(),
+          if (me == GuildRole.leader && !mine)
+            GoldButton(
               m.role == GuildRole.officer ? 'Demote' : 'Promote',
-              height: 28,
+              expand: true,
               onTap: _busy
                   ? null
                   : () => _do(
@@ -1043,14 +1830,15 @@ class _GuildScreenState extends State<GuildScreen> {
                       ),
                     ),
             ),
-            const SizedBox(width: 6),
-          ],
-          if (canKick)
+          if (canKick) ...[
+            const SizedBox(height: 6),
             TileButton(
               'Remove',
-              height: 28,
+              expand: true,
               onTap: _busy ? null : () => _kick(m),
             ),
+          ],
+          if (mine) TileButton('Leave guild', expand: true, onTap: _busy ? null : _leave),
         ],
       ),
     );
@@ -1099,69 +1887,129 @@ class _GuildScreenState extends State<GuildScreen> {
       )
       .name;
 
-  Widget _chatTab() => Column(
+  String _hhmm(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  Widget _chatTab() => Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Expanded(
-        child: _chat.isEmpty
-            ? Center(child: socialHint('No messages yet. Say hello!'))
-            : ListView.builder(
-                controller: _chatScroll,
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                itemCount: _chat.length,
-                itemBuilder: (_, i) {
-                  final m = _chat[i];
-                  final mine = m.senderId == _svc.myId;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Align(
-                      alignment: mine
-                          ? Alignment.centerRight
-                          : Alignment.centerLeft,
-                      child: Container(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: mine
-                              ? UiPalette.gold.withValues(alpha: 0.4)
-                              : UiPalette.tan.withValues(alpha: 0.18),
-                          borderRadius: vr(10),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (!mine)
-                              Text(
-                                _nameOf(m.senderId),
-                                style: Ui.dim(
-                                  size: 10,
-                                ).copyWith(color: UiPalette.accent),
-                              ),
-                            Text(
-                              m.body,
-                              style: Ui.label(
-                                size: 12.5,
-                              ).copyWith(color: UiPalette.text),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: _field(_chatInput, 'Write to your guild', maxLength: 1000),
+              child: _chat.isEmpty
+                  ? Center(child: socialHint('No messages yet. Say hello!'))
+                  : ListView.builder(
+                      controller: _chatScroll,
+                      padding: const EdgeInsets.only(bottom: 6),
+                      itemCount: _chat.length,
+                      itemBuilder: (_, i) {
+                        final m = _chat[i];
+                        final mine = m.senderId == _myId;
+                        final name = _nameOf(m.senderId);
+                        final role = _members
+                            .where((x) => x.userId == m.senderId)
+                            .map((x) => x.role)
+                            .firstOrNull;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 7),
+                          child: Align(
+                            alignment: mine
+                                ? Alignment.centerRight
+                                : Alignment.centerLeft,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (!mine) ...[
+                                  SocialAvatar(name, size: 32),
+                                  const SizedBox(width: 8),
+                                ],
+                                Flexible(
+                                  child: Container(
+                                    constraints: const BoxConstraints(maxWidth: 340),
+                                    padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+                                    decoration: mine
+                                        ? BoxDecoration(
+                                            color: UiPalette.gold.withValues(alpha: 0.24),
+                                            borderRadius: vr(10),
+                                            border: Border.all(color: UiPalette.goldDeep),
+                                          )
+                                        : raisedTile(radius: 9),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (!mine)
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              goldText(name, size: 11.5),
+                                              if (role != null &&
+                                                  role != GuildRole.member) ...[
+                                                const SizedBox(width: 6),
+                                                gChip(role.label, size: 9),
+                                              ],
+                                              const SizedBox(width: 8),
+                                              gt(
+                                                _hhmm(m.createdAt),
+                                                size: 9.5,
+                                                color: UiPalette.textFaint,
+                                              ),
+                                            ],
+                                          ),
+                                        gt(m.body, size: 12.5),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
             ),
-            const SizedBox(width: 8),
-            GoldButton('Send', onTap: _sendChat),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: _field(_chatInput, 'Write to your guild', maxLength: 1000),
+                ),
+                const SizedBox(width: 8),
+                GoldButton('Send', onTap: _sendChat),
+              ],
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(width: 14),
+      SizedBox(
+        width: 168,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            socialSection('Members · ${_members.length}'),
+            Expanded(
+              child: ListView(
+                children: [
+                  for (final m in _members)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(
+                        children: [
+                          SocialAvatar(m.name, size: 26),
+                          const SizedBox(width: 8),
+                          Expanded(child: gt(m.name, size: 12, lines: 1)),
+                          if (m.role != GuildRole.member)
+                            GameIcon(m.role == GuildRole.leader ? 'crown' : 'star', size: 14),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -1192,6 +2040,7 @@ class _GuildScreenState extends State<GuildScreen> {
     if (!mounted) return;
     switch (res) {
       case 'ok':
+        Feel.success();
         context.snack('Helped ${r.requesterName}.');
       case 'capped':
         context.snack('That one has all the help it can take.');
@@ -1211,6 +2060,7 @@ class _GuildScreenState extends State<GuildScreen> {
       if (await GuildHelp.instance.give(r) == 'ok') n++;
     }
     if (!mounted) return;
+    if (n > 0) Feel.success();
     context.snack(n == 0 ? 'Nothing to help with.' : 'Helped $n.');
     await GuildHelp.instance.refresh();
   }
@@ -1218,85 +2068,230 @@ class _GuildScreenState extends State<GuildScreen> {
   Widget _helpTab() {
     final open = GuildHelp.instance.open;
     final cut = (kGuildHelpFraction * 100).round();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+    String iconFor(GuildHelpKind k) => switch (k) {
+      GuildHelpKind.build => 'menu_build',
+      GuildHelpKind.breed => 'menu_breeding',
+      GuildHelpKind.heal => 'menu_healing',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        socialHint(
-          'Each help takes $cut% off the time that is still to run — for '
-          'building, breeding, hatching and healing. Ask your guild from the '
-          'building or the monster itself.',
-        ),
-        if (open.isEmpty) socialHint('Nobody is waiting for help right now.'),
-        if (open.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: GoldButton('Help everyone', onTap: _helpAll),
-            ),
-          ),
-        for (final r in open)
-          _gap(
-            socialRow(
-              child: Row(
-                children: [
-                  SocialAvatar(r.requesterName),
-                  const SizedBox(width: 10),
-                  _name(
-                    '${r.requesterName} · ${r.label}',
-                    '${r.kind.noun} · ${_left(r.expiresAt)} · '
-                    '${r.helps}/$kGuildHelpCap helped',
-                  ),
-                  GoldButton(
-                    'Help',
-                    height: 28,
-                    onTap: () => _giveHelp(r),
-                  ),
-                ],
+        socialRow(
+          height: 56,
+          child: Row(
+            children: [
+              const GameIcon('help', size: 30),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    gt('Each help takes $cut% off the time still to run', size: 12.5, lines: 1),
+                    gt(
+                      'Building · breeding · healing — ask from the building or the monster',
+                      size: 10,
+                      dim: true,
+                      lines: 1,
+                    ),
+                  ],
+                ),
               ),
-            ),
+              if (open.length > 1)
+                GoldButton('Help everyone · ${open.length}', onTap: _helpAll),
+            ],
           ),
+        ),
+        const SizedBox(height: 10),
+        Expanded(
+          child: open.isEmpty
+              ? Center(child: socialHint('Nobody is waiting for help right now.'))
+              : GridView.builder(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    mainAxisExtent: 112,
+                  ),
+                  itemCount: open.length,
+                  itemBuilder: (_, i) {
+                    final r = open[i];
+                    return flexTile(
+                      pad: const EdgeInsets.fromLTRB(10, 7, 10, 7),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              GameIcon(iconFor(r.kind), size: 26),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    gt(r.label, size: 12.5, lines: 1),
+                                    Row(
+                                      children: [
+                                        SocialAvatar(r.requesterName, size: 16),
+                                        const SizedBox(width: 5),
+                                        Expanded(
+                                          child: gt(r.requesterName, size: 10, dim: true, lines: 1),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              gt(_left(r.expiresAt), size: 10, dim: true),
+                              const Spacer(),
+                              pips(r.helps, kGuildHelpCap, size: 6),
+                            ],
+                          ),
+                          const Spacer(),
+                          GoldButton(
+                            'Help',
+                            height: 28,
+                            fontSize: 11,
+                            onTap: () => _giveHelp(r),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+        ),
       ],
     );
   }
 
   // Requests -----------------------------------------------
 
-  Widget _requestsTab() => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+  Widget _requestsTab() => Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (_requests.isEmpty) socialHint('No one is waiting to join.'),
-      for (final r in _requests)
-        _gap(
-          socialRow(
-            child: Row(
-              children: [
-                SocialAvatar(r.name),
-                const SizedBox(width: 10),
-                _name(r.name, 'wants to join'),
-                TileButton(
-                  'Decline',
-                  height: 28,
-                  onTap: _busy
-                      ? null
-                      : () => _do(
-                          () => _svc.decideRequest(r.userId, accept: false),
-                        ),
-                ),
-                const SizedBox(width: 6),
-                GoldButton(
-                  'Accept',
-                  height: 28,
-                  onTap: _busy
-                      ? null
-                      : () => _do(
-                          () => _svc.decideRequest(r.userId, accept: true),
-                        ),
-                ),
-              ],
+      Expanded(
+        flex: 3,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            socialSection(
+              'Waiting to join · ${_requests.length}',
+              trailing: _requests.length > 1
+                  ? TileButton(
+                      'Accept all',
+                      height: 28,
+                      fontSize: 11,
+                      onTap: _busy
+                          ? null
+                          : () => _do(() async {
+                              for (final r in [..._requests]) {
+                                await _svc.decideRequest(r.userId, accept: true);
+                              }
+                            }),
+                    )
+                  : null,
             ),
+            Expanded(
+              child: _requests.isEmpty
+                  ? Align(
+                      alignment: Alignment.topLeft,
+                      child: socialHint('No one is waiting to join.'),
+                    )
+                  : ListView(
+                      children: [
+                        for (final r in _requests)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: socialRow(
+                              height: 60,
+                              child: Row(
+                                children: [
+                                  SocialAvatar(r.name, size: 40),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        gt(r.name, size: 13.5, lines: 1),
+                                        gt('asked ${_since(r.createdAt)}', size: 10.5, dim: true),
+                                      ],
+                                    ),
+                                  ),
+                                  TileButton(
+                                    'Decline',
+                                    height: 34,
+                                    onTap: _busy
+                                        ? null
+                                        : () => _do(
+                                            () => _svc.decideRequest(r.userId, accept: false),
+                                          ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  GoldButton(
+                                    'Accept',
+                                    height: 34,
+                                    onTap: _busy
+                                        ? null
+                                        : () => _do(
+                                            () => _svc.decideRequest(r.userId, accept: true),
+                                          ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(width: 14),
+      Expanded(
+        flex: 2,
+        child: flexTile(
+          pad: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              socialSection('Who can join'),
+              KitSegment(
+                title: 'Open',
+                sub: 'anyone joins at once',
+                icon: Icons.groups_2_outlined,
+                selected: _guild!.isOpen,
+                height: 46,
+                onTap: _myRole != GuildRole.leader || _guild!.isOpen || _busy
+                    ? () {}
+                    : () => _do(() => _svc.update(isOpen: true)),
+              ),
+              const SizedBox(height: 6),
+              KitSegment(
+                title: 'By request',
+                sub: 'officers decide',
+                icon: Icons.lock_outline,
+                selected: !_guild!.isOpen,
+                height: 46,
+                onTap: _myRole != GuildRole.leader || !_guild!.isOpen || _busy
+                    ? () {}
+                    : () => _do(() => _svc.update(isOpen: false)),
+              ),
+              const SizedBox(height: 10),
+              gt(
+                'Officers and the leader can accept, decline and remove plain members.',
+                size: 10.5,
+                dim: true,
+              ),
+            ],
           ),
         ),
+      ),
     ],
   );
 
@@ -1308,59 +2303,174 @@ class _GuildScreenState extends State<GuildScreen> {
 
   GuildCrest? _editCrest;
 
+  bool _crestEditing = false;
+
   Widget _manageTab() {
     final g = _guild!;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+    final crest = _editCrest ?? g.crest;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        socialSection('Crest'),
-        CrestCreator(
-          crest: _editCrest ?? g.crest,
-          onChanged: (c) => setState(() => _editCrest = c),
-        ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerRight,
-          child: GoldButton(
-            'Save crest',
-            onTap: _busy || _editCrest == null
-                ? null
-                : () async {
-                    final c = _editCrest!;
-                    await _do(() => _svc.update(crest: c), done: 'Crest saved.');
-                    _editCrest = null;
-                  },
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: 190,
+                child: flexTile(
+                  pad: const EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      socialSection('Crest'),
+                      CrestView(crest, size: 80),
+                      const Spacer(),
+                      TileButton(
+                        _crestEditing ? 'Back' : 'Edit crest',
+                        icon: Icons.edit,
+                        expand: true,
+                        onTap: () => setState(() {
+                          _crestEditing = !_crestEditing;
+                          if (!_crestEditing) _editCrest = null;
+                        }),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: _crestEditing
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: SingleChildScrollView(
+                              child: CrestCreator(
+                                crest: crest,
+                                showPreview: false,
+                                onChanged: (c) => setState(() => _editCrest = c),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: GoldButton(
+                              'Save crest',
+                              onTap: _busy || _editCrest == null
+                                  ? null
+                                  : () async {
+                                      final c = _editCrest!;
+                                      await _do(
+                                        () => _svc.update(crest: c),
+                                        done: 'Crest saved.',
+                                      );
+                                      if (mounted) {
+                                        setState(() {
+                                          _editCrest = null;
+                                          _crestEditing = false;
+                                        });
+                                      }
+                                    },
+                            ),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          socialSection(
+                            'Description',
+                            trailing: gt(
+                              '${_editDesc.text.length} / 280',
+                              size: 10,
+                              color: UiPalette.textFaint,
+                            ),
+                          ),
+                          _field(
+                            _editDesc,
+                            'Describe your guild',
+                            maxLength: 280,
+                            maxLines: 3,
+                            onChanged: (_) => setState(() {}),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: KitSegment(
+                                  title: 'Open',
+                                  sub: 'anyone joins',
+                                  icon: Icons.groups_2_outlined,
+                                  selected: g.isOpen,
+                                  height: 46,
+                                  onTap: g.isOpen || _busy
+                                      ? () {}
+                                      : () => _do(() => _svc.update(isOpen: true)),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: KitSegment(
+                                  title: 'By request',
+                                  sub: 'officers decide',
+                                  icon: Icons.lock_outline,
+                                  selected: !g.isOpen,
+                                  height: 46,
+                                  onTap: !g.isOpen || _busy
+                                      ? () {}
+                                      : () => _do(() => _svc.update(isOpen: false)),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Spacer(),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: GoldButton(
+                              'Save description',
+                              onTap: _busy
+                                  ? null
+                                  : () => _do(
+                                      () => _svc.update(description: _editDesc.text),
+                                      done: 'Saved.',
+                                    ),
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 14),
-        socialSection('Description'),
-        _field(_editDesc, 'Describe your guild', maxLength: 280, maxLines: 3),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            TileButton(
-              g.isOpen ? 'Open to everyone' : 'Join by request',
-              onTap: _busy
-                  ? null
-                  : () => _do(() => _svc.update(isOpen: !g.isOpen)),
-            ),
-            const Spacer(),
-            GoldButton(
-              'Save description',
-              onTap: _busy
-                  ? null
-                  : () => _do(
-                      () => _svc.update(description: _editDesc.text),
-                      done: 'Saved.',
+        socialRow(
+          height: 54,
+          child: Row(
+            children: [
+              const GameIcon('warning', size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    gt(
+                      'Leaving hands the guild to your longest-standing officer',
+                      size: 12,
+                      lines: 1,
                     ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        socialHint(
-          'Promote members to officers from the Members tab — officers can '
-          'accept requests and remove plain members. To hand over the guild, '
-          'leave it: leadership passes to your longest-standing officer.',
+                    gt(
+                      'Promote officers from the Members page first.',
+                      size: 10,
+                      dim: true,
+                    ),
+                  ],
+                ),
+              ),
+              GoldButton('Leave guild', danger: true, onTap: _busy ? null : _leave),
+            ],
+          ),
         ),
       ],
     );

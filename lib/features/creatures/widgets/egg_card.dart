@@ -15,7 +15,6 @@ import '../../../core/ui/game_text.dart';
 /// breeding page and the building dialog each declare for their own readouts.
 const Color _kParchmentAccent = UiPalette.accent;
 
-
 /// An egg, standing free on the parchment: the shell, its POWER and its NAME —
 /// nothing else (user 2026-07-27: "Die Kachel kann gelöscht werden, nur die
 /// Power und der Name soll stehen bleiben").
@@ -119,7 +118,9 @@ class EggCard extends StatelessWidget {
           Transform.translate(
             offset: const Offset(-4, 0),
             child: Text(
-              job.hasChildGenes ? '$kPowerIcon ${genePower(job.childBase)}' : '$kPowerIcon ?',
+              job.hasChildGenes
+                  ? '$kPowerIcon ${genePower(job.childBase)}'
+                  : '$kPowerIcon ?',
               style: Ui.value(size: 13).copyWith(color: _kParchmentAccent),
             ),
           ),

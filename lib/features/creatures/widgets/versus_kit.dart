@@ -6,8 +6,7 @@ import '../models/combatant.dart';
 import '../services/creature_power.dart' show kPowerIcon;
 import '../models/creature_enums.dart';
 import '../models/creature_instance.dart';
-import '../../../core/theme/voxel_kit.dart'
-    show VoxelBar, VoxelShape;
+import '../../../core/theme/voxel_kit.dart' show VoxelBar, VoxelShape;
 import '../../../core/ui/game_text.dart';
 
 /// THE VERSUS PAGE (user 2026-09-20, "Variante 8, Karten-Duell", with the power
@@ -101,10 +100,7 @@ class VsDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final line = Expanded(
-      child: Container(
-        height: 1,
-        color: UiPalette.tan.withValues(alpha: 0.5),
-      ),
+      child: Container(height: 1, color: UiPalette.tan.withValues(alpha: 0.5)),
     );
     return Row(
       children: [

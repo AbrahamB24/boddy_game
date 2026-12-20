@@ -40,8 +40,8 @@ void main() {
     expect(r.any((l) => l.emoji == '👑'), isTrue);
   });
 
-  test('battle 11 unlocks the Trade Center', () {
-    expect(battleRewardsFor(11).any((l) => l.text.contains('Trade Center')),
+  test('battle 12 unlocks the Breeding Farm (the Trade Center is era II)', () {
+    expect(battleRewardsFor(12).any((l) => l.text.contains('Breeding Farm')),
         isTrue);
   });
 

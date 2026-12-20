@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:boddygame/features/creatures/models/creature_enums.dart';
 import 'package:boddygame/features/creatures/models/creature_instance.dart';
 import 'package:boddygame/features/creatures/services/creatures_controller.dart';
-import 'package:boddygame/features/creatures/widgets/creature_card.dart';
+import 'package:boddygame/features/creatures/widgets/creature_family.dart';
 import 'package:boddygame/features/settlement/market_screen.dart';
 import 'package:boddygame/features/settlement/models/resource_model.dart';
 import 'package:boddygame/features/settlement/settlement_controller.dart';
@@ -45,7 +45,7 @@ void main() {
   Future<void> loadHauler(WidgetTester t) async {
     await t.tap(find.byIcon(Icons.add).first);
     await t.pumpAndSettle();
-    await t.tap(find.byType(CreatureCard).first);
+    await t.tap(find.byType(CreatureCrewCard).first);
     await t.pumpAndSettle();
     // Preview-then-confirm since the 2026-10-05 picker unification: the tap
     // above only previews; the panel's gold button commits the pick.
@@ -67,13 +67,13 @@ void main() {
 
   testWidgets('with no hauler the cards say what is missing', (t) async {
     await open(t);
-    expect(find.text('Prepare a caravan'), findsNWidgets(3));
+    expect(find.text('Prepare a transport'), findsNWidgets(3));
   });
 
   testWidgets('tapping the amount field sets the exact quantity', (t) async {
     await open(t);
     await loadHauler(t);
-    expect(find.text('Prepare a caravan'), findsNothing);
+    expect(find.text('Prepare a transport'), findsNothing);
 
     await t.tap(find.byIcon(Icons.edit).first);
     await t.pumpAndSettle();

@@ -101,9 +101,7 @@ class _EggPickerScreenState extends State<EggPickerScreen> {
                               _breeding.eggs.isEmpty
                                   ? 'No eggs in the bag.'
                                   : 'No egg matches.',
-                              style: Ui.dim(
-                                size: 12,
-                              ).copyWith(color: _inkSoft),
+                              style: Ui.dim(size: 12).copyWith(color: _inkSoft),
                             )
                           // Fixed-width cells (the shared tile size), not a
                           // max-extent grid that hands a tile any width up to
@@ -195,7 +193,9 @@ class _EggPickerScreenState extends State<EggPickerScreen> {
       artHeight: 90,
       art: EggGlyph(job: job),
       title: species?.name ?? job.speciesId,
-      subtitle: job.hasChildGenes ? '$kPowerIcon ${genePower(job.childBase)}' : '$kPowerIcon ?',
+      subtitle: job.hasChildGenes
+          ? '$kPowerIcon ${genePower(job.childBase)}'
+          : '$kPowerIcon ?',
       rows: [
         pickerStatRow('Rarity', species?.rarity.label ?? '—'),
         pickerStatRow('Type', species?.element.label ?? '—'),

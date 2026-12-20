@@ -243,7 +243,7 @@ class CreaturesController extends ChangeNotifier {
   /// team from its own slot.
   Future<String?> saveCaravan(String name, List<String> memberIds) async {
     final clean = name.trim();
-    if (clean.isEmpty) return 'Give the caravan a name';
+    if (clean.isEmpty) return 'Give the transport a name';
     if (memberIds.isEmpty) return 'Pick at least one monster';
     final userId = supabase.auth.currentUser?.id;
     if (userId == null) return 'Not signed in';
@@ -1295,7 +1295,15 @@ class CreaturesController extends ChangeNotifier {
   }
 
   /// Gold to finish [c]'s treatment now. 0 when it isn't being treated.
-  int healSkipCost(CreatureInstance c) => goldToSkip(c.healingRemaining);
+  ///
+  /// [kHealSkipGoldMult] times the plain skip price (docs/balancing.md §13),
+  /// except during the tutorial, whose "finish it with gold" beat has to stay
+  /// affordable on the starter purse.
+  int healSkipCost(CreatureInstance c) {
+    final base = goldToSkip(c.healingRemaining);
+    if (base <= 0 || SettlementController().introStep.isActive) return base;
+    return (base * kHealSkipGoldMult).ceil();
+  }
 
   /// Pays gold to end a treatment early. Returns null on success or an error.
   /// Uses a crafted potion on [c]. Returns null on success, else why not.

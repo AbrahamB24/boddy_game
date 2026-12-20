@@ -1,0 +1,12 @@
+rest gaps {'legf_p_0': 0.031, 'legf_n_0': 0.031, 'legh_p_0': 0.031, 'legh_n_0': 0.03, 'arm_p': 0.055, 'arm_n': 0.057, 'wing_p': 0.038, 'wing_n': 0.037, 'tail': 0.054, 'ring': 0.097}
+attach calm      worst +0.001
+attach idle      worst +0.003
+attach attack    worst +0.029
+attach hurt      worst +0.003
+attach walk      worst +0.004
+attach walk_in   worst +0.004
+attach walk_out  worst +0.004
+DETACHED 0 []
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

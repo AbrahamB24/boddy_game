@@ -127,7 +127,7 @@ class KitReadout extends StatelessWidget {
 }
 
 /// A BIG tab — one of a screen's two or three main areas (Work / Housing,
-/// Breeding Hut / Hatchery, Sell / Exchange / Shop): a raised tile with a title
+/// Breeding Farm / Hatchery, Sell / Exchange / Shop): a raised tile with a title
 /// and a status line, on a [selectedTab] plate when chosen. Lay several out in a Row or Column
 /// with `Expanded`. (UX pass 2026-11-25: the three screens built this by hand,
 /// each writing white on the lit gold.)
@@ -224,7 +224,8 @@ class KitSegment extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         sound: false,
         onTap: () {
-          Feel.sfx(Sfx.uiTab);
+          // Like KitTabs: only a real change of page clicks.
+          if (!selected) Feel.sfx(Sfx.uiTab);
           onTap();
         },
         child: Container(

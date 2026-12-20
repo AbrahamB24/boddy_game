@@ -12,9 +12,7 @@ import 'package:boddygame/features/settlement/data/gather_defs.dart';
 void main() {
   const lumberAndQuarries = [
     'small_wood_camp',
-    'large_wood_camp',
     'small_quarry',
-    'large_stone_camp',
   ];
 
   test('every wood/stone post reads the one shared dial', () {

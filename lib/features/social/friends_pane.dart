@@ -5,6 +5,7 @@ import '../../core/theme/kit_buttons.dart';
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_theme.dart';
 import 'models/friend.dart';
+import 'ranking_pane.dart' show FriendActivityCard;
 import 'social_actions.dart';
 import 'social_controller.dart';
 import 'widgets/social_kit.dart';
@@ -76,8 +77,8 @@ class _FriendsPaneState extends State<FriendsPane> {
       final incoming = _ctrl.incomingRequests;
       final outgoing = _ctrl.outgoingRequests;
       final friends = _ctrl.friends;
-      return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      final list = ListView(
+        padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
         children: [
           _searchBox(),
           if (_searchCtrl.text.trim().length >= 2) ...[
@@ -106,6 +107,17 @@ class _FriendsPaneState extends State<FriendsPane> {
           for (final f in friends) _friendRow(f),
           for (final f in outgoing) _outgoingRow(f),
         ],
+      );
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(flex: 3, child: list),
+            const SizedBox(width: 14),
+            Expanded(flex: 2, child: Padding(padding: const EdgeInsets.only(bottom: 4), child: FriendActivityCard(ctrl: _ctrl))),
+          ],
+        ),
       );
     },
   );
@@ -161,7 +173,7 @@ class _FriendsPaneState extends State<FriendsPane> {
       action = TileButton(
         'Add',
         icon: Icons.person_add_alt,
-        height: 28,
+        height: 32,
         onTap: () => _add(r.userId),
       );
     } else if (f.status == FriendshipStatus.accepted) {
@@ -177,7 +189,7 @@ class _FriendsPaneState extends State<FriendsPane> {
       socialRow(
         child: Row(
           children: [
-            SocialAvatar(r.username, size: 30),
+            SocialAvatar(r.username, size: 34),
             const SizedBox(width: 10),
             _name(r.username),
             action,
@@ -194,18 +206,18 @@ class _FriendsPaneState extends State<FriendsPane> {
         warm: true,
         child: Row(
           children: [
-            SocialAvatar(name, size: 30),
+            SocialAvatar(name, size: 34),
             const SizedBox(width: 10),
             _name(name, 'wants to be your friend'),
             GoldButton(
               'Accept',
-              height: 28,
+              height: 32,
               onTap: () => _ctrl.accept(f),
             ),
             const SizedBox(width: 8),
             GlyphButton(
               Icons.close,
-              size: 28,
+              size: 32,
               tooltip: 'Decline',
               onTap: () => _ctrl.decline(f),
             ),
@@ -223,14 +235,14 @@ class _FriendsPaneState extends State<FriendsPane> {
         socialRow(
           child: Row(
             children: [
-              SocialAvatar(name, size: 30),
+              SocialAvatar(name, size: 34),
               const SizedBox(width: 10),
               _name(name, 'Request sent'),
               _tag('Pending'),
               const SizedBox(width: 8),
               GlyphButton(
                 Icons.close,
-                size: 28,
+                size: 32,
                 tooltip: 'Cancel request',
                 onTap: () => _ctrl.remove(f),
               ),
@@ -246,10 +258,11 @@ class _FriendsPaneState extends State<FriendsPane> {
     final unread = _ctrl.threads[f.userId]?.unreadCount ?? 0;
     return _rowGap(
       socialRow(
+        height: 48,
         onTap: () => widget.onOpenChat(f),
         child: Row(
           children: [
-            SocialAvatar(f.name, size: 30),
+            SocialAvatar(f.name, size: 34),
             const SizedBox(width: 10),
             _name(
               f.name,
@@ -259,7 +272,7 @@ class _FriendsPaneState extends State<FriendsPane> {
             ),
             GlyphButton(
               Icons.chat_bubble_outline,
-              size: 28,
+              size: 32,
               badge: unread,
               tooltip: 'Chat',
               onTap: () => widget.onOpenChat(f),
@@ -267,7 +280,7 @@ class _FriendsPaneState extends State<FriendsPane> {
             const SizedBox(width: 8),
             GlyphButton(
               Icons.home_outlined,
-              size: 28,
+              size: 32,
               tooltip: 'Visit city',
               onTap: () async {
                 if (await visitCity(context, _ctrl, f)) widget.onOpenChat(f);
@@ -276,14 +289,14 @@ class _FriendsPaneState extends State<FriendsPane> {
             const SizedBox(width: 8),
             GlyphButton(
               Icons.sports_martial_arts,
-              size: 28,
+              size: 32,
               tooltip: 'Challenge',
               onTap: () => challengeFriend(context, _ctrl, f),
             ),
             const SizedBox(width: 8),
             GlyphButton(
               Icons.close,
-              size: 28,
+              size: 32,
               tooltip: 'Remove friend',
               onTap: () => _remove(f),
             ),

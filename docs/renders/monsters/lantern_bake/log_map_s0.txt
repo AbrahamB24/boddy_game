@@ -1,0 +1,587 @@
+C:\Users\hirschi\Documents\GitHub\boddy_game\tool\blender\lantern_anim.py:51: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  if not m.use_nodes:
+00:41.203  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:56.703  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_00.png'
+NO GRP ell
+NO GRP ell.001
+paint mats: {'bronze': 3347, 'bronze2': 1041, 'bronzedark': 466, 'eyering': 143, 'nolight': 1614, 'nolight2': 155, 'nolight3': 41, 'teal': 367, 'teal2': 174}
+painted faces 7205 of 7348 (hidden 2032, glow-like rejected 1003)
+paint mats: {'bronze': 176}
+painted faces 176 of 176 (hidden 22, glow-like rejected 17)
+paint mats: {'bronze': 47, 'bronzedark': 527}
+painted faces 574 of 574 (hidden 0, glow-like rejected 87)
+paint mats: {'bronze': 75, 'bronzedark': 39}
+painted faces 114 of 114 (hidden 0, glow-like rejected 6)
+paint mats: {'bronze': 216, 'dark2': 28}
+painted faces 244 of 244 (hidden 0, glow-like rejected 72)
+paint mats: {'bronze': 307, 'dark2': 69}
+painted faces 376 of 376 (hidden 22, glow-like rejected 28)
+paint mats: {'dark2': 96}
+painted faces 96 of 96 (hidden 0, glow-like rejected 4)
+paint mats: {'dark2': 50}
+painted faces 50 of 50 (hidden 0, glow-like rejected 0)
+paint mats: {'bronze': 171, 'teal': 81}
+painted faces 252 of 252 (hidden 4, glow-like rejected 7)
+paint mats: {'dark2': 150}
+painted faces 150 of 150 (hidden 0, glow-like rejected 12)
+paint mats: {'dark2': 142}
+painted faces 142 of 142 (hidden 0, glow-like rejected 2)
+paint mats: {'bronze': 181, 'teal': 87}
+painted faces 268 of 268 (hidden 6, glow-like rejected 0)
+paint mats: {'bronze': 215, 'dark2': 27}
+painted faces 242 of 242 (hidden 0, glow-like rejected 67)
+paint mats: {'bronze': 307, 'dark2': 71}
+painted faces 378 of 378 (hidden 22, glow-like rejected 31)
+paint mats: {'dark2': 96}
+painted faces 96 of 96 (hidden 0, glow-like rejected 4)
+paint mats: {'dark2': 50}
+painted faces 50 of 50 (hidden 0, glow-like rejected 0)
+paint mats: {'bronze': 173, 'teal': 81}
+painted faces 254 of 254 (hidden 6, glow-like rejected 7)
+paint mats: {'dark2': 150}
+painted faces 150 of 150 (hidden 0, glow-like rejected 13)
+paint mats: {'dark2': 142}
+painted faces 142 of 142 (hidden 0, glow-like rejected 2)
+paint mats: {'bronze': 181, 'teal': 85}
+painted faces 266 of 266 (hidden 4, glow-like rejected 0)
+NO GRP ell
+NO GRP ell.001
+paint mats: {'bronze': 3352, 'bronze2': 1033, 'bronzedark': 466, 'eyering': 142, 'nolight': 1616, 'nolight2': 157, 'nolight3': 41, 'teal': 367, 'teal2': 174}
+painted faces 7206 of 7348 (hidden 2032, glow-like rejected 1003)
+paint mats: {'bronze': 176}
+painted faces 176 of 176 (hidden 22, glow-like rejected 17)
+paint mats: {'bronze': 47, 'bronzedark': 527}
+painted faces 574 of 574 (hidden 0, glow-like rejected 87)
+paint mats: {'bronze': 75, 'bronzedark': 39}
+painted faces 114 of 114 (hidden 0, glow-like rejected 6)
+paint mats: {'bronze': 216, 'dark2': 28}
+painted faces 244 of 244 (hidden 0, glow-like rejected 72)
+paint mats: {'bronze': 307, 'dark2': 69}
+painted faces 376 of 376 (hidden 22, glow-like rejected 28)
+paint mats: {'dark2': 96}
+painted faces 96 of 96 (hidden 0, glow-like rejected 4)
+paint mats: {'dark2': 50}
+painted faces 50 of 50 (hidden 0, glow-like rejected 0)
+paint mats: {'bronze': 171, 'teal': 81}
+painted faces 252 of 252 (hidden 4, glow-like rejected 7)
+paint mats: {'dark2': 150}
+painted faces 150 of 150 (hidden 0, glow-like rejected 12)
+paint mats: {'dark2': 142}
+painted faces 142 of 142 (hidden 0, glow-like rejected 2)
+paint mats: {'bronze': 181, 'teal': 87}
+painted faces 268 of 268 (hidden 6, glow-like rejected 0)
+paint mats: {'bronze': 215, 'dark2': 27}
+painted faces 242 of 242 (hidden 0, glow-like rejected 67)
+paint mats: {'bronze': 307, 'dark2': 71}
+painted faces 378 of 378 (hidden 22, glow-like rejected 31)
+paint mats: {'dark2': 96}
+painted faces 96 of 96 (hidden 0, glow-like rejected 4)
+paint mats: {'dark2': 50}
+painted faces 50 of 50 (hidden 0, glow-like rejected 0)
+paint mats: {'bronze': 173, 'teal': 81}
+painted faces 254 of 254 (hidden 6, glow-like rejected 7)
+paint mats: {'dark2': 150}
+painted faces 150 of 150 (hidden 0, glow-like rejected 13)
+paint mats: {'dark2': 142}
+painted faces 142 of 142 (hidden 0, glow-like rejected 2)
+paint mats: {'bronze': 181, 'teal': 85}
+painted faces 266 of 266 (hidden 4, glow-like rejected 0)
+frame se walk 0
+01:13.438  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_01.png'
+frame se walk 1
+01:29.406  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_02.png'
+frame se walk 2
+01:45.172  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_03.png'
+frame se walk 3
+02:00.344  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_04.png'
+frame se walk 4
+02:15.781  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_05.png'
+frame se walk 5
+02:23.609  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_06.png'
+frame se walk 6
+02:31.109  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_07.png'
+frame se walk 7
+WARNING se_walk: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R'), (6, 'R'), (7, 'R')]
+02:39.234  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_00.png'
+frame se calm 0
+02:46.594  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_01.png'
+frame se calm 1
+02:53.875  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_02.png'
+frame se calm 2
+03:01.109  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_03.png'
+frame se calm 3
+03:08.219  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_04.png'
+frame se calm 4
+03:15.391  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_05.png'
+frame se calm 5
+03:22.797  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_06.png'
+frame se calm 6
+03:30.047  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_07.png'
+frame se calm 7
+03:37.234  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_08.png'
+frame se calm 8
+03:44.531  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_09.png'
+frame se calm 9
+03:51.891  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_10.png'
+frame se calm 10
+03:59.156  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_11.png'
+frame se calm 11
+04:06.344  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_12.png'
+frame se calm 12
+04:13.781  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_13.png'
+frame se calm 13
+04:21.125  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_14.png'
+frame se calm 14
+04:28.406  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_15.png'
+frame se calm 15
+04:35.813  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_16.png'
+frame se calm 16
+04:43.188  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_17.png'
+frame se calm 17
+04:50.594  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_18.png'
+frame se calm 18
+04:58.125  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_19.png'
+frame se calm 19
+05:05.328  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_20.png'
+frame se calm 20
+05:12.484  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_21.png'
+frame se calm 21
+05:19.672  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_22.png'
+frame se calm 22
+05:26.938  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_23.png'
+frame se calm 23
+05:34.125  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_24.png'
+frame se calm 24
+05:41.359  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_25.png'
+frame se calm 25
+05:48.734  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_26.png'
+frame se calm 26
+05:55.922  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_27.png'
+frame se calm 27
+06:03.297  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_28.png'
+frame se calm 28
+06:10.406  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_29.png'
+frame se calm 29
+06:17.781  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_30.png'
+frame se calm 30
+06:25.078  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_31.png'
+frame se calm 31
+06:32.203  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_32.png'
+frame se calm 32
+06:39.375  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_33.png'
+frame se calm 33
+06:46.531  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_34.png'
+frame se calm 34
+06:53.828  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_35.png'
+frame se calm 35
+07:00.953  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_36.png'
+frame se calm 36
+07:08.141  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_37.png'
+frame se calm 37
+07:15.359  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_38.png'
+frame se calm 38
+07:22.484  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_calm_39.png'
+frame se calm 39
+WARNING se_calm: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R'), (6, 'R'), (7, 'R'), (8, 'R'), (9, 'R'), (10, 'R'), (11, 'R'), (12, 'R'), (13, 'R'), (14, 'R'), (15, 'R'), (16, 'R'), (17, 'R'), (18, 'R'), (19, 'R'), (20, 'R'), (21, 'R'), (22, 'R'), (23, 'R'), (24, 'R'), (25, 'R'), (26, 'R'), (27, 'R'), (28, 'R'), (29, 'R'), (30, 'R'), (31, 'R'), (32, 'R'), (33, 'R'), (34, 'R'), (35, 'R'), (36, 'R'), (37, 'R'), (38, 'R'), (39, 'R')]
+07:33.406  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_in_00.png'
+frame se walk_in 0
+07:40.750  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_in_01.png'
+frame se walk_in 1
+07:47.953  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_in_02.png'
+frame se walk_in 2
+07:55.141  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_in_03.png'
+frame se walk_in 3
+08:02.359  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_in_04.png'
+frame se walk_in 4
+08:09.531  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_in_05.png'
+frame se walk_in 5
+WARNING se_walk_in: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R')]
+08:17.297  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_out_00.png'
+frame se walk_out 0
+08:24.484  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_out_01.png'
+frame se walk_out 1
+08:31.578  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_out_02.png'
+frame se walk_out 2
+08:38.641  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_out_03.png'
+frame se walk_out 3
+08:45.813  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_out_04.png'
+frame se walk_out 4
+08:53.000  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\se_walk_out_05.png'
+frame se walk_out 5
+WARNING se_walk_out: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R')]
+09:00.969  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_00.png'
+frame ne walk 0
+09:08.641  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_01.png'
+frame ne walk 1
+09:15.984  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_02.png'
+frame ne walk 2
+09:23.500  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_03.png'
+frame ne walk 3
+09:30.672  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_04.png'
+frame ne walk 4
+09:37.969  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_05.png'
+frame ne walk 5
+09:45.375  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_06.png'
+frame ne walk 6
+09:52.703  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_07.png'
+frame ne walk 7
+WARNING ne_walk: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R'), (6, 'R'), (7, 'R')]
+10:00.828  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_00.png'
+frame ne calm 0
+10:08.719  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_01.png'
+frame ne calm 1
+10:15.922  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_02.png'
+frame ne calm 2
+10:23.219  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_03.png'
+frame ne calm 3
+10:30.453  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_04.png'
+frame ne calm 4
+10:37.625  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_05.png'
+frame ne calm 5
+10:44.766  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_06.png'
+frame ne calm 6
+10:52.031  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_07.png'
+frame ne calm 7
+10:59.344  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_08.png'
+frame ne calm 8
+11:06.625  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_09.png'
+frame ne calm 9
+11:13.828  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_10.png'
+frame ne calm 10
+11:21.266  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_11.png'
+frame ne calm 11
+11:28.578  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_12.png'
+frame ne calm 12
+11:35.797  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_13.png'
+frame ne calm 13
+11:43.000  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_14.png'
+frame ne calm 14
+11:50.219  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_15.png'
+frame ne calm 15
+11:57.531  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_16.png'
+frame ne calm 16
+12:04.734  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_17.png'
+frame ne calm 17
+12:12.000  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_18.png'
+frame ne calm 18
+12:19.203  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_19.png'
+frame ne calm 19
+12:26.453  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_20.png'
+frame ne calm 20
+12:33.766  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_21.png'
+frame ne calm 21
+12:41.203  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_22.png'
+frame ne calm 22
+12:48.375  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_23.png'
+frame ne calm 23
+12:55.625  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_24.png'
+frame ne calm 24
+13:02.875  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_25.png'
+frame ne calm 25
+13:10.203  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_26.png'
+frame ne calm 26
+13:17.469  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_27.png'
+frame ne calm 27
+13:24.688  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_28.png'
+frame ne calm 28
+13:31.922  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_29.png'
+frame ne calm 29
+13:39.141  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_30.png'
+frame ne calm 30
+13:46.375  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_31.png'
+frame ne calm 31
+13:53.547  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_32.png'
+frame ne calm 32
+14:00.875  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_33.png'
+frame ne calm 33
+14:08.563  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_34.png'
+frame ne calm 34
+14:15.859  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_35.png'
+frame ne calm 35
+14:23.141  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_36.png'
+frame ne calm 36
+14:30.391  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_37.png'
+frame ne calm 37
+14:37.656  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_38.png'
+frame ne calm 38
+14:44.922  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_calm_39.png'
+frame ne calm 39
+WARNING ne_calm: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R'), (6, 'R'), (7, 'R'), (8, 'R'), (9, 'R'), (10, 'R'), (11, 'R'), (12, 'R'), (13, 'R'), (14, 'R'), (15, 'R'), (16, 'R'), (17, 'R'), (18, 'R'), (19, 'R'), (20, 'R'), (21, 'R'), (22, 'R'), (23, 'R'), (24, 'R'), (25, 'R'), (26, 'R'), (27, 'R'), (28, 'R'), (29, 'R'), (30, 'R'), (31, 'R'), (32, 'R'), (33, 'R'), (34, 'R'), (35, 'R'), (36, 'R'), (37, 'R'), (38, 'R'), (39, 'R')]
+14:55.391  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_in_00.png'
+frame ne walk_in 0
+15:02.703  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_in_01.png'
+frame ne walk_in 1
+15:09.906  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_in_02.png'
+frame ne walk_in 2
+15:17.109  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_in_03.png'
+frame ne walk_in 3
+15:24.391  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_in_04.png'
+frame ne walk_in 4
+15:31.563  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_in_05.png'
+frame ne walk_in 5
+WARNING ne_walk_in: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R')]
+15:39.422  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_out_00.png'
+frame ne walk_out 0
+15:46.578  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_out_01.png'
+frame ne walk_out 1
+15:53.688  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_out_02.png'
+frame ne walk_out 2
+16:01.266  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_out_03.png'
+frame ne walk_out 3
+16:08.859  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_out_04.png'
+frame ne walk_out 4
+16:16.109  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\ne_walk_out_05.png'
+frame ne walk_out 5
+WARNING ne_walk_out: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R')]
+16:24.563  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_00.png'
+frame nw walk 0
+16:31.969  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_01.png'
+frame nw walk 1
+16:39.672  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_02.png'
+frame nw walk 2
+16:47.656  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_03.png'
+frame nw walk 3
+16:54.922  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_04.png'
+frame nw walk 4
+17:02.469  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_05.png'
+frame nw walk 5
+17:10.016  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_06.png'
+frame nw walk 6
+17:17.266  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_07.png'
+frame nw walk 7
+WARNING nw_walk: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R'), (6, 'R'), (7, 'R')]
+17:25.766  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_00.png'
+frame nw calm 0
+17:33.094  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_01.png'
+frame nw calm 1
+17:40.844  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_02.png'
+frame nw calm 2
+17:48.516  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_03.png'
+frame nw calm 3
+17:56.469  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_04.png'
+frame nw calm 4
+18:04.313  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_05.png'
+frame nw calm 5
+18:12.391  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_06.png'
+frame nw calm 6
+18:19.828  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_07.png'
+frame nw calm 7
+18:27.094  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_08.png'
+frame nw calm 8
+18:34.500  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_09.png'
+frame nw calm 9
+18:41.844  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_10.png'
+frame nw calm 10
+18:49.219  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_11.png'
+frame nw calm 11
+18:56.609  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_12.png'
+frame nw calm 12
+19:04.203  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_13.png'
+frame nw calm 13
+19:11.984  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_14.png'
+frame nw calm 14
+19:19.297  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_15.png'
+frame nw calm 15
+19:26.516  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_16.png'
+frame nw calm 16
+19:33.813  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_17.png'
+frame nw calm 17
+19:41.078  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_18.png'
+frame nw calm 18
+19:48.297  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_19.png'
+frame nw calm 19
+19:55.625  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_20.png'
+frame nw calm 20
+20:03.484  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_21.png'
+frame nw calm 21
+20:10.813  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_22.png'
+frame nw calm 22
+20:18.234  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_23.png'
+frame nw calm 23
+20:25.578  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_24.png'
+frame nw calm 24
+20:32.875  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_25.png'
+frame nw calm 25
+20:40.031  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_26.png'
+frame nw calm 26
+20:47.281  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_27.png'
+frame nw calm 27
+20:54.547  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_28.png'
+frame nw calm 28
+21:01.766  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_29.png'
+frame nw calm 29
+21:08.922  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_30.png'
+frame nw calm 30
+21:16.125  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_31.png'
+frame nw calm 31
+21:23.359  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_32.png'
+frame nw calm 32
+21:30.641  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_33.png'
+frame nw calm 33
+21:37.984  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_34.png'
+frame nw calm 34
+21:45.063  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_35.png'
+frame nw calm 35
+21:52.250  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_36.png'
+frame nw calm 36
+21:59.469  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_37.png'
+frame nw calm 37
+22:06.672  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_38.png'
+frame nw calm 38
+22:13.844  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_calm_39.png'
+frame nw calm 39
+WARNING nw_calm: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R'), (6, 'R'), (7, 'R'), (8, 'R'), (9, 'R'), (10, 'R'), (11, 'R'), (12, 'R'), (13, 'R'), (14, 'R'), (15, 'R'), (16, 'R'), (17, 'R'), (18, 'R'), (19, 'R'), (20, 'R'), (21, 'R'), (22, 'R'), (23, 'R'), (24, 'R'), (25, 'R'), (26, 'R'), (27, 'R'), (28, 'R'), (29, 'R'), (30, 'R'), (31, 'R'), (32, 'R'), (33, 'R'), (34, 'R'), (35, 'R'), (36, 'R'), (37, 'R'), (38, 'R'), (39, 'R')]
+22:24.234  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_in_00.png'
+frame nw walk_in 0
+22:31.547  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_in_01.png'
+frame nw walk_in 1
+22:38.859  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_in_02.png'
+frame nw walk_in 2
+22:46.031  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_in_03.png'
+frame nw walk_in 3
+22:53.109  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_in_04.png'
+frame nw walk_in 4
+23:00.250  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_in_05.png'
+frame nw walk_in 5
+WARNING nw_walk_in: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R')]
+23:08.047  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_out_00.png'
+frame nw walk_out 0
+23:15.266  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_out_01.png'
+frame nw walk_out 1
+23:22.391  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_out_02.png'
+frame nw walk_out 2
+23:29.547  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_out_03.png'
+frame nw walk_out 3
+23:36.750  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_out_04.png'
+frame nw walk_out 4
+23:43.922  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\nw_walk_out_05.png'
+frame nw walk_out 5
+WARNING nw_walk_out: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R')]
+23:51.766  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_00.png'
+frame sw walk 0
+23:59.094  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_01.png'
+frame sw walk 1
+24:06.328  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_02.png'
+frame sw walk 2
+24:13.781  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_03.png'
+frame sw walk 3
+24:20.922  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_04.png'
+frame sw walk 4
+24:28.281  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_05.png'
+frame sw walk 5
+24:35.828  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_06.png'
+frame sw walk 6
+24:43.109  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_07.png'
+frame sw walk 7
+WARNING sw_walk: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R'), (6, 'R'), (7, 'R')]
+24:51.047  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_00.png'
+frame sw calm 0
+24:58.500  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_01.png'
+frame sw calm 1
+25:05.750  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_02.png'
+frame sw calm 2
+25:12.906  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_03.png'
+frame sw calm 3
+25:20.188  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_04.png'
+frame sw calm 4
+25:27.391  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_05.png'
+frame sw calm 5
+25:34.547  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_06.png'
+frame sw calm 6
+25:41.750  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_07.png'
+frame sw calm 7
+25:49.016  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_08.png'
+frame sw calm 8
+25:56.156  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_09.png'
+frame sw calm 9
+26:03.328  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_10.png'
+frame sw calm 10
+26:10.500  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_11.png'
+frame sw calm 11
+26:17.625  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_12.png'
+frame sw calm 12
+26:24.844  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_13.png'
+frame sw calm 13
+26:32.188  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_14.png'
+frame sw calm 14
+26:39.359  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_15.png'
+frame sw calm 15
+26:46.578  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_16.png'
+frame sw calm 16
+26:53.766  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_17.png'
+frame sw calm 17
+27:00.969  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_18.png'
+frame sw calm 18
+27:08.328  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_19.png'
+frame sw calm 19
+27:15.656  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_20.png'
+frame sw calm 20
+27:22.969  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_21.png'
+frame sw calm 21
+27:30.219  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_22.png'
+frame sw calm 22
+27:37.406  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_23.png'
+frame sw calm 23
+27:44.750  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_24.png'
+frame sw calm 24
+27:51.875  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_25.png'
+frame sw calm 25
+27:59.109  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_26.png'
+frame sw calm 26
+28:06.297  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_27.png'
+frame sw calm 27
+28:13.438  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_28.png'
+frame sw calm 28
+28:20.734  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_29.png'
+frame sw calm 29
+28:27.984  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_30.png'
+frame sw calm 30
+28:35.859  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_31.png'
+frame sw calm 31
+28:43.344  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_32.png'
+frame sw calm 32
+28:50.625  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_33.png'
+frame sw calm 33
+28:58.063  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_34.png'
+frame sw calm 34
+29:05.297  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_35.png'
+frame sw calm 35
+29:12.547  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_36.png'
+frame sw calm 36
+29:19.703  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_37.png'
+frame sw calm 37
+29:26.875  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_38.png'
+frame sw calm 38
+29:34.078  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_calm_39.png'
+frame sw calm 39
+WARNING sw_calm: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R'), (6, 'R'), (7, 'R'), (8, 'R'), (9, 'R'), (10, 'R'), (11, 'R'), (12, 'R'), (13, 'R'), (14, 'R'), (15, 'R'), (16, 'R'), (17, 'R'), (18, 'R'), (19, 'R'), (20, 'R'), (21, 'R'), (22, 'R'), (23, 'R'), (24, 'R'), (25, 'R'), (26, 'R'), (27, 'R'), (28, 'R'), (29, 'R'), (30, 'R'), (31, 'R'), (32, 'R'), (33, 'R'), (34, 'R'), (35, 'R'), (36, 'R'), (37, 'R'), (38, 'R'), (39, 'R')]
+29:44.563  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_in_00.png'
+frame sw walk_in 0
+29:51.797  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_in_01.png'
+frame sw walk_in 1
+29:59.391  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_in_02.png'
+frame sw walk_in 2
+30:07.594  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_in_03.png'
+frame sw walk_in 3
+30:14.844  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_in_04.png'
+frame sw walk_in 4
+30:21.938  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_in_05.png'
+frame sw walk_in 5
+WARNING sw_walk_in: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R')]
+30:29.625  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_out_00.png'
+frame sw walk_out 0
+30:36.844  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_out_01.png'
+frame sw walk_out 1
+30:44.109  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_out_02.png'
+frame sw walk_out 2
+30:51.719  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_out_03.png'
+frame sw walk_out 3
+30:58.984  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_out_04.png'
+frame sw walk_out 4
+31:06.156  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0\_frames\sw_walk_out_05.png'
+frame sw walk_out 5
+WARNING sw_walk_out: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R')]
+done C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake\s0
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

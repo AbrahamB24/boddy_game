@@ -220,7 +220,10 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
                   alignment: Alignment.centerRight,
                   child: Text(
                     'Tap anywhere to continue',
-                    style: Ui.dim(size: 11).copyWith(color: UiPalette.accent),
+                    style: Ui.dim(size: 9).copyWith(
+                      color: UiPalette.accent,
+                      fontStyle: FontStyle.italic,
+                    ),
                   ),
                 ),
               ],
@@ -817,9 +820,9 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
               picked ? 'In team' : 'Ready',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Ui.dim(size: 10).copyWith(
-                color: picked ? UiPalette.textSoft : UiPalette.better,
-              ),
+              style: Ui.dim(
+                size: 10,
+              ).copyWith(color: picked ? UiPalette.textSoft : UiPalette.better),
             ),
           ),
         ),

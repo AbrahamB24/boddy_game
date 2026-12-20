@@ -224,7 +224,7 @@ aus dem Dev-Modus, oder es fehlt.
 **Vorhanden (bundled):** castle, building_plot, small_wood_camp, large_wood_camp,
 small_quarry, large_stone_camp, small_house, large_house, fish_shop, church, marketplace,
 builder_camp, healing_hut, trading_post, breeding_hut, hatchery, scout_post, caravanserai,
-storehouse, gold_vault, refinery_e2, butcher_shop, thinker_circle, training_grounds.
+storehouse, gold_vault, refinery_e2, butcher_shop, training_grounds.
 
 **Ohne Bild (Auswahl nach Art), pro Epoche 2–8:**
 - Rohstofflager: `clay_camp_e2`, `clay_works_e2`, `lime_camp_e3`, `lime_works_e3`, `ore_camp_e4`,

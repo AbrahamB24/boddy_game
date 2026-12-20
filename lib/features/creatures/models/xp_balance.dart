@@ -60,7 +60,12 @@ class XpConfig {
     this.trainingPerHour = 250.0,
     this.workPerHour = 10.0,
     this.workLevelGrowth = 1.05,
-    this.killFactor = 9.0,
+    // Lowered 9 -> 6 on 2026-12-06 (user: the campaign alone should leave a
+    // monster about two levels short of the era cap, so the guild tower — which
+    // pays kill XP x kGuildTowerXpFactor — is how you close the gap). A
+    // campaign run at 9 ends at Lv 9 of 10, at 6 at about Lv 8. Live value:
+    // supabase/balance_kill_xp_factor_6.sql.
+    this.killFactor = 6.0,
     // Taken over from the author's live config on 2026-07-29 (the 📋 export).
     // The exponent was 2.3 and the boss factor 6: kill XP then outran the
     // 6·L^2.5 requirement curve badly at low level and fell behind at high
@@ -148,6 +153,16 @@ class XpConfig {
     );
   }
 }
+
+/// What a campaign battle that was already won pays when it is fought again
+/// (user 2026-12-06: single players may repeat fights, but the grind must not
+/// beat the guild tower). The first win pays in full.
+const double kReplayXpFactor = 0.4;
+
+/// What a guild tower fight pays relative to its kill XP. XP above the era's
+/// level cap is forfeited anyway, so the bonus only helps a monster that is
+/// still under the cap.
+const double kGuildTowerXpFactor = 1.5;
 
 /// The LIVE XP config every reader consults. Replaced in place on load
 /// (CreatureDefsController) / on save (the Species-Budget screen).

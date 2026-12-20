@@ -286,6 +286,15 @@ class VoxelBar extends StatelessWidget {
   /// they are darker.
   final bool onDark;
 
+  /// A second, paler level drawn BEHIND the lit blocks (battle HP: the damage
+  /// just taken lingering, or the heal about to be filled). Null = none.
+  final double? ghost;
+  final Color ghostColor;
+
+  /// 0..1: how far the lit blocks are washed toward white (a heal's shimmer,
+  /// the low-health pulse).
+  final double flash;
+
   const VoxelBar({
     super.key,
     required this.value,
@@ -293,22 +302,55 @@ class VoxelBar extends StatelessWidget {
     this.height = 12,
     this.block = 9,
     this.onDark = false,
+    this.ghost,
+    this.ghostColor = const Color(0xFFFFE0D0),
+    this.flash = 0,
+    this.animate = true,
+    this.alignStart = false,
   });
 
+  /// Starts flush at the left edge (the few leftover pixels go to the right)
+  /// so the bar lines up with the text above it, instead of being centred.
+  final bool alignStart;
+
+  /// Eases to a new [value]; off for bars that are fed every frame.
+  final bool animate;
+
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: height,
-    width: double.infinity,
-    child: CustomPaint(
-      painter: _VoxelBarPainter(
-        value.clamp(0.0, 1.0),
-        color,
-        block,
-        onDark,
-        MediaQuery.devicePixelRatioOf(context),
+  Widget build(BuildContext context) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    Widget bar(double v) => SizedBox(
+      height: height,
+      width: double.infinity,
+      child: CustomPaint(
+        painter: _VoxelBarPainter(
+          v.clamp(0.0, 1.0),
+          color,
+          block,
+          onDark,
+          dpr,
+          ghost?.clamp(0.0, 1.0),
+          ghostColor,
+          flash.clamp(0.0, 1.0),
+          alignStart,
+        ),
       ),
-    ),
-  );
+    );
+    // Bars with their own ghost/flash (battle) animate themselves; the rest
+    // ease to a new value instead of jumping (motion kit, 2026-12-06).
+    if (!animate ||
+        ghost != null ||
+        flash > 0 ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+      return bar(value);
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: value),
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutCubic,
+      builder: (_, v, _) => bar(v),
+    );
+  }
 }
 
 class _VoxelBarPainter extends CustomPainter {
@@ -317,7 +359,21 @@ class _VoxelBarPainter extends CustomPainter {
   final double block;
   final bool onDark;
   final double dpr;
-  _VoxelBarPainter(this.v, this.color, this.block, this.onDark, this.dpr);
+  final double? ghost;
+  final Color ghostColor;
+  final double flash;
+  _VoxelBarPainter(
+    this.v,
+    this.color,
+    this.block,
+    this.onDark,
+    this.dpr, [
+    this.ghost,
+    this.ghostColor = const Color(0xFFFFE0D0),
+    this.flash = 0,
+    this.alignStart = false,
+  ]);
+  final bool alignStart;
 
   @override
   void paint(Canvas canvas, Size logical) {
@@ -342,7 +398,9 @@ class _VoxelBarPainter extends CustomPainter {
     // 7 px blocks side by side, so a lit block never sat squarely on its socket
     // (user 2026-11-17). The few leftover pixels become a margin each side.
     final w = math.max(1.0, ((size.width - gap * (n - 1)) / n).floorToDouble());
-    final margin = ((size.width - (w * n + gap * (n - 1))) / 2).floorToDouble();
+    final margin = alignStart
+        ? 0.0
+        : ((size.width - (w * n + gap * (n - 1))) / 2).floorToDouble();
     final filled = v * n;
     // Every edge snapped to a whole pixel and drawn without anti-aliasing, so
     // a lit block sits exactly on its socket (user 2026-11-13: "die beiden
@@ -364,17 +422,36 @@ class _VoxelBarPainter extends CustomPainter {
         p..color = const Color(0x40000000),
       );
       final f = (filled - i).clamp(0.0, 1.0);
+      double wOf(double x) =>
+          x <= 0 ? 0 : (x >= 0.5 ? bw : (bw / 2).roundToDouble());
+      final fw = wOf(f);
+      // The ghost: a paler level behind the lit blocks.
+      if (ghost != null) {
+        final gw = wOf((ghost! * n - i).clamp(0.0, 1.0));
+        if (gw > fw) {
+          canvas.drawRect(
+            Rect.fromLTWH(left + fw, 0, gw - fw, h),
+            p..color = ghostColor,
+          );
+          canvas.drawRect(
+            Rect.fromLTWH(left + fw, 0, gw - fw, topStrip),
+            p..color = Color.lerp(ghostColor, Colors.white, 0.5)!,
+          );
+        }
+      }
       if (f <= 0) continue;
-      final fw = f >= 0.5 ? bw : (bw / 2).roundToDouble();
-      canvas.drawRect(Rect.fromLTWH(left, 0, fw, h), p..color = color);
+      final lit = flash > 0
+          ? Color.lerp(color, Colors.white, flash * 0.7)!
+          : color;
+      canvas.drawRect(Rect.fromLTWH(left, 0, fw, h), p..color = lit);
       // lit top strip, shaded bottom strip
       canvas.drawRect(
         Rect.fromLTWH(left, 0, fw, topStrip),
-        p..color = Color.lerp(color, Colors.white, 0.45)!,
+        p..color = Color.lerp(lit, Colors.white, 0.45)!,
       );
       canvas.drawRect(
         Rect.fromLTWH(left, h - botStrip, fw, botStrip),
-        p..color = Color.lerp(color, Colors.black, 0.35)!,
+        p..color = Color.lerp(lit, Colors.black, 0.35)!,
       );
     }
   }
@@ -385,7 +462,11 @@ class _VoxelBarPainter extends CustomPainter {
       o.color != color ||
       o.block != block ||
       o.onDark != onDark ||
-      o.dpr != dpr;
+      o.dpr != dpr ||
+      o.ghost != ghost ||
+      o.ghostColor != ghostColor ||
+      o.alignStart != alignStart ||
+      o.flash != flash;
 }
 
 class VoxelBackdrop extends StatelessWidget {

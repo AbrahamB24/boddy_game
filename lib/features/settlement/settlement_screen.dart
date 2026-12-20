@@ -14,6 +14,9 @@ import '../creatures/services/creatures_controller.dart';
 import '../creatures/services/expedition_controller.dart';
 import '../creatures/models/expedition.dart' show ExpeditionType;
 import '../creatures/widgets/battle_scene.dart' show BattleScene;
+import '../creatures/battle_screen.dart' show BattleScreen;
+import '../creatures/models/combatant.dart' show Combatant;
+import '../creatures/models/creature_instance.dart' show CreatureInstance;
 import '../creatures/widgets/card_scene.dart' show CardScene;
 import '../creatures/widgets/trading_card.dart' show TradingCard;
 import '../creatures/widgets/monster_sheet.dart'
@@ -22,6 +25,7 @@ import 'data/road_tiles.dart' show roadAsset, kRoadDecodeWidth;
 import 'data/resource_icons.dart';
 import '../../core/theme/ui_theme.dart';
 import '../../core/theme/ui_kit.dart';
+import '../../core/theme/kit_inputs.dart' show KitTabs;
 import '../../core/theme/ui_art.dart';
 import '../../core/ui/number_format.dart';
 import '../creatures/models/species_def.dart' show kSpeciesDefs;
@@ -35,6 +39,7 @@ import 'data/building_definitions.dart';
 import 'data/goods_definitions.dart';
 import 'data/item_definitions.dart' show kItemDefs;
 import 'services/daily_tasks.dart';
+import 'services/starter_goals.dart';
 import 'services/new_items.dart';
 import 'services/step_tracker_service.dart';
 import 'settlement_controller.dart';
@@ -48,6 +53,7 @@ import 'widgets/settlement_map.dart';
 import 'widgets/terrain_layer.dart';
 import '../common/events/game_events.dart';
 import '../common/widgets/kit_page.dart';
+import '../common/widgets/pop_tile.dart';
 import '../common/events/notification_button.dart'
     show NotificationBadge, gameEventHasDestination, openGameEvent;
 import 'widgets/voxel_hud.dart';
@@ -57,15 +63,23 @@ import 'services/work_overview.dart';
 import 'work_screen.dart';
 import 'management_screen.dart';
 import '../creatures/expeditions_screen.dart';
-import '../creatures/models/creature_enums.dart' show kHealingHutBuildingId;
+import '../creatures/models/creature_enums.dart';
+import '../creatures/hatchery_screen.dart';
+import '../creatures/combat_school_screen.dart';
+import '../guild/guild_screen.dart';
+import 'crafting_screen.dart';
+import 'market_screen.dart';
+import 'sheets/building_detail_dialog.dart' show startTrainingBattle;
 import '../creatures/overworld_screen.dart';
 import '../creatures/healing_hut_screen.dart';
+import '../onboarding/intro_companion.dart' show IntroChapterBanner;
 import '../onboarding/intro_card_panel.dart';
 import '../onboarding/intro_graduation_dialog.dart';
 import '../onboarding/username_prompt_dialog.dart';
 import '../onboarding/intro_flow.dart';
 import '../onboarding/intro_spotlight.dart';
 import '../../core/ui/pressable.dart';
+import '../../core/ui/motion.dart';
 import '../social/social_screen.dart';
 import '../social/services/message_notifier.dart';
 import '../social/services/pvp_notifier.dart';
@@ -865,26 +879,16 @@ class _SettlementScreenState extends State<SettlementScreen>
           ),
         );
 
-    Widget tile(MapEntry<String, double> e) => Container(
-      width: 138,
-      padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
-      decoration: raisedTile(radius: 12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(resourceEmoji(e.key), style: const TextStyle(fontSize: 22)),
-          Text(
-            '+${shortNumberAbove(e.value)}',
-            style: Ui.value(size: 18).copyWith(color: UiPalette.text),
-          ),
-          Text(
-            resourceName(e.key),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
-          ),
-        ],
+    // The Bag's tile (user 2026-12-07): the glyph hanging over the plate's top
+    // edge, the name, then the amount.
+    Widget tile(MapEntry<String, double> e) => PopTile(
+      width: 112,
+      art: Center(
+        child: Text(resourceEmoji(e.key), style: const TextStyle(fontSize: 38)),
       ),
+      name: resourceName(e.key),
+      line: '+${shortNumberAbove(e.value)}',
+      lineColor: UiPalette.accent,
     );
 
     final gathered = SingleChildScrollView(
@@ -901,7 +905,9 @@ class _SettlementScreenState extends State<SettlementScreen>
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: [for (final e in [...main, ...others]) tile(e)],
+              children: [
+                for (final e in [...main, ...others]) tile(e),
+              ],
             ),
           ],
         ],
@@ -1372,6 +1378,20 @@ class _SettlementScreenState extends State<SettlementScreen>
                 ),
               )
             : Center(child: _introCard()),
+      // The reward beat when a tutorial chapter ends. Only while this screen
+      // is the one in front: a chapter often ends inside the battle or the
+      // map, and a banner (and its fanfare) played under those would be
+      // missed — it waits and plays when the player is back here.
+      if (_ctrl.introChapterJustDone != null &&
+          ModalRoute.of(context)?.isCurrent == true)
+        IntroChapterBanner(
+          key: ValueKey(_ctrl.introChapterJustDone),
+          chapter: _ctrl.introChapterJustDone!,
+          onDone: () {
+            _ctrl.introChapterJustDone = null;
+            if (mounted) setState(() {});
+          },
+        ),
     ],
   );
 
@@ -1461,10 +1481,10 @@ class _SettlementScreenState extends State<SettlementScreen>
   String get _introSpotlightAnchor => _soloQuickPadAnchor ?? 'intro-panel';
 
   String? get _introSpotlightHint => switch (_soloQuickPadAnchor) {
-    'quick-monsters' => 'Tap Monsters to choose your starter',
-    'quick-map' => 'Tap Map to open the overworld',
-    'map-healing-hut' => 'Tap the Hospital to open it',
-    'quick-trips' => 'Tap Expedition to send a hunt.',
+    'quick-monsters' => 'Open Monsters to choose your starter',
+    'quick-map' => 'Open the Map to find your first battle',
+    'map-healing-hut' => 'Open the Hospital to station your monster',
+    'quick-trips' => 'Open Trips to send out a hunt',
     _ => null,
   };
 
@@ -1707,6 +1727,8 @@ class _SettlementScreenState extends State<SettlementScreen>
   /// today's chest, which opens once all three are claimed.
   void _showDailyTasks() {
     DailyChest? got;
+    // Opens on the starter goals while one is waiting to be claimed.
+    var showStarter = _ctrl.starterGoalsClaimable > 0;
     showDialog<void>(
       context: context,
       barrierColor: UiPalette.dim,
@@ -1714,29 +1736,61 @@ class _SettlementScreenState extends State<SettlementScreen>
         builder: (ctx, setLocal) {
           final state = _ctrl.dailyTasks;
           final tasks = state.tasks;
-          return KitDialog(
-            title: "Today's goals",
-            maxWidth: 780,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: Row(
+          final progress = _ctrl.starterProgress;
+          final starter = visibleStarterGoals(state.goalsClaimed);
+          // The Getting-started list can be long and scrolls; Today is three
+          // goals, the streak and the chest: all on one page, scaled down to
+          // fit instead of scrolling (user 2026-12-12).
+          final starterTab = showStarter && starter.isNotEmpty;
+          Widget maybeScroll(Widget w) =>
+              starterTab ? SingleChildScrollView(child: w) : w;
+          Widget twoColumns() => Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    child: maybeScroll(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            'Three fresh goals every day. Finish all three for '
-                            "today's chest.",
-                            style: Ui.dim(
-                              size: 11,
-                            ).copyWith(color: UiPalette.textSoft),
-                          ),
-                          const SizedBox(height: 10),
-                          for (var i = 0; i < tasks.length; i++)
-                            _dailyTaskRow(i, tasks[i], setLocal),
+                          if (starter.isNotEmpty) ...[
+                            KitTabs<bool>(
+                              expand: true,
+                              items: const [
+                                (true, 'Getting started'),
+                                (false, 'Today'),
+                              ],
+                              value: showStarter,
+                              badges: {
+                                true: _ctrl.starterGoalsClaimable,
+                                false: state.claimableCount,
+                              },
+                              onChanged: (v) => setLocal(() => showStarter = v),
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                          if (showStarter && starter.isNotEmpty) ...[
+                            Text(
+                              'Do these in any order — each one pays the wood '
+                              'and stone for your next buildings.',
+                              style: Ui.dim(
+                                size: 11,
+                              ).copyWith(color: UiPalette.textSoft),
+                            ),
+                            const SizedBox(height: 10),
+                            for (final g in starter)
+                              _starterGoalRow(g, progress, setLocal),
+                          ] else ...[
+                            Text(
+                              'Three fresh goals every day. Finish all three '
+                              "for today's chest.",
+                              style: Ui.dim(
+                                size: 11,
+                              ).copyWith(color: UiPalette.textSoft),
+                            ),
+                            const SizedBox(height: 10),
+                            for (var i = 0; i < tasks.length; i++)
+                              _dailyTaskRow(i, tasks[i], setLocal),
+                          ],
                         ],
                       ),
                     ),
@@ -1744,15 +1798,29 @@ class _SettlementScreenState extends State<SettlementScreen>
                   const SizedBox(width: 16),
                   SizedBox(
                     width: 270,
-                    child: SingleChildScrollView(
-                      child: _streakAndChest(state, got, (chest) {
+                    child: maybeScroll(
+                      _streakAndChest(state, got, (chest) {
                         got = chest;
                         setLocal(() {});
                       }, setLocal),
                     ),
                   ),
                 ],
-              ),
+              );
+          return KitDialog(
+            title: 'Goals',
+            maxWidth: 780,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: starterTab
+                  ? twoColumns()
+                  : LayoutBuilder(
+                      builder: (context, box) => FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(width: box.maxWidth, child: twoColumns()),
+                      ),
+                    ),
             ),
           );
         },
@@ -1861,8 +1929,12 @@ class _SettlementScreenState extends State<SettlementScreen>
               if (state.chestReady)
                 Pressable(
                   onTap: () async {
+                    final flowCtx = context;
                     final chest = await _ctrl.claimDailyChest();
                     if (chest != null) {
+                      if (chest.gold > 0 && flowCtx.mounted) {
+                        ResourceFlow.fly(flowCtx, {'gold': chest.gold});
+                      }
                       if (chest.gold > 0) {
                         Feel.sfx(Sfx.coinsBig, haptic: FeelHaptic.light);
                       } else {
@@ -1938,6 +2010,100 @@ class _SettlementScreenState extends State<SettlementScreen>
     ],
   );
 
+  /// One one-time starter goal: title, progress bar, what it pays, Claim.
+  Widget _starterGoalRow(
+    StarterGoal g,
+    StarterProgress progress,
+    StateSetter setLocal,
+  ) {
+    final done = g.doneFor(progress);
+    final have = g.progressOf(progress);
+    final rewardText = [
+      for (final e in g.reward.entries)
+        '${resourceEmoji(e.key)} ${e.value.toStringAsFixed(0)}',
+      for (final e in g.items.entries)
+        '${kItemDefs[e.key]?.emoji ?? '🎁'} ×${e.value}',
+    ].join('  ');
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      decoration: raisedTile(radius: 12, lit: done),
+      child: Row(
+        children: [
+          const Text('🎯', style: TextStyle(fontSize: 20)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        g.title,
+                        style: Ui.label(size: 13).copyWith(
+                          color: UiPalette.text,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '$have/${g.target}',
+                      style: Ui.value(size: 12).copyWith(color: UiPalette.text),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                VoxelBar(
+                  value: g.target == 0 ? 1.0 : have / g.target,
+                  height: 8,
+                  block: 6,
+                  alignStart: true,
+                  color: done ? UiPalette.better : UiPalette.gold,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'reward: $rewardText',
+                  style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Pressable(
+            onTap: done
+                ? () async {
+                    final flowCtx = context;
+                    final err = await _ctrl.claimStarterGoal(g.id);
+                    if (err == null) {
+                      Feel.sfx(Sfx.coinsBig);
+                      if (flowCtx.mounted) ResourceFlow.fly(flowCtx, g.reward);
+                    }
+                    setLocal(() {});
+                  }
+                : null,
+            child: Opacity(
+              opacity: done ? 1 : 0.4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                decoration: done ? goldButton() : menuButton(),
+                child: Text(
+                  'Claim',
+                  style: Ui.label(size: 12).copyWith(
+                    color: done ? goldButtonInk() : UiPalette.textSoft,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _dailyTaskRow(int index, DailyTask t, StateSetter setLocal) {
     final rewardText = t.reward.entries
         .map(
@@ -1959,23 +2125,34 @@ class _SettlementScreenState extends State<SettlementScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  t.kind.label,
-                  style: Ui.label(size: 13).copyWith(
-                    color: UiPalette.text,
-                    fontWeight: FontWeight.w400,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        t.kind.label,
+                        style: Ui.label(size: 13).copyWith(
+                          color: UiPalette.text,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${t.progress}/${t.target}',
+                      style: Ui.value(size: 12).copyWith(color: UiPalette.text),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 4),
                 VoxelBar(
                   value: frac,
                   height: 8,
                   block: 6,
+                  alignStart: true,
                   color: t.done ? UiPalette.better : UiPalette.gold,
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${t.progress}/${t.target} · reward: $rewardText',
+                  'reward: $rewardText',
                   style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
                 ),
               ],
@@ -1983,15 +2160,24 @@ class _SettlementScreenState extends State<SettlementScreen>
           ),
           const SizedBox(width: 10),
           if (t.claimed)
-            Text(
-              '✓',
-              style: Ui.label(size: 18).copyWith(color: UiPalette.better),
+            FxPop(
+              child: Text(
+                '✓',
+                style: Ui.label(size: 18).copyWith(color: UiPalette.better),
+              ),
             )
           else
             Pressable(
               onTap: t.claimable
                   ? () async {
-                      await _ctrl.claimDailyTask(index);
+                      final flowCtx = context;
+                      final err = await _ctrl.claimDailyTask(index);
+                      // The one claim button that was silent (the chest and
+                      // the starter goals already chimed).
+                      if (err == null) Feel.collect();
+                      if (err == null && flowCtx.mounted) {
+                        ResourceFlow.fly(flowCtx, t.reward);
+                      }
                       setLocal(() {});
                     }
                   : null,
@@ -2222,51 +2408,59 @@ class _SettlementScreenState extends State<SettlementScreen>
     String resourceId,
     double amount,
     double rate,
-  ) => _headerCell(
-    bar: _stockBar(resourceId, amount),
-    onTap: () => _showResourceBreakdown(
-      resourceId: resourceId,
-      emoji: emoji,
-      title: title,
-    ),
-    child: Builder(
-      builder: (_) {
-        // "+12/h" while the store has been full for an hour describes
-        // something that is not happening — production STOPS at the ceiling.
-        // So a full cell says FULL instead, in the colour that means "act on
-        // this", and the sheet behind it says which building fixes it.
-        final cap = _ctrl.storageCapacity(resourceId);
-        final full = cap > 0 && amount >= cap;
-        // OVER the ceiling is its own state since resource packs exist (user
-        // 2026-07-30): a redeemed package may overfill a store on purpose, and
-        // "full" would understate it — the cell has to say that this is a
-        // surplus being spent down, not a store that has simply stopped.
-        final over = cap > 0 && amount > cap;
-        // A NET LOSS SAYS SO (user 2026-08-01: "wenn eine Ressource minus macht,
-        // dann bitte nicht +- schreiben im header sondern nur -" + "und rot
-        // markieren"). The '+' used to be printed unconditionally, so a
-        // shrinking pile read "+-1.2/h" — a sign that cancels itself out on the
-        // one number where the direction is the whole point.
-        final losing = rate < 0;
-        final digits = rate.abs() >= 10 ? 0 : 1;
-        return _cellBody(
-          emoji: emoji,
-          // UI colour, not the resource's own tint (user 2026-09-12, undoing
-          // 2026-08-31's "die Icons passend einfärben" — now reads as noise
-          // rather than variety once every header cell's badge fights for
-          // attention in its own hue). Matches the target cards' own cream/tan
-          // treatment (see expeditions_screen.dart's _targetCard).
-          value: _short(amount),
-          sub: over
-              ? 'over ${_short(cap)}'
-              : '${losing ? '' : '+'}${rate.toStringAsFixed(digits)}/h',
-          // Coral for AT or OVER the cap (user 2026-09-06: "wenn ein Maximum
-          // erreicht wurde, dies bitte in der Farbe Koralle darstellen") —
-          // one colour for both, since [over] used to fall through this
-          // chain with no colour of its own at all.
-          subColor: losing || full || over ? UiPalette.warn : null,
-        );
-      },
+  ) => FxTarget(
+    id: resourceId,
+    child: _headerCell(
+      bar: _stockBar(resourceId, amount),
+      onTap: () => _showResourceBreakdown(
+        resourceId: resourceId,
+        emoji: emoji,
+        title: title,
+      ),
+      child: Builder(
+        builder: (_) {
+          // "+12/h" while the store has been full for an hour describes
+          // something that is not happening — production STOPS at the ceiling.
+          // So a full cell says FULL instead, in the colour that means "act on
+          // this", and the sheet behind it says which building fixes it.
+          final cap = _ctrl.storageCapacity(resourceId);
+          final full = cap > 0 && amount >= cap;
+          // OVER the ceiling is its own state since resource packs exist (user
+          // 2026-07-30): a redeemed package may overfill a store on purpose, and
+          // "full" would understate it — the cell has to say that this is a
+          // surplus being spent down, not a store that has simply stopped.
+          final over = cap > 0 && amount > cap;
+          // A NET LOSS SAYS SO (user 2026-08-01: "wenn eine Ressource minus macht,
+          // dann bitte nicht +- schreiben im header sondern nur -" + "und rot
+          // markieren"). The '+' used to be printed unconditionally, so a
+          // shrinking pile read "+-1.2/h" — a sign that cancels itself out on the
+          // one number where the direction is the whole point.
+          final losing = rate < 0;
+          final digits = rate.abs() >= 10 ? 0 : 1;
+          return FxCounter(
+            value: amount,
+            flowId: resourceId,
+            jump: (rate.abs() / 60).clamp(5.0, double.infinity).toDouble(),
+            builder: (_, shown) => _cellBody(
+              emoji: emoji,
+              // UI colour, not the resource's own tint (user 2026-09-12, undoing
+              // 2026-08-31's "die Icons passend einfärben" — now reads as noise
+              // rather than variety once every header cell's badge fights for
+              // attention in its own hue). Matches the target cards' own cream/tan
+              // treatment (see expeditions_screen.dart's _targetCard).
+              value: _short(shown),
+              sub: over
+                  ? 'over ${_short(cap)}'
+                  : '${losing ? '' : '+'}${rate.toStringAsFixed(digits)}/h',
+              // Coral for AT or OVER the cap (user 2026-09-06: "wenn ein Maximum
+              // erreicht wurde, dies bitte in der Farbe Koralle darstellen") —
+              // one colour for both, since [over] used to fall through this
+              // chain with no colour of its own at all.
+              subColor: losing || full || over ? UiPalette.warn : null,
+            ),
+          );
+        },
+      ),
     ),
   );
 
@@ -2411,9 +2605,10 @@ class _SettlementScreenState extends State<SettlementScreen>
   /// TASKS: the bell's twin underneath — same block, same size, the claimable
   /// count as a square tag on its corner.
   Widget _tasksButton() {
-    final claimable = _ctrl.dailyTasks.claimableCount;
+    final claimable =
+        _ctrl.dailyTasks.claimableCount + _ctrl.starterGoalsClaimable;
     return Semantics(
-      label: 'Daily tasks',
+      label: 'Goals',
       button: true,
       child: Stack(
         clipBehavior: Clip.none,
@@ -2548,15 +2743,46 @@ class _SettlementScreenState extends State<SettlementScreen>
     return SizedBox(
       width: width,
       height: _kResourceRowHeight,
-      child: Center(
-        child: VoxelEnergyBlock(
-          percent: percent,
-          maxPercent: kEnergyMaxPercent,
-          timeLeft: energy == null || energy.isEmpty
-              ? '–'
-              : hoursWords(energy.hoursLeft),
-          onTap: _showEnergyOverview,
-        ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: Center(
+              child: VoxelEnergyBlock(
+                percent: percent,
+                maxPercent: kEnergyMaxPercent,
+                timeLeft: energy == null || energy.isEmpty
+                    ? '–'
+                    : hoursWords(energy.hoursLeft),
+                onTap: _showEnergyOverview,
+              ),
+            ),
+          ),
+          // Test shortcut (user 2026-12-05): credits 500 steps at once, through
+          // the same path the pedometer uses.
+          Positioned(
+            left: 0,
+            bottom: 0,
+            child: GestureDetector(
+              onTap: () => _ctrl.addSteps(500),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xCC2B1B10),
+                  border: Border.all(color: const Color(0xFFE8C77A), width: 1),
+                ),
+                child: const Text(
+                  '+500 👣',
+                  style: TextStyle(
+                    color: Color(0xFFF6E7C1),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -2575,16 +2801,111 @@ class _SettlementScreenState extends State<SettlementScreen>
   /// dev tools. These buttons are the player's.
   Widget _quickRails() {
     final r = _railItems();
-    if (r.main == null && r.right.isEmpty) return const SizedBox.shrink();
+    final rm = r.rightMain;
+    if (r.main == null && r.right.isEmpty && rm == null) {
+      return const SizedBox.shrink();
+    }
+    // Only one drawer is open at a time, so the open row may take everything
+    // but the other side's closed button + tab and the screen margins.
+    final maxRow =
+        MediaQuery.sizeOf(context).width - 2 * (QuickRail.tile + 34 + 10) - 48;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        if (r.main != null) QuickDock(main: r.main!, more: r.more),
+        if (r.main != null)
+          QuickDock(
+            main: r.main!,
+            more: r.more,
+            open: _openDock == 'left',
+            onToggle: () =>
+                setState(() => _openDock = _openDock == 'left' ? null : 'left'),
+            maxRowWidth: maxRow,
+          ),
         const Spacer(),
-        if (r.right.isNotEmpty) QuickRail(items: r.right),
+        if (rm != null)
+          QuickDock(
+            main: rm,
+            more: r.rightMore,
+            mirrored: true,
+            open: _openDock == 'right',
+            onToggle: () => setState(
+              () => _openDock = _openDock == 'right' ? null : 'right',
+            ),
+            maxRowWidth: maxRow,
+          )
+        else if (r.right.isNotEmpty)
+          QuickRail(items: r.right),
       ],
     );
   }
+
+  /// Which drawer is unfolded: 'left', 'right' or none.
+  String? _openDock;
+
+  /// A functional building of [id] stands on the map.
+  bool _hasBuilding(String id) =>
+      _ctrl.buildings.any((b) => b.buildingTypeId == id && b.isComplete);
+
+  /// What the standing buildings open, as buttons (user 2026-12-05: every
+  /// action reached through a building is also a button down here). Creature
+  /// care and growing on the LEFT with the Monsters button, trade, crafting and
+  /// the workforce on the RIGHT with Build.
+  List<QuickPadItem> _careItems() => [
+    if (_hasBuilding(kHealingHutBuildingId))
+      QuickPadItem(
+        Icons.healing,
+        'Healing',
+        () => pushMenu(context, const HealingHutScreen()),
+      ),
+    if (_hasBuilding(kBreedingHutBuildingId))
+      QuickPadItem(
+        Icons.favorite,
+        'Breeding',
+        () => pushMenu(
+          context,
+          const HatcheryScreen(startOn: NurseryTab.breeding),
+        ),
+      ),
+    if (_hasBuilding(kHatcheryBuildingId))
+      QuickPadItem(
+        Icons.egg,
+        'Hatchery',
+        () => pushMenu(context, const HatcheryScreen()),
+      ),
+    if (_hasBuilding(kCombatSchoolBuildingId))
+      QuickPadItem(
+        Icons.school,
+        'Combat School',
+        () => pushMenu(context, const CombatSchoolScreen()),
+      ),
+    if (_hasBuilding(kTrainingGroundsBuildingId))
+      QuickPadItem(
+        Icons.fitness_center,
+        'Training',
+        () => startTrainingBattle(context),
+      ),
+    if (_hasBuilding(kWorkshopBuildingId))
+      QuickPadItem(
+        Icons.handyman,
+        'Crafting',
+        () => pushMenu(context, const CraftingScreen()),
+      ),
+  ];
+
+  List<QuickPadItem> _townItems() => [
+    if (_hasBuilding(kTradingPostBuildingId))
+      QuickPadItem(
+        Icons.storefront,
+        'Market',
+        () => pushMenu(context, const MarketScreen()),
+      ),
+    if (_hasBuilding(kGuildHallBuildingId))
+      QuickPadItem(
+        Icons.shield,
+        'Guild',
+        () => pushMenu(context, const GuildScreen()),
+      ),
+  ];
 
   // "main" used to always be Social, with Manage folded — swapped (user
   // 2026-09-22: "manage und social sollen noch den Platz wechseln"): Manage
@@ -2601,7 +2922,13 @@ class _SettlementScreenState extends State<SettlementScreen>
         .length;
   }
 
-  ({QuickPadItem? main, List<QuickPadItem> more, List<QuickPadItem> right})
+  ({
+    QuickPadItem? main,
+    List<QuickPadItem> more,
+    List<QuickPadItem> right,
+    QuickPadItem? rightMain,
+    List<QuickPadItem> rightMore,
+  })
   _railItems() {
     final solo = _soloQuickPadAnchor;
     // Only the CURRENT step's own tile carries the anchor (user 2026-09-02:
@@ -2655,6 +2982,8 @@ class _SettlementScreenState extends State<SettlementScreen>
         main: _tripsUnlocked ? expedition : null,
         more: const <QuickPadItem>[],
         right: soloItems,
+        rightMain: null,
+        rightMore: const <QuickPadItem>[],
       );
     }
     // No button at all until it is the one actually being used (user
@@ -2665,6 +2994,8 @@ class _SettlementScreenState extends State<SettlementScreen>
         main: null,
         more: const <QuickPadItem>[],
         right: const <QuickPadItem>[],
+        rightMain: null,
+        rightMore: const <QuickPadItem>[],
       );
     }
     // Opens/closes the build carousel (amber while it is open).
@@ -2682,31 +3013,23 @@ class _SettlementScreenState extends State<SettlementScreen>
         main: null,
         more: const <QuickPadItem>[],
         right: const <QuickPadItem>[],
+        rightMain: null,
+        rightMore: const <QuickPadItem>[],
       );
     }
+    // TWO DRAWERS (user 2026-12-05): one button each side — Monsters left,
+    // Build right, the two used most — and a fold tab that opens the rest,
+    // sorted by meaning. LEFT = the monsters and the world around them
+    // (Expedition, Map, then what the care buildings open); RIGHT = the
+    // settlement (what the town buildings open, Social, Bag, Profile).
+    // SIDES SWAPPED (user 2026-12-05): the settlement (Build + its drawer) on
+    // the left, the monsters (Monsters + its drawer) on the right.
     return (
-      // Build, Monsters, Map: the three you go to all the time (user
-      // 2026-09-19, Forge-of-Empires layout).
-      right: [build, monsters, map],
-      // Verwalten (Manage), always visible — swapped with Social (user
-      // 2026-09-22).
-      main: QuickPadItem(
-        Icons.travel_explore,
-        'Expedition',
-        _showManagement,
-        compass: true,
-        // A hunt that has landed waits for the player to meet its finds —
-        // gather and trade trips pay out on their own, a hunt does not. The
-        // count says so on the button (UX pass 2026-11-25); the controller's
-        // tick rebuilds this screen, so it appears within seconds of landing.
-        badge: _huntsWaiting(),
-      ),
-      // Everything else, behind the fold button next to Manage.
+      main: build,
       more: [
-        // Waiting on you: a challenge to answer, an opponent already in
-        // their lobby, your move in a fight, unread messages — the badge
-        // rides along into the fold and sums onto its button while closed,
-        // same as Bag's and Daily tasks' already do.
+        ..._townItems(),
+        // Waiting on you: a challenge to answer, an opponent in their lobby,
+        // your move in a fight, unread messages — summed onto the fold tab.
         QuickPadItem(
           Icons.group,
           'Social',
@@ -2714,24 +3037,29 @@ class _SettlementScreenState extends State<SettlementScreen>
           badge:
               PvpNotifier.instance.attention + MessageNotifier.instance.unread,
         ),
-        // Umbaumodus's entry point lives in the Build menu itself now (user
-        // 2026-09-22: "ich will über das Baumenü in den Umbaumodus kommen") —
-        // see BuildingCarousel's own right-edge button, which calls
-        // _enterLayoutMode directly. A long-press on a building is still the
-        // quick way to move just that one.
-        // The account settings — a tile like Manage (user 2026-09-18).
-        QuickPadItem(Icons.person, 'Profile', _showProfile),
         QuickPadItem(
           Icons.backpack,
           'Bag',
           () => openBag(context),
-          // NEW items, not the total held (user 2026-08-29) — a badge that
-          // always shows "how many things you own" never goes away, which is
-          // not what a badge is for. Clears the moment the Bag opens; see
-          // NewItems and BagScreen.
+          // NEW items, not the total held; clears when the Bag opens.
           badge: NewItems().total,
         ),
-        // Daily tasks live under the bell now (user 2026-11-30).
+        QuickPadItem(Icons.person, 'Profile', _showProfile),
+      ],
+      right: const <QuickPadItem>[],
+      rightMain: monsters,
+      rightMore: [
+        QuickPadItem(
+          Icons.travel_explore,
+          'Expedition',
+          _showManagement,
+          compass: true,
+          // A hunt that has landed waits for the player to meet its finds —
+          // gather and trade trips pay out on their own, a hunt does not.
+          badge: _huntsWaiting(),
+        ),
+        map,
+        ..._careItems(),
       ],
     );
   }
@@ -2760,6 +3088,46 @@ class _WarmUpStage extends StatelessWidget {
       for (final c in CreaturesController().creatures)
         if (seen.add('${c.speciesId}#${c.stage}')) c,
     ].take(_maxCards);
+    // The battle screen itself, once (performance round 7): its first real
+    // frame compiled ~240 ms of WebGL programs. Three of the player's own
+    // standing monsters against one of their species, faded and scaled the
+    // way the page turn brings it in.
+    final team = [
+      for (final c in CreaturesController().creatures)
+        if (!c.isKo && c.species != null) c,
+    ].take(3).toList();
+    final battle = team.isEmpty
+        ? null
+        : BattleScreen(
+            warmUp: true,
+            team: team,
+            enemies: [
+              Combatant.fromSpecies(
+                team.first.species!,
+                level: team.first.level,
+                id: 'warm-up-enemy',
+              ),
+            ],
+          );
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: Stack(
+          children: [
+            if (battle != null)
+              Positioned.fill(
+                child: Opacity(
+                  opacity: .5,
+                  child: Transform.scale(scale: .99, child: battle),
+                ),
+              ),
+            _cards(cards),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _cards(Iterable<CreatureInstance> cards) {
     return IgnorePointer(
       child: ExcludeSemantics(
         child: Align(

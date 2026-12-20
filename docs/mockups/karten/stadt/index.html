@@ -1,0 +1,41 @@
+<!DOCTYPE html><html><meta charset="utf-8"><title>Fortgeschrittene Stadt auf der Flusstal-Insel</title>
+<body style="margin:0;background:#0d1216"><canvas id="c"></canvas>
+<script src="layout_data.js"></script>
+<script>
+const VIEWS={over:{scale:.5,ox:1900,oy:400,w:3000,h:1600},close:{scale:1,ox:2800,oy:500,w:1800,h:1000}};
+const name=new URLSearchParams(location.search).get('v')||'over';
+const V=VIEWS[name];const R='../../../../assets/images/';
+const ART={breeding_hut:[.95556,.48896,.02372],builder_camp:[.96341,.50994,.02459],caravanserai:[.82896,.49316,.04839],castle:[.93492,.5,.02517],gold_vault:[1,.5,.00968],hatchery:[.86124,.46124,.00103],healing_hut:[.95998,.49939,.01995],large_house:[.85056,.50201,.04163],fish_shop:[.95331,.5,.02398],butcher_shop:[.88487,.49757,.0353],refinery_e2:[1,.5,0],scout_post:[.8438,.49652,.05217],small_house:[.93854,.49806,.03286],small_quarry:[.92072,.5,.02948],small_wood_camp:[.9533,.5059,.02462],storehouse:[.95406,.49921,.02474],thinker_circle:[.81541,.47421,.08404],trading_post:[.96213,.5,.01926],training_grounds:[.82842,.48633,.04899]};
+const c=document.getElementById('c');c.width=V.w;c.height=V.h;const g=c.getContext('2d');g.imageSmoothingQuality='high';
+const img=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>{console.warn('fehlt',s);r(null)};i.src=s;});
+const OX=120*32;               // isoOriginX = kGridRows*32
+const sx=(x,y)=>((x-y)*32+OX-V.ox)*V.scale, sy=(x,y)=>((x+y)*16-V.oy)*V.scale;
+(async()=>{
+ const L=window.LAYOUT;
+ const terrain=await img('terrain_'+name+'.png'); if(terrain) g.drawImage(terrain,0,0);
+ // roads
+ const rs=new Set(L.roads.map(([x,y])=>x+','+y));
+ const roadImg={};
+ for(const [x,y] of L.roads){
+   let m=0; if(rs.has((x+1)+','+y))m|=1; if(rs.has(x+','+(y+1)))m|=2; if(rs.has((x-1)+','+y))m|=4; if(rs.has(x+','+(y-1)))m|=8;
+   roadImg[m]??=await img(R+'roads/road_'+String(m).padStart(2,'0')+'.webp');
+   const im=roadImg[m]; if(!im) continue;
+   const w=64*V.scale, h=32*V.scale; g.drawImage(im,sx(x,y+1),sy(x,y),w,h);   // west corner = (x, y+1)
+ }
+ // buildings
+ const types=[...new Set(L.buildings.map(b=>b.type))]; const T={};
+ for(const t of types) T[t]=await img(R+'buildings/'+t+'.webp');
+ const order=[...L.buildings].sort((a,b)=>(a.x+a.w+a.y+a.h)-(b.x+b.w+b.y+b.h)||a.x-b.x);
+ for(const b of order){
+   const im=T[b.type]; if(!im) continue;
+   const [bw,ax,lift]=ART[b.type]||[1,.5,0];
+   const bw_px=(b.w+b.h)*32*V.scale;               // footprint bbox width
+   const w=bw_px/bw, h=w*im.height/im.width;
+   const cx=((b.x-b.y)*32+(b.w-b.h)*16+OX-V.ox)*V.scale;
+   const bottom=((b.x+b.y+b.w+b.h)*16-V.oy)*V.scale + w*lift;
+   if(cx<-w||cx>V.w+w||bottom<0||bottom-h>V.h) continue;
+   g.drawImage(im,cx-w*ax,bottom-h,w,h);
+ }
+ document.title+=' ✓'; document.body.dataset.ready=1;
+})();
+</script></html>

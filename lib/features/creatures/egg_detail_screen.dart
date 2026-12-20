@@ -206,9 +206,7 @@ class _EggDetailScreenState extends State<EggDetailScreen> {
       // the Hatchery's own, which commits a slot): all this one does is take
       // you there, and being able to go and look at why is the point.
       const SizedBox(height: 8),
-      Center(
-        child: TileButton('Discard egg', onTap: () => _discard(job)),
-      ),
+      Center(child: TileButton('Discard egg', onTap: () => _discard(job))),
       // A last line for the eggs that predate the frozen genes — the table
       // above already says it, but this is where the consequence lands.
       if (!job.hasChildGenes) ...[

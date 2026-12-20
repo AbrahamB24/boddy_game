@@ -126,11 +126,12 @@ class RoadWalker {
   double get gx => fromX + (toX - fromX) * t;
   double get gy => fromY + (toY - fromY) * t;
 
-  /// The cell it is sorted by among the buildings: whichever of the two it
-  /// is between lies further FORWARD, so a building beside the road it has
-  /// not yet passed never paints over it.
-  (int, int) get drawCell =>
-      (toX + toY >= fromX + fromY) ? (toX, toY) : (fromX, fromY);
+  /// The cell it is sorted by among the buildings: the one its FEET are in.
+  /// (It used to be whichever of the two lay further forward, so for the first
+  /// half of every step the monster was drawn as if already in the next cell —
+  /// in front of a building it was still behind; user 2026-12-12: "teilweise
+  /// noch vor einem Objekt, wenn es dahinter sein sollte".)
+  (int, int) get drawCell => t >= 0.5 ? (toX, toY) : (fromX, fromY);
 
   bool get moving => pause <= 0 && (toX != fromX || toY != fromY);
 }

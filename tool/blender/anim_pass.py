@@ -151,19 +151,41 @@ def render_layers(bid, groups, glow, tmp_dir, samples):
     if groups:
         for g, _ in groups.values():
             g.visible_camera = False
+            if _['kind'] == 'rock':
+                g.visible_shadow = False      # a rocking boat must not leave its shadow behind in the still picture
         base_png = os.path.join(tmp_dir, f'{bid}__base.png')
         K.render(base_png)
         for g, _ in groups.values():
             g.visible_camera = True
+            g.visible_shadow = True
 
         for name, (g, spec) in groups.items():
             for o in vox:
                 o.is_holdout = o is not g
+            others = [gg for gg, sp in groups.values() if gg is not g and sp['kind'].startswith('frame')]
+            for o in others:                       # the other poses are not in this picture at all
+                o.is_holdout = False
+                o.visible_camera = False
+                o.visible_shadow = False
             _border_around([g])
             path = os.path.join(tmp_dir, f'{bid}__g_{name}.png')
             K.render(path)
             _no_border()
+            for o in others:
+                o.visible_camera = True
+                o.visible_shadow = True
             pv = spec['pivot']
+            if spec['kind'].startswith('frame'):
+                # a flip-book pose: pivot carries (pose index, pose count); the load's travel
+                # (amp, in tiles of height) becomes a fraction of the picture's width
+                amp = spec['amp']
+                if spec['kind'] != 'frame':
+                    p0, p1 = project((pv[0], pv[1], 0.0)), project((pv[0], pv[1], amp))
+                    amp = abs(p1[1] - p0[1]) * sc.render.resolution_y / sc.render.resolution_x
+                layers.append(dict(path=path, kind=spec['kind'], amp=amp,
+                                   period=spec['period'], phase=0.0,
+                                   pivot=tuple(float(v) for v in spec['extra'])))
+                continue
             layers.append(dict(path=path, kind=spec['kind'], amp=spec['amp'],
                                period=spec['period'], phase=_phase(name),
                                pivot=project((pv[0], pv[1], pv[2] - K.G))))

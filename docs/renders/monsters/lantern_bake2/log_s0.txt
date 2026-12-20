@@ -1,0 +1,597 @@
+C:\Users\hirschi\Documents\GitHub\boddy_game\tool\blender\lantern_anim.py:54: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  if not m.use_nodes:
+00:25.500  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:38.062  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_00.png'
+paint mats: {'bronze': 3345, 'bronze2': 1049, 'bronzedark': 466, 'glow': 1634, 'glow2': 164, 'glow3': 41, 'teal': 367, 'teal2': 174}
+painted faces 7240 of 7240 (hidden 1942, glow-like rejected 1023)
+paint mats: {'bronze': 176}
+painted faces 176 of 176 (hidden 22, glow-like rejected 17)
+paint mats: {'bronze': 47, 'bronzedark': 527}
+painted faces 574 of 574 (hidden 0, glow-like rejected 87)
+paint mats: {'bronze': 75, 'bronzedark': 39}
+painted faces 114 of 114 (hidden 0, glow-like rejected 6)
+paint mats: {'bronze': 216, 'dark2': 28}
+painted faces 244 of 244 (hidden 0, glow-like rejected 72)
+paint mats: {'bronze': 307, 'dark2': 69}
+painted faces 376 of 376 (hidden 22, glow-like rejected 28)
+paint mats: {'dark2': 96}
+painted faces 96 of 96 (hidden 0, glow-like rejected 4)
+paint mats: {'dark2': 50}
+painted faces 50 of 50 (hidden 0, glow-like rejected 0)
+paint mats: {'bronze': 171, 'teal': 81}
+painted faces 252 of 252 (hidden 4, glow-like rejected 7)
+paint mats: {'dark2': 150}
+painted faces 150 of 150 (hidden 0, glow-like rejected 12)
+paint mats: {'dark2': 142}
+painted faces 142 of 142 (hidden 0, glow-like rejected 2)
+paint mats: {'bronze': 181, 'teal': 87}
+painted faces 268 of 268 (hidden 6, glow-like rejected 0)
+paint mats: {'bronze': 215, 'dark2': 27}
+painted faces 242 of 242 (hidden 0, glow-like rejected 67)
+paint mats: {'bronze': 307, 'dark2': 71}
+painted faces 378 of 378 (hidden 22, glow-like rejected 31)
+paint mats: {'dark2': 96}
+painted faces 96 of 96 (hidden 0, glow-like rejected 4)
+paint mats: {'dark2': 50}
+painted faces 50 of 50 (hidden 0, glow-like rejected 0)
+paint mats: {'bronze': 173, 'teal': 81}
+painted faces 254 of 254 (hidden 6, glow-like rejected 7)
+paint mats: {'dark2': 150}
+painted faces 150 of 150 (hidden 0, glow-like rejected 13)
+paint mats: {'dark2': 142}
+painted faces 142 of 142 (hidden 0, glow-like rejected 2)
+paint mats: {'bronze': 181, 'teal': 85}
+painted faces 266 of 266 (hidden 4, glow-like rejected 0)
+paint mats: {'bronze': 3344, 'bronze2': 1050, 'bronzedark': 470, 'glow': 1631, 'glow2': 163, 'glow3': 41, 'teal': 367, 'teal2': 174}
+painted faces 7240 of 7240 (hidden 1942, glow-like rejected 1023)
+paint mats: {'bronze': 176}
+painted faces 176 of 176 (hidden 22, glow-like rejected 17)
+paint mats: {'bronze': 47, 'bronzedark': 527}
+painted faces 574 of 574 (hidden 0, glow-like rejected 87)
+paint mats: {'bronze': 75, 'bronzedark': 39}
+painted faces 114 of 114 (hidden 0, glow-like rejected 6)
+paint mats: {'bronze': 216, 'dark2': 28}
+painted faces 244 of 244 (hidden 0, glow-like rejected 72)
+paint mats: {'bronze': 307, 'dark2': 69}
+painted faces 376 of 376 (hidden 22, glow-like rejected 28)
+paint mats: {'dark2': 96}
+painted faces 96 of 96 (hidden 0, glow-like rejected 4)
+paint mats: {'dark2': 50}
+painted faces 50 of 50 (hidden 0, glow-like rejected 0)
+paint mats: {'bronze': 171, 'teal': 81}
+painted faces 252 of 252 (hidden 4, glow-like rejected 7)
+paint mats: {'dark2': 150}
+painted faces 150 of 150 (hidden 0, glow-like rejected 12)
+paint mats: {'dark2': 142}
+painted faces 142 of 142 (hidden 0, glow-like rejected 2)
+paint mats: {'bronze': 181, 'teal': 87}
+painted faces 268 of 268 (hidden 6, glow-like rejected 0)
+paint mats: {'bronze': 215, 'dark2': 27}
+painted faces 242 of 242 (hidden 0, glow-like rejected 67)
+paint mats: {'bronze': 307, 'dark2': 71}
+painted faces 378 of 378 (hidden 22, glow-like rejected 31)
+paint mats: {'dark2': 96}
+painted faces 96 of 96 (hidden 0, glow-like rejected 4)
+paint mats: {'dark2': 50}
+painted faces 50 of 50 (hidden 0, glow-like rejected 0)
+paint mats: {'bronze': 173, 'teal': 81}
+painted faces 254 of 254 (hidden 6, glow-like rejected 7)
+paint mats: {'dark2': 150}
+painted faces 150 of 150 (hidden 0, glow-like rejected 13)
+paint mats: {'dark2': 142}
+painted faces 142 of 142 (hidden 0, glow-like rejected 2)
+paint mats: {'bronze': 181, 'teal': 85}
+painted faces 266 of 266 (hidden 4, glow-like rejected 0)
+frame front calm 0
+00:50.515  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_01.png'
+frame front calm 1
+01:02.797  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_02.png'
+frame front calm 2
+01:15.203  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_03.png'
+frame front calm 3
+01:27.500  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_04.png'
+frame front calm 4
+01:39.547  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_05.png'
+frame front calm 5
+01:52.094  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_06.png'
+frame front calm 6
+02:04.219  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_07.png'
+frame front calm 7
+02:16.547  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_08.png'
+frame front calm 8
+02:29.515  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_09.png'
+frame front calm 9
+02:42.390  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_10.png'
+frame front calm 10
+02:54.937  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_11.png'
+frame front calm 11
+03:08.031  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_12.png'
+frame front calm 12
+03:21.578  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_13.png'
+frame front calm 13
+03:34.203  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_14.png'
+frame front calm 14
+03:46.844  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_15.png'
+frame front calm 15
+03:59.640  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_16.png'
+frame front calm 16
+04:12.234  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_17.png'
+frame front calm 17
+04:25.140  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_18.png'
+frame front calm 18
+04:38.265  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_19.png'
+frame front calm 19
+04:51.062  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_20.png'
+frame front calm 20
+05:04.359  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_21.png'
+frame front calm 21
+05:17.172  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_22.png'
+frame front calm 22
+05:40.406  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_23.png'
+frame front calm 23
+06:05.484  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_24.png'
+frame front calm 24
+06:30.297  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_25.png'
+frame front calm 25
+06:57.469  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_26.png'
+frame front calm 26
+07:15.765  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_27.png'
+frame front calm 27
+07:30.469  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_28.png'
+frame front calm 28
+07:44.031  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_29.png'
+frame front calm 29
+07:57.312  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_30.png'
+frame front calm 30
+08:10.453  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_31.png'
+frame front calm 31
+08:24.062  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_32.png'
+frame front calm 32
+08:37.422  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_33.png'
+frame front calm 33
+08:50.922  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_34.png'
+frame front calm 34
+09:04.281  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_35.png'
+frame front calm 35
+09:17.265  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_36.png'
+frame front calm 36
+09:30.453  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_37.png'
+frame front calm 37
+09:43.531  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_38.png'
+frame front calm 38
+09:56.844  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_calm_39.png'
+frame front calm 39
+10:14.515  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_00.png'
+frame front idle 0
+10:27.484  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_01.png'
+frame front idle 1
+10:40.390  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_02.png'
+frame front idle 2
+10:54.062  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_03.png'
+frame front idle 3
+11:07.515  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_04.png'
+frame front idle 4
+11:21.015  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_05.png'
+frame front idle 5
+11:34.094  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_06.png'
+frame front idle 6
+11:47.000  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_07.png'
+frame front idle 7
+12:00.047  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_08.png'
+frame front idle 8
+12:13.078  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_09.png'
+frame front idle 9
+12:26.953  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_10.png'
+frame front idle 10
+12:42.078  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_11.png'
+frame front idle 11
+12:56.125  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_12.png'
+frame front idle 12
+13:10.375  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_13.png'
+frame front idle 13
+13:24.515  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_14.png'
+frame front idle 14
+13:38.969  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_15.png'
+frame front idle 15
+13:53.656  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_16.png'
+frame front idle 16
+14:09.515  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_17.png'
+frame front idle 17
+14:24.375  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_18.png'
+frame front idle 18
+14:52.609  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_19.png'
+frame front idle 19
+15:20.312  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_20.png'
+frame front idle 20
+15:46.000  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_21.png'
+frame front idle 21
+16:11.078  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_22.png'
+frame front idle 22
+16:27.437  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_23.png'
+frame front idle 23
+16:42.875  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_24.png'
+frame front idle 24
+17:08.656  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_25.png'
+frame front idle 25
+17:36.109  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_26.png'
+frame front idle 26
+18:03.312  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_27.png'
+frame front idle 27
+18:30.672  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_28.png'
+frame front idle 28
+18:49.234  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_29.png'
+frame front idle 29
+19:03.906  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_30.png'
+frame front idle 30
+19:18.250  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_31.png'
+frame front idle 31
+19:32.547  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_32.png'
+frame front idle 32
+19:46.750  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_33.png'
+frame front idle 33
+20:00.953  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_34.png'
+frame front idle 34
+20:14.937  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_35.png'
+frame front idle 35
+20:29.047  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_36.png'
+frame front idle 36
+20:42.797  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_37.png'
+frame front idle 37
+20:56.265  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_38.png'
+frame front idle 38
+21:09.578  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_idle_39.png'
+frame front idle 39
+WARNING front_idle: art touches the cell edge (cut off): [(8, 'R'), (9, 'R'), (10, 'R'), (21, 'R'), (22, 'R'), (23, 'R'), (24, 'R'), (25, 'R'), (26, 'R'), (27, 'R')]
+21:27.484  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_00.png'
+frame front attack 0
+21:41.203  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_01.png'
+frame front attack 1
+21:54.703  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_02.png'
+frame front attack 2
+22:08.406  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_03.png'
+frame front attack 3
+22:22.000  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_04.png'
+frame front attack 4
+22:37.062  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_05.png'
+frame front attack 5
+22:51.078  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_06.png'
+frame front attack 6
+23:05.125  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_07.png'
+frame front attack 7
+23:19.156  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_08.png'
+frame front attack 8
+23:32.984  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_09.png'
+frame front attack 9
+23:46.375  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_10.png'
+frame front attack 10
+24:00.453  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_11.png'
+frame front attack 11
+24:14.187  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_12.png'
+frame front attack 12
+24:27.687  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_13.png'
+frame front attack 13
+24:41.609  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_14.png'
+frame front attack 14
+24:55.312  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_15.png'
+frame front attack 15
+25:09.344  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_16.png'
+frame front attack 16
+25:22.859  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_17.png'
+frame front attack 17
+25:36.469  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_18.png'
+frame front attack 18
+25:49.906  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_19.png'
+frame front attack 19
+26:03.484  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_20.png'
+frame front attack 20
+26:16.953  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_21.png'
+frame front attack 21
+26:30.344  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_22.png'
+frame front attack 22
+26:43.906  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_23.png'
+frame front attack 23
+26:57.203  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_24.png'
+frame front attack 24
+27:10.219  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_attack_25.png'
+frame front attack 25
+WARNING front_attack: art touches the cell edge (cut off): [(4, 'R'), (5, 'R'), (6, 'R'), (7, 'R'), (8, 'R'), (9, 'R')]
+27:41.015  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_hurt_00.png'
+frame front hurt 0
+28:06.812  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_hurt_01.png'
+frame front hurt 1
+28:32.344  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_hurt_02.png'
+frame front hurt 2
+28:57.859  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_hurt_03.png'
+frame front hurt 3
+29:12.281  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_hurt_04.png'
+frame front hurt 4
+29:32.390  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_hurt_05.png'
+frame front hurt 5
+29:54.844  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_hurt_06.png'
+frame front hurt 6
+30:18.469  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_hurt_07.png'
+frame front hurt 7
+30:41.969  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_hurt_08.png'
+frame front hurt 8
+31:06.281  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\front_hurt_09.png'
+frame front hurt 9
+WARNING front_hurt: art touches the cell edge (cut off): [(1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R'), (6, 'R')]
+31:34.437  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_00.png'
+paint mats: {'bronze': 3340, 'bronze2': 1049, 'bronzedark': 470, 'glow': 1632, 'glow2': 167, 'glow3': 41, 'teal': 367, 'teal2': 174}
+painted faces 7240 of 7240 (hidden 1942, glow-like rejected 1023)
+paint mats: {'bronze': 176}
+painted faces 176 of 176 (hidden 22, glow-like rejected 17)
+paint mats: {'bronze': 47, 'bronzedark': 527}
+painted faces 574 of 574 (hidden 0, glow-like rejected 87)
+paint mats: {'bronze': 75, 'bronzedark': 39}
+painted faces 114 of 114 (hidden 0, glow-like rejected 6)
+paint mats: {'bronze': 216, 'dark2': 28}
+painted faces 244 of 244 (hidden 0, glow-like rejected 72)
+paint mats: {'bronze': 307, 'dark2': 69}
+painted faces 376 of 376 (hidden 22, glow-like rejected 28)
+paint mats: {'dark2': 96}
+painted faces 96 of 96 (hidden 0, glow-like rejected 4)
+paint mats: {'dark2': 50}
+painted faces 50 of 50 (hidden 0, glow-like rejected 0)
+paint mats: {'bronze': 171, 'teal': 81}
+painted faces 252 of 252 (hidden 4, glow-like rejected 7)
+paint mats: {'dark2': 150}
+painted faces 150 of 150 (hidden 0, glow-like rejected 12)
+paint mats: {'dark2': 142}
+painted faces 142 of 142 (hidden 0, glow-like rejected 2)
+paint mats: {'bronze': 181, 'teal': 87}
+painted faces 268 of 268 (hidden 6, glow-like rejected 0)
+paint mats: {'bronze': 215, 'dark2': 27}
+painted faces 242 of 242 (hidden 0, glow-like rejected 67)
+paint mats: {'bronze': 307, 'dark2': 71}
+painted faces 378 of 378 (hidden 22, glow-like rejected 31)
+paint mats: {'dark2': 96}
+painted faces 96 of 96 (hidden 0, glow-like rejected 4)
+paint mats: {'dark2': 50}
+painted faces 50 of 50 (hidden 0, glow-like rejected 0)
+paint mats: {'bronze': 173, 'teal': 81}
+painted faces 254 of 254 (hidden 6, glow-like rejected 7)
+paint mats: {'dark2': 150}
+painted faces 150 of 150 (hidden 0, glow-like rejected 13)
+paint mats: {'dark2': 142}
+painted faces 142 of 142 (hidden 0, glow-like rejected 2)
+paint mats: {'bronze': 181, 'teal': 85}
+painted faces 266 of 266 (hidden 4, glow-like rejected 0)
+frame back calm 0
+31:48.703  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_01.png'
+frame back calm 1
+32:02.734  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_02.png'
+frame back calm 2
+32:17.031  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_03.png'
+frame back calm 3
+32:31.781  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_04.png'
+frame back calm 4
+32:45.687  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_05.png'
+frame back calm 5
+32:59.609  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_06.png'
+frame back calm 6
+33:14.172  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_07.png'
+frame back calm 7
+33:28.547  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_08.png'
+frame back calm 8
+33:42.594  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_09.png'
+frame back calm 9
+33:57.109  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_10.png'
+frame back calm 10
+34:11.719  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_11.png'
+frame back calm 11
+34:26.109  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_12.png'
+frame back calm 12
+34:40.609  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_13.png'
+frame back calm 13
+34:54.750  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_14.png'
+frame back calm 14
+35:08.750  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_15.png'
+frame back calm 15
+35:22.969  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_16.png'
+frame back calm 16
+35:37.203  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_17.png'
+frame back calm 17
+35:51.250  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_18.png'
+frame back calm 18
+36:05.281  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_19.png'
+frame back calm 19
+36:19.047  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_20.png'
+frame back calm 20
+36:33.390  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_21.png'
+frame back calm 21
+36:47.265  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_22.png'
+frame back calm 22
+37:01.687  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_23.png'
+frame back calm 23
+37:16.187  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_24.png'
+frame back calm 24
+37:30.344  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_25.png'
+frame back calm 25
+37:44.765  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_26.png'
+frame back calm 26
+37:59.312  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_27.png'
+frame back calm 27
+38:13.844  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_28.png'
+frame back calm 28
+38:28.140  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_29.png'
+frame back calm 29
+38:42.234  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_30.png'
+frame back calm 30
+38:57.109  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_31.png'
+frame back calm 31
+39:11.515  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_32.png'
+frame back calm 32
+39:25.484  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_33.png'
+frame back calm 33
+39:39.890  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_34.png'
+frame back calm 34
+39:54.469  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_35.png'
+frame back calm 35
+40:09.125  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_36.png'
+frame back calm 36
+40:23.265  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_37.png'
+frame back calm 37
+40:37.375  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_38.png'
+frame back calm 38
+40:51.890  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_calm_39.png'
+frame back calm 39
+41:10.656  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_00.png'
+frame back idle 0
+41:24.953  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_01.png'
+frame back idle 1
+41:39.500  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_02.png'
+frame back idle 2
+41:54.094  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_03.png'
+frame back idle 3
+42:09.094  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_04.png'
+frame back idle 4
+42:24.062  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_05.png'
+frame back idle 5
+42:40.094  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_06.png'
+frame back idle 6
+42:54.765  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_07.png'
+frame back idle 7
+43:09.719  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_08.png'
+frame back idle 8
+43:24.687  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_09.png'
+frame back idle 9
+43:39.765  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_10.png'
+frame back idle 10
+43:54.687  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_11.png'
+frame back idle 11
+44:09.219  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_12.png'
+frame back idle 12
+44:24.250  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_13.png'
+frame back idle 13
+44:38.656  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_14.png'
+frame back idle 14
+44:53.531  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_15.png'
+frame back idle 15
+45:08.344  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_16.png'
+frame back idle 16
+45:23.359  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_17.png'
+frame back idle 17
+45:38.219  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_18.png'
+frame back idle 18
+45:53.047  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_19.png'
+frame back idle 19
+46:07.781  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_20.png'
+frame back idle 20
+46:22.547  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_21.png'
+frame back idle 21
+46:37.719  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_22.png'
+frame back idle 22
+46:52.890  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_23.png'
+frame back idle 23
+47:07.969  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_24.png'
+frame back idle 24
+47:22.969  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_25.png'
+frame back idle 25
+47:38.031  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_26.png'
+frame back idle 26
+47:52.719  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_27.png'
+frame back idle 27
+48:07.687  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_28.png'
+frame back idle 28
+48:22.781  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_29.png'
+frame back idle 29
+48:38.609  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_30.png'
+frame back idle 30
+48:53.656  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_31.png'
+frame back idle 31
+49:09.515  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_32.png'
+frame back idle 32
+49:25.125  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_33.png'
+frame back idle 33
+49:40.297  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_34.png'
+frame back idle 34
+49:55.500  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_35.png'
+frame back idle 35
+50:09.687  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_36.png'
+frame back idle 36
+50:23.969  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_37.png'
+frame back idle 37
+50:38.469  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_38.png'
+frame back idle 38
+50:52.219  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_idle_39.png'
+frame back idle 39
+WARNING back_idle: art touches the cell edge (cut off): [(21, 'R'), (22, 'R'), (23, 'R'), (24, 'R'), (25, 'R'), (26, 'R')]
+51:11.015  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_00.png'
+frame back attack 0
+51:25.906  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_01.png'
+frame back attack 1
+51:40.234  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_02.png'
+frame back attack 2
+51:54.890  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_03.png'
+frame back attack 3
+52:09.219  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_04.png'
+frame back attack 4
+52:24.000  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_05.png'
+frame back attack 5
+52:39.890  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_06.png'
+frame back attack 6
+52:54.734  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_07.png'
+frame back attack 7
+53:09.672  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_08.png'
+frame back attack 8
+53:24.140  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_09.png'
+frame back attack 9
+53:38.047  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_10.png'
+frame back attack 10
+53:52.234  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_11.png'
+frame back attack 11
+54:06.531  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_12.png'
+frame back attack 12
+54:21.406  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_13.png'
+frame back attack 13
+54:36.265  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_14.png'
+frame back attack 14
+54:50.390  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_15.png'
+frame back attack 15
+55:05.422  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_16.png'
+frame back attack 16
+55:20.125  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_17.png'
+frame back attack 17
+55:34.125  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_18.png'
+frame back attack 18
+55:48.312  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_19.png'
+frame back attack 19
+56:02.719  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_20.png'
+frame back attack 20
+56:16.609  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_21.png'
+frame back attack 21
+56:30.844  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_22.png'
+frame back attack 22
+56:45.969  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_23.png'
+frame back attack 23
+57:00.969  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_24.png'
+frame back attack 24
+57:15.578  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_attack_25.png'
+frame back attack 25
+WARNING back_attack: art touches the cell edge (cut off): [(7, 'R'), (8, 'R'), (9, 'R')]
+57:32.812  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_hurt_00.png'
+frame back hurt 0
+57:47.656  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_hurt_01.png'
+frame back hurt 1
+58:02.906  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_hurt_02.png'
+frame back hurt 2
+58:18.234  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_hurt_03.png'
+frame back hurt 3
+58:33.453  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_hurt_04.png'
+frame back hurt 4
+58:48.562  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_hurt_05.png'
+frame back hurt 5
+59:03.437  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_hurt_06.png'
+frame back hurt 6
+59:18.078  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_hurt_07.png'
+frame back hurt 7
+59:32.828  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_hurt_08.png'
+frame back hurt 8
+59:47.219  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0\_frames\back_hurt_09.png'
+frame back hurt 9
+WARNING back_hurt: art touches the cell edge (cut off): [(1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R')]
+done C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_bake2\s0
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

@@ -5,8 +5,11 @@ import 'package:flutter/material.dart' hide Text;
 import '../../core/theme/kit_buttons.dart';
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_theme.dart';
+import '../../core/ui/feel.dart';
 import '../../core/ui/fx_kit.dart';
 import '../../core/ui/game_text.dart';
+import '../../core/ui/motion.dart' show FxNudge;
+import '../../core/ui/snack.dart';
 import '../creatures/models/breeding_job.dart';
 import '../creatures/models/combatant.dart';
 import '../creatures/models/creature_enums.dart';
@@ -50,6 +53,7 @@ class _FxLabScreenState extends State<FxLabScreen> {
   int _stage = 0;
   bool _buildingDone = false;
   int _buildingKey = 0;
+  int _nudgeN = 0;
 
   SpeciesDef? get _sp => _species.isEmpty ? null : _species[_i % _species.length];
 
@@ -280,6 +284,17 @@ class _FxLabScreenState extends State<FxLabScreen> {
               b('Catch · known species', () => _catch(false)),
               b('PvP intro (ratings)', _pvpIntro),
               b('Page turn', _pageTurn),
+              // Sound-pass 2026-12-10: the refusal toast (deny + head shake)
+              // and the nudge a too-expensive ability tile gives.
+              b('Toast · refusal', () => context.snack('Not enough wood.', error: true)),
+              b('Toast · plain', () => context.snack('Helped Mira.')),
+              FxNudge(
+                trigger: _nudgeN,
+                child: b('Nudge (too little AP)', () {
+                  Feel.deny();
+                  setState(() => _nudgeN++);
+                }),
+              ),
             ],
           ),
           const SizedBox(height: 14),

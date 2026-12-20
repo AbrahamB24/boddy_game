@@ -31,14 +31,14 @@ void main() {
 
   test('an odd turn swaps the footprint, an even one does not', () {
     final base = kBuildingDefs['hatchery']!;
-    expect((base.gridW, base.gridH), (4, 3));
+    expect((base.gridW, base.gridH), (6, 5));
     for (final r in [1, 3]) {
       final d = defRotated('hatchery', r)!;
-      expect((d.gridW, d.gridH), (3, 4), reason: 'turn $r');
+      expect((d.gridW, d.gridH), (5, 6), reason: 'turn $r');
       expect(d.artId, 'hatchery_r$r');
     }
     final d2 = defRotated('hatchery', 2)!;
-    expect((d2.gridW, d2.gridH), (4, 3));
+    expect((d2.gridW, d2.gridH), (6, 5));
     expect(defRotated('hatchery', 4), same(base), reason: 'a full turn is none');
   });
 
@@ -68,13 +68,9 @@ void main() {
     final (rx, ry) = entranceRoadCell(e, hx, hy);
     final hall = _b('hall', 'castle', 0, 0);
     final hut = _b('hut', 'small_house', hx, hy, rotation: 1);
-    // Around the house: down from the hall's corner at x = 10, then along
-    // the row of the road cell to it.
-    expect((rx, ry), (8, 12));
-    final roads = [
-      for (var y = 4; y <= ry; y++) _b('a$y', 'road', 10, y),
-      for (var x = rx; x < 10; x++) _b('b$x', 'road', x, ry),
-    ];
+    // The turned door opens onto the cell beside the house, reached from the hall's south gate (5,10).
+    expect((rx, ry), (7, 10));
+    final roads = [for (var x = 5; x <= rx; x++) _b('a$x', 'road', x, ry)];
     expect(
       GameEngine.connectedBuildingIds([hall, hut, ...roads]),
       contains('hut'),
@@ -84,7 +80,8 @@ void main() {
     final e0 = kBuildingEntrance['small_house']!.single;
     final (ox, oy) = entranceRoadCell(e0, hx, hy);
     final wrong = [
-      for (var y = 9; y <= oy; y++) _b('w$y', 'road', ox, y),
+      for (var x = ox; x <= 10; x++) _b('w$x', 'road', x, oy),
+      for (var y = 4; y < oy; y++) _b('v$y', 'road', 10, y),
     ];
     expect(
       GameEngine.connectedBuildingIds([hall, hut, ...wrong]),

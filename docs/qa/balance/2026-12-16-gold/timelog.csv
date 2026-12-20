@@ -1,0 +1,4 @@
+sim_tag,aktion,übersprungene_min,methode,gold_kosten,kommentar
+1-7,Tagesbilanz Gold (goldsim2.js 20 Seeds),0,Simulation,0,kein Live-Durchlauf: Kappe/Quellen aus Live-DB-Dump 2026-12-16 gelesen
+1-7,Survival + Gildenboss (echte CombatEngine),0,Engine-Probe,0,200 Läufe je Zelle / 20 je Art
+1-21,Optimierer Tagesmodell (sim_laeufe_gold.js 300 Läufe),Heil-Wartezeiten < 2-4 h,Gold-Skip (simuliert),1311-2082,Boss Tag 2.5-2.6 mit Skip / 4.4 ohne

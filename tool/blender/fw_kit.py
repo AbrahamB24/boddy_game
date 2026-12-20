@@ -172,6 +172,12 @@ def timber_off(face, fixed, t):
     return reach - t / 2, reach
 
 
+# Optional per-face tweak a building sets around a wing call: {face: {'ext': h}} cuts the top
+# plate over every opening of that face and lifts the two posts beside it by h (a window that
+# reaches above the plate). Empty = nothing changes for any other building.
+WALL_EXTRA = {}
+
+
 def wall_frame(M, face, fixed, a0, a1, z0, z1, nb, braces=(), t=3 * VOX,
                mid=False, holes=(), mid_through=False, sill_gaps=(), mid_over=False):
     """The half-timber: sill, plate, posts and diagonal braces on one wall.
@@ -213,9 +219,28 @@ def wall_frame(M, face, fixed, a0, a1, z0, z1, nb, braces=(), t=3 * VOX,
         l, h = (l - e if l == a0 else l), (h + e if h == a1 else h)
         beam(P(face, fixed, l, z0 + t / 2, off), P(face, fixed, h, z0 + t / 2, off),
              t, M['timber'])
-    beam(P(face, fixed, a0 - e, z1 - t / 2, off),
-         P(face, fixed, a1 + e, z1 - t / 2, off), t, M["timber"])
-    if mid:
+    _x = WALL_EXTRA.get(face)
+    _gaps = []
+    if _x and holes:
+        _rp = [p for i, p in enumerate(xs) if not (any(l < p < h for l, h in pspans) and 0 < i < nb)]
+        for l, h in sorted(pspans):
+            lo = max([p for p in _rp if p <= l] or [a0])
+            hi = min([p for p in _rp if p >= h] or [a1])
+            _gaps.append((lo, hi))
+    _cur = a0 - e
+    for lo, hi in _gaps:
+        if lo > _cur:
+            beam(P(face, fixed, _cur, z1 - t / 2, off), P(face, fixed, lo, z1 - t / 2, off), t, M["timber"])
+        _cur = max(_cur, hi)
+    if a1 + e > _cur:
+        beam(P(face, fixed, _cur, z1 - t / 2, off), P(face, fixed, a1 + e, z1 - t / 2, off), t, M["timber"])
+    for lo, hi in _gaps:                  # the posts beside the opening run on up past the plate
+        for pa_ in (lo, hi):
+            if a0 < pa_ < a1:
+                _h = _x['ext'] if 'tan' not in _x else max(0.05, (_x['half'] - abs(pa_ - _x['center'])) * _x['tan'] - 0.1)
+                beam(P(face, fixed, (round(pa_ / VOX - 0.5) + 0.5) * VOX, z1 - t / 2, off),
+                     P(face, fixed, (round(pa_ / VOX - 0.5) + 0.5) * VOX, z1 + _h, off), 3 * VOX, M['timber'])
+    if mid and not (_x and _x.get('nomid')):
         zm = (z0 + z1) / 2
         segs = []
         cur = a0
@@ -278,7 +303,7 @@ def window_w(w):
     return (7 if w < 0.15 else 12) * VOX
 
 
-def window(M, face, fixed, a, zc, w, h, shut='teal', glow=False, planter=None):
+def window(M, face, fixed, a, zc, w, h, shut='teal', glow=False, planter=None, ph=None):
     """A framed window with a cross, stone sill, shutters, flower box.
 
     BUILT ON THE VOXEL GRID (user 2026-11-09: some lit windows came out wrong -
@@ -294,7 +319,7 @@ def window(M, face, fixed, a, zc, w, h, shut='teal', glow=False, planter=None):
         nw, nh = 7, 10
     else:
         pw = 3
-        ph = 5 if h > 0.24 else 4
+        ph = ph or (5 if h > 0.24 else 4)
         nw, nh = 2 * nfr + ncr + 2 * pw, 2 * nfr + ncr + 2 * ph
     w, h = nw * V, nh * V
     a = round((a - w / 2) / V) * V + w / 2
@@ -449,6 +474,9 @@ def gable_fill(M, face, fixed, a0, a1, z_base, pitch=PITCH, depth=0.07,
 GABLE_WINDOW = False                   # T.wing sets it: a centred attic window sits above the collar
 
 
+GABLE_COLLAR = 0.45                   # collar beam height as a fraction of the gable rise
+
+
 def gable_wall(M, face, fixed, a0, a1, z_base, pitch=PITCH, depth=0.07,
                king=True, emblem_z=None):
     """The plaster triangle of a gable end on any face, with its king
@@ -473,7 +501,9 @@ def gable_wall(M, face, fixed, a0, a1, z_base, pitch=PITCH, depth=0.07,
             beam(P(face, fixed, mid, top, goff),
                  P(face, fixed, mid + sgn * half, z_base, goff), t,
                  M['timber'])
-        zc = z_base + rise * 0.45
+        if GABLE_COLLAR is None:             # no collar, no king post (the gable window stays clear)
+            return z_base + rise
+        zc = z_base + rise * GABLE_COLLAR
         reach = (top - zc) / tp               # rafter half-width at the collar
         beam(P(face, fixed, mid - reach, zc, goff),
              P(face, fixed, mid + reach, zc, goff), t, M['timber'])
@@ -776,19 +806,21 @@ def person(M, x, y, rot=0.0):
 # Kinds and their defaults (amp, period in seconds):
 #   'sway'  washing, flowers, bushes, a cat's tail: shear about the pivot
 #   'bob'   something floating: up and down
+#   'rock'  a boat rolling: the whole layer turns about the pivot by amp radians, no distortion
 # Light needs no group: every emissive material becomes a glow/flicker layer
 # by itself (see GLOW_LAYERS in make_building.py).
 ANIMS = []
-_ANIM_DEFAULTS = {'sway': (0.10, 2.8), 'bob': (0.006, 3.0)}
+_ANIM_DEFAULTS = {'sway': (0.10, 2.8), 'bob': (0.006, 3.0), 'rock': (0.04, 3.2),
+                  'frame': (0.0, 14.0), 'frameLoad': (0.2, 14.0), 'frameRope': (0.2, 14.0)}
 
 
 class anim:
-    def __init__(self, name, kind='sway', pivot=(0, 0, 0), amp=None,
+    def __init__(self, name, kind='sway', pivot=(0, 0, 0), amp=None, extra=None,
                  period=None):
         a, p = _ANIM_DEFAULTS[kind]
         self.spec = dict(name=name, kind=kind, pivot=tuple(pivot),
                          amp=a if amp is None else amp,
-                         period=p if period is None else period)
+                         period=p if period is None else period, extra=extra)
 
     def __enter__(self):
         import bpy

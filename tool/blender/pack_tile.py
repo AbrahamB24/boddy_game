@@ -44,8 +44,8 @@ def main():
 
     sprites = {}
     decor = name == 'grass'
-    for dn in ('tuft', 'tuft2', 'flower0', 'flower1', 'flower2', 'flower3',
-                 'flower4'):
+    for dn in (('tuft', 'tuft2', 'flower0', 'flower1', 'flower2', 'flower3',
+                'flower4') if decor else ()):
         s = load(os.path.join(d, f'decor_{dn}.png'))
         sh, sw = s.shape[:2]
         ys, xs = np.where(s[..., 3] > 0.02)

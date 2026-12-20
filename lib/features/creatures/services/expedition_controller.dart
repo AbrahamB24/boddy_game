@@ -116,11 +116,12 @@ class ExpeditionController extends ChangeNotifier {
   /// effects — the Scout Post (user 2026-07-26).
   /// The tutorial's guided hunt always gets one — see [expeditionSlotsFor].
   int get maxSlots => expeditionSlotsFor(
-    built: kBaseExpeditionSlots + SettlementController().buildingExpeditionSlots,
+    built:
+        kBaseExpeditionSlots + SettlementController().buildingExpeditionSlots,
     tutorialHunt: SettlementController().introStep == IntroStep.firstCapture,
   );
 
-  /// The caravan pool's ceiling — the base plus the Caravanserai's
+  /// The caravan pool's ceiling — the base plus the Trade Center's
   /// `caravanSlots` effect.
   int get maxCaravanSlots =>
       kBaseCaravanSlots + SettlementController().buildingCaravanSlots;
@@ -292,7 +293,7 @@ class ExpeditionController extends ChangeNotifier {
     final (kind, title, body) = switch (e.type) {
       ExpeditionType.trade => (
         NotifyKind.caravan,
-        'Caravan home',
+        'Transport home',
         'Your trade run has arrived — the goods are waiting.',
       ),
       ExpeditionType.capture => (
@@ -508,7 +509,7 @@ class ExpeditionController extends ChangeNotifier {
     // No more energy gate here (user 2026-09-14) — see startGather's own
     // comment; [_energyTimeScale] lengthens the trade run instead.
     if (caravansFull) {
-      return 'Every caravan is on the road '
+      return 'Every transport is on the road '
           '($caravanCount/$maxCaravanSlots).';
     }
     if (!caravanCanHaul(members)) {
@@ -516,7 +517,7 @@ class ExpeditionController extends ChangeNotifier {
     }
     final creatures = CreaturesController();
     if (members.length > creatures.teamSizeCap) {
-      return 'Your caravan holds ${creatures.teamSizeCap} — research team size '
+      return 'Your transport holds ${creatures.teamSizeCap} — research team size '
           'to bring more.';
     }
     for (final c in members) {
@@ -535,7 +536,7 @@ class ExpeditionController extends ChangeNotifier {
       carryMult: settlement.caravanBonuses.carryMult,
     );
     if (amountFrom > capacity) {
-      return 'That is more than the caravan can haul '
+      return 'That is more than the transport can haul '
           '(${capacity.floor()} $from).';
     }
     // Cargo out FIRST: if the storehouse can't cover it there is no trip, and
@@ -576,7 +577,7 @@ class ExpeditionController extends ChangeNotifier {
       // Put the cargo back — it left the storehouse a moment ago and the trip
       // it was loaded onto does not exist.
       await settlement.grantResources({from: amountFrom}, refund: true);
-      return 'Failed to send the caravan: $e';
+      return 'Failed to send the transport: $e';
     }
   }
 
@@ -590,7 +591,7 @@ class ExpeditionController extends ChangeNotifier {
       await SettlementController().grantResources({to: amount});
       _emit(
         GameEventKind.expedition,
-        '${ExpeditionType.trade.emoji} The caravan is back: '
+        '${ExpeditionType.trade.emoji} The transport is back: '
         '${resourceEmoji(to)} ${amount.toStringAsFixed(0)} $to',
         at: e.endsAt,
       );
@@ -735,7 +736,8 @@ class ExpeditionController extends ChangeNotifier {
     final resource = e.payload['resource'] as String?;
     final amount = (e.payload['amount'] as num?)?.toDouble() ?? 0;
     if (resource != null && amount > 0) {
-      // Smokehouses boost GOODS hauls (fish/meat — the dungeon-entry currency),
+      // The Scout Post's `goods` dial boosts GOODS hauls (fish/meat — the
+      // dungeon-entry currency; 0 = no boost),
       // applied at homecoming: the spot still only loses what was mined.
       final goodsMult = kGoodsDefs.containsKey(resource)
           ? SettlementController().expeditionBonuses.goodsMult

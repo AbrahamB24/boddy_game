@@ -163,7 +163,9 @@ void main() {
     );
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('0/h'), findsOneWidget);
-    expect(find.text('Lv 3 · Paused'), findsOneWidget);
+    // The paused camp is the one that adds nothing (0/h); the page no longer
+    // spells "Paused" next to its level.
+    expect(find.text('Lv 3'), findsOneWidget);
     expect(find.text('Lv 2'), findsOneWidget);
     expect(t.takeException(), isNull);
   });

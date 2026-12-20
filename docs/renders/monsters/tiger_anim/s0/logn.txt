@@ -1,0 +1,16 @@
+C:\Users\hirschi\Documents\GitHub\boddy_game\tool\blender\tiger_anim.py:68: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  if not m.use_nodes:
+00:10.781  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:19.344  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\s0\n_idle_0.1500.png'
+00:27.594  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\s0\n_idle_0.3500.png'
+painted: faces 3792, stripe 1013, cream 871
+painted: faces 5054, stripe 814, cream 1210
+painted: faces 728, stripe 233, cream 239
+painted: faces 1062, stripe 221, cream 94
+painted: faces 1388, stripe 327, cream 77
+painted: faces 1064, stripe 207, cream 228
+painted: faces 1394, stripe 299, cream 168
+PARTS [('vox_body', 3794), ('vox_head', 5056), ('vox_jaw', 910), ('vox_tail', 730), ('vox_eye_p', 298), ('vox_ear_p', 736), ('vox_legf_p', 1064), ('vox_legh_p', 1389), ('vox_eye_n', 294), ('vox_ear_n', 738), ('vox_legf_n', 1066), ('vox_legh_n', 1394)]
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

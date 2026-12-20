@@ -1,0 +1,42 @@
+C:\Users\hirschi\Documents\GitHub\boddy_game\tool\blender\tiger_anim.py:58: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  if not m.use_nodes:
+01:55.187  cycles           | WARNING CUEW initialization failed: Error opening the library
+01:58.968  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_idle_0.0000.png'
+02:01.843  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_idle_0.0625.png'
+02:04.921  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_idle_0.1250.png'
+02:08.203  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_idle_0.1875.png'
+02:11.265  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_idle_0.2500.png'
+02:14.218  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_idle_0.3125.png'
+02:17.343  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_idle_0.3750.png'
+02:20.406  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_idle_0.4375.png'
+02:23.546  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_idle_0.5000.png'
+02:26.640  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_idle_0.5625.png'
+02:29.671  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_idle_0.6250.png'
+02:32.906  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_idle_0.6875.png'
+02:35.859  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_idle_0.7500.png'
+02:38.781  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_idle_0.8125.png'
+02:41.765  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_idle_0.8750.png'
+02:44.671  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_idle_0.9375.png'
+02:47.546  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_attack_0.0000.png'
+02:50.281  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_attack_0.0833.png'
+02:53.078  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_attack_0.1667.png'
+02:55.906  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_attack_0.2500.png'
+02:58.859  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_attack_0.3333.png'
+03:02.140  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_attack_0.4167.png'
+03:05.234  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_attack_0.5000.png'
+03:08.515  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_attack_0.5833.png'
+03:12.093  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_attack_0.6667.png'
+03:15.078  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_attack_0.7500.png'
+03:18.093  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_attack_0.8333.png'
+03:21.015  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\vid\f_attack_0.9167.png'
+painted: faces 8804, stripe 1493, cream 2094
+painted: faces 6718, stripe 451, cream 2201
+painted: faces 2394, stripe 903, cream 833
+painted: faces 2710, stripe 587, cream 183
+painted: faces 3616, stripe 1080, cream 188
+painted: faces 2720, stripe 596, cream 189
+painted: faces 3646, stripe 1082, cream 173
+PARTS [('vox_body', 8806), ('vox_head', 6716), ('vox_jaw', 720), ('vox_mane', 10426), ('vox_flame', 1344), ('vox_tail', 2379), ('vox_tailf', 3012), ('vox_eye_p', 252), ('vox_ear_p', 578), ('vox_legf_p', 2710), ('vox_legh_p', 3612), ('vox_eye_n', 248), ('vox_ear_n', 586), ('vox_legf_n', 2721), ('vox_legh_n', 3642)]
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

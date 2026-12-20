@@ -1,0 +1,9 @@
+00:38.844  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_v20\lantern_s0_front.png'
+register front: IoU 0.740 scale 1.216
+register back: IoU 0.760 scale 1.047
+register side: IoU 0.797 scale 1.175
+painted faces 9941 of 10154 (hidden 3400, glow-like rejected 1231)
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/lantern_v20\lantern_s0_front.png 600 x 600
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

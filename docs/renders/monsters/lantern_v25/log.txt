@@ -1,0 +1,11 @@
+04:36.735  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_v25\lantern_s1_front.png'
+04:42.547  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_v25\lantern_s1_q.png'
+04:47.735  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_v25\lantern_s1_side.png'
+04:55.375  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_v25\lantern_s1_back.png'
+Malloc returns null: len=57982058496 in C:\Users\blender\git\blender-v520\blender.git\source\blender\blenlib\BLI_array.hh:476, total 1133887088
+Error   : EXCEPTION_ACCESS_VIOLATION
+Address : 0x00007FF740756010
+Module  : blender.exe
+Thread  : 00000d10
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+Writing: C:\Users\hirschi\AppData\Local\Temp\blender.crash.txt

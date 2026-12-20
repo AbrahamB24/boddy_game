@@ -36,7 +36,7 @@ class PathEnemy {
 ///
 /// The FEATURE unlocks (evolution / breeding / hunts / expedition + team slots)
 /// are gone (user 2026-07-26). Each of those now hangs off something visible —
-/// a level, a Breeding Hut, a Scout Post — instead of an invisible id earned
+/// a level, a Breeding Farm, a Scout Post — instead of an invisible id earned
 /// here. Old rows carrying a `features` list simply stop being read.
 class PathRewards {
   // RAW RESOURCES ARE GONE (user 2026-07-30: "«normale» Ressourcen gibt es nicht
@@ -192,10 +192,14 @@ class PathNode {
 /// battle_rewards falls back to the raw id in the preview.
 const Map<int, Map<String, int>> kNodeItemRewards = {
   2: {'minor_potion': 1}, // right after the Healing Hut: something to carry
+  // Fish Bait on 3/7/11/13/16 = 5 per Era I (balance-systems 2026-12-09,
+  // docs/balancing.md §4g): the hard campaign needs catching on the side.
+  3: {'catch_lure': 1},
   4: {'minor_potion': 2},
   7: {'catch_lure': 1}, // the first hunt is around here
   10: {'potion': 1},
-  13: {'revive_charm': 1}, // the party is 3 by now — one can fall
+  11: {'catch_lure': 1},
+  13: {'revive_charm': 1, 'catch_lure': 1}, // party 2 — one can fall
   16: {'minor_potion': 2, 'catch_lure': 1},
   19: {
     'potion': 2,
@@ -391,9 +395,7 @@ List<PathNode> _buildFallbackPath() {
       PathNode(
         id: 'node_$battle',
         order: battle,
-        name: boss
-            ? 'Boss $battle'
-            : 'Battle $battle',
+        name: boss ? 'Boss $battle' : 'Battle $battle',
         areaId: area?.id,
         isBoss: boss,
         rewards: PathRewards(

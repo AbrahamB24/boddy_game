@@ -5,6 +5,7 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../../core/theme/voxel_kit.dart' show VoxelBar, vr;
 import '../../core/theme/ui_kit.dart';
+import '../../core/ui/feel.dart';
 import '../../core/ui/game_text.dart';
 import '../../core/ui/pressable.dart';
 import '../../core/ui/snack.dart';
@@ -78,7 +79,7 @@ class _LairScreenState extends State<LairScreen> {
   Widget build(BuildContext context) {
     return MenuScaffold(
       timber: true,
-      title: 'Legendary Lairs',
+      title: 'Training',
       child: Column(
         children: [
           // The kit's tab switch (UX pass 2026-11-25; this screen had its own).
@@ -200,7 +201,9 @@ class _LairScreenState extends State<LairScreen> {
                 Text(
                   'Without trainers this takes very long — other players '
                   'can speed it up from the marketplace.',
-                  style: TextStyle(color: UiPalette.text.withValues(alpha: 0.75)),
+                  style: TextStyle(
+                    color: UiPalette.text.withValues(alpha: 0.75),
+                  ),
                 ),
             ] else ...[
               Text(
@@ -216,10 +219,7 @@ class _LairScreenState extends State<LairScreen> {
                 alignment: Alignment.centerRight,
                 child: Pressable(
                   onTap: !canPay || _busy != null
-                      ? () => context.snack(
-                          'Not enough resources',
-                          error: true,
-                        )
+                      ? () => context.snack('Not enough resources', error: true)
                       : () => _start(lair),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -254,7 +254,11 @@ class _LairScreenState extends State<LairScreen> {
     final err = await _lairs.startUpgrade(lair);
     if (!mounted) return;
     setState(() => _busy = null);
-    if (err != null) context.snack(err, error: true);
+    if (err != null) {
+      context.snack(err, error: true);
+    } else {
+      Feel.sfx(Sfx.buildStart, volume: 0.85, haptic: FeelHaptic.light);
+    }
   }
 
   // ── Marketplace ────────────────────────────────────────────
@@ -318,7 +322,9 @@ class _LairScreenState extends State<LairScreen> {
                   Text(
                     'Your slot: #${s.nextSlot} · ${(myShare * 100).round()} % '
                     'of the payment (more when fewer trainers follow)',
-                    style: TextStyle(color: UiPalette.text.withValues(alpha: 0.75)),
+                    style: TextStyle(
+                      color: UiPalette.text.withValues(alpha: 0.75),
+                    ),
                   ),
                 ],
               ),
@@ -382,15 +388,15 @@ class _LairScreenState extends State<LairScreen> {
     if (err != null) {
       context.snack(err, error: true);
     } else {
+      Feel.success();
       context.snack('${picked.displayName} is training.');
       _loadSlots();
     }
   }
 
   // ── Formatting ─────────────────────────────────────────────
-  String _costText(Map<String, double> cost) => cost.entries
-      .map((e) => '${e.value.round()} ${e.key}')
-      .join(' + ');
+  String _costText(Map<String, double> cost) =>
+      cost.entries.map((e) => '${e.value.round()} ${e.key}').join(' + ');
 
   String _fmt(Duration d) {
     if (d.isNegative || d == Duration.zero) return '0m';

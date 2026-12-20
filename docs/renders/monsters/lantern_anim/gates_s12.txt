@@ -1,0 +1,68 @@
+== s1 seams
+WORST 0.0
+== s1 attach
+attach calm      worst +0.008
+attach idle      worst +0.006
+attach attack    worst +0.017
+attach hurt      worst +0.004
+attach walk      worst +0.004
+attach walk_in   worst +0.003
+attach walk_out  worst +0.004
+DETACHED 0 []
+== s1 slide
+SLIDE calm     worst planted-foot drift 0.000 units  legf_p_2@39
+SLIDE idle     worst planted-foot drift 0.003 units  legh_p_2@7
+SLIDE attack   worst planted-foot drift 0.015 units  legf_n_2@12
+SLIDE hurt     worst planted-foot drift 0.003 units  legh_p_2@1
+== s1 clear
+clearance calm          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance idle          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance attack        arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance hurt          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk_in       arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk_out      arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+CLEARANCE 0 []
+== s1 ground
+ground calm      worst 0.000 
+ground idle      worst 0.000 
+ground attack    worst 0.000 
+ground hurt      worst 0.000 
+ground walk      worst 0.000 
+ground walk_in   worst 0.000 
+ground walk_out  worst 0.000 
+BELOW GROUND 0 []
+== s2 seams
+WORST 0.0
+== s2 attach
+attach calm      worst +0.008
+attach idle      worst +0.003
+attach attack    worst +0.019
+attach hurt      worst +0.004
+attach walk      worst +0.004
+attach walk_in   worst +0.004
+attach walk_out  worst +0.004
+DETACHED 0 []
+== s2 slide
+SLIDE calm     worst planted-foot drift 0.011 units  legf_n_2@11
+SLIDE idle     worst planted-foot drift 0.007 units  legh_p_2@11
+SLIDE attack   worst planted-foot drift 0.012 units  legf_n_2@11
+SLIDE hurt     worst planted-foot drift 0.003 units  legh_p_2@5
+== s2 clear
+clearance calm          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance idle          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance attack        arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance hurt          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk_in       arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk_out      arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+CLEARANCE 0 []
+== s2 ground
+ground calm      worst 0.000 
+ground idle      worst 0.000 
+ground attack    worst 0.000 
+ground hurt      worst 0.000 
+ground walk      worst 0.000 
+ground walk_in   worst 0.000 
+ground walk_out  worst 0.000 
+BELOW GROUND 0 []

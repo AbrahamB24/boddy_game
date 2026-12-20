@@ -19,9 +19,11 @@ import 'models/species_def.dart';
 import 'services/combat_engine.dart';
 import 'combat_school_screen.dart';
 import 'widgets/creature_family.dart' show CreatureFigure;
-import 'widgets/creature_sprite.dart';
+import 'widgets/trading_card.dart';
+import '../common/widgets/monster_tile_grid.dart' show kMonsterTileAspect;
 import 'widgets/evolution_fx.dart';
 import 'widgets/monster_sheet.dart' show MonsterSheets;
+import '../../core/ui/motion.dart';
 import 'services/creature_power.dart';
 import 'services/creatures_controller.dart';
 import '../../core/ui/pressable.dart';
@@ -143,7 +145,12 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
     _refLevel = widget.initialRefLevel;
     // Its voice, by type, once, when you open its page.
     final element = _creature?.species?.element;
-    if (element != null) Feel.sfxLater(element.crySfx, const Duration(milliseconds: 250), volume: 0.7);
+    if (element != null)
+      Feel.sfxLater(
+        element.crySfx,
+        const Duration(milliseconds: 250),
+        volume: 0.7,
+      );
   }
 
   /// The Stats tab's "what is this for" popover (user 2026-09-06: "wenn ich
@@ -275,8 +282,11 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
 
   /// The dialogs and menus are still cream paper (they float above the page,
   /// like everywhere else in the app), so THEY keep the dark brown ink.
-  static const _dlgInk = UiPalette.text;
-  static const _dlgDim = Color(0x940B252A); // ink @ 58 %
+  /// The move dialog wears the monster's type colour like the page behind it
+  /// (user 2026-12-05: "nicht im design des typs", "schlecht lesbar"), so its
+  /// text is white like the rest of the page.
+  static const _dlgInk = Colors.white;
+  static const _dlgDim = Color(0xCCFFFFFF); // white @ 80 %
 
   /// True for the starter-preview use ([widget.previewCreature]) — gates off
   /// every action that assumes a real, owned, persisted creature (rename,
@@ -317,7 +327,11 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
       // evolution that did not happen.
       Feel.duckMusic(const Duration(milliseconds: 4800));
       Feel.sfx(Sfx.evolve, haptic: FeelHaptic.heavy);
-      Feel.sfxLater(Sfx.cryLarge, const Duration(milliseconds: 3000), volume: 0.9);
+      Feel.sfxLater(
+        Sfx.cryLarge,
+        const Duration(milliseconds: 3000),
+        volume: 0.9,
+      );
       context.snack('✨ $before evolved into ${creature.displayName}!');
       // Swirl, cubes, the bigger form (user 2026-12-01, mock-up E11). The
       // evolution is already saved; this only announces it.
@@ -474,10 +488,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
         Positioned(
           top: 8,
           right: 12,
-          child: KitCloseButton(
-            back: true,
-            color: Voxel.tone(element, 3),
-          ),
+          child: KitCloseButton(back: true, color: Voxel.tone(element, 3)),
         ),
         // THE TABS AS A RAIL (variant 3): they cost 70 px of width instead of a
         // 56-px row of height, and the height is what the Stats page needs.
@@ -590,33 +601,37 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
       );
       // The 1.3× lift is for the baked voxel renders, whose frames leave a
       // wide margin round the monster; a plain sprite already fills its box.
-      if (!MonsterSheets.hasBaked(creature.speciesId)) return figure;
+      if (!MonsterSheets.hasBaked(creature.speciesId)) {
+        return FxHop(child: figure);
+      }
       // The three-step block plinth under the creature was removed (user
       // 2026-11-03: "Diese drei Balken können entfernt werden").
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned.fill(
-            bottom: 26,
-            child: Transform.scale(
-              scale: 1.3,
-              alignment: Alignment.bottomCenter,
-              // The baked ground shadow runs into the frame's bottom edge and
-              // is cut there in a hard line (user 2026-11-16); fade the last
-              // stretch of the frame out so the shadow dies away softly.
-              child: ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (r) => const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.white, Colors.white, Color(0x00FFFFFF)],
-                  stops: [0.0, 0.86, 1.0],
-                ).createShader(r),
-                child: figure,
+      return FxHop(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fill(
+              bottom: 26,
+              child: Transform.scale(
+                scale: 1.3,
+                alignment: Alignment.bottomCenter,
+                // The baked ground shadow runs into the frame's bottom edge and
+                // is cut there in a hard line (user 2026-11-16); fade the last
+                // stretch of the frame out so the shadow dies away softly.
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (r) => const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.white, Colors.white, Color(0x00FFFFFF)],
+                    stops: [0.0, 0.86, 1.0],
+                  ).createShader(r),
+                  child: figure,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
     },
   );
@@ -1362,7 +1377,14 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                   _showStatInfo(details.globalPosition, stat, element),
               child: Row(
                 children: [
-                  GameIcon(stat.iconKey, size: 16),
+                  GameIcon(
+                    // Breeding wears the voxel egg in THIS monster's type colour
+                    // (user 2026-12-05).
+                    stat == CreatureStat.breeding
+                        ? 'egg_${(creature.species?.element ?? CreatureElement.neutral).name}'
+                        : stat.iconKey,
+                    size: 16,
+                  ),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
@@ -1391,6 +1413,49 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
       );
     }
 
+    // The Trainer stat's row: same layout as [row], fixed value, no growth.
+    Widget trainerRow() {
+      final v = trainerStat(creature);
+      Widget num(String text, TextStyle style) => SizedBox(
+        width: 44,
+        child: Text(text, textAlign: TextAlign.right, style: style),
+      );
+      return Row(
+        children: [
+          SizedBox(
+            width: 92,
+            child: Row(
+              children: [
+                const GameIcon('statTrainer', size: 16),
+                const SizedBox(width: 4),
+                const Expanded(
+                  child: Text(
+                    'Trainer',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: _ink, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: VoxelBar(
+              value: _barsShowGrowth || maxVal <= 0
+                  ? 0
+                  : (v / maxVal).clamp(0.0, 1.0),
+              color: barColor,
+              height: 9,
+              block: 7,
+            ),
+          ),
+          const SizedBox(width: 4),
+          num('$v', valueStyle),
+          num('+0.0', growthStyle),
+        ],
+      );
+    }
+
     // A group takes a share of its column's height in proportion to its rows (a
     // row counts 10, a heading 16), and spreads its rows evenly over what it got.
     Widget group(String label, List<CreatureStat> stats) => _fillPanel(
@@ -1403,7 +1468,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
       ),
     );
 
-    // Read order Lv1 → Now → Max (user 2026-09-28: "Stats und Breeding Hut:
+    // Read order Lv1 → Now → Max (user 2026-09-28: "Stats und Breeding Farm:
     // Lv1 dann Now dann Max Level"), same as the shared LevelRefToggle.
     final refIndex = switch (_refLevel) {
       1 => 0,
@@ -1457,7 +1522,11 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    group('Combat', kCombatStats),
+                    // Catch rate lives under Expedition only (user 2026-12-05).
+                    group('Combat', [
+                      for (final s in kCombatStats)
+                        if (s != CreatureStat.catchRate) s,
+                    ]),
                     const SizedBox(height: 9),
                     group('Expedition', _expeditionStats),
                   ],
@@ -1469,36 +1538,17 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     group('Work', kCivilianStats),
-                    // A legendary's own stat (user 2026-11-17): how well it
-                    // speeds up another player's lair as a trainer. Fixed per
-                    // species, so no growth column.
+                    // A legendary's own stat — an ordinary row like every other
+                    // (icon, bar, value, growth); only legendaries have it (user
+                    // 2026-12-05). It is fixed per species, so its growth reads
+                    // +0.0 and its bar is empty in the per-level view.
                     if (creature.species?.rarity ==
                         CreatureRarity.legendary) ...[
                       const SizedBox(height: 9),
                       _fillPanel(
                         flex: 26,
-                        header: _panelTitle(
-                          'Trainer',
-                          trailing: Text(
-                            creature.species!.trainerPower.toStringAsFixed(2),
-                            style: const TextStyle(
-                              color: _ink,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w400,
-                            ),
-                          ),
-                        ),
-                        child: Center(
-                          child: VoxelBar(
-                            value: (creature.species!.trainerPower / 2).clamp(
-                              0.0,
-                              1.0,
-                            ),
-                            color: barColor,
-                            height: 9,
-                            block: 7,
-                          ),
-                        ),
+                        header: header('Trainer', trainerStat(creature)),
+                        child: Center(child: trainerRow()),
                       ),
                     ],
                   ],
@@ -1586,19 +1636,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
             const SizedBox(height: 10),
             Row(
               children: [
-                Expanded(
-                  child: Text(
-                    ready
-                        ? 'It is ready to evolve.'
-                        : 'It is not ready to evolve yet — keep levelling.',
-                    style: const TextStyle(
-                      color: _inkDim,
-                      fontSize: 12,
-                      height: 1.3,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 14),
+                const Spacer(),
                 // The ready-to-evolve signal is the Evolution TAB's own badge
                 // now (user 2026-09-29: the arrow on this button was removed
                 // again — one live indicator, not two saying the same thing
@@ -1644,8 +1682,9 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
       children: [
         for (var s = 0; s < 3; s++) ...[
           Expanded(
-            child: _evoNode(
-              species.stageAt(s),
+            child: _evoCard(
+              creature,
+              s,
               revealed: s <= bestOwned || s == creature.stage,
               current: s == creature.stage,
             ),
@@ -1659,70 +1698,40 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
     );
   }
 
-  Widget _evoNode(
-    SpeciesStage stage, {
+  /// One stage of the line as a TRADING CARD (user 2026-12-05): the creature's
+  /// own card for every form; one it has not discovered yet is the same card,
+  /// darkened.
+  Widget _evoCard(
+    CreatureInstance creature,
+    int s, {
     required bool revealed,
     required bool current,
   }) {
-    final url = stage.imageUrl;
-    final dim = revealed ? _inkDim : const Color(0x59FFFFFF);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-      decoration: current
-          ? ShapeDecoration(
-              color: const Color(0x1FFFFFFF),
-              shape: _sh(
-                radius: 14,
-                side: const BorderSide(color: Color(0x40FFFFFF)),
-              ),
-            )
-          : null,
-      child: Column(
-        children: [
-          Expanded(
-            child: url == null
-                ? Center(child: PixelIcon(Icons.pets, color: dim, size: 60))
-                : LayoutBuilder(
-                    builder: (context, cons) {
-                      // Same disk-cached loader as [_art] — see the comment
-                      // there for why a bare Image.network on a brand-new URL is
-                      // what produced the black starter-preview art.
-                      final img = CreatureSprite(
-                        url: url,
-                        fit: BoxFit.contain,
-                        width: cons.maxWidth,
-                        height: cons.maxHeight,
-                        fallback: Center(
-                          child: PixelIcon(Icons.pets, color: dim, size: 60),
-                        ),
-                      );
-                      // Not seen yet → every opaque pixel flat dark, so only the
-                      // shape shows: the Bestiary's own silhouette.
-                      return revealed
-                          ? img
-                          : ColorFiltered(
-                              colorFilter: const ColorFilter.mode(
-                                Color(0x99000000),
-                                BlendMode.srcIn,
-                              ),
-                              child: img,
-                            );
-                    },
-                  ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            revealed ? stage.name : '???',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: revealed ? _ink : _inkDim,
-              fontSize: 14,
-              fontWeight: current ? FontWeight.w400 : FontWeight.w400,
-            ),
-          ),
-        ],
+    final form = CreatureInstance(
+      id: creature.id,
+      userId: creature.userId,
+      speciesId: creature.speciesId,
+      gender: creature.gender,
+      level: creature.level,
+      stage: s,
+      statBase: creature.statBase,
+      statSlope: creature.statSlope,
+      isStarter: creature.isStarter,
+    );
+    Widget card = TradingCard(form, showHp: false);
+    if (!revealed) {
+      card = ColorFiltered(
+        colorFilter: const ColorFilter.mode(
+          Color(0xCC000000),
+          BlendMode.srcATop,
+        ),
+        child: card,
+      );
+    }
+    return Center(
+      child: Opacity(
+        opacity: current || !revealed ? 1 : 0.8,
+        child: AspectRatio(aspectRatio: kMonsterTileAspect, child: card),
       ),
     );
   }
@@ -1942,9 +1951,16 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
     return showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: UiPalette.paperTop,
+        backgroundColor: Color.lerp(
+          creature.species?.element.color ?? _elem,
+          const Color(0xFF000000),
+          0.55,
+        ),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-        shape: _sh(radius: 14, side: BorderSide(color: UiPalette.tan)),
+        shape: _sh(
+          radius: 14,
+          side: BorderSide(color: creature.species?.element.color ?? _elem),
+        ),
         child: Stack(
           children: [
             ConstrainedBox(
@@ -1971,8 +1987,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                               child: current == null
                                   ? Text(
                                       candidates.isEmpty
-                                          ? 'This slot is empty. It has nothing '
-                                                'else learned yet.'
+                                          ? 'This slot is empty.'
                                           : 'This slot is empty. Pick one of the '
                                                 'abilities it has learned.',
                                       style: Ui.label(
@@ -1995,9 +2010,8 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                                         if (current.description.isNotEmpty) ...[
                                           const SizedBox(height: 6),
                                           Text(
-                                            shortAbilityDescription(
-                                              current.description,
-                                            ),
+                                            // Full text in the move dialog (user 2026-12-05).
+                                            current.description.trim(),
                                             style: Ui.label(
                                               size: 12.5,
                                             ).copyWith(color: _dlgInk),
@@ -2024,12 +2038,7 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
                             Expanded(
                               flex: 6,
                               child: candidates.isEmpty
-                                  ? Text(
-                                      'Nothing else learned yet.',
-                                      style: Ui.label(
-                                        size: 12.5,
-                                      ).copyWith(color: _dlgDim),
-                                    )
+                                  ? const SizedBox.shrink()
                                   : ListView(
                                       padding: EdgeInsets.zero,
                                       children: [

@@ -154,7 +154,9 @@ class _BestiaryScreenState extends State<BestiaryScreen> {
                         Text(
                           '$discovered/$totalStages stages seen · '
                           '$mastered/${species.length} species fully evolved',
-                          style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
+                          style: Ui.dim(
+                            size: 11,
+                          ).copyWith(color: UiPalette.textSoft),
                         ),
                       ],
                     ),
@@ -234,7 +236,9 @@ class _BestiaryScreenState extends State<BestiaryScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Ui.label(size: 13).copyWith(
-                        color: discovered ? UiPalette.text : UiPalette.textFaint,
+                        color: discovered
+                            ? UiPalette.text
+                            : UiPalette.textFaint,
                         fontWeight: FontWeight.w400,
                       ),
                     ),
@@ -309,7 +313,11 @@ class _BestiaryScreenState extends State<BestiaryScreen> {
                     shape: Ui.facet(radius: 10),
                   ),
             child: url == null
-                ? PixelIcon(Icons.help_outline, size: 20, color: UiPalette.textFaint)
+                ? PixelIcon(
+                    Icons.help_outline,
+                    size: 20,
+                    color: UiPalette.textFaint,
+                  )
                 : seen
                 // The type's backdrop behind a stage you have reached, as on
                 // the monster cards (user 2026-11-17).

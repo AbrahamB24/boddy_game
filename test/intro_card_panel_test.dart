@@ -47,8 +47,8 @@ void main() {
   }
 
   testWidgets('shows the current step\'s own title and body', (t) async {
-    await open(t, IntroStep.welcome);
-    final card = introCardFor(IntroStep.welcome)!;
+    await open(t, IntroStep.pickStarter);
+    final card = introCardFor(IntroStep.pickStarter)!;
     expect(find.text(card.title), findsOneWidget);
     expect(find.text(card.body), findsOneWidget);
   });
@@ -79,8 +79,33 @@ void main() {
     // soll ich noch auf der Karte bleiben") — the player stays on the map
     // and the next card takes over.
     await open(t, IntroStep.welcome);
-    await press(t, find.text(introCardFor(IntroStep.welcome)!.ctaLabel!));
+    final card = introCardFor(IntroStep.welcome)!;
+    // The story pages come first, each behind a "Next".
+    for (var i = 0; i < card.story.length; i++) {
+      expect(find.text(card.story[i]), findsOneWidget);
+      await press(t, find.text('Next'));
+    }
+    expect(find.text(card.body), findsOneWidget);
+    await press(t, find.text(card.ctaLabel!));
     expect(navigated, isEmpty);
+  });
+
+  testWidgets('the typewriter ends with the whole text, and a tap finishes it',
+      (t) async {
+    await open(t, IntroStep.pickStarter);
+    final body = introCardFor(IntroStep.pickStarter)!.body;
+    await t.tap(find.text(body));
+    await t.pump();
+    final text = t.widget<Text>(find.text(body));
+    expect(text.textSpan!.toPlainText(), body);
+    await t.pump(const Duration(seconds: 3));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the header names the chapter', (t) async {
+    await open(t, IntroStep.buildRoad);
+    expect(find.textContaining('CHAPTER 3'), findsOneWidget);
+    expect(find.textContaining('THE HOSPITAL'), findsOneWidget);
   });
 
   testWidgets('pickStarter offers no button — it hands off to the Monsters '
@@ -111,9 +136,16 @@ void main() {
     expect(find.byType(InkWell), findsNothing);
   });
 
-  testWidgets('the skip control is always offered', (t) async {
+  testWidgets('the skip control is offered from chapter 2 on', (t) async {
     await open(t, IntroStep.buildRoad);
     expect(find.byType(KitCloseButton), findsOneWidget);
+  });
+
+  testWidgets('chapter 1 offers no skip', (t) async {
+    for (final step in [IntroStep.welcome, IntroStep.pickStarter]) {
+      await open(t, step);
+      expect(find.byType(KitCloseButton), findsNothing, reason: step.name);
+    }
   });
 }
 

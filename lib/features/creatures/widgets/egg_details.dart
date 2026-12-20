@@ -185,7 +185,9 @@ class _ParentCard extends StatelessWidget {
                         creature.displayName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Ui.label(size: 12).copyWith(color: UiPalette.text),
+                        style: Ui.label(
+                          size: 12,
+                        ).copyWith(color: UiPalette.text),
                       ),
                     ),
                   ],
@@ -221,7 +223,10 @@ class _ParentCard extends StatelessWidget {
 class EggGeneTable extends StatefulWidget {
   final BreedingJob job;
 
-  const EggGeneTable({super.key, required this.job});
+  /// 1 = one list; 2 = the stats split over two side-by-side columns.
+  final int columns;
+
+  const EggGeneTable({super.key, required this.job, this.columns = 1});
 
   @override
   State<EggGeneTable> createState() => _EggGeneTableState();
@@ -230,6 +235,10 @@ class EggGeneTable extends StatefulWidget {
 class _EggGeneTableState extends State<EggGeneTable> {
   /// Which gene the bars are drawn from — see [GeneBarToggle].
   bool _showGrowth = false;
+
+  /// Which level the values are worked out at: 1 = level 1, 2 = the maximum
+  /// (an egg has not hatched, so "Now" is level 1 and is not offered).
+  int _refIndex = 1;
 
   @override
   Widget build(BuildContext context) {
@@ -265,14 +274,19 @@ class _EggGeneTableState extends State<EggGeneTable> {
     // WHICH GENE THE BARS DRAW (user 2026-07-27) — the captions are a switch,
     // see [GeneBarToggle]. The scale follows the same choice, or a growth of +3
     // would be a hairline against a base of 80.
-    final genes = _showGrowth ? job.childSlope : job.childBase;
+    final level = _refIndex == 2 ? kCreatureMaxLevel : 1;
+    double valueAt(CreatureStat s) =>
+        (job.childBase[s] ?? 0) + (job.childSlope[s] ?? 0) * (level - 1);
+    final genes = _showGrowth
+        ? job.childSlope
+        : {for (final s in CreatureStat.values) s: valueAt(s)};
     final maxVal = CreatureStat.values.fold<double>(
       0,
       (m, s) => math.max(m, genes[s] ?? 0),
     );
 
     Widget row(CreatureStat stat) {
-      final v = job.childBase[stat] ?? 0;
+      final v = valueAt(stat);
       final g = job.childSlope[stat] ?? 0;
       final barValue = genes[stat] ?? 0;
       return Padding(
@@ -280,7 +294,7 @@ class _EggGeneTableState extends State<EggGeneTable> {
         child: Row(
           children: [
             SizedBox(
-              width: 86,
+              width: widget.columns == 2 ? 64 : 86,
               child: Text(
                 stat.label,
                 style: Ui.dim(size: 11).copyWith(color: _kInkSoft),
@@ -298,7 +312,7 @@ class _EggGeneTableState extends State<EggGeneTable> {
             // round to the switch above them and to the breeding table, so the
             // switch's halves sat over the wrong columns.
             SizedBox(
-              width: 32,
+              width: widget.columns == 2 ? 26 : 32,
               child: Text(
                 '${v.round()}',
                 textAlign: TextAlign.right,
@@ -306,7 +320,7 @@ class _EggGeneTableState extends State<EggGeneTable> {
               ),
             ),
             SizedBox(
-              width: 42,
+              width: widget.columns == 2 ? 34 : 42,
               child: Text(
                 '+${g.toStringAsFixed(1)}',
                 textAlign: TextAlign.right,
@@ -327,6 +341,15 @@ class _EggGeneTableState extends State<EggGeneTable> {
           child: Row(
             children: [
               const Spacer(),
+              LevelRefToggle(
+                showNow: false,
+                index: _refIndex,
+                onChanged: (i) => setState(() => _refIndex = i == 2 ? 2 : 1),
+                ink: UiPalette.text,
+                inkFaint: _kInkFaint,
+                accent: _kAccent,
+              ),
+              const SizedBox(width: 8),
               GeneBarToggle(
                 showGrowth: _showGrowth,
                 onChanged: (v) => setState(() => _showGrowth = v),
@@ -337,7 +360,36 @@ class _EggGeneTableState extends State<EggGeneTable> {
             ],
           ),
         ),
-        for (final stat in CreatureStat.values) row(stat),
+        if (widget.columns == 2)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var k = 0; k < 2; k++) ...[
+                if (k > 0) const SizedBox(width: 18),
+                Expanded(
+                  child: Column(
+                    children: [
+                      for (final stat
+                          in CreatureStat.values
+                              .skip(
+                                k == 0
+                                    ? 0
+                                    : (CreatureStat.values.length + 1) ~/ 2,
+                              )
+                              .take(
+                                k == 0
+                                    ? (CreatureStat.values.length + 1) ~/ 2
+                                    : CreatureStat.values.length,
+                              ))
+                        row(stat),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          )
+        else
+          for (final stat in CreatureStat.values) row(stat),
       ],
     );
   }

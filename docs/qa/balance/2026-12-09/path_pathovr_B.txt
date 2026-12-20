@@ -1,0 +1,5 @@
+path pathovr_B  dials=-
+node party foes | moves | win med-act hp | per starter win
+ 3  1v1 Lv3.0 team 3 | kit    |  86% 2 32% | inf 82% tid 76% vin 99%
+ 4  1v1 Lv3.0 team 3 | kit    |  96% 5 48% | inf 89% tid 99% vin 100%
+ 5  1v1 Lv4.0 team 4 | kit    |  81% 5 56% | inf 100% tid 68% vin 76%

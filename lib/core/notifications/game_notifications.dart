@@ -40,7 +40,7 @@ class GameNotifications {
   /// one channel makes that impossible).
   static const _channels = {
     NotifyKind.expedition: ('expeditions', 'Expeditions & hunts'),
-    NotifyKind.caravan: ('caravans', 'Trade caravans'),
+    NotifyKind.caravan: ('caravans', 'Transports'),
     NotifyKind.breeding: ('breeding', 'Breeding & hatching'),
     NotifyKind.crafting: ('crafting', 'Workshop'),
     NotifyKind.healing: ('healing', 'Hospital'),

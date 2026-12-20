@@ -62,7 +62,7 @@ import '../../../core/ui/game_text.dart';
 // Training battle vs. 1-3 random wild creatures near the team's level.
 // Lives at the Training Grounds (user decision 2026-07-17, moved off the
 // Monsters screen): the place you train is the place you spar.
-Future<void> _startTrainingBattle(BuildContext context) async {
+Future<void> startTrainingBattle(BuildContext context) async {
   final creatures = CreaturesController();
   final team = creatures.battleTeam();
   if (team.isEmpty) {
@@ -496,12 +496,12 @@ Future<void> showBuildingDetailDialog(
                 if (healerStep)
                   const IntroSpotlightOverlay(
                     anchorName: 'healing-hut-assign-slot',
-                    hint: 'Tap the + to post a monster here',
+                    hint: 'Tap + to post your monster to this role.',
                   ),
                 if (buildStep)
                   const IntroSpotlightOverlay(
                     anchorName: 'healing-hut-skip-build',
-                    hint: 'Gold speeds up construction — finish it now.',
+                    hint: 'Gold buys time: finish the construction now.',
                   ),
                 if (healStep)
                   const IntroSpotlightOverlay(
@@ -720,7 +720,7 @@ bool _canPause(BuildingDef def) =>
 /// Funktionen übernehmen").
 ///
 /// It used to be a small pill in a wrap at the very bottom, under Effects and
-/// Upgrade — so the Breeding Hut's dialog opened with its worker roster and
+/// Upgrade — so the Breeding Farm's dialog opened with its worker roster and
 /// buried the one control the building exists for. Every building whose whole
 /// point is a screen or a sheet now leads with it, in the same green the
 /// Upgrade button wears.
@@ -786,12 +786,12 @@ List<Widget> _primaryActions(
     ),
     // Incubating and hatching belong to the HATCHERY (user 2026-07-26: "ein
     // ei ausbrüten muss zu der hatchery"), so the building opens them the
-    // same way the Breeding Hut opens mating.
+    // same way the Breeding Farm opens mating.
     kHatcheryBuildingId => (
       'Hatchery',
       () => pushMenu(context, const HatcheryScreen()),
     ),
-    // A SCREEN, like the Hatchery and the Breeding Hut (user 2026-07-27) —
+    // A SCREEN, like the Hatchery and the Breeding Farm (user 2026-07-27) —
     // the Market was the last building feature that still opened as a sheet.
     kTradingPostBuildingId => (
       'Market',
@@ -804,7 +804,7 @@ List<Widget> _primaryActions(
     // moved off the Monsters screen).
     kTrainingGroundsBuildingId => (
       'Training battle',
-      () => _startTrainingBattle(context),
+      () => startTrainingBattle(context),
     ),
     // The camp houses the builders, so it is a door to the Build picker
     // (user 2026-07-29: "das build menü soll auch durch das build camp
@@ -1206,10 +1206,36 @@ _Panels _buildPanels(
   // or a house never gets one, and neither does a building that HAS the effect
   // but makes nothing at this level (user 2026-08-27) — "offline" still shows:
   // that is real information about an effect the building DOES have.
-  var productionHeadingShown = false;
-  if (hasProduction && (base.isNotEmpty || !functional)) {
-    productionHeadingShown = true;
-    put(heading('Production'), 19, heading: true);
+  // WORKSHOP-DRIVEN production, stated as a rate (user 2026-09-29): read at
+  // THIS level through the same role.mult × levelScale the Crew card uses.
+  final workshopRows = [
+    for (final role in def.workshops)
+      if (!role.isCombined &&
+          role.resource != WorkshopRole.kTraining &&
+          role.resource != WorkshopRole.kStorageRoom &&
+          !workshopRoleFeedsSystem(role.resource))
+        MapEntry(role.resource, role.mult * role.levelScale(b.level)),
+  ];
+  // One post kind: its "per Statpoint" rate rides on the Production heading's
+  // own line (user 2026-12-05); several kinds keep a row each below.
+  final singleRate = functional && workshopRows.length == 1
+      ? workshopRows.first
+      : null;
+  final showBase = hasProduction && (base.isNotEmpty || !functional);
+  if (showBase || (functional && workshopRows.isNotEmpty)) {
+    put(
+      singleRate != null
+          ? headline(
+              'Production',
+              ['${fmtPerStatpoint(singleRate.value)} per Statpoint'],
+              icons: const [null],
+            )
+          : heading('Production'),
+      singleRate != null ? lineH(1) : 19,
+      heading: true,
+    );
+  }
+  if (showBase) {
     // Highest producer first (user 2026-09-01), not authoring order.
     final keys =
         (base.isNotEmpty ? base.keys : def.effectKeys('production')).toList()
@@ -1218,7 +1244,9 @@ _Panels _buildPanels(
       final v = base[key] ?? 0;
       put(
         headline(
-          _resLabel(key),
+          // The building's own output carries the building's name (user
+          // 2026-12-05); with several resources each keeps its own.
+          keys.length == 1 ? def.name : _resLabel(key),
           [
             functional
                 ? (key == WorkshopRole.kConstruction
@@ -1245,16 +1273,11 @@ _Panels _buildPanels(
   // job; the rate lived only as a caption on the Crew card below. Read at
   // THIS level, through the same role.mult × levelScale the Crew card's own
   // per-worker figures use.
-  final workshopRows = [
-    for (final role in def.workshops)
-      if (!role.isCombined &&
-          role.resource != WorkshopRole.kTraining &&
-          role.resource != WorkshopRole.kStorageRoom &&
-          !workshopRoleFeedsSystem(role.resource))
-        MapEntry(role.resource, role.mult * role.levelScale(b.level)),
-  ];
-  if (functional && workshopRows.isNotEmpty) {
-    if (!productionHeadingShown) put(heading('Production'), 19, heading: true);
+  // The crew's own row is inserted here once the energy-scaled total is known.
+  final crewRowAt = functional && workshopRows.isNotEmpty
+      ? effects.length
+      : null;
+  if (functional && workshopRows.length > 1) {
     for (final e in workshopRows) {
       put(
         headline(
@@ -1396,9 +1419,9 @@ _Panels _buildPanels(
     // just left for the tile's own bare glyph+number to imply (user
     // 2026-09-29: "Die per Worker Effekte der Gebäude sollten angegeben
     // werden, so dass der User sofort sieht, was damit gemeint ist"). It used
-    // to exist ONLY for a combined post (Scout Post, Caravanserai) — every
+    // to exist ONLY for a combined post (Scout Post, Trade Center) — every
     // single-purpose post (the overwhelming majority: Healing Hut, Trading
-    // Post, Breeding Hut, Hatchery, Builder Camp, a plain production camp…)
+    // Post, Breeding Farm, Hatchery, Builder Camp, a plain production camp…)
     // had no caption at all UNLESS the building happened to have a SECOND
     // workshop role too (then [several] shows the role's stat name as a
     // header) — so a Healing Hut's tiles read as a bare "−6 % 🩹" with
@@ -1489,6 +1512,35 @@ _Panels _buildPanels(
       // only the crew's share above it scales.
       final own = isStockResource(k) ? (base[k] ?? 0) : 0.0;
       total[k] = own + (total[k]! - own) * energyRate;
+    }
+  }
+
+  // The monsters' own row under the building's: what the crew adds, summed
+  // (user 2026-12-05). The Total below is this plus the building's line.
+  if (crewRowAt != null) {
+    final keys = {for (final e in workshopRows) e.key}.toList();
+    final rows = <Widget>[];
+    for (final k in keys) {
+      final baseK = base[k] ?? 0;
+      final own = isStockResource(k) ? baseK : baseK * energyRate;
+      final crew = math.max(0.0, (total[k] ?? 0) - own);
+      rows.add(
+        headline(
+          keys.length == 1 ? 'Monsters' : 'Monsters · ${_resLabel(k)}',
+          [
+            k == WorkshopRole.kConstruction
+                ? buildPointsLabel(crew)
+                : '+${crew.toStringAsFixed(1)}/h',
+          ],
+          icons: const [null],
+          leading: _resEmoji(k),
+          labelColor: UiPalette.text,
+          indent: 12,
+        ),
+      );
+    }
+    for (var i = 0; i < rows.length; i++) {
+      effects.insert(crewRowAt + i, _EffItem(rows[i], lineH(1)));
     }
   }
 
@@ -1609,11 +1661,14 @@ _Panels _buildPanels(
       headline(
         'Total',
         values,
+        // The same empty glyph slot every other row has, so all the numbers
+        // end on one right edge (user 2026-12-05).
+        icons: List<String?>.filled(values.length, null),
         color: !functional || halted
             ? UiPalette.warn
             : parts.isEmpty && !isBuilder
             ? UiPalette.textFaint
-            : UiPalette.text,
+            : UiPalette.better,
       ),
       lineH(values.length),
     );
@@ -1631,6 +1686,7 @@ _Panels _buildPanels(
                 for (final e in burn.entries)
                   '−${e.value.toStringAsFixed(1)}/h ${_resEmoji(e.key)}',
               ],
+        icons: List<String?>.filled(burn.isEmpty ? 1 : burn.length, null),
         color: burn.isEmpty ? UiPalette.textFaint : UiPalette.text,
       ),
       lineH(burn.isEmpty ? 1 : burn.length),
@@ -2058,7 +2114,7 @@ _WorkerReadout _workerReadout(
   // in diesem Gebäude").
   //
   // The row said "💤 idle" for two completely different situations — knocked
-  // out, and away in the Breeding Hut — which reads as a monster that is
+  // out, and away in the Breeding Farm — which reads as a monster that is
   // employed and lazy. It is neither: it holds the post and cannot man it right
   // now, and WHICH of those it is decides what you would do about it.
   //
@@ -2070,7 +2126,7 @@ _WorkerReadout _workerReadout(
   final absence = c.isKo
       ? 'K.O. — heal it'
       : ctrl.isBreeding(c.id)
-      ? 'in the Breeding Hut'
+      ? 'in the Breeding Farm'
       : c.isHealing
       ? 'under treatment'
       : null;
@@ -2148,7 +2204,12 @@ _WorkerReadout _workerReadout(
           // of the three (user 2026-07-29). They are STACKED below, not joined.
           ? workshopPowerLabel(contribution, withGlyph: role.isCombined)
           // Icon after the value (user 2026-07-24).
-          : '+${contrib.toStringAsFixed(1)}/h');
+          // What it ACTUALLY banks: today's energy scales produced stock exactly
+          // as the Total line does (user 2026-12-05: show the real value, not
+          // what would be possible).
+          // The resource's glyph follows the value; the crew card draws it at
+          // the figure's (large) size, bigger than the stat's own icon.
+          : '+${(contrib * SettlementController().energyMultiplier).toStringAsFixed(1)}/h ${resourceEmoji(role.resource)}');
   // The stacked form of that same value. A combined post and a STORE post have
   // more than one line; every other row keeps its single [value] string.
   final lines = absent || training || construction || shareLabel != null

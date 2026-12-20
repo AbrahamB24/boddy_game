@@ -11,6 +11,7 @@ import '../../core/theme/ui_theme.dart';
 import 'models/combatant.dart';
 import 'models/creature_enums.dart';
 import 'services/capture_math.dart';
+import 'widgets/battle_scene.dart' show BattleScene;
 import 'widgets/creature_family.dart' show CreatureFigure;
 import 'widgets/fight_cinema.dart';
 import 'widgets/catch_success_fx.dart';
@@ -240,10 +241,13 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
     // The bait is already spent by the time this screen is pushed (see
     // BattleScreen._chooseBait) — there is nothing left to back out of.
     canPop: false,
-    child: MenuScaffold(
-      title: 'Catch Attempt',
-      showClose: false,
-      child: Stack(
+    // No frame, no title card (user 2026-12-12): the clearing fills the screen.
+    child: Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        left: false,
+        right: false,
+        child: Stack(
         children: [
           Positioned.fill(child: _body()),
           if (_countdownOn)
@@ -273,21 +277,44 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
               ),
             ),
         ],
+        ),
       ),
     ),
   );
 
-  Widget _body() => Padding(
+  // "Wiese" (mockup 1, user pick 2026-12-12): the catch screen is the same
+  // forest clearing the fights are played in; the catch bar is a gold ring on
+  // the grass and the wild walks above it.
+  Widget _body() => Stack(
+    children: [
+      Positioned.fill(
+        child: const BattleScene(),
+      ),
+      Positioned.fill(child: _controls()),
+    ],
+  );
+
+  static const _shadow = [
+    Shadow(color: Color(0xFF2A1A14), offset: Offset(0, 2)),
+  ];
+
+  Widget _controls() => Padding(
     padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
     // "Daumenhälften" layout (user pick no. 7, 2026-11-05): the left and
     // right slabs of the screen ARE the controls — hold anywhere on them
     // — and the percentage, track and Ready button sit in the middle.
     child: Row(
       children: [
-        Expanded(flex: 2, child: _thumbZone('◀️', -1)),
+        Expanded(
+          flex: 3,
+          child: FractionallySizedBox(
+            heightFactor: 0.7,
+            child: _thumbZone('◀️', -1),
+          ),
+        ),
         const SizedBox(width: 8),
         Expanded(
-          flex: 5,
+          flex: 14,
           child: Column(
             children: [
               _wildHeader(),
@@ -303,14 +330,20 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
           ),
         ),
         const SizedBox(width: 8),
-        Expanded(flex: 2, child: _thumbZone('▶️', 1)),
+        Expanded(
+          flex: 3,
+          child: FractionallySizedBox(
+            heightFactor: 0.7,
+            child: _thumbZone('▶️', 1),
+          ),
+        ),
       ],
     ),
   );
 
   Widget _wildHeader() => Text(
     '${widget.wild.name} · ${_rarityLabel(widget.wild.rarity)}',
-    style: Ui.title(size: 15).copyWith(color: UiPalette.text),
+    style: Ui.title(size: 15).copyWith(color: UiPalette.text, shadows: _shadow),
   );
 
   String _rarityLabel(CreatureRarity r) => switch (r) {
@@ -327,43 +360,41 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
       if (_phase == _Phase.ready || _phase == _Phase.running) _durationBar(),
       const SizedBox(height: 6),
       Expanded(
-        child: zoneBox(
-          padding: EdgeInsets.zero,
-          child: LayoutBuilder(
-            builder: (context, c) {
-              final w = c.maxWidth;
-              final h = c.maxHeight;
-              const figure = 64.0;
-              return Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    left: _barPos * w - _halfW * w,
-                    top: 0,
-                    bottom: 0,
-                    width: _halfW * 2 * w,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: UiPalette.gold.withValues(alpha: 0.30),
-                        border: Border.all(color: UiPalette.goldDeep, width: 2),
-                        borderRadius: vr(8),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: (_targetPos * w - figure / 2).clamp(0, w - figure),
-                    top: (h - figure) / 2,
-                    width: figure,
-                    height: figure,
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final w = c.maxWidth;
+            final h = c.maxHeight;
+            // The zone is a translucent band laid BEHIND the wild, as tall as
+            // the wild itself (user 2026-12-12) — the monster stands in it
+            // or beside it.
+            final figH = (h - 6).clamp(48.0, 130.0);
+            final figW = figH * 1.15;
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: _barPos * w - _halfW * w,
+                  top: h - figH,
+                  width: _halfW * 2 * w,
+                  height: figH,
+                  child: CustomPaint(painter: _ZonePainter(on: _onTarget)),
+                ),
+                Positioned(
+                  left: (_targetPos * w - figW / 2).clamp(0, w - figW),
+                  top: h - figH,
+                  width: figW,
+                  height: figH,
+                  child: Transform.scale(
+                    scaleX: _targetDir > 0 ? -1 : 1,
                     child: CreatureFigure(
                       imageUrl: widget.wild.imageUrl,
                       element: widget.wild.element,
                     ),
                   ),
-                ],
-              );
-            },
-          ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     ],
@@ -378,6 +409,8 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
       color: remain < 0.25 ? UiPalette.warn : UiPalette.better,
     );
   }
+
+  bool get _onTarget => (_targetPos - _barPos).abs() <= _halfW;
 
   double _heldDir = 0; // which thumb slab is down (for the pressed look)
 
@@ -410,7 +443,7 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
                 ? [UiPalette.gold, UiPalette.goldDeep]
                 : [UiPalette.tileTop, UiPalette.tileBottom],
           ),
-          borderRadius: vr(12),
+          // Square corners: nothing else in the kit is rounded (user 2026-12-12).
           border: Border.all(color: UiPalette.tanShadow, width: 2),
         ),
         child: Text(
@@ -440,7 +473,7 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
           Text(
             '${pct.round()}%',
             textAlign: TextAlign.center,
-            style: Ui.title(size: 38).copyWith(color: color),
+            style: Ui.title(size: 38).copyWith(color: color, shadows: _shadow),
           ),
           const SizedBox(height: 6),
           // Tall enough to read as the headline meter it is (user
@@ -458,7 +491,21 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
     );
   }
 
-  Widget _footer() {
+  Widget _footer() => DecoratedBox(
+    decoration: BoxDecoration(
+      // No dark bar behind the verdict (user 2026-12-12).
+      color: _phase == _Phase.done
+          ? null
+          : UiPalette.well.withValues(alpha: 0.62),
+      borderRadius: vr(8),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      child: _footerBody(),
+    ),
+  );
+
+  Widget _footerBody() {
     switch (_phase) {
       case _Phase.ready when _countdownOn:
         return Text(
@@ -515,4 +562,43 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
         );
     }
   }
+}
+
+/// The catch zone as a translucent band behind the wild, as tall as the wild:
+/// red while the wild is outside it, green with a bright rim the moment the
+/// wild stands inside — direct feedback whether you are on it.
+class _ZonePainter extends CustomPainter {
+  const _ZonePainter({required this.on});
+  final bool on;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = RRect.fromRectAndRadius(
+      Rect.fromLTWH(1, 1, size.width - 2, size.height - 2),
+      const Radius.circular(10),
+    );
+    final c = on ? UiPalette.better : UiPalette.warn;
+    canvas.drawRRect(
+      r,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            c.withValues(alpha: on ? 0.30 : 0.22),
+            c.withValues(alpha: on ? 0.62 : 0.48),
+          ],
+        ).createShader(r.outerRect),
+    );
+    canvas.drawRRect(
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = on ? 3 : 2
+        ..color = on ? const Color(0xFFE8FFD0) : c.withValues(alpha: 0.9),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ZonePainter old) => old.on != on;
 }

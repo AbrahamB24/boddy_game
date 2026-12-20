@@ -349,6 +349,9 @@ class _FxSceneState extends State<FxScene> with SingleTickerProviderStateMixin {
   );
 }
 
+/// The route name every [showFx] scene carries.
+const String kFxRouteName = 'fx-scene';
+
 /// Puts [builder]'s scene over the whole screen; completes when it is done.
 Future<void> showFx(
   BuildContext context, {
@@ -362,6 +365,10 @@ Future<void> showFx(
     context: context,
     barrierDismissible: false,
     barrierColor: barrier,
+    // Named so [AudioRouteObserver] leaves it silent: a scene brings its own
+    // sound (hatch, evolve, level-up); the dialog whoosh under it made one
+    // moment two sounds.
+    routeSettings: const RouteSettings(name: kFxRouteName),
     transitionDuration: const Duration(milliseconds: 120),
     transitionBuilder: (context, anim, _, child) =>
         FadeTransition(opacity: anim, child: child),

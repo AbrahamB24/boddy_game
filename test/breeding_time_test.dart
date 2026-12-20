@@ -27,7 +27,7 @@ void main() {
 
     test('past K it keeps improving instead of stopping at −50 %', () {
       // The removed cap: −50 % used to be the end of the road, so a levelled
-      // Breeding Hut bought fractions of a percent.
+      // Breeding Farm bought fractions of a percent.
       expect(breedingTimeCut(kBreedingK * 4), closeTo(0.8, 1e-9));
       expect(breedingTimeCut(kBreedingK * 9), closeTo(0.9, 1e-9));
       expect(breedingHours(8, kBreedingK * 9), closeTo(0.8, 1e-9));
@@ -38,7 +38,7 @@ void main() {
       // The role's mult is 1, so power IS the stat here — this was the
       // exact case the K dial got raised for (was ≈66 %).
       expect(breedingTimeCut(114), lessThan(0.35));
-      // Ten of them (every slot a Breeding Hut can reach) still leave a
+      // Ten of them (every slot a Breeding Farm can reach) still leave a
       // real timer running, not a rounding error.
       expect(breedingTimeCut(114 * 10), lessThan(0.85));
     });

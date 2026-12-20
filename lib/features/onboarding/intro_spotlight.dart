@@ -115,8 +115,39 @@ class IntroSpotlightOverlay extends StatefulWidget {
   State<IntroSpotlightOverlay> createState() => _IntroSpotlightOverlayState();
 }
 
-class _IntroSpotlightOverlayState extends State<IntroSpotlightOverlay> {
+class _IntroSpotlightOverlayState extends State<IntroSpotlightOverlay>
+    with TickerProviderStateMixin {
   Rect? _hole;
+
+  /// Drives the ring's pulse and the ghost hand's tap loop (redesign
+  /// 2026-12-11). One loop, 1.6 s.
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  )..repeat();
+
+  /// Runs once per target: after [kIdleNudge] without the player pressing
+  /// anything (the target is still there) the cue gets louder — a bigger,
+  /// faster hand and a stronger ring — so nobody sits in front of a lit
+  /// button wondering what is wanted.
+  static const kIdleNudge = Duration(seconds: 14);
+  late final AnimationController _idle = AnimationController(
+    vsync: this,
+    duration: kIdleNudge,
+  )..forward();
+
+  @override
+  void didUpdateWidget(covariant IntroSpotlightOverlay old) {
+    super.didUpdateWidget(old);
+    if (old.anchorName != widget.anchorName) _idle.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    _idle.dispose();
+    super.dispose();
+  }
 
   /// This overlay's OWN box, re-measured alongside [_hole] — [_hintLabel]
   /// positions the bubble against this, not [MediaQuery]'s screen size (user
@@ -162,7 +193,10 @@ class _IntroSpotlightOverlayState extends State<IntroSpotlightOverlay> {
           // THE DIMMING — one painted mask, hole and all, so there is no
           // seam between two abutting pieces the way four separately
           // coloured Positioned rects could show one.
-          if (widget.dim)
+          // Only a tap-anywhere callout dims; where the player has to press
+          // something the hand points at it and the rest stays bright — it is
+          // still dead (user 2026-12-12).
+          if (widget.dim && widget.onScrimTap != null)
             Positioned.fill(
               child: IgnorePointer(
                 child: CustomPaint(
@@ -210,34 +244,115 @@ class _IntroSpotlightOverlayState extends State<IntroSpotlightOverlay> {
             // rectangle rather than Ui's facet: nothing else in the
             // redesigned UI is bevelled any more, so a facet read as a
             // leftover from the old chrome (2026-09-21).
-            if (widget.showRing)
-              Positioned.fromRect(
-                rect: hole,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                      shape: widget.circular
-                          ? const CircleBorder(
-                              side: BorderSide(
-                                color: UiPalette.gold,
-                                width: 2.5,
-                              ),
-                            )
-                          : RoundedRectangleBorder(
-                              borderRadius: vr(12),
-                              side: const BorderSide(
-                                color: UiPalette.gold,
-                                width: 2.5,
-                              ),
-                            ),
-                    ),
-                  ),
-                ),
-              ),
+            if (widget.showRing) _pulsingRing(hole),
+            // The ghost hand shows the gesture. Only where a plain tap on the
+            // target is the whole job (not on a tap-anywhere callout).
+            if (widget.showRing && widget.onScrimTap == null) _ghostHand(hole),
             if (widget.hint != null) _hintLabel(context, hole),
           ],
         ],
       ),
+    );
+  }
+
+  /// The gold frame, breathing: a second, wider ring swells out of it and
+  /// fades once per loop; after the idle nudge both get stronger and quicker.
+  Widget _pulsingRing(Rect hole) => Positioned.fromRect(
+    rect: hole,
+    child: IgnorePointer(
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_pulse, _idle]),
+          builder: (context, _) {
+            final nudge = _idle.isCompleted;
+            final t = nudge ? (_pulse.value * 1.6) % 1.0 : _pulse.value;
+            final grow = Curves.easeOut.transform(t);
+            final ShapeBorder Function(double w, Color c) border =
+                widget.circular
+                ? (w, c) => CircleBorder(
+                    side: BorderSide(color: c, width: w),
+                  )
+                : (w, c) => RoundedRectangleBorder(
+                    borderRadius: vr(12),
+                    side: BorderSide(color: c, width: w),
+                  );
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // Outgoing wave.
+                Positioned(
+                  left: -grow * (nudge ? 16 : 10),
+                  top: -grow * (nudge ? 16 : 10),
+                  right: -grow * (nudge ? 16 : 10),
+                  bottom: -grow * (nudge ? 16 : 10),
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                      shape: border(
+                        2,
+                        UiPalette.gold.withValues(
+                          alpha: (nudge ? 0.9 : 0.6) * (1 - grow),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                // The steady frame.
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                      shape: border(2.5, UiPalette.gold),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    ),
+  );
+
+  /// A translucent pointing hand that taps the lower-right of the hole in a
+  /// loop (press down at the middle of the loop). Bigger after the idle nudge.
+  Widget _ghostHand(Rect hole) {
+    final size = _idle.isCompleted ? 48.0 : 38.0;
+    return AnimatedBuilder(
+      animation: Listenable.merge([_pulse, _idle]),
+      builder: (context, _) {
+        final t = _pulse.value;
+        // 0..0.5 glide in, 0.5..0.65 press, rest glide out.
+        final press = t < 0.5
+            ? Curves.easeInOut.transform(t / 0.5)
+            : t < 0.65
+            ? 1.0
+            : 1 - Curves.easeInOut.transform((t - 0.65) / 0.35);
+        final target = Offset(
+          hole.center.dx + math.min(hole.width * 0.18, 22),
+          hole.center.dy + math.min(hole.height * 0.18, 16),
+        );
+        final pos = target + Offset(14, 18) * (1 - press);
+        final pressed = t >= 0.5 && t < 0.65;
+        return Positioned(
+          left: pos.dx - size * 0.3,
+          top: pos.dy - size * 0.1,
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: 0.35 + 0.55 * press,
+              child: Transform.scale(
+                scale: pressed ? 0.88 : 1,
+                child: Icon(
+                  Icons.touch_app,
+                  size: size,
+                  color: Colors.white,
+                  shadows: const [
+                    Shadow(color: Color(0xCC000000), blurRadius: 6),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -353,7 +468,10 @@ class _IntroSpotlightOverlayState extends State<IntroSpotlightOverlay> {
                 Text(
                   'Tap anywhere to continue',
                   textAlign: TextAlign.center,
-                  style: Ui.label(size: 10).copyWith(color: UiPalette.textSoft),
+                  style: Ui.label(size: 9).copyWith(
+                    color: UiPalette.textSoft,
+                    fontStyle: FontStyle.italic,
+                  ),
                 ),
               ],
             ],

@@ -80,8 +80,8 @@ void main() {
       expect(pathNodesInOrder().every((n) => n.enemies.isEmpty), isTrue);
     });
 
-    test('the Trade Center is a node reward in era I', () {
-      expect(kPathNodes['node_11']?.rewards.buildings, contains('trading_post'));
+    test('the Breeding Farm is a node reward in era I (the Trade Center is era II)', () {
+      expect(kPathNodes['node_12']?.rewards.buildings, contains('breeding_hut'));
     });
   });
 
@@ -96,15 +96,15 @@ void main() {
       ..clear()
       ..addAll(saved));
 
-    test('the seeded path gates the Trade Center at its node', () {
-      expect(buildingUnlockBattle('trading_post'), 11);
+    test('the seeded path gates the Breeding Farm at its node', () {
+      expect(buildingUnlockBattle('breeding_hut'), 12);
     });
 
     test('unticking it on the node really un-gates it', () {
       // This is the bug the fallback caused: the editor showed no reward while
-      // the game still demanded battle 11, and the two could not be reconciled.
-      final n = kPathNodes['node_11']!;
-      kPathNodes['node_11'] = PathNode(
+      // the game still demanded battle 12, and the two could not be reconciled.
+      final n = kPathNodes['node_12']!;
+      kPathNodes['node_12'] = PathNode(
         id: n.id,
         order: n.order,
         name: n.name,
@@ -112,14 +112,14 @@ void main() {
         isBoss: n.isBoss,
         rewards: PathRewards(
           buildings: n.rewards.buildings
-              .where((b) => b != 'trading_post')
+              .where((b) => b != 'breeding_hut')
               .toList(),
         ),
       );
-      expect(buildingUnlockBattle('trading_post'), 0);
+      expect(buildingUnlockBattle('breeding_hut'), 0);
       // …and the legacy table still SAYS 11, which is exactly why it must not
       // be consulted at runtime.
-      expect(kBuildingUnlockBattle['trading_post'], 11);
+      expect(kBuildingUnlockBattle['breeding_hut'], 12);
     });
 
     test('moving it to another node moves the gate', () {
@@ -131,11 +131,11 @@ void main() {
         areaId: n.areaId,
         isBoss: n.isBoss,
         rewards: PathRewards(
-          buildings: [...n.rewards.buildings, 'trading_post'],
+          buildings: [...n.rewards.buildings, 'breeding_hut'],
         ),
       );
       // The EARLIEST node that grants it wins.
-      expect(buildingUnlockBattle('trading_post'), 4);
+      expect(buildingUnlockBattle('breeding_hut'), 4);
     });
 
     test('a building no node grants is simply not path-gated', () {

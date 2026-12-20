@@ -485,7 +485,9 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
   late final TextEditingController _name = TextEditingController(
     // No name field any more (user 2026-12-05): a new team is numbered, an
     // existing one keeps its name.
-    text: widget.team?.name ?? 'Team ${CreaturesController().battleTeams.length + 1}',
+    text:
+        widget.team?.name ??
+        'Team ${CreaturesController().battleTeams.length + 1}',
   );
   late final List<String> _picked = [...?widget.team?.memberIds];
 
@@ -559,7 +561,6 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
     });
   }
 
-
   /// Search and sort, in the title card like every other monster picker.
   Widget _headerPills() => Row(
     mainAxisSize: MainAxisSize.min,
@@ -621,12 +622,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
     // team's own pieces — name, line-up, Save — are a slim band on top.
     return MenuScaffold(
       title: 'Edit ${_name.text}',
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _headerPills(),
-        ],
-      ),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [_headerPills()]),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

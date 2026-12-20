@@ -53,9 +53,6 @@ void main() {
       'breeding_hut': WorkshopRole.kBreeding,
       'hatchery': WorkshopRole.kHatching,
       'builder_camp': WorkshopRole.kConstruction,
-      'warehouse': WorkshopRole.kExpCarry,
-      'smokehouse': WorkshopRole.kExpGoods,
-      'caravanserai': WorkshopRole.kCaravan,
       'training_grounds': WorkshopRole.kTraining,
     };
     for (final e in expected.entries) {
@@ -65,6 +62,11 @@ void main() {
         reason: e.key,
       );
     }
+    // The Trade Center also hosts the transport post (Caravanserai folded in).
+    expect(
+      def('trading_post').workshops.map((w) => w.resource),
+      contains(WorkshopRole.kCaravan),
+    );
   });
 
   test('the housing buildings actually house someone', () {

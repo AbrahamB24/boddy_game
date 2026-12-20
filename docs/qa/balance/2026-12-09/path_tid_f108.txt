@@ -1,0 +1,11 @@
+path tid_f108  dials=-
+node party foes | moves | win med-act hp | per starter win
+ 1  1v1 Lv1.0 team 1 | kit    |  91% 3 34% | inf 100% tid 73% vin 100%
+ 3  1v1 Lv3.0 team 3 | kit    |  96% 3 27% | inf 100% tid 87% vin 100%
+ 4  1v1 Lv3.0 team 3 | kit    |  93% 9 36% | inf 100% tid 78% vin 100%
+ 5  1v1 Lv4.0 team 4 | kit    |  98% 6 37% | inf 100% tid 95% vin 100%
+ 6  2v1 Lv6.0 team 6 | kit    |  94% 11 29% | inf 100% tid 97% vin 85%
+10  2v1 Lv8.0 team 8 | kit    |  97% 11 24% | inf 100% tid 96% vin 96%
+13  2v1 Lv9.0 team 9 | kit    |  98% 11 21% | inf 100% tid 98% vin 97%
+15  2v2 Lv10.0 team 10 | kit    |  92% 7 26% | inf 81% tid 100% vin 95%
+20B 3v2 Lv11.0 team 10 | kit    |  71% 12 55% | inf 63% tid 92% vin 57%

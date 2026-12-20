@@ -59,7 +59,7 @@ int expeditionSlotsFor({required int built, required bool tutorialHunt}) =>
 /// sending a load of wood to market cost you a hunt — two activities with
 /// nothing to do with each other, competing for the same seats. Buildings top
 /// each pool up separately too: the Scout Post grants `expeditionSlots`, the
-/// Caravanserai `caravanSlots`.
+/// Trade Center `caravanSlots`.
 int get kBaseCaravanSlots => GameTuning.i.count(Dials.baseCaravanSlots);
 
 /// The [Expedition.areaId] a trade caravan carries. A caravan travels a trade

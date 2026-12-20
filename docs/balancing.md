@@ -4,7 +4,24 @@ Single Source of Truth für alle Zielwerte. Werkzeuge (Balance-Simulator,
 Kampf-Monte-Carlo, Stat-Budget-Validator) prüfen die Ist-Werte **gegen dieses
 Dokument** — geändert wird zuerst hier, dann im Code.
 
-Stand: 2026-07-16 · Anker vom User festgelegt. Kampf-Design zuletzt 2026-12-05 (§4e).
+Stand: 2026-07-16 · Anker vom User festgelegt. Kampf-Design zuletzt 2026-12-05 (§4e), Nachmessung Arten/Starter/Fang 2026-12-09 (§4f), Kampagnen-Kurve 2026-12-09 (§4g).
+
+## Gildenturm, Gildenmarken, Wiederholungen (2026-12-06)
+
+Warum: nach den 20 Kampagnenkämpfen gab es nichts mehr zu kämpfen, und Expeditionen brauchen Laufen. Der Turm ist endloser Kampfinhalt ohne Schritte, nur für Gildenmitglieder. Migration `0075_guild_tower.sql`, Code `lib/features/guild/guild_tower.dart`.
+
+| Stellschraube | Wo | Wert | Begründung |
+|---|---|---|---|
+| Marken pro Kampf | `kTowerFightMarks` | 1 | Eine Marke je Versuch, beim BEGINN abgebucht (App schliessen gibt keinen Gratis-Versuch) |
+| Marken-Zufluss | `_marks_sync` (SQL), `kMarksCap` | 1 pro Stunde bis 12 | Ein Vorrat von 12 = eine Sitzung, danach Warten. Ein voller Vorrat sammelt keine Zeit an. Neue Spieler starten mit 12 |
+| Turm-Etage | `towerEnemyLevel` | Lv 5 + 1 pro 2 Etagen, Boss alle 10 (+Boss-Bonus) | Etage 11 = Lv 10 = Ära-1-Limit: der Turm läuft einem Team am Limit von selbst davon, die nächste Ära öffnet ihn weiter. Gegner immer weniger als die eigene Gruppe |
+| Turm-XP | `kGuildTowerXpFactor` | ×1.5 der Kill-XP | Über dem Ära-Limit verfällt XP ohnehin, der Bonus hilft nur Monstern darunter |
+| Wiederholung Kampagne | `kReplayXpFactor` | ×0.4 | Einzelspieler ohne Gilde bleiben nicht stecken, aber Wiederholen schlägt den Turm nicht. Erster Sieg zahlt voll |
+| Wochenbelohnung Turm | `guild_tower_claim` | 15 Gold je Etage; 3/6/10 Marken ab 10/25/50 Etagen | Einmal pro Woche, für abgeschlossene Wochen |
+| Gildenpunkte | `guild_tower_end` | +2 je 5. Etage | Klein gehalten: Stufe 10 braucht 8000 Punkte |
+| Tagesaufträge | `_guild_daily_ensure` | 3 Siege → 2 Marken, 3 Hilfen → 2, 5 Etagen → 3 | Pro Spieler und Tag, Lohn sofort |
+
+**Nicht gemessen.** Alle Zahlen oben sind aus den Formeln hergeleitet. Offen: mit dem balance-systems-Agenten im echten Spiel prüfen, ob der Boss von Kampf 20 mit Lv 7–8 noch machbar ist und ob Faktor 6 plus Turm genug trägt.
 
 ## 1. Anker (Spielgefühl, entschieden)
 
@@ -44,6 +61,15 @@ selbst 20 Holz + 20 Stein/h, und jede Produktion läuft über den
   gutgeschrieben): **6 000 Schritte/Tag ≈ Ø 82 %**, 10 000 ≈ 93 %,
   **3 000 ≈ 5 %** (kleine Gutschriften laufen fast sofort leer — die Kurve ist
   quadratisch, nicht linear). Ohne Schritte steht die Siedlung nach 24 h.
+- **Ära-I-Kappe 10 (User 2026-12-16):** alle Ära-I-Gebäude gehen schon in Ära I
+  bis Stufe 10 (Monsterlevel-Limit ebenfalls 10). Die Kappe 3 in der Rechnung
+  oben ist damit nur noch der **Anker-Stand**, nicht mehr die Obergrenze: die
+  Kosten/Zeiten pro Stufe sind unverändert (×1,5 / ×2 pro Stufe), Stufe 1–3
+  kosten also wie bisher, Stufe 4–10 sind der lange Schwanz (Stufe 10 ≈ ×38
+  Kosten, ≈ 2 Tage Bauzeit; alle zwölf zivilen Gebäude auf 10 ≈ das 24-fache
+  einer Kappe-3-Siedlung). Der Ära-Aufstieg kostet nichts (Bosssieg), die hohen
+  Stufen blockieren ihn also nicht. Live-Werte: `supabase/era1_building_level_10_2026-12.sql`.
+  Neu gemessen ist das noch nicht.
 - **Anker Städteausbau:** die volle Ära-I-Siedlung soll für einen aktiven
   Spieler (6 000 Schritte, 20–30 min/Tag) erst **gegen Tag 5–7** bezahlbar
   sein, nicht vorher — sonst gibt es ab der Ära-Mitte nichts mehr zu wollen.
@@ -188,7 +214,7 @@ unschaffbar wird. Ein Test wacht darüber.
 | wildLevelForStage / Boss ×1,0 (seit 2026-12-05 nur über das Level) | dungeon.dart / combatant | 5+8·(s−1) | via Monte-Carlo |
 | CombatEngine.damageScale | combat_engine / CombatTuning | 0.55 | ✅ kalibriert (5 Akt. @ 3v1 gleich, level-stabil); jetzt Live-Dial im Dev-Tool ⚗️ Lab |
 | CombatTuning.defenseWeight | combat_tuning | 1.0 | atk/(atk+def·w): >1 Def zählt mehr, <1 Angriff dominiert; Live-Dial ⚗️ Lab |
-| kMaxHitHpFraction (Oneshot-Sperre) | combat_engine | 0.5 | HARTE Garantie (kein Dial): ein Treffer nie >50% max-HP → Oneshot aus Vollleben unmöglich. Normale Treffer ~20%, greift nur bei STAB×Typ×Crit-Stacks (User 2026-07-17) |
+| kMaxHitHpFraction (Oneshot-Sperre) | Dials `maxHitHpFraction` | **0 = aus** (Doku korrigiert 2026-12-09) | War 0,5 als „harte Garantie" (User 2026-07-17); seit 2026-08-29 ein Dial mit Default **0 = keine Grenze** (User: „es soll keine Grenze geben" — bei grossem Level-Abstand landete jeder Move auf derselben gekappten Zahl). Live nicht gesetzt, also aus. Die Messgrösse „Treffer ≥ 50 % max-HP aus Vollleben" bleibt als Warnlampe in den Proben |
 | ⚔️ KAMPFMODELL: Feld + Bank | combat_engine | `fieldSlots` = 3 | **Seit 2026-07-27 kämpfen bis zu 3 Monster pro Seite GLEICHZEITIG** (User: "wie in einem jrpg … sie tauchen in der Rundenleiste auf"), der Rest wartet auf der Bank und rückt bei K.O. nach (Gegner auto, Spieler per Picker). Ersetzt das 1v1-Reservemodell von 2026-07-17, in dem eine Vierergruppe vier aufeinanderfolgende Duelle war. Freiwilliger Switch kostet keine RUNDE, nur AP. ⚠️ Die alten symmetrischen 3v3-Anker sind gelöscht — via ⚗️ Combat Lab neu einstellen |
 | Wilde Movesets: nur „ehrlich bezahlbare" Moves | combatant.dart `_wildMoveset` | Moves mit echtem AP-Preis ≤ AP-Vorrat der **aktuellen** Stufe | **2026-11-29 (Balance-Lauf Systeme).** Wilde nahmen die 3 STÄRKSTEN lernbaren Moves, und die Stufen-Kappung (`_capToStage`) drückte jeden Start-Move auf 4 AP — live haben alle 51 Moves `unlock_stage` 0 (`supabase/set_ability_unlock_stages.sql` nie angewendet). Ergebnis: jedes Lv-1-Wild trug Power-95–115-Moves (Inferno, Gaia's Wrath, Blitzschlag, Aderlass …) für 4 AP; 15–35 % aller Treffer aus Vollleben lagen ≥ 45 % max-HP (Sperre 50 %). Jetzt fieldet ein Wilder nur, was seine Stufe zum vollen Preis zahlen kann; die Kappung bleibt für **trainierte** Spieler-Moves (User 2026-07-19). Messung Knoten 1/2: Sieg 61→85 % / 72→90 %, grosse Treffer 15→9 % / 33→12 % |
 | KI: nicht sparen, wenn der Treffer jetzt reicht | combat_engine.dart `performAutoAction` 3b | — | **2026-11-29 (Live-Test).** Die Auto-KI spart AP für einen klar stärkeren Move („builds AP…"), auch wenn ein bezahlbarer Treffer das Ziel JETZT umwirft. Kampf 3 live auf Auto: Tidelord Lv 5 sparte Zug um Zug für Splash, die doppelt so schnelle Shadowmouse (Lv 3) traf ihn K.O. — 0 eigene Treffer; derselbe Kampf manuell: **ein** Attack, Sieg, ★★★, 74 % HP. Jetzt: erreicht der beste bezahlbare Move (mind. Attack) die Rest-HP des Ziels, wird nicht gespart. **Zweite Hälfte 2026-11-30:** unter 45 % HP mit einer Heilung im Kit spart die KI nicht mehr (die gesparten AP flossen jeden Zug in die Heilung, dann wurde wieder gespart: Heilen/Sparen/K.O. ohne Treffer in 32–37 % der Kämpfe), und ein Treffer, der das Ziel jetzt umwirft, geht vor Notheilung und Buff. Live-Tidelord (echte Gene) gegen Knoten 3, Auto, 500 Kämpfe: Start 100 % HP Sieg 89→**97 %**, 74 % HP 67→**94 %**, 50 % HP 59→**77 %**. Test `auto_ai_heal_bank_test.dart` |
@@ -205,18 +231,18 @@ unschaffbar wird. Ein Test wacht darüber.
 | kWildStatMult (nicht-Boss-Wilde) | combatant.dart | 0.95 (war 0.85, User 2026-11-30: etwas härter) | Nur Battle-Stats; gefangene behalten volle Gene. 3v1-Fangkampf gleiches Lv ≈ 100 % / ~17 % HP (nach Budget-Umstellung 2026-07-17) |
 | kCaptureWildStatMult (nur Fang-Kämpfe) | capture_math | 0.75 | ×0.85 Wild-Malus ≈ 0.64 gesamt. Fangen ist QTE-Skill-Check, der Kampf davor nur der Hebel (User-Report 2026-07-17: Oneshots durch STAB×Typ×Crit-Stack bis 4,5×). Achtung: Stack kann Oneshots bei Off-Budget-Spezies weiterhin erlauben — Budgets via authoring ⚖️ fixen |
 | xpToNextLevel (Faktor·L^Exponent) | xp_balance (Dev: ⚖️ → XP) | 6 · L^2.5 | Level-Tempo an Stage-Tempo koppeln. Seit 2026-07-26 dev-authorbar statt konstant — der Reiter zeigt zu jeder Kurve die XP UND die Stunden pro Level |
-| Kill-XP (Faktor·Stufe^Exponent) | xp_balance (Dev: ⚖️ → XP) | 9 · L^1.8, Boss ×3 (war 1.3 seit 2026-07-29, angehoben 2026-11-02; Live-Wert per `supabase/balance_kill_xp_1_8.sql`) | **Kampagnen-Probe 2026-11-02**: jeder Pfadkampf einmal, XP auf die Gruppe verteilt, Ø ×1.25 Sterne. Bei 1.3 lag das Team bei Kampf 30 auf Lv 9 gegen Lv-15-Gegner, bei Kampf 57 auf Lv 14 gegen Lv 32 (60–85 % HP-Verlust pro Kampf, Auto-Kampf verliert). Bei 1.8: Kampf 1–10 identisch, Kampf 30 Lv 13/15, Kampf 57 Lv 21/32 — der Rest kommt aus Jagden und Training. Kills pro Level wachsen weiter mit L^0.7, also kein Schneeball. |
+| Kill-XP (Faktor·Stufe^Exponent) | xp_balance (Dev: ⚖️ → XP) | **6** · L^1.8, Boss ×3 (**Faktor 9 → 6 am 2026-12-06**, Live-Wert per `supabase/balance_kill_xp_factor_6.sql`: die Kampagne soll ein Monster ca. 2 Level unter dem Ära-Limit lassen, den Rest holt der Gildenturm. Schätzung aus den Formeln, nicht gemessen: Faktor 9 → Lv 9 von 10 nach Kampf 20, Faktor 6 → ca. Lv 8. Exponent: war 1.3 seit 2026-07-29, angehoben 2026-11-02; Live-Wert Exponent per `supabase/balance_kill_xp_1_8.sql`) | **Kampagnen-Probe 2026-11-02**: jeder Pfadkampf einmal, XP auf die Gruppe verteilt, Ø ×1.25 Sterne. Bei 1.3 lag das Team bei Kampf 30 auf Lv 9 gegen Lv-15-Gegner, bei Kampf 57 auf Lv 14 gegen Lv 32 (60–85 % HP-Verlust pro Kampf, Auto-Kampf verliert). Bei 1.8: Kampf 1–10 identisch, Kampf 30 Lv 13/15, Kampf 57 Lv 21/32 — der Rest kommt aus Jagden und Training. Kills pro Level wachsen weiter mit L^0.7, also kein Schneeball. |
 | ~~Kill-XP alt~~ | — | 9 · L^2.3, Boss ×6 | Was ein besiegtes Monster NACH SEINER STUFE zahlt, summiert über das Gegnerteam und auf die eigene Gruppe aufgeteilt. Seit 2026-07-26 authorbar — DIE Schraube fürs Level-Tempo, weil Kämpfen der Hauptweg ist. Der Reiter zeigt dazu „Siege bis zum Level-Up" |
 | kTrainingXpPerHour (Training Grounds) | xp_balance (Dev: ⚖️ → XP) | 250 | Die HÖHERE der zwei automatischen Raten; Trainee produziert NICHTS (Opportunitätskosten). ~1,3 h/Level @ Lv5, ~7,6 h @ Lv10, ~1,8 d @ Lv20, ~5 d @ Lv30 — Kämpfen bleibt der schnellste Weg (40→100→250 am 2026-07-17) |
 | workPerHour / workLevelGrowth (Arbeit) | xp_balance (Dev: ⚖️ → XP) | 10 XP/h, ×1,05 pro Gebäudestufe | EIN Wert für JEDES Gebäude mit Monster-Slots (User 2026-07-30: „Jedes Gebäude, welches Monster anstellt soll EP geben. Jedes Gebäude gibt genau gleich viel EP"). Wachstum bewusst schwach („nicht sehr stark"): ×1,6 auf Stufe 10, ×2,9 auf Stufe 24 — primäre EP-Quelle bleibt Kampf/Training. Ersetzt den per-Gebäude-`xp`-Effekt, der auf 11 Ära-I-Gebäuden lag und auf ~40 späteren mit Arbeitsplätzen NICHT |
 | ~~per-Gebäude `xp`-Effekt~~ | — | GELÖSCHT 2026-07-30 | War pro Gebäude einstellbar und darum pro Gebäude anders — Lehmgruben, Raffinerien und Spezialgebäude ab Ära II zahlten gar nichts. Regel jetzt in `CreaturesController.xpRatePerHour`, Zahl in `XpConfig.workPerHour`; DB-Zeilen mit `xp` werden beim Laden verworfen |
 | ~~kPassiveXpPerHour~~ / ~~eraXpMultiplier~~ | — | GELÖSCHT 2026-07-26 | Der pauschale Arbeits-Floor und der Ära-Aufholfaktor sind weg (User: „das braucht es nicht"). Seit 2026-07-30 zahlt jeder Arbeitsplatz wieder etwas — aber als EINE settlement-weite Rate, nicht als Floor pro Gebäude; eine spätere Ära zahlt mehr, weil ihre Monster höherstufig sind, nicht wegen eines Multiplikators |
 | breedHours / hatchHours (pro Seltenheit) | species_balance (Dev: ⚖️ → Breeding) | **16/32/64/128 h** (Code = live seit 2026-07-29; die alte Zeile sagte 4/6/8/16) | ZWEI getrennte Uhren seit 2026-07-26 (Paarung im Breeding Hut, Ausbrüten in der Hatchery), gleich vorbelegt. Der Reiter rechnet Wunschdauer → nötige Power |
-| kBreedingK (Halbwertspunkt) | creature_enums | 260 (war 60) | Arbeiter-Beschleunigung: Power = Σ(breeding-Stat × Rollen-mult × Stufenfaktor); Ersparnis = P/(P+260). KEIN Deckel mehr (2026-07-26, vorher −50 %) — nur abflachend: Power 260 = −50 %, 1040 = −80 %, 2340 = −90 %; Dauer geht gegen 0, wird aber nie 0. Der Deckel machte Gebäudestufen ab dem zweiten Brüter wertlos. **K angehoben 2026-09-28** (User-Report: ein einzelner Brüter mit Stat 114 war bei K=60 schon −66 %, und die Rolle hat mult 1 — Power IST der Stat — sodass über 10 Brüter die Dauer fast auf 0 drückten; bei K=260 macht derselbe Stat-114-Brüter ≈−30 %, zehn davon ≈−81 %). |
+| kBreedingK (Halbwertspunkt) | Dials `breedingK` | **35 000** (live und Code seit 2026-11-30, `supabase/balance_expedition_2026-11-30.sql`; Doku nachgeführt 2026-12-09) — davor 260, davor 60 | **Stand 2026-11-30:** Ein Gebäude fasst später ~20 Monster; ein Top-Monster auf Max-Stufe soll ~4,5 % kürzen, 20 davon ~65 %, nie über 90 % (`kMaxTimeCut`). In Ära I kürzt ein Brüter damit praktisch nichts (Stat 50 → 0,14 %): Zucht dauert die nackte Rarität-Zeit (gewöhnlich 16 h Paarung + 16 h Brut). Achtung: `balance_alles_2026-11-29.sql` setzte noch 260 — der Block ist dort seit 2026-12-09 auskommentiert, damit ein zweiter Lauf den neuen Wert nicht überschreibt. Historie: | Arbeiter-Beschleunigung: Power = Σ(breeding-Stat × Rollen-mult × Stufenfaktor); Ersparnis = P/(P+260). KEIN Deckel mehr (2026-07-26, vorher −50 %) — nur abflachend: Power 260 = −50 %, 1040 = −80 %, 2340 = −90 %; Dauer geht gegen 0, wird aber nie 0. Der Deckel machte Gebäudestufen ab dem zweiten Brüter wertlos. **K angehoben 2026-09-28** (User-Report: ein einzelner Brüter mit Stat 114 war bei K=60 schon −66 %, und die Rolle hat mult 1 — Power IST der Stat — sodass über 10 Brüter die Dauer fast auf 0 drückten; bei K=260 macht derselbe Stat-114-Brüter ≈−30 %, zehn davon ≈−81 %). |
 | Gebäude-/Era-Kosten, researchSeconds (=bpCost×72) | building/tech/era defs | — | gegen 5–7-Tage-Anker |
 | buildingYieldFactor (Gebäude-Level) | building_definitions | 1+0.5·(L−1) | Ertrag/Boni pro Level: L5 = ×3. Skaliert workshopPower, Housing, buildSpeed/queue-Boni |
-| buildingCostGrowth / buildingTimeGrowth (globale Kurve) | Dials (Code-Default), `BuildingDef.costFactor`/`timeFactor` | **×1,5 / ×2,0 pro Level** (2026-11-28b; vorher pro Gebäude 1,3 bzw. 1,3/1,55 in `metadata`) | Jedes Gebäude ohne eigenen Faktor folgt der Kurve — neue/umbenannte Gebäude automatisch. Ein im Gebäude-Datensatz bewusst gesetzter Faktor gilt weiter (und nur der wird gespeichert). Herleitung §11 |
-| baseQueueSlots / Builder Camp `buildSlots` | Dials / building_effects | **1** (war 0) / **+1 ab L1** (war L3) | 2026-11-28b: 1 Slot zu Beginn, 2 mit dem Builder Camp (Kampf 4), eine vorbezahlte Baustelle in der Warteschlange. §11 |
+| buildingCostGrowth / buildingTimeGrowth (globale Kurve) | Dials (Code-Default), `BuildingDef.costFactor`/`timeFactor` | **×1,35 / ×1,8 pro Level** (2026-12-16, §13; davor ×1,5 / ×2,0 seit 2026-11-28b; vorher pro Gebäude 1,3 bzw. 1,3/1,55 in `metadata`) | Jedes Gebäude ohne eigenen Faktor folgt der Kurve — neue/umbenannte Gebäude automatisch. Ein im Gebäude-Datensatz bewusst gesetzter Faktor gilt weiter (und nur der wird gespeichert). Herleitung §11 |
+| baseBuildSlots / baseQueueSlots / Builder Camp `buildSlots` | Dials / building_effects | Bauslots **2** (2026-12-16, war 1) / Queue **1** (war 0) / **+1 ab L1** (war L3) | 2026-11-28b: 1 Slot zu Beginn, 2 mit dem Builder Camp (Kampf 4), eine vorbezahlte Baustelle in der Warteschlange. §11 |
 | Scout Post `expeditionSlots` | building_effects | **2 auf L1** (war 1), +1 auf L3/9/15/21 | 2026-11-28b, Split Richtung 40/60. Basis-Pool bleibt 0 (User 2026-07-29: Scout Post ist die ganze Quelle; live steht er auf 1) |
 | kFreeBuildingLevelCap / kMaxBuildingLevel | building_definitions | 5 / 10 | Level 1–5 ohne Forschung. kMaxBuildingLevel ist seit 2026-07-26 nur noch der DEFAULT für Defs ohne eigene `maxLevelPerEra` — eine authorierte Stufenzahl (z. B. 21) gilt wirklich, und alle per-Level-Effekte inkl. `slotSteps` skalieren mit hoch |
 
@@ -552,6 +578,199 @@ Riders bewegen die Siegchance je Move meist 2–8 Pp (Schlaf, Verwirrung,
 Freeze bis 13 Pp, Regression/Weaken im 3v3 5–7 Pp); Armor, Haste, Paralyse,
 Petrify und Cleanse bleiben unter 5 Pp.
 
+### 4f. Nachmessung Archetypen/Arten/Starter/Fang (balance-systems, 2026-12-09)
+
+Rohdaten + Probe: `docs/qa/balance/2026-12-09/` (`probe_test.dart.txt`, Live-Dumps
+in `live/`, echte CombatEngine, In-Game-Auto-KI auf beiden Seiten). Gemessen mit
+dem Live-Stand NACH `balance_alles_2026-11-29.sql` und `balance_kampf_2026-12-05.sql`
+(beide live, s. §10). **Wichtig für jede künftige Messung:** ein Spieler-Monster
+kämpft mit seinem **Start-Kit** (`backfillAbilities`: Attack + `species_defs.abilities`
+der Stufe, davon nur Moves mit `unlock_stage` ≤ Stufe), solange er keine Moves
+in der Combat School lernt. (**Richtigstellung 2026-12-09, Durchläufe:** die
+Combat School ist live NICHT baubar — `availableBuildings` verlangt eine
+Pfad-Belohnung (`buildingHasPathReward`), und kein Knoten vergibt sie; das
+Baumenü im Live-Spiel zeigt sie nicht, Screenshot
+`docs/qa/balance/2026-12-09-durchlaeufe/L1_07_baumenue_civic_keine_kampfschule.png`.
+Bis die Gesamt-SQL läuft, kämpft also JEDER Spieler mit dem Start-Kit. Mit §4g
+kommt sie auf Knoten 6.)
+Das Start-Kit ist darum die richtige Basis für Art-Vergleiche; „Attack only"
+und „Attack + 3 grösste" sind Grenzfälle.
+
+**Archetypen (stilisiert, nur Attack, 200 Kämpfe je Paar) — §4d bestätigt:**
+Lv 3: 46–61 %, Lv 10: 46–65 %, Lv 20: 43–68 % (Glaskanone 65/68 % am oberen
+Rand). Identisch mit §4d, also wirkt der Budgetfaktor. Kein Formel-Eingriff
+(Tempo-Exponent u. ä.) nötig. **Messerschneide:** Glaskanone 0,91 → 0,88 kippt
+sie von 65 % auf 30 % (Lv 10) — die stilisierten Kämpfe haben keine Gen-Streuung,
+eine Tempo-Schwelle entscheidet die Zugfolge. Faktor bleibt 0,91.
+
+**Arten innerhalb der Seltenheit (1v1, Start-Kit, Lv 5/10/20 gemittelt,
+60 Kämpfe je Paar und Level).** Vorher Nightblade 15 %, Sprout 29 %, Sparkit
+30 %, Zappuppy 35 %, Mossgator 38 % gegen Tidewhisker 74 %, Shadowmouse 68 %,
+Emberkit 67 %, Snowmote 66 % — Ursache ist der Würfel des Neuwürfelns (jitter
+0,35) plus Typ und Kit, nicht der Archetyp. **Umgesetzt:** pro Art ein Faktor
+auf alle vier Kampf-Kurven (Basis + Wachstum), iterativ gefittet, gedeckelt
+auf 0,90–1,10 (Budget-Toleranz des Validators). Nachher alle Arten 48–53 %,
+Nightblade 40 % (Deckel). Live per `supabase/balance_systeme_gesamt_2026-12-09.sql`,
+Gene bestehender Monster mitskaliert. Bild:
+`docs/qa/balance/2026-12-09/arten_rundlauf_vorher_nachher.png`.
+⚠️ Wer die Arten neu würfelt (`rollCurves`), verliert diese Faktoren — dann
+den Fit (`PROBE_EXP=fit`) wiederholen.
+
+| Seltenheits-Schnitt gegen alle (1v1, Start-Kit) | Lv 5 | Lv 10 | Lv 20 |
+|---|---|---|---|
+| Common | 34 % | 60 % | 35 % |
+| Uncommon | 51 % | 36 % | 51 % |
+| Rare | 56 % | 41 % | 56 % |
+| Epic | 70 % | 56 % | 67 % |
+
+Bei Lv 10 sind die Commons schon entwickelt (Stufe 2 ab Lv 7–15), Uncommon/Rare
+noch nicht (14–20) → die Leiter kippt am Ära-I-Limit. Das ist der offene
+Punkt aus §4e (Uncommon < Common), keine Folge des Fits. **Evolutions-Level
+gemessen** (Rundlauf aller Arten, Lv 10, Common/Uncommon/Rare/Epic):
+heute 60/35/42/56 %; Commons +1 Level 43/45/52/66 %; Commons +3 37/48/55/69 %;
+Uncommon −4 / Rare −6 44/59/58/42 % (überschiesst, Epic fällt). Lv 20 ist mit
+jeder Variante 36/51/56/67 %. **Nicht umgesetzt:** schon +1 nimmt 5 von 10
+Commons die Evolution in Ära I (Kappe Lv 10) und senkt den Nebenaktivitäts-
+Spieler am Boss von 68 auf 49 % (§4g) — Gefühls-Entscheid, als auskommentierte
+Option in der Gesamt-SQL.
+
+**Typ-Dreieck — Dial `typeEffectStrength` (Monster → Kampf), Default 1,0.**
+Multiplikator m → 1 + (m − 1) · Stärke. Gemessen (Starter-Paare, Start-Kit,
+400 Kämpfe, Lv 1/5/10): Stärke 1,0 → Infernoclaw>Tidelord 0–1 %,
+Infernoclaw>Vineguard 100 %, Tidelord>Vineguard 0 %; 0,75 und 0,6 gleich;
+0,5 → 2–4 % / 99–100 % / 0–1 %; 0,25 → 4–6 % / 98–100 % / 0–1 %; erst 0
+(Typen aus) → 43–54 % / 27–47 % / 35–51 %. **Nicht weicher gestellt:** das
+gleichstufige 1v1-Duell ist fast deterministisch (Varianz 0,85–1,0, Krit
+≤ 10 %), jeder Vorteil entscheidet es. Ein weicheres Dreieck nähme den
+Teamkämpfen die Typ-Taktik und änderte die Starter-Duelle nicht. Abhilfe ist
+das Pfad-Design: kein Pflicht-1v1 eines Starters gegen seinen Konter auf
+gleichem Level (Knoten 3–5, §4g). Test `type_effect_strength_test.dart`.
+
+**Start-Kits (14 Lücken in 12 Arten):** Kit-Einträge unter der Stufe ihrer
+Fähigkeit (z. B. Tidelord Flutwelle @0, Fähigkeit Stufe 2) stehen jetzt auf
+der echten Stufe; ein späterer Stufe-1-Zug ohne Sperre rückt nach (Tidelord
+Panzerung, Vineguard Wurzelgriff, Mossgator Wurzelgriff, Shadowmouse/Umbros/
+Nightblade Dunkelpuls, Solarion Regeneration, Terraking Erdstoss, Sprout
+Wurzelgriff). Gleiche fünf Fähigkeiten, AP/Stufen aus §4e unverändert.
+Starter-Paare danach 1 % / 100 % / 2 %, Spiegel 49–51 % (= vorher).
+
+**Starter (Start-Kit, 400 Kämpfe je Paar).** Spiegel 49–51 % auf jedem Level
+— aber nur, weil das Typ-Dreieck jedes Duell entscheidet: Infernoclaw schlägt
+Vineguard 100 %, Tidelord schlägt Infernoclaw 98 %, Vineguard schlägt Tidelord
+100 %. Gegen die 10 Commons (Lv 1–5, Sieg / HP-Verlust): vorher Infernoclaw
+88 %/46 %, Tidelord 91 %/39 %, Vineguard 98 %/23 %; nachher 90 %/40 %,
+92 %/38 %, 99 %/22 %. Mit „nur Attack" (kein Typ) wäre der Spiegel 13 / 53 /
+85 % — DEF-Wand gegen ATK-Schwäche; im echten Spiel nicht der Fall, solange
+das Kit den STAB-Move der Stufe 1 enthält.
+
+**Pfad Knoten 3–5 (Starter allein, 1v1) waren gegen den Wasser-Starter
+gebaut:** Shadowmouse/Nightblade (Schatten, trifft Wasser ×1,25) und Thornwood
+(Pflanze, ×1,5). Tidelord 82 / 42 / 69 %, die anderen beiden je 100 %.
+**Umgesetzt** (gleiche SQL): Pebblet (Stein), Zappuppy (Blitz), Snowmote (Eis)
+— je ein Starter im Vorteil, einer neutral, einer im Nachteil. Mit Lv 3/3/4:
+Infernoclaw 97 / 89 / 100 %, Tidelord 99 / 86 / 93 %, Vineguard 100 / 100 /
+98 %. In der Kampagnen-Kurve (§4g) auf Lv 3/4/5 angehoben (Erstversuch
+98 / 83 / 96 % im Starter-Mix). Knoten 1–2 sind im Tutorial gescriptet.
+
+**Region-Boss Knoten 20 (Solarion Lv 12 + Vineguard Lv 10, Team = Starter +
+2 Commons, Start-Kit, 300 Kämpfe):** Team Lv 7 18 %, **Lv 8 32 %** (vorher
+34 %), Lv 9 43 %, Lv 10 68 %. Mit Kill-XP-Faktor 6 steht das Team nach der
+Kampagne bei ~Lv 8 → der Boss braucht Gildenturm/Wiederholungen bis Lv 9–10
+(so gewollt, §Gildenturm). Je Starter bei Lv 10: Infernoclaw 63 %, Tidelord
+85 %, Vineguard 57 % (Licht trifft Pflanze ×1,5).
+
+**Fang.** Ein Attack aus Vollleben wirft einen Lv-5-Fund (Fang-Malus ×0,75)
+um: Jäger Lv 1 3 %, Lv 5 7 %, Lv 10 13 % (Commons 16 %) — nicht 20–30 % wie
+2026-11-30 geschätzt (damals eine Formel-Näherung, keine Engine). Der Engpass
+ist der **Köder**: jeder Wurf kostet einen, ein Fish-Bait-Wurf landet bei
+~45 % (Start 5 % + Geschick bis 60), also ~2,2 Köder je Fang → **11–18 Köder
+pro Tag** für den Anker 5–8 Fänge. Quellen in Ära I ohne Basteln: Starter-Ziele
+3, Pfad 2 (Knoten 7/16), Truhe 3 pro Woche ≈ 1/Tag. **Umgesetzt:** Fish Bait
+2 Fisch / 900 s → **1 Fisch / 450 s** (`item_definitions.dart`, Items sind
+live nicht in der DB, Code gilt). Mit einem Crafting-15-Arbeiter im Thinker
+Circle (40 Punkte je Stat und Stunde): 45 min statt 1,5 h je Köder, 18 Köder =
+18 Fisch + 13,5 h statt 36 Fisch + 27 h. Kein Gold-Loop (gebastelte Items
+verkaufen für 0). Test `catch_bait_economy_test.dart`. Die 45 % Wurfquote ist
+eine Annahme, nicht im Spiel gemessen. Pfad-Köder seit §4g: 5 statt 2
+(Knoten 3/7/11/13/16, Code-Seed `kNodeItemRewards` + SQL).
+
+### 4g. Kampagnen-Kurve Ära I: „Pfad schwierig" (User 2026-12-09)
+
+**Leitlinie (User):** Der Pfad soll schwierig und **nicht direkt lösbar** sein
+ohne Nebenaktivitäten (Training/Kill-XP, Gildenturm, Wiederholungen, Fang,
+Zucht, Bauen, Expeditionen). Starter allein schafft die ersten Knoten, danach
+steigt die Anforderung; wer NUR den Pfad kämpft, scheitert ab spätestens Mitte
+Ära I regelmässig. Boss Knoten 20 bleibt hart (Team Lv 8 ≈ 32 %, nicht
+erleichtern). Ersetzt ab Knoten 6 die Faustregel „Gegner ≤ Party − 1" aus dem
+Lauf 2026-11-29: jetzt Gegner = Party (2v2 ab Knoten 6, 3v3 ab Knoten 16).
+
+**Messung (`PROBE_EXP=campaign`, 120 Kampagnen, Starter gemischt, echte
+Engine, Arten-Faktoren + Kit-Korrektur):**
+- **Pfad-only:** Starter Lv 1 + Tutorial-Common Lv 5, Start-Kit, nur Pfad-Kill-XP
+  (×1,25 Sterne, auf die Party verteilt), Kappe Lv 10, bis 12 Versuche je
+  Knoten, gemessen wird der **Erstversuch**.
+- **Mit Nebenaktivitäten:** Level = Pfad-only + 2 (Kappe 10), volle Party,
+  trainierte Moves („Attack + 3 grösste").
+
+| Knoten | Gegner (neu) | Pfad-only Lv / Sieg | Neben. Lv / Sieg | Vorher: Gegner, Pfad-only |
+|---|---|---|---|---|
+| 1–2 | Tutorial | 1–2 / 88–100 % | 3–4 / 91–100 % | gleich |
+| 3 | Pebblet 3 | 2 / 98 % | 4 / 98 % | Shadowmouse 3, 93 % |
+| 4 | Zappuppy 4 | 3 / 83 % | 5 / 93 % | Nightblade 3, 83 % (Tidelord 42 %) |
+| 5 | Snowmote 5 | 4 / 96 % | 6 / 100 % | Thornwood 4, 92 % |
+| 6 | Vineguard 7 | 4 / 85 % | 6 / 90 % | Vineguard 6, 88 % |
+| 7 | Prismalynx 6 + Droplet 4 | 5 / 86 % | 7 / 97 % | Prismalynx 5, 100 % |
+| 8 | Voltglider 7 + Sparkit 5 | 5 / 93 % | 7 / 94 % | Glimmergnaw 6, 98 % |
+| 9 | Waveshark 7 + Emberkit 7 | 6 / 86 % | 8 / 99 % | Waveshark 8, 100 % |
+| 10 | Vineguard 7 + Frostpup 6 | 6 / **59 %** | 8 / 72 % | Vineguard 8, 82 % |
+| 11 | Monolith 7 + Umbros 6 | 7 / **43 %** | 9 / 64 % | Glimmergnaw 10, 90 % |
+| 12 | Tidewhisker 9 + Cragmole 8 | 7 / 79 % | 9 / 85 % | Shadowmouse 8, 100 % |
+| 13 | Permafrost 7 + Mossgator 7 | 7 / **57 %** | 9 / 62 % | Vineguard 9, 85 % |
+| 14 | Thunderwake 10 + Thornwood 9 | 8 / 74 % | 10 / 83 % | Thornwood 9, 99 % |
+| 15 | Infernoclaw 10 + Voltglider 9 | 8 / **37 %** | 10 / 78 % | Droplet 10 + Emberkit 10, 57 % |
+| 16 | Monolith 9 + Tidelord 9 + Glacielle 7 | 8 / **14 %** | 10 / 75 % | Sprout 10 + Tidelord 10, 48 % |
+| 17 | Tidelord 10 + Nightblade 9 + Blazeling 7 | 8 / **11 %** | 10 / 88 % | Tidelord 10 + Nightblade 10, 60 % |
+| 18 | Prismalynx 10 + Permafrost 10 + Cinderhawk 7 | 9 / **9 %** | 10 / 88 % | Prismalynx 10 + Emberkit 10, 86 % |
+| 19 | Thunderwake 10 + Vineguard 9 + Tidewhisker 8 | 9 / **18 %** | 10 / 73 % | Waveshark 10 + Glimmergnaw 10, 84 % |
+| 20 Boss | Solarion 12 + Vineguard 10 (unverändert) | 9 / 13 % | 10 / 68 % | gleich, 9 % |
+
+Pfad-only scheitert ab Knoten 10 jeden zweiten Knoten im Erstversuch und ab
+15 fast immer (426 „12 Versuche verloren"-Ereignisse auf 120 Kampagnen, vorher 118 — fast alle am Boss); wer
++2 Level und trainierte Moves mitbringt, gewinnt 62–99 %. Ära-I-Belohnungen
+passend dazu: **Kampfschule auf Knoten 6** (vor der Wand ab 10),
+**Zuchthütte + Brutstätte auf Knoten 9** (vorher 14), **5 Fischköder**
+(Knoten 3/7/11/13/16). Vorbehalte: Heilkosten zwischen Versuchen sind nicht
+modelliert (jeder Versuch mit vollen HP), der Nebenaktivitäts-Spieler ist eine
+Näherung (+2 Level, nicht simuliert). Live per
+`supabase/balance_systeme_gesamt_2026-12-09.sql`; Rohdaten
+`docs/qa/balance/2026-12-09/campaign_*.txt`, Kurve `path_v5.txt`.
+
+### 4h. Durchläufe Ära I, 6 Spielweisen (balance-tester, 2026-12-10)
+Live läuft der ALTE Stand (Gesamt-SQL nicht angewendet). Lauf 1 live gespielt
+[G], Läufe 2–6 und der neue Stand im Tagesmodell (Kampf aus der echten Engine,
+Heilzeit/-fisch, Fang, Schritte) [S]. Protokoll + Rohdaten:
+`docs/qa/balance/2026-12-09-durchlaeufe/` (`protokoll.md`, Chart `fortschritt_knoten_tage.png`).
+
+| Spielweise | Boss-Tag alt | Boss-Tag neu | aktiv/Tag | Niederlagen neu |
+|---|---|---|---|---|
+| Pfad-only | 7,3 | **11,8** | 9 min | 7 |
+| Aufbau zuerst | 6,8 | 7,8 | 23 min | 6 |
+| Sammler | 3,6 | 4,6 | 58 min | 8 |
+| Trainer | 5,3 | 6,5 | 30 min | 7 |
+| Faul/AFK | 10,8 | 12,8 | 6 min | 7 |
+| Optimierer | 1,6 | 2,6 (4,4 ohne Gold-Skip) | 78 min | 8 |
+
+Bewertung: der neue Stand trifft das Ziel „schwierig, nicht allein durch den
+Pfad" (Pfad-only +62 % Zeit, Nebenaktivitäten bringen die normalen Stile in
+6,5–7,8 Tage). Die eigentliche Bremse ist nicht der Kampf, sondern **Heilzeit +
+Fisch nach jeder Niederlage** (Lv 8–10: ≈ 3–4 h + ~100 Fisch je K.O.). Offen für
+den User: (a) Optimierer 2,6 Tage — 1 355 Gold Heil-Skips, bezahlt aus
+Erststern-Gold (60/Knoten); (b) Schritte werden JEDER laufenden Jagd voll
+gutgeschrieben (2 Slots = doppelte Funde, 3 000 Schritte reichen schon für
+~10 Fänge/Tag) — Aufteilen auf parallele Jagden wäre eine Mechanik-Änderung.
+Behoben: Auto-Platz legte Fischladen/Scout Post mit der Tür an die Burgmauer
+(kein Straßenanschluss → 0 Fisch, 0 Slots, Starter-K.O. nicht heilbar).
+
 ## 5. Werkzeuge & Vorgehen
 
 1. ✅ **Expeditions-Ökonomie** (Dev → Balance → Expeditions): Ertrag/Tag pro
@@ -617,6 +836,17 @@ unbeschrifteten 🐾-Button.
 | `kJumpstartGiftBp` | 60 | `expansion` kostet 24 BP bei **0 BP Einkommen** → Baum wäre sonst zu |
 | `kJumpstartGiftFish` | 20 | Regions-Dungeon-Eintritt; Gebäude liefern bewusst kaum (mult 0.12). Nur Fisch — Fleisch kommt erst mit Region 2 |
 | `kJumpstartFreeTechId` | `team_size_2` | Gratis **beim ersten Fang** → der letzte Mini-Dungeon ist 2v1, nicht solo |
+
+**Trail Boots (2026-12-16, §13):** Kapitel 4 (Jagd/Fang) schenkt beim
+Abschluss von `firstCapture` einmal das Item `pack_steps_500` („Trail
+Boots“, Tasche › Packs, `kIntroHuntRewardItems` in `intro_flow.dart`). Öffnen
+ruft die normale Schritte-Gutschrift `SettlementController.addSteps(500,
+walked: false)`: Energie-Pool füllt sich, **jede laufende Jagd** bekommt die
+500 Schritte, die Tagesaufgabe „Schritte gehen“ zählt NICHT mit (nicht
+gelaufen). Kein Jumpstart-Multiplikator: das Item ist ein einmaliger
+Blitzstart (500 Schritte = eine h500-Jagd = 1 Fund), kein neuer Basiswert.
+Nicht kaufbar, nicht verkaufbar, nicht bastelbar. Live geprüft: Energie
+96 % → 102 %, „500 steps today“ (Bild `docs/qa/balance/2026-12-16-aera1/`).
 
 **Invariante:** `statScale` senkt nur **Kampfwerte**, nie die Gene — ein im
 Intro gefangenes Monster ist ein vollwertiges Individuum. Der QTE wird
@@ -909,11 +1139,111 @@ Schnitt landet trotzdem im Ziel, aber aus einer anderen Quelle:
 
 Senken in Ära I: nur der **Skip** (Markt und Item-Shop hängen am Handelsposten,
 der auf keinem Knoten liegt). Bei 10 × Min^0,75 kauft ein Tag ~44 min (linear
-600/h: ~23 min). **Gold-Lager:** jede Gold-Belohnung wird an der Kappe
+600/h: ~23 min). ~~**Gold-Lager:** jede Gold-Belohnung wird an der Kappe
 abgeschnitten (Basis 100, +100 Vault L1); wer spart, verliert ~200 🪙/Tag,
-Survival-Erstläufe (675 / 2 175) gehen zu 75–90 % verloren.
+Survival-Erstläufe (675 / 2 175) gehen zu 75–90 % verloren.~~ **Falsch (2026-12-16):**
+die Kappe kommt von der **Burg (2 000 🪙, ×1,25/Level)**, der Dial
+`baseGoldStorage` 100 gilt nur, wenn KEIN Gebäude Gold lagert. Live ist nichts
+abgeschnitten — siehe §9b.
+
+### 9b. Gold-Nachmessung 2026-12-16 (balance-tester)
+
+Rohdaten `docs/qa/balance/2026-12-16-gold/` (Live-Dumps, `gold_probe_test.dart.txt`
+= echte Engine, `goldsim2.js` = Tagesbilanz, `sim_laeufe_gold.js` = Optimierer).
+Drei Annahmen der Rechnung vom 2026-11-30 stimmen live nicht:
+
+| Annahme 11-30 | live (Dump 2026-12-16) |
+|---|---|
+| Gold-Kappe 100 / 200 | **Burg 2 000** (+ Vault 100 ×1,15/Lv) — Kappe greift in Ära I praktisch nie |
+| nur Häuser machen Gold | **Burg 1 🪙/h** (×1,5/Level) dazu: 24–54/Tag |
+| Boss Region 1 zahlt 60 | **Knoten 20 vergibt kein Gold** (kein `pack_gold_*`, Code-Fallback schon) |
+| — | neu: Starter-Ziele (195 einmalig), Gildenboss, Gildenturm (15/Etage) |
+
+**Zwei Quellen sprengen das Ziel** (Engine-Probe, Ära-I-Teams aus Starter +
+Commons, Start-Kit; Survival und Gildenboss erlauben **6 Monster**, unabhängig
+von der Kampagnen-Partygrösse):
+
+| Team | Survival Median-Etagen → Erstlauf-Gold (15/Etage) | Gildenboss Ø Punkte/Versuch (Lv 12 ×1,6) → 🪙/Tag bei 3 Versuchen |
+|---|---|---|
+| 2 × Lv 5 | 4 → 150 | 25 → 149 |
+| 4 × Lv 8 | 14 → 1 575 | 82 → 489 |
+| 6 × Lv 8 | 16 → 2 040 | 94 → 561 |
+| 6 × Lv 10 | 20 → 3 150 | 100 → 597 |
+
+- **Survival:** ein Era-I-Team holt einmalig ~3 200 🪙 Rekordgold — mehr als
+  alle anderen Quellen der Ära zusammen. Die Entscheidung vom 2026-11-02 (15 je
+  Rekord-Etage) ging davon aus, dass die Kappe 75–90 % davon frisst.
+- **Gildenboss (Bug/Exploit):** 3 Versuche **pro Tag** à bis 100 Punkte, 2 🪙
+  je Punkt, aber der Balken hat nur 300 Punkte **je Mitglied** (mind. 3 000). In
+  einer vollen Gilde fällt der Boss nach ~300 Punkten je Mitglied (→ 900 🪙/Woche),
+  in einer **Solo-Gilde** fällt er nie und jeder Versuch zahlt weiter: gemessen
+  ~3 300 🪙/Woche. Wer allein eine Gilde gründet, verdient also das Vierfache.
+
+**Änderungen (je ein Dial, neu gemessen mit `goldsim2.js`, 20 Seeds, aktiver Spieler):**
+
+| Stellschraube | vorher | nachher | Wo |
+|---|---|---|---|
+| `survivalGoldPerFloor` | 15 | **3** (6 × Lv 10 Rekordlauf = 630 statt 3 150) | Code-Default + `supabase/balance_gold_2026-12-16.sql` |
+| Gildenboss-Auszahlung | `damage × 2 + 300` | **`min(damage, 300) × 1 + 150`** (≤ 450 🪙/Woche, Gildengrösse egal) | `supabase/balance_gold_2026-12-16.sql` (Funktion `guild_boss_claim`) |
+| Boss Knoten 20 | kein Gold | **`pack_gold_50` ×1** (wie der Code-Fallback) | gleiche SQL |
+
+| Profil (Ø Tag 1–7) | vorher 🪙/Tag | nachher 🪙/Tag | Ziel 200–250 |
+|---|---|---|---|
+| aktiv, ohne Gilde | 752 | **399** (davon Sterne 130, einmalig) | wiederkehrend ~220 ✓ |
+| aktiv, Solo-Gilde | 1 257 | **472** | |
+| aktiv, volle Gilde | 910 | **493** | |
+
+Wiederkehrend (Aufgaben + Truhe + Burg + Häuser + Trip) sind es ~220 🪙/Tag —
+genau im Ziel; der Rest sind einmalige Batzen (Erst-Sterne ~900, Survival ~700,
+Starter-Ziele 195), die gutes Spielen belohnen sollen.
+
+**Gold-Skip-Rush (offen, User-Entscheid):** der Optimierer (78 min/Tag, 6
+Sitzungen) schafft Ära I in **2,5–2,6 Tagen** — unabhängig davon, ob er 1 300
+oder 2 000 🪙 zur Verfügung hat, und auch mit linearem Skip (600 🪙/h) noch in
+2,6 (`optimierer_gold.txt`). Ohne Skip 4,4. Der Hebel ist also **nicht** die
+Goldmenge, sondern dass kurze Heil-Wartezeiten (< 2 h, 216–363 🪙) billig genug
+sind, um jede einzeln zu kaufen. Mögliche Hebel (nicht umgesetzt): Heil-Skip
+eigener Preis (z. B. ×2), Tageslimit für Skips, oder Heilen nach Niederlage
+nicht skippbar.
+
+**Gold Vault + Handelsposten (User-Entscheid 2026-12-16):** Der Vault war mit
++100 auf 2 000 wirkungslos. Jetzt: **Burg-Goldlager 2 000 → 400** (×1,25/Level,
+Dial `baseGoldStorage` ebenfalls 400), **Gold Vault 2 000 je Vault** (×1,25/Level,
+max. 2) — die Burg allein ist in ~2 Tagen voll, sparen braucht den Vault.
+**Handelsposten (Trade Center) erst in Ära II** (`eraIds` era_2, kein Pfad-Knoten,
+Starter-Ziel „Build a Trade Center" entfernt); in Ära I bleibt der Skip die
+einzige Gold-Senke, der Vault ist das Sparziel. Der Karawanserei bleibt Ära I
+(offen: ohne Markt in Ära I ist ihr Karawanenweg dort ohne Ziel). SQL: Teil 4 in
+`supabase/balance_gold_2026-12-16.sql`.
 
 ## 10. Offene Folgen
+- **Balance-Lauf Systeme 2026-12-09 (Rohdaten `docs/qa/balance/2026-12-09/`, §4f):**
+  - **SQL-Stand live geprüft:** `balance_alles_2026-11-29`, `balance_kampf_2026-12-05`,
+    `balance_kill_xp_1_8`, `balance_kill_xp_factor_6`, `balance_gold_2026_11`,
+    `balance_aufbau_kurven_2026-11`, `balance_expedition_2026-11-30`,
+    `tiger_fire_starter` sind angewendet. **Nicht erneut ausführen:**
+    `balance_aufbau_2026-11` (überholt), `set_ability_power_and_ap` und
+    `set_ability_unlock_stages` (von `balance_kampf_2026-12-05` überholt, ein
+    Lauf würde dessen AP/Stufen zurückdrehen), `balance_alles` (sein
+    `breedingK 260` hätte die neueren 35 000 überschrieben — jetzt auskommentiert).
+    Offen und neu: **`balance_systeme_gesamt_2026-12-09.sql`** (eine Datei für
+    alles Offene: Arten-Faktoren + Gene, Start-Kits, Pfad-Kurve Ära I,
+    Kampfschule/Zucht/Köder-Belohnungen; ersetzt `balance_arten_pfad_2026-12-09`).
+  - **Zucht:** live und Code `breedingK` 35 000 (seit 2026-11-30, nicht 260 —
+    §4-Zeile nachgeführt). Brüter kürzen in Ära I praktisch nichts; ein
+    gewöhnliches Paar braucht 16 h + 16 h. Zuchthütte + Brutstätte jetzt auf
+    Knoten 9 statt 14 (User 2026-12-09) → in Ära I zwei bis drei Zyklen.
+  - **Combat School:** live NICHT baubar (kein Knoten vergibt sie, und
+    `availableBuildings` lässt nur Pfad-Belohnungen zu — im Live-Baumenü
+    geprüft, Durchläufe 2026-12-09). Die Notiz „baubar ab Start" war falsch.
+    Jetzt auf Knoten 6 (User 2026-12-09, §4g).
+  - **Kit-Lücken (14 in 12 Arten):** in der Gesamt-SQL korrigiert (§4f).
+  - **Typ-Dreieck entscheidet Starter-Duelle 98–100 %:** gemessen, nicht der
+    Typ-Multiplikator, sondern das deterministische 1v1 (§4f, Dial
+    `typeEffectStrength` bleibt 1,0).
+  - **PvP-Arten-Rundlauf 3v3 Lv 10:** 20–89 % vorher, 18–83 % nachher — getrieben
+    von der Entwicklungs-Stufe (Commons bei Lv 10 auf Stufe 2), nicht von der
+    Art. Ohne PvP-Belohnung kein Blocker; Hebel wäre Level-/Stufen-Ausgleich.
 - **Live-Durchlauf nach balance_alles (2026-11-30, Wegwerf-Account,
   Rohdaten/Screens `docs/qa/balance/2026-11-29b/live/`):**
   - **Softlock behoben: Tutorial-Jagd ohne Expeditions-Slot.** Schritt „Catch a
@@ -942,7 +1272,7 @@ Survival-Erstläufe (675 / 2 175) gehen zu 75–90 % verloren.
     Controller + Detailseite; die Tasche filterte schon). Test `crafting_test.dart`.
   - **Feinschliff (gemeldet):** Minor Potion heilt 20 HP/Fisch, die Hütte 5
     (Common) bzw. 2,9 (Epic) HP/Fisch — Bremse ist allein die Werkbank-Zeit
-    (Thinker Circle, Forschung teilt sich die Slots). Bewusst so lassen, solange
+    (Workshop, Forschung teilt sich die Slots). Bewusst so lassen, solange
     Tränke Belohnung/Werkbank-Zeit kosten.
   - **Evolution — angepasst:** Stufe 2 von Uncommon/Rare/Epic jetzt in Ära II
     (14–20, Starter 18–20) statt Ära III (§4d, gleiche SQL).
@@ -1066,7 +1396,7 @@ Kosten **×1,4–1,8**; Ertrag **deutlich flacher (×1,2–1,3)**; Amortisation
 - **Arbeiter-Bonus:** Holz/Stein-Posten mult **0,2** (Ø-Monster ≈ 4/h ×
   Energie, so viel wie der leere L1-Holzfäller).
 - **Globale Level-Kurven:** Kosten **×`buildingCostGrowth` 1,5**, Bauzeit
-  **×`buildingTimeGrowth` 2,0** pro Level für jedes Gebäude ohne eigenen
+  **×`buildingTimeGrowth` 2,0** pro Level (seit 2026-12-16: 1,35 / 1,8, 2 Bauslots, §13) für jedes Gebäude ohne eigenen
   Faktor; die Level-1-Werte (Kosten, Minuten) bleiben pro Gebäude in der DB.
 - **Slots:** 1 Bauslot, **+1 mit dem Builder Camp L1** (Kampf 4), **1
   Warteschlangen-Platz** (`baseQueueSlots`); Scout Post **2 Trip-Slots auf L1**.
@@ -1161,3 +1491,143 @@ Ausbau), Burg-Ertrag 20/20, Energie-Regeln (User-Entscheid), Basis-Trip-Pool 0
 es keinen Seltenheits-Multiplikator im Kampf — nur Stats. Frühe Wild-Monster
 behalten ihren Typ-Move wie in §4e. Der Boss-Test in §4e (Region-Boss 17–24 %
 naiv) ist damit neu zu messen; Hebel ist das Boss-Level, nicht ein Multiplikator.
+
+## Starter-Ziele (2026-12-06)
+
+Problem: Das Tutorial verbraucht die 750 Holz / 300 Stein Startgeschenk, danach hat ein neuer Spieler ~130/130 und eine absichtlich langsame Produktion. *(Live nachgemessen 2026-12-16: 678 Holz / 258 Stein nach dem Tutorial; seit §13 kommt die Ziel-Leiter dazu — 18 Ziele, zusammen ~15 450 Holz / ~10 040 Stein / ~365 Gold.)*
+Lösung: 12 einmalige Ziele (`lib/features/settlement/services/starter_goals.dart`), im Ziele-Dialog unter «Getting started». Reihenfolge frei, immer die nächsten 4 sichtbar. Fortschritt wird aus dem Spielstand gelesen (Gebäude, Kämpfe, Monster), gespeichert wird nur «eingelöst» (im `daily_tasks`-Blob, keine Migration). Belohnung ≈ 1–3 Gebäude der Stufe, die das Ziel verlangt, und wird über dem Lager-Limit gutgeschrieben. Summe aller 12: ~4 400 Holz, ~2 800 Stein, ~195 Gold + Tränke/Köder. Bestehende Konten sehen erledigte Ziele sofort als einlösbar.
+Ungemessen: Werte sind aus den Gebäudekosten (120·k Holz, 80·k Stein, ×1.5 pro Stufe) abgeleitet, nicht im echten Spiel gespielt.
+
+### 4i. Pfad nochmals härter (User 2026-12-12)
+Auftrag: kein Durchmarsch ab Kampf 4, Boss herausfordernd, Pfad ohne Zusatz-XP
+nicht schaffbar. Kampf 2 (Tutorial) bekommt `kJumpstartSecondNodeStatMult = 0.6`
+statt 0.2. Knoten 3–20: höhere Gegnerlevel (Knoten 3–5 Einzelgegner Lv 6/9/10,
+ab Knoten 6 Gegner = Party), Boss `solarion 16 + vineguard 13`. Messung
+`docs/qa/balance/2026-12-12/campaign_v6.txt` (120 Läufe, alle Starter):
+Pfad-only Erstversuch 70 % (3–4), 24–35 % (5–6), 31–67 % (7–15), 9–22 %
+(16–19), Boss 7 %; mit Nebenaktivität (+2 Lv, volle Party) Boss 40 %.
+Live per `supabase/balance_pfad_haerter_2026-12-12.sql` (ersetzt die
+Gegnerlisten aus dem Gesamt-SQL 12-09; Gesamt-SQL zuerst, dieses danach).
+Vorbehalt: Heilkosten/Zeit nicht modelliert, Nebenaktivitäts-Spieler genähert.
+
+## 13. Ära I mit allen drei Startern (balance-tester, 2026-12-16)
+
+Auftrag (User über Agent): Kampf bis ~5 leicht, ab Kampf 5 nur mit Training;
+Ära I frühestens nach 5, spätestens ~7 Tagen aktivem Spiel; alle Ära-I-Gebäude
+bis Stufe 10, nach 5–7 Tagen **einige** auf 10, **viele** auf 5; Anfang mit
+viel zu tun und befriedigenden ersten Bauzeiten; Tutorial-Item „500 Schritte".
+Rohdaten, Sim und Probe: `docs/qa/balance/2026-12-16-aera1/`.
+
+### 13.1 Live-Stand geprüft (DB-Dump 2026-12-16, nur lesend)
+- `building_defs`: Ära-I-Kappe **10 ist live schon gesetzt** (SQL
+  `era1_building_level_10_2026-12.sql` offenbar angewendet). Ausnahmen live:
+  `workshop` (früher thinker_circle), `lux_meat` Kappe 3, Burg 1. `combat_school` hat keine
+  DB-Zeile (nur Code). Grosse Holz-/Steinlager gibt es live nicht mehr — die
+  Pfad-Belohnungen von Knoten 6/7 zeigen noch darauf (tote Belohnung).
+- Die Messungen unten nutzen **Live-Daten** (Pfad, Arten, Fähigkeiten,
+  Gebäude aus dem Dump) und Code-Defaults nur dort, wo live nichts steht.
+- **Startbestand nach dem Tutorial: 678 Holz / 258 Stein / 0 Fisch / 86 Gold**
+  (live gespielt, Feuer-Starter) — nicht ~130/130 wie im Abschnitt
+  „Starter-Ziele“ angenommen. Das Startgeschenk 750 Holz liegt über der
+  Burg-Kappe 500: die Burg produziert in der ersten Stunde kein Holz.
+- **Erste Bauzeiten:** L1 dauert real **24 s**, L2 **96 s** (live gemessen:
+  Holzfäller L1 „24s“). Der Code-Kommentar „÷0,4 → 60 s real“ war veraltet
+  (die Engine schreibt 3 600 Bausekunden pro Stunde gut, kein ÷0,4 mehr).
+  Ergebnis: der erste Bau wirkt „sofort fertig“.
+
+### 13.2 Aufbau: Messung und Entscheidung (sim_aera1.js, 60 Läufe/Stil)
+Stile: **Aktiv** = 4 Check-ins à ~7 min, 6 000 Schritte, 2 Jagden;
+**Optimierer** = 6 Check-ins, 8 000 Schritte, Gold-Skip; **Fokus** = der
+Spieler zieht 20 % seiner Gebäude hoch statt breit.
+Gebäude auf ≥ L5 / = L10 (von 19 Ära-I-Gebäuden) an Tag 5 / 6 / 7:
+
+| Variante | Aktiv breit | Aktiv Fokus | Optimierer breit |
+|---|---|---|---|
+| Live (×1,5 / ×2,0, 1 Slot + Camp, Queue 1, L1 24 s, keine Leiter) | 1–3 / 0 bis Tag 7 | — | ~3 / 0 |
+| ×1,3 / ×1,8 + Leiter, Queue 1, 1 Slot | 5 / 13 (Tag 6) | — | — |
+| ×1,3 / ×1,8 + Leiter, **2 Slots**, Queue 1, L1 60 s / L2 240 s | **5 / 8–10 / 14–17**, L10 0–1 | **5–6 / 6 / 7–8**, L10 **1–2** | 18 / 19 / 19, L10 1 |
+| ×1,3 / ×1,8 + Leiter, 2 Slots, **Queue 2** | 5 / 18 / 19 (alles L5 an Tag 6) | 6 / 7–8 / 11–14, L10 1–4 | 18 / 19 / 19 |
+| ×1,5 / ×2,0 + Leiter, 2 Slots, Queue 2 | 4–6 / 13–15 / 17 | 6 / 6 / 9–10, L10 0 | 17 / 18 / 19 |
+
+Ohne Leiter (nur die alten 11 Ziele) erreicht auch die beste Variante nur
+5–6 / 13 Gebäude auf L5 — **die Ziel-Leiter ist der zweitgrösste Hebel nach
+den Slots**. Queue 2 füllt alle 19 Gebäude schon an Tag 6 auf L5 (kein langer
+Schwanz mehr) → verworfen. ×1,5/×2,0 lässt L10 in 7 Tagen unerreichbar.
+
+**Entschieden (Code-Default + SQL):**
+- `buildingCostGrowth` **1,5 → 1,35**, `buildingTimeGrowth` **2,0 → 1,8**
+  (L10-Upgrade ≈ 15× statt 38× der L1-Kosten; Bauzeit L10 ≈ 6 min × 1,8⁸
+  ≈ 11 h statt 25,6 h). Nicht 1,3: die Kosten müssen schneller wachsen als
+  die Grundrate (×1,3/Lv), sonst ist jedes Upgrade gleich rentabel (Test
+  „upgrading is a choice“). 1,35 misst praktisch gleich wie 1,3 (Aktiv breit
+  5 / 8–9 / 15–17 auf L5, Fokus L10 = 1 an Tag 7).
+- `baseBuildSlots` **1 → 2** (Builder Camp +1 → 3): „mehrere Dinge parallel“
+  ab Minute 1. Warteschlange bleibt 1.
+- `kFirstBuildCapSeconds` **24 → 60**, `kSecondLevelCapSeconds` **96 → 240**:
+  erster Bau 1 min, L2 4 min (die ursprüngliche Absicht).
+- Starter-Ziele um eine **Ziel-Leiter** erweitert (Gebäude-Stufen 4/5/7,
+  „4 Gebäude auf L3“, „6 auf L4“, „4 auf L5“, „8 auf L5“; zusammen
+  11 900 Holz / 7 800 Stein / 170 Gold), damit „viele auf L5“ bezahlbar ist.
+  `StarterProgress` zählt dafür Gebäude je Stufe.
+
+### 13.3 Kampf: typ-ausgewogener Pfad (Knoten 3–20)
+Messung `table_live.json` (echte CombatEngine, Live-Arten, 100 Kämpfe je
+Starter × Knoten × Level): der Pfad vom 12-12 war **pro Starter schief** —
+Feuer: Knoten 5 (snowmote 10) 100 % im Erstversuch, Knoten 10 Durchmarsch;
+Wasser: Knoten 4 (zappuppy 9) 37–45 %, Knoten 5/6 22–32 %; Pflanze: Knoten 4
+95–100 %, Knoten 8 95 %. Ein einzelner Gegner hat zwangsläufig einen
+Typvorteil gegen einen der drei Starter.
+Neu (`curves2.json`: Gewinnkurve je Kandidat × Starter über das Teamlevel,
+gewählt nach Level-bei-50 %-Sieg nahe Ziel und kleiner Streuung zwischen den
+Startern; `path_v2a.json`): Knoten 3/4 sparkit 4/5, ab Knoten 5 zwei Gegner
+gemischter Typen, 16–19 drei Gegner Lv 10–12, Boss solarion 15 + vineguard 12.
+
+| Erstversuch Aktiv (Sim, Median-Level) | Knoten 3 | 4 | 5 | 6 | 8 | 10 | 15 |
+|---|---|---|---|---|---|---|---|
+| Feuer vorher → nachher | 83 → 100 % | 48 → 100 % | 100 → 43 % | 80 → 65 % | 43 → 60 % | 100 → 75 % | 57 → 60 % |
+| Wasser | 100 → 98 % | 45 → 98 % | 32 → 73 % | 25 → 42 % | 65 → 60 % | 78 → 62 % | 77 → 52 % |
+| Pflanze | 100 → 100 % | 100 → 100 % | 38 → 88 % | 65 → 52 % | 93 → 77 % | 75 → 42 % | 53 → 48 % |
+
+Boss bei Teamlevel 10 (Kit): vorher 39/60/37 %, nachher 44/72/43 %.
+Rest-Unwucht: Pflanze kippt erst an Knoten 6 (Knoten 5 88 %), Feuer ist im
+Spätspiel der schwächste Starter (Boss 44 %). Live per
+`supabase/balance_aera1_2026-12-16.sql`.
+
+### 13.4 Dauer bis Bosssieg (Sim, Median aus 100 Läufen, p10–p90)
+Sim-Korrekturen in diesem Lauf: Arbeits-XP (10/h × Energie für jedes Monster
+auf einem Posten) war nicht modelliert; „Kampfschule = naive Zugwahl“ war
+falsch (naiv ist ab Knoten 15 schlechter als das Kit). Heilzeit ist nicht der
+Engpass (Heil-Kürzung 30–50 % ändert den Aktiv-Bosstag um < 0,1 Tage).
+
+| Starter | Aktiv vorher → nachher | Optimierer ohne Skip | Optimierer mit Gold-Skip | Pfad-only |
+|---|---|---|---|---|
+| Feuer | 8,3 → **8,8** (6,5–11,8) | 5,4 → 5,5 | 4,3 → 4,4 | 13,3 → 13,8 |
+| Wasser | 7,3 → **6,8** (5,9–8,3) | 4,8 → 4,5 | 3,4 → 2,9 | 10,8 → 9,8 |
+| Pflanze | 6,9 → **7,8** (5,9–9,8) | 4,8 → 4,8 | 3,3 → 3,4 | 9,8 → 10,5 |
+
+**Offen (User-Entscheid):** Der Abstand Aktiv (25 min/Tag) ↔ Optimierer
+(60–70 min/Tag, Turm, Wiederholungen, Gold-Skip der Heilung) ist strukturell
+~2×; kein Pfad-Dial erfüllt „Aktiv ≤ 7“ UND „Optimierer ≥ 5“ zugleich. Eine
+harte Untergrenze von 5 Tagen braucht ein Zeit-Tor (z. B. Gold-Skip der
+Heilung sperren/verteuern, Turm-XP erst nach dem Boss, Tageslimit für
+Pfadkämpfe) — das ist eine neue Mechanik und wurde nicht gebaut.
+
+Gebäude auf ≥ L5 / = L10 an Tag 5 / 6 / 7 (Aktiv, nachher): breit
+5 / 9 / 17 (L10 0), Fokus 6 / 6 / 7 (L10 **1** an Tag 7); Optimierer breit
+alle 19 auf L5 ab Tag 5, Fokus 13–14 / L10 1. Vorher: Aktiv breit 2 / 3 / 4.
+Erste Bauzeiten nachher: L1 1 min, L2 4 min, L3 ≈ 11 min, L4 ≈ 19 min, L5
+≈ 35 min, L10 ≈ 11 h (6-min-Gebäude) — vorher 24 s / 96 s / 12 / 24 / 48 min
+/ 25,6 h.
+Chart: `docs/qa/balance/2026-12-16-aera1/chart_fortschritt.png`.
+
+### 13b. Heil-Skip mit Gold ×5 (User 2026-12-17)
+
+`kHealSkipGoldMult = 5` (gold_economy.dart) auf den Gold-Preis, die Heilung einer
+Behandlung sofort zu beenden (`CreaturesController.healSkipCost`). Bau-, Trainings-
+und Jagd-Skips behalten den normalen Preis; das Tutorial ist ausgenommen (Börse
+~40–80 Gold). Gemessen mit `sim_aera1.js` (Tag-Modell, Tabelle v2a, 100 Läufe,
+Optimierer): Boss-Tag Feuer 4,4 → ~4,8, Wasser 2,9 → ~3,6, Pflanze 3,4 → ~3,9
+(Faktor 6: 4,9 / 3,9 / 4,3; ohne Gold-Skip überhaupt: 5,5 / 4,5 / 4,8). Aktiv-
+Spieler unverändert (sie skippen nicht). Das Tor für „Optimierer ≥ 5 Tage“ ist
+damit **nur teilweise** geschlossen; der Rest ist doppelte Spielzeit und der
+Gildenturm. Reine Code-Änderung, kein SQL nötig.

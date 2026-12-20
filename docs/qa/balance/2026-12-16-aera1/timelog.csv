@@ -1,0 +1,13 @@
+sim_tag,aktion,uebersprungene_min,methode,gold_kosten,kommentar
+0,L1 Feuer: Registrierung+Login,0,-,0,Start 750 Holz (ueber Kappe 500) / 300 Stein / 20 Fisch / 20 Gold / Energie 100 %
+0,L1 Feuer: Starter Emberkit gewaehlt (Power 362/328/390 Feuer/Wasser/Pflanze),0,-,0,
+0,L1 Feuer: Kampf 1 (Tutorial) gewonnen 2 Sterne,0,-,0,HP-Rest 23 %; Trank im Kampf; +20 Gold Erststern; Lv 1->2
+0,L1 Feuer: Hospital L1 Tutorial-Bau,0.4,Gold-Skip,1,24 s Tutorialzeit; Status zeigte 0% only buildable with gold
+0,L1 Feuer: Heilung Tutorial,1.4,Gold-Skip,13,28 Fisch; RenderFlex-Ueberlauf 2px im Heilslot (bekannt)
+0,L1 Feuer: Tutorial-Jagd 500 Schritte (10 effektiv),0,Gold-Skip,1,Jagd im Tutorial auf 10 Schritte skaliert
+0,L1 Feuer: Kampf 2 (Tutorial) gewonnen 3 Sterne,0,-,0,HP 95 %; +60 Gold; Lv 3; Waveshark Lv5 gefangen
+0,L1 Feuer: Tutorial fertig,0,-,0,nach Tutorial 678 Holz (ueber Kappe) / 258 Stein / 0 Fisch / 86 Gold; Trail Boots (500 Schritte) in der Tasche
+0,L1 Feuer: Holzfaeller L1 gebaut,0.4,gewartet,0,Bauzeit L1 real 24 s (Kappe kFirstBuildCapSeconds) - wirkt sofort fertig
+0,L1 Feuer: Scout Post L1 gebaut,0.5,gewartet,0,24 s; Standard-Platz ohne Strassenanschluss -> No road / offline; Expedition meldet keine Slots
+0,L1 Feuer: Holzfaeller steht ebenfalls ohne Strasse -> Produktion offline,0,-,0,Reibung: Bauplatz-Vorschlag ohne Strasse; Spieler muss Strasse selbst legen
+0,L1 Feuer: Trail Boots geoeffnet (ohne laufende Jagd),0,-,0,Energie 96 % -> 102 %; 500 steps today; Toast Trail Boots unpacked

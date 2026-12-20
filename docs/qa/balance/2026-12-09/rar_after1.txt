@@ -1,0 +1,31 @@
+rar after1  factors=droplet=0.992,emberkit=0.936,frostpup=0.942,glimmergnaw=1.010,pebblet=1.011,shadowmouse=0.929,snowmote=0.918,sparkit=1.098,sprout=1.1,zappuppy=1.075,blazeling=0.931,cragmole=0.968,glacielle=1.015,mossgator=1.050,umbros=1.021,waveshark=1.019,cinderhawk=1.016,nightblade=1.1,prismalynx=0.952,thornwood=1.011,tidewhisker=0.905,voltglider=0.973,infernoclaw=1.048,monolith=1.020,permafrost=0.988,thunderwake=0.977,tidelord=0.993,vineguard=0.975
+-- iter 0
+droplet      common    bruiser     f 0.992  Lv5/10/20 50%/52%/50%  avg 51%
+emberkit     common    glassCannon f 0.936  Lv5/10/20 50%/55%/47%  avg 51%
+frostpup     common    sprinter    f 0.942  Lv5/10/20 44%/60%/51%  avg 52%
+glimmergnaw  common    skirmisher  f 1.010  Lv5/10/20 62%/26%/61%  avg 50%
+pebblet      common    allrounder  f 1.011  Lv5/10/20 49%/55%/46%  avg 50%
+shadowmouse  common    sprinter    f 0.929  Lv5/10/20 36%/68%/48%  avg 50%
+snowmote     common    guardian    f 0.918  Lv5/10/20 47%/61%/45%  avg 51%
+sparkit      common    tank        f 1.098  Lv5/10/20 48%/49%/47%  avg 48%
+sprout       common    berserker   f 1.100  Lv5/10/20 57%/23%/64%  avg 48%
+zappuppy     common    berserker   f 1.075  Lv5/10/20 57%/51%/40%  avg 49%
+blazeling    uncommon  duelist     f 0.931  Lv5/10/20 46%/53%/55%  avg 51%
+cragmole     uncommon  allrounder  f 0.968  Lv5/10/20 48%/48%/54%  avg 50%
+glacielle    uncommon  guardian    f 1.015  Lv5/10/20 55%/48%/47%  avg 50%
+mossgator    uncommon  duelist     f 1.050  Lv5/10/20 56%/60%/36%  avg 50%
+umbros       uncommon  sprinter    f 1.021  Lv5/10/20 45%/42%/60%  avg 49%
+waveshark    uncommon  tank        f 1.019  Lv5/10/20 50%/50%/47%  avg 49%
+cinderhawk   rare      bulwark     f 1.016  Lv5/10/20 46%/52%/55%  avg 51%
+nightblade   rare      bulwark     f 1.100  Lv5/10/20 39%/37%/42%  avg 40%
+prismalynx   rare      glassCannon f 0.952  Lv5/10/20 56%/52%/51%  avg 53%
+thornwood    rare      bulwark     f 1.011  Lv5/10/20 50%/53%/48%  avg 51%
+tidewhisker  rare      glassCannon f 0.905  Lv5/10/20 57%/51%/51%  avg 53%
+voltglider   rare      skirmisher  f 0.973  Lv5/10/20 52%/54%/52%  avg 53%
+infernoclaw  epic      tank        f 1.048  Lv5/10/20 45%/47%/52%  avg 48%
+monolith     epic      berserker   f 1.020  Lv5/10/20 48%/47%/55%  avg 50%
+permafrost   epic      bruiser     f 0.988  Lv5/10/20 46%/47%/59%  avg 51%
+thunderwake  epic      allrounder  f 0.977  Lv5/10/20 55%/48%/48%  avg 50%
+tidelord     epic      bruiser     f 0.993  Lv5/10/20 49%/54%/50%  avg 51%
+vineguard    epic      guardian    f 0.975  Lv5/10/20 57%/57%/36%  avg 50%
+factors: droplet=0.992,emberkit=0.936,frostpup=0.942,glimmergnaw=1.010,pebblet=1.011,shadowmouse=0.929,snowmote=0.918,sparkit=1.098,sprout=1.100,zappuppy=1.075,blazeling=0.931,cragmole=0.968,glacielle=1.015,mossgator=1.050,umbros=1.021,waveshark=1.019,cinderhawk=1.016,nightblade=1.100,prismalynx=0.952,thornwood=1.011,tidewhisker=0.905,voltglider=0.973,infernoclaw=1.048,monolith=1.020,permafrost=0.988,thunderwake=0.977,tidelord=0.993,vineguard=0.975

@@ -108,6 +108,9 @@ flutter:
     - assets/images/monsters/otter_s0/
     - assets/images/monsters/otter_s1/
     - assets/images/monsters/otter_s2/
+    - assets/images/monsters/lantern_s0/
+    - assets/images/monsters/lantern_s1/
+    - assets/images/monsters/lantern_s2/
     - assets/images/terrain/
     - assets/sfx/
     - assets/music/

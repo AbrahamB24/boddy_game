@@ -95,7 +95,9 @@ class SlotCard extends StatelessWidget {
                       sub,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
+                      style: Ui.dim(
+                        size: 10.5,
+                      ).copyWith(color: UiPalette.textSoft),
                     ),
                   ],
                 ),
@@ -105,9 +107,7 @@ class SlotCard extends StatelessWidget {
           const SizedBox(height: 9),
           RecessBar(
             value: ready ? 1 : progress,
-            color: ready
-                ? UiPalette.better
-                : (barColor ?? UiPalette.gold),
+            color: ready ? UiPalette.better : (barColor ?? UiPalette.gold),
             height: 10,
           ),
           const Spacer(),

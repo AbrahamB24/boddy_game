@@ -1,9 +1,8 @@
+import '../../core/theme/kit_buttons.dart' show GoldButton;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/ui_kit.dart' show UiPalette;
-import '../../core/theme/ui_theme.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/snack.dart';
 import '../onboarding/starter_welcome_dialog.dart';
@@ -12,8 +11,6 @@ import 'models/creature_enums.dart';
 import 'models/creature_instance.dart';
 import 'models/species_def.dart';
 import 'services/creatures_controller.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
-import '../../core/ui/game_text.dart';
 
 /// A look at a starter species BEFORE anything is adopted — pushed from
 /// [CollectionScreen]'s starter picker in place of the old confirm dialog.
@@ -98,61 +95,11 @@ class _StarterPreviewScreenState extends State<StarterPreviewScreen> {
   Widget build(BuildContext context) =>
       CreatureDetailScreen(previewCreature: _draft, footer: _confirmButton());
 
-  Widget _confirmButton() {
-    // The starter's OWN element colour (user 2026-09-05: "den choose button
-    // in der Farbe des Typs"), not the app's generic accent — but NOT a flat
-    // fill of it any more (user screenshot 2026-09-30: "choose Button fast
-    // nicht sichtbar"): CreatureDetailScreen washes the WHOLE page in that
-    // same element colour, so a flat match painted the button straight into
-    // its own background. A gradient down to a darker shade of the same hue
-    // keeps "wears the starter's colour" while actually reading as a raised
-    // button against the flat wash behind it — value contrast, not a
-    // different colour.
-    final base = widget.species.element.color;
-    final deep = Color.lerp(base, Colors.black, 0.4)!;
-    final light = deep.computeLuminance() > 0.35;
-    final ink = light ? UiPalette.ink : Colors.white;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: _adopting ? null : _confirm,
-        borderRadius: vr(Ui.radiusSmall),
-        child: Container(
-          width: double.infinity,
-          constraints: const BoxConstraints(minHeight: Ui.tapTarget),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [base, deep],
-            ),
-            borderRadius: vr(Ui.radiusSmall),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.4),
-              width: 1.5,
-            ),
-            boxShadow: const [
-              BoxShadow(color: Color(0x59000000), offset: Offset(0, 3)),
-            ],
-          ),
-          child: Text(
-            _adopting ? 'Choosing…' : 'Choose ${_draft.displayName}',
-            textAlign: TextAlign.center,
-            style: Ui.title(size: 13).copyWith(
-              color: ink,
-              shadows: light
-                  ? null
-                  : const [
-                      Shadow(
-                        color: Color(0xAA000000),
-                        offset: Offset(0, 1),
-                      ),
-                    ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  // The shared gold button, like every other confirm (user 2026-12-06).
+  Widget _confirmButton() => GoldButton(
+    _adopting ? 'Choosing…' : 'Choose ${_draft.displayName}',
+    expand: true,
+    height: null,
+    onTap: _adopting ? null : _confirm,
+  );
 }

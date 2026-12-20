@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../core/ui/feel.dart';
 import '../../core/ui/snack.dart';
 
 import '../../core/theme/ui_kit.dart' show pushMenu;
@@ -52,7 +53,10 @@ Future<void> challengeFriend(
   }
   try {
     await ctrl.challenge(friend.userId);
-    if (context.mounted) context.snack('Challenge sent to ${friend.name}.');
+    if (context.mounted) {
+      Feel.success();
+      context.snack('Challenge sent to ${friend.name}.');
+    }
   } catch (e) {
     if (context.mounted) context.snack('Could not send it: $e', error: true);
   }

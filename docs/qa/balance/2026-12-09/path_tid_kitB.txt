@@ -1,0 +1,11 @@
+path tid_kitB  dials=-
+node party foes | moves | win med-act hp | per starter win
+ 1  1v1 Lv1.0 team 1 | kit    |  83% 3 40% | inf 100% tid 49% vin 100%
+ 3  1v1 Lv3.0 team 3 | kit    |  94% 3 30% | inf 100% tid 82% vin 100%
+ 4  1v1 Lv3.0 team 3 | kit    |  81% 9 42% | inf 100% tid 42% vin 100%
+ 5  1v1 Lv4.0 team 4 | kit    |  90% 7 45% | inf 100% tid 69% vin 100%
+ 6  2v1 Lv6.0 team 6 | kit    |  90% 12 34% | inf 100% tid 86% vin 85%
+10  2v1 Lv8.0 team 8 | kit    |  97% 12 25% | inf 100% tid 94% vin 96%
+13  2v1 Lv9.0 team 9 | kit    |  96% 12 24% | inf 100% tid 90% vin 97%
+15  2v2 Lv10.0 team 10 | kit    |  90% 8 31% | inf 81% tid 93% vin 95%
+20B 3v2 Lv11.0 team 10 | kit    |  71% 13 57% | inf 63% tid 93% vin 57%

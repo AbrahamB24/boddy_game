@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Otter – realistische Eiskristalle</title>
+<style>
+body{margin:0;background:#0d1620;color:#d8ecf6;font:14px system-ui,sans-serif;text-align:center}
+h1{font-size:16px;margin:12px 0 2px}p{margin:2px 0 10px;opacity:.7}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.box{background:radial-gradient(ellipse at 50% 85%,#1d3346,#0a121a 72%);border-radius:10px;padding:6px}
+canvas{display:block;width:660px;height:540px}
+.cap{margin:4px 0 2px;font-weight:600}
+button{background:#1d3346;color:#d8ecf6;border:1px solid #3f6a8a;border-radius:6px;padding:6px 12px;margin:8px 4px;cursor:pointer}
+button.on{background:#2a86b4}
+</style></head><body>
+<h1>Otter – realistische Eiskristalle (3D-Glas, kein Voxel)</h1>
+<p>Links: Voxel-Kristalle (alt). Rechts: echte Eiskristalle (Lichtbrechung, Farbverlauf) mit Live-Glanz, Glitzern, Frostnebel und echten Schnurrhaaren.</p>
+<div class="row"><div class="box"><div class="cap">Alt: Voxel-Kristalle</div><canvas id="a" width="660" height="540"></canvas></div>
+<div class="box"><div class="cap">Neu: Eiskristalle + Live-Effekte</div><canvas id="b" width="660" height="540"></canvas></div></div>
+<div><button id="s1">Stufe 2</button><button id="s2" class="on">Stufe 3</button> <button id="fx" class="on">Live-Effekte an</button></div>
+<script>
+const D={"s1":{"full":"full/otter_s1_q.png","glass":"glass/otter_s1_q.png","json":{"size":720,"center":[360,360,-6],"items":[{"k":"s","mat":"ice","p":[508.7,387.1,-6.807],"q":[504.5,359,-6.978],"r":8.26},{"k":"s","mat":"ice2","p":[508.7,387.1,-6.807],"q":[541.8,361.2,-6.936],"r":8.26},{"k":"s","mat":"ice","p":[508.7,387.1,-6.807],"q":[562.4,376.5,-6.829],"r":8.26},{"k":"s","mat":"ice","p":[408.9,389.2,-6.298],"q":[413.9,365.1,-6.286],"r":6.61},{"k":"w","mat":"whisker","p":[173.8,426.2,-5.35],"q":[82.3,419.9,-5.661],"c":[122.4,417,-5.393]},{"k":"w","mat":"whisker","p":[173.8,421.6,-5.343],"q":[82.3,400.5,-5.631],"c":[122.4,405.6,-5.375]},{"k":"w","mat":"whisker","p":[223,441,-5.224],"q":[325,493.2,-5.038],"c":[250.2,455.6,-5.065]},{"k":"w","mat":"whisker","p":[223,436.4,-5.216],"q":[325,473.8,-5.008],"c":[250.2,444.2,-5.047]},{"k":"s","mat":"ice","p":[246.8,343.3,-5.395],"q":[260.9,265.2,-5.346],"r":16.12},{"k":"p","mat":"ice","p":[234.9,362.1,-5.363],"q":[264.6,265.6,-5.366],"a1":[211.8,373.9,-5.263],"a2":[258.1,350.3,-5.464]},{"k":"p","mat":"ice2","p":[239.2,369.9,-5.335],"q":[286.5,319.5,-5.281],"a1":[221.8,378.8,-5.26],"a2":[256.6,361.1,-5.41]},{"k":"p","mat":"ice2","p":[304.8,403.7,-5.786],"q":[352.6,279.7,-5.84],"a1":[281.6,415.5,-5.686],"a2":[328,391.8,-5.887]},{"k":"p","mat":"ice","p":[293.8,406.9,-5.797],"q":[291.9,320.5,-5.927],"a1":[276.4,415.7,-5.722],"a2":[311.2,398,-5.873]},{"k":"p","mat":"ice","p":[374.7,372.8,-6.097],"q":[412.3,290.5,-6.162],"a1":[351.5,384.6,-5.996],"a2":[397.9,360.9,-6.197]},{"k":"p","mat":"ice2","p":[379,380.6,-6.069],"q":[425.2,335.6,-6.058],"a1":[361.6,389.5,-5.993],"a2":[396.3,371.7,-6.144]}]}},"s2":{"full":"full/otter_s2_q.png","glass":"glass/otter_s2_q.png","json":{"size":720,"center":[360,360,-6],"items":[{"k":"p","mat":"ice","p":[468.9,406.3,-6.784],"q":[445,337.5,-7.173],"a1":[486.1,404.7,-6.8],"a2":[451.7,407.8,-6.768]},{"k":"p","mat":"ice","p":[468.9,406.3,-6.784],"q":[490.7,306.3,-7.141],"a1":[486.2,407.6,-6.77],"a2":[451.6,404.9,-6.798]},{"k":"p","mat":"ice","p":[468.9,406.3,-6.784],"q":[552.7,305.7,-6.97],"a1":[480.9,411.3,-6.73],"a2":[456.9,401.2,-6.837]},{"k":"p","mat":"ice","p":[468.9,406.3,-6.784],"q":[579.5,356.8,-6.804],"a1":[472.6,413,-6.712],"a2":[465.2,399.5,-6.855]},{"k":"p","mat":"ice","p":[355.9,376.7,-5.996],"q":[370.3,345.2,-6.028],"a1":[351.1,379.2,-5.97],"a2":[360.8,374.2,-6.023]},{"k":"p","mat":"ice3","p":[364.4,380.5,-6.079],"q":[375.6,358,-6.107],"a1":[360.2,382.7,-6.056],"a2":[368.7,378.4,-6.102]},{"k":"p","mat":"ice2","p":[376.8,389.9,-6.157],"q":[390.6,363.9,-6.195],"a1":[372.3,392.2,-6.132],"a2":[381.4,387.6,-6.181]},{"k":"p","mat":"ice","p":[385.7,399.7,-6.249],"q":[394.5,384.1,-6.275],"a1":[381.9,401.7,-6.229],"a2":[389.5,397.8,-6.27]},{"k":"p","mat":"ice3","p":[397.7,410.4,-6.331],"q":[408.5,392.3,-6.365],"a1":[393.7,412.4,-6.309],"a2":[401.8,408.3,-6.353]},{"k":"p","mat":"ice","p":[407,418.8,-6.419],"q":[413.4,408.6,-6.441],"a1":[403.5,420.5,-6.401],"a2":[410.4,417,-6.438]},{"k":"p","mat":"ice2","p":[418.6,425.4,-6.495],"q":[424,417.3,-6.514],"a1":[415.4,427.1,-6.477],"a2":[421.9,423.8,-6.513]},{"k":"w","mat":"whisker","p":[181.9,421.9,-5.198],"q":[104.2,416.6,-5.526],"c":[138.3,414.2,-5.244]},{"k":"w","mat":"whisker","p":[181.9,418.1,-5.191],"q":[104.2,400.2,-5.494],"c":[138.3,404.5,-5.225]},{"k":"w","mat":"whisker","p":[223.5,434.5,-5.065],"q":[310.2,478.8,-4.87],"c":[246.6,446.9,-4.898]},{"k":"w","mat":"whisker","p":[223.5,430.6,-5.058],"q":[310.2,462.3,-4.838],"c":[246.6,437.2,-4.88]},{"k":"p","mat":"ice","p":[237.4,381.7,-5.248],"q":[242.9,361,-5.227],"a1":[223.7,388.7,-5.175],"a2":[251.1,374.7,-5.322]},{"k":"p","mat":"ice2","p":[246.6,395.7,-5.364],"q":[251.8,362.1,-5.357],"a1":[232.3,403,-5.287],"a2":[260.8,388.4,-5.44]},{"k":"p","mat":"ice","p":[262.1,411.6,-5.459],"q":[283.1,360,-5.434],"a1":[246.8,419.4,-5.376],"a2":[277.4,403.8,-5.541]},{"k":"p","mat":"ice3","p":[270.5,422.2,-5.57],"q":[289.4,342.8,-5.606],"a1":[253.9,430.6,-5.481],"a2":[287,413.8,-5.659]},{"k":"p","mat":"ice","p":[286.7,418.2,-5.624],"q":[330.5,328.3,-5.639],"a1":[269.3,427.1,-5.531],"a2":[304.1,409.3,-5.718]},{"k":"p","mat":"ice2","p":[295.1,411.9,-5.703],"q":[322,329.9,-5.783],"a1":[278.3,420.5,-5.613],"a2":[311.9,403.3,-5.794]},{"k":"p","mat":"ice3","p":[310.6,407.7,-5.76],"q":[356.3,324.4,-5.823],"a1":[293.4,416.4,-5.667],"a2":[327.8,398.9,-5.853]},{"k":"p","mat":"ice","p":[319.3,401.4,-5.838],"q":[344,343,-5.92],"a1":[303.5,409.5,-5.753],"a2":[335.1,393.4,-5.923]},{"k":"p","mat":"ice2","p":[334.4,397.1,-5.895],"q":[357.6,358.9,-5.944],"a1":[319.6,404.7,-5.815],"a2":[349.3,389.5,-5.975]},{"k":"p","mat":"ice","p":[345.1,390.6,-5.977],"q":[358.1,365.8,-6.024],"a1":[331,397.8,-5.901],"a2":[359.1,383.4,-6.053]}]}}};
+const W=660,H=540,R=Math.random,TAU=Math.PI*2;
+for(const s of ['s1','s2']){const J=D[s].json;J.whisk=J.items.filter(i=>i.k=='w');J.items=J.items.filter(i=>i.k!='w');}
+function whiskers(c,J,t){c.save();c.lineCap='round';
+ J.whisk.forEach((w,i)=>{const sw=Math.sin(t*.0016+i*1.3)*2.4+Math.sin(t*.0043+i*2.1)*.9,tx=w.q[0]+sw*.5,ty=w.q[1]+sw,cx=w.c[0]+sw*.25,cy=w.c[1]+sw*.2;
+  const g=c.createLinearGradient(w.p[0],w.p[1],tx,ty);g.addColorStop(0,'rgba(250,252,255,.95)');g.addColorStop(.7,'rgba(240,248,255,.8)');g.addColorStop(1,'rgba(235,246,255,.12)');
+  c.strokeStyle='rgba(200,225,245,.22)';c.lineWidth=2.4;c.beginPath();c.moveTo(w.p[0],w.p[1]);c.quadraticCurveTo(cx,cy,tx,ty);c.stroke();
+  c.strokeStyle=g;c.lineWidth=1.05;c.beginPath();c.moveTo(w.p[0],w.p[1]);c.quadraticCurveTo(cx,cy,tx,ty);c.stroke();});c.restore();}
+let stage=2,fxOn=true,imgs={};
+const load=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=src;});
+Promise.all([1,2].flatMap(s=>[load(D['s'+s].full),load(D['s'+s].glass)])).then(a=>{imgs={1:[a[0],a[1]],2:[a[2],a[3]]};requestAnimationFrame(frame);});
+const ca=document.getElementById('a').getContext('2d'),cb=document.getElementById('b').getContext('2d');
+const setStage=s=>{stage=s;parts.length=0;document.getElementById('s1').className=s==1?'on':'';document.getElementById('s2').className=s==2?'on':'';};
+document.getElementById('s1').onclick=()=>setStage(1);document.getElementById('s2').onclick=()=>setStage(2);
+document.getElementById('fx').onclick=e=>{fxOn=!fxOn;e.target.className=fxOn?'on':'';};
+function view(J){let x0=170,x1=520,y0=300,y1=560;for(const it of [...J.items,...J.whisk]){for(const q of [it.p,it.q,it.a1,it.a2]){if(!q)continue;x0=Math.min(x0,q[0]-10);x1=Math.max(x1,q[0]+10);y0=Math.min(y0,q[1]-10);y1=Math.max(y1,q[1]+10);}}
+ const s=Math.min(W/(x1-x0),H/(y1-y0))*.96;return{s,tx:(W-(x1-x0)*s)/2-x0*s,ty:(H-(y1-y0)*s)/2-y0*s};}
+const parts=[];let last=0;
+function emit(dt,J){const em=J.items.filter(it=>it.k!='b'&&Math.hypot(it.q[0]-it.p[0],it.q[1]-it.p[1])>28);
+ let n=dt*60*.5;n=Math.floor(n)+(R()<n%1?1:0);
+ for(let i=0;i<n;i++){const it=em[(R()*em.length)|0];const f=.3+R()*.7;parts.push({k:'m',x:it.p[0]+(it.q[0]-it.p[0])*f,y:it.p[1]+(it.q[1]-it.p[1])*f,vx:(R()-.5)*7,vy:-(7+R()*13),r:9+R()*15,age:0,life:2.2+R()*1.8});}
+ let m=dt*60*.15;m=Math.floor(m)+(R()<m%1?1:0);for(let i=0;i<m;i++)parts.push({k:'f',x:150+R()*420,y:230+R()*40,vx:(R()-.5)*8,vy:6+R()*8,r:.9+R()*1.3,age:0,life:5+R()*4});}
+function drawParts(c,dt){c.save();c.globalCompositeOperation='lighter';
+ for(const p of parts){p.age+=dt;p.x+=p.vx*dt+Math.sin(p.age*1.6+p.y*.02)*dt*6;p.y+=p.vy*dt;const a=p.age/p.life;if(a>=1)continue;
+  if(p.k=='m'){const al=.12*Math.sin(Math.PI*a),r=p.r*(1+a*1.1);const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,'rgba(200,240,255,'+al+')');g.addColorStop(1,'rgba(120,200,240,0)');c.fillStyle=g;c.beginPath();c.arc(p.x,p.y,r,0,TAU);c.fill();}
+  else{c.fillStyle='rgba(235,250,255,'+(.8*Math.sin(Math.PI*a))+')';c.beginPath();c.arc(p.x,p.y,p.r,0,TAU);c.fill();}}
+ for(let i=parts.length-1;i>=0;i--)if(parts[i].age>=parts[i].life)parts.splice(i,1);c.restore();}
+function shimmer(c,J,t){c.save();c.globalCompositeOperation='lighter';
+ const gp=((t*.16)%1500)-250;
+ J.items.forEach((it,i)=>{const p=it.p,q=it.k=='b'?[it.p[0]+it.r*.2,it.p[1]-it.r*.8]:it.q;const L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L<6)return;
+  const cx=(p[0]+q[0])/2,cy=(p[1]+q[1])/2;
+  // inner light pulsing
+  const pu=.05+.04*Math.sin(t*.0023+i);const g=c.createRadialGradient(cx,cy,0,cx,cy,L*.8);g.addColorStop(0,'rgba(150,235,255,'+pu+')');g.addColorStop(1,'rgba(60,160,230,0)');c.fillStyle=g;c.beginPath();c.arc(cx,cy,L*.8,0,TAU);c.fill();
+  // travelling glint line along the crystal edge
+  const b=Math.exp(-Math.pow((cx*.9+cy*.5-gp)/70,2));if(b>.04&&it.k!='b'){const nx=-(q[1]-p[1])/L,ny=(q[0]-p[0])/L,o=(it.r||L*.07)*.35;c.strokeStyle='rgba(255,255,255,'+(.75*b)+')';c.lineWidth=1.8;c.beginPath();c.moveTo(p[0]+nx*o+(q[0]-p[0])*.1,p[1]+ny*o+(q[1]-p[1])*.1);c.lineTo(q[0]+nx*o*.2-(q[0]-p[0])*.06,q[1]+ny*o*.2-(q[1]-p[1])*.06);c.stroke();}
+  // sparkle at the tip
+  if(it.k!='b'){const ph=(t*.0006*(.6+(i%5)*.15)+i*.37)%1;if(ph<.16&&((i*7)%11)/11<.5){const a=Math.sin(ph/.16*Math.PI),s=(5+(i%4)*2)*a;c.strokeStyle='rgba(240,252,255,'+a+')';c.lineWidth=1.2;c.beginPath();c.moveTo(q[0]-s,q[1]);c.lineTo(q[0]+s,q[1]);c.moveTo(q[0],q[1]-s);c.lineTo(q[0],q[1]+s);c.stroke();c.fillStyle='rgba(255,255,255,'+a+')';c.beginPath();c.arc(q[0],q[1],1.6*a,0,TAU);c.fill();}}});
+ c.restore();}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now,S=D['s'+stage],J=S.json,V=view(J),[full,gl]=imgs[stage];
+ ca.setTransform(1,0,0,1,0,0);ca.clearRect(0,0,W,H);ca.setTransform(V.s,0,0,V.s,V.tx,V.ty);ca.drawImage(full,0,0);
+ cb.setTransform(1,0,0,1,0,0);cb.clearRect(0,0,W,H);cb.setTransform(V.s,0,0,V.s,V.tx,V.ty);cb.drawImage(gl,0,0);whiskers(cb,J,t);
+ if(fxOn){emit(dt,J);shimmer(cb,J,t);drawParts(cb,dt);}
+ requestAnimationFrame(frame);}
+</script></body></html>

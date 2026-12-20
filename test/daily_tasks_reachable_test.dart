@@ -44,7 +44,7 @@ void main() {
     expect(ex, isEmpty);
   });
 
-  test('eggs need the Breeding Hut as well as the Hatchery', () {
+  test('eggs need the Breeding Farm as well as the Hatchery', () {
     expect(
       impossibleDailyTaskKinds(
         hatchery: true,

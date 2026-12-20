@@ -1,0 +1,11 @@
+02:37.875  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\owlplant_v18\owlplant_s2_front.png'
+02:39.172  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\owlplant_v18\owlplant_s2_q.png'
+02:40.235  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\owlplant_v18\owlplant_s2_side.png'
+02:41.266  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\owlplant_v18\owlplant_s2_back.png'
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/owlplant_v18\owlplant_s2_front.png 330 x 330
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/owlplant_v18\owlplant_s2_q.png 330 x 330
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/owlplant_v18\owlplant_s2_side.png 330 x 330
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/owlplant_v18\owlplant_s2_back.png 330 x 330
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

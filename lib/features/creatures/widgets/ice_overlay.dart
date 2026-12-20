@@ -43,14 +43,16 @@ final Map<String, Future<IceData>> _iceCache = {};
 /// Loads the anchors of one view ('front' | 'back') once per asset.
 Future<IceData> loadIce(String asset, String view) {
   return _iceCache.putIfAbsent('$asset#$view', () async {
-    final j = jsonDecode(await rootBundle.loadString(asset)) as Map<String, dynamic>;
+    final j =
+        jsonDecode(await rootBundle.loadString(asset)) as Map<String, dynamic>;
     final items = [
       for (final m in j['items'] as List)
         (m as Map<String, dynamic>)['k'] == 'w'
             ? IceItem(true, (m['th'] as num).toDouble(), 0)
             : IceItem(false, 0, (m['rr'] as num).toDouble()),
     ];
-    final clips = (j['views'] as Map<String, dynamic>)[view] as Map<String, dynamic>;
+    final clips =
+        (j['views'] as Map<String, dynamic>)[view] as Map<String, dynamic>;
     return IceData(items, {
       for (final e in clips.entries)
         e.key: [
@@ -99,9 +101,16 @@ class IceSim {
 
   /// Row layout per item: crystal = x0 y0 x1 y1 widthPx vis, whisker = x0 y0 cx cy x1 y1 vis
   /// (all source px of the [frame] cell, which was drawn into [cell]).
-  void paint(Canvas canvas, Rect cell, Size frame, IceData data, List<double> row) {
+  void paint(
+    Canvas canvas,
+    Rect cell,
+    Size frame,
+    IceData data,
+    List<double> row,
+  ) {
     final sc = cell.width / frame.width;
-    Offset pt(double x, double y) => Offset(cell.left + x * sc, cell.top + y * sc);
+    Offset pt(double x, double y) =>
+        Offset(cell.left + x * sc, cell.top + y * sc);
     var o = 0;
     var nCrystals = 0;
     for (final it in data.items) {
@@ -122,10 +131,20 @@ class IceSim {
         final k = o.toDouble();
         shapes.add(() {
           // the hair sways a hair: the control point drifts slowly
-          final sway = Offset(math.sin(_t * 1.7 + k) * .9, math.cos(_t * 1.3 + k * .7) * .7) * sc;
+          final sway =
+              Offset(
+                math.sin(_t * 1.7 + k) * .9,
+                math.cos(_t * 1.3 + k * .7) * .7,
+              ) *
+              sc;
           final path = Path()
             ..moveTo(a.dx, a.dy)
-            ..quadraticBezierTo(c0.dx + sway.dx, c0.dy + sway.dy, b.dx + sway.dx * 1.5, b.dy + sway.dy * 1.5);
+            ..quadraticBezierTo(
+              c0.dx + sway.dx,
+              c0.dy + sway.dy,
+              b.dx + sway.dx * 1.5,
+              b.dy + sway.dy * 1.5,
+            );
           canvas.drawPath(
             path,
             Paint()
@@ -150,7 +169,19 @@ class IceSim {
       final len = d.distance;
       if (len < 1.5) continue;
       glows.add((Offset.lerp(root, tip, .55)!, len, pulse * vis));
-      shapes.add(() => _crystal(canvas, root, tip, d, len, math.max(w, len * .09), pulse, vis, idx));
+      shapes.add(
+        () => _crystal(
+          canvas,
+          root,
+          tip,
+          d,
+          len,
+          math.max(w, len * .09),
+          pulse,
+          vis,
+          idx,
+        ),
+      );
     }
     // soft glow first (additive), then the crystals and hairs over it
     for (final (p, len, a) in glows) {
@@ -171,7 +202,17 @@ class IceSim {
     }
   }
 
-  void _crystal(Canvas canvas, Offset root, Offset tip, Offset d, double len, double w, double pulse, double vis, int idx) {
+  void _crystal(
+    Canvas canvas,
+    Offset root,
+    Offset tip,
+    Offset d,
+    double len,
+    double w,
+    double pulse,
+    double vis,
+    int idx,
+  ) {
     final u = d / len;
     final n = Offset(-u.dy, u.dx);
     final base = root;
@@ -179,14 +220,32 @@ class IceSim {
     final rl = base + n * w, rr = base - n * w;
     final sl = sh + n * (w * .78), sr = sh - n * (w * .78);
     final glowK = (.55 + .45 * pulse.clamp(0.0, 1.2)).clamp(0.0, 1.3);
-    Color mix(Color a, Color b, double t) => Color.lerp(a, b, t.clamp(0.0, 1.0))!;
-    final deep = mix(const Color(0xFF3F88D6), const Color(0xFF58B4F0), pulse * .5);
-    final top = mix(const Color(0xFFBFF0FF), const Color(0xFFFFFFFF), pulse * .8);
-    final lg = ui.Gradient.linear(root, tip, [
-      deep.withValues(alpha: .90 * vis),
-      mix(const Color(0xFF7FD6FF), const Color(0xFFB8F0FF), pulse * .5).withValues(alpha: .90 * vis),
-      top.withValues(alpha: .95 * vis),
-    ], const [0, .6, 1]);
+    Color mix(Color a, Color b, double t) =>
+        Color.lerp(a, b, t.clamp(0.0, 1.0))!;
+    final deep = mix(
+      const Color(0xFF3F88D6),
+      const Color(0xFF58B4F0),
+      pulse * .5,
+    );
+    final top = mix(
+      const Color(0xFFBFF0FF),
+      const Color(0xFFFFFFFF),
+      pulse * .8,
+    );
+    final lg = ui.Gradient.linear(
+      root,
+      tip,
+      [
+        deep.withValues(alpha: .90 * vis),
+        mix(
+          const Color(0xFF7FD6FF),
+          const Color(0xFFB8F0FF),
+          pulse * .5,
+        ).withValues(alpha: .90 * vis),
+        top.withValues(alpha: .95 * vis),
+      ],
+      const [0, .6, 1],
+    );
     final left = Path()
       ..moveTo(base.dx, base.dy)
       ..lineTo(rl.dx, rl.dy)
@@ -201,8 +260,14 @@ class IceSim {
       ..close();
     canvas.drawPath(left, Paint()..shader = lg);
     canvas.drawPath(right, Paint()..shader = lg);
-    canvas.drawPath(left, Paint()..color = Colors.white.withValues(alpha: .20 * vis)); // lit facet
-    canvas.drawPath(right, Paint()..color = const Color(0xFF1B4F9A).withValues(alpha: .26 * vis)); // shaded facet
+    canvas.drawPath(
+      left,
+      Paint()..color = Colors.white.withValues(alpha: .20 * vis),
+    ); // lit facet
+    canvas.drawPath(
+      right,
+      Paint()..color = const Color(0xFF1B4F9A).withValues(alpha: .26 * vis),
+    ); // shaded facet
     // inner light core that breathes with the pulse
     canvas.drawLine(
       Offset.lerp(root, tip, .18)!,
@@ -210,7 +275,9 @@ class IceSim {
       Paint()
         ..strokeWidth = math.max(1.0, w * .34)
         ..strokeCap = StrokeCap.round
-        ..color = Colors.white.withValues(alpha: (.18 + .5 * glowK * .6).clamp(0.0, .85) * vis),
+        ..color = Colors.white.withValues(
+          alpha: (.18 + .5 * glowK * .6).clamp(0.0, .85) * vis,
+        ),
     );
     canvas.drawPath(
       Path()

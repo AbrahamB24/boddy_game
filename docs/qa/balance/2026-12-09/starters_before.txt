@@ -1,0 +1,26 @@
+starters before  dials=-
+Lv | starter | moves | mirror (400/pair) | vs 10 common wilds (100 each): win, hp loss | vs all owned wilds
+Lv 1 infernoclaw attack mirror  13% | commons  88% hp 55% | all  69%
+Lv 1 tidelord    attack mirror  53% | commons  90% hp 41% | all  79%
+Lv 1 vineguard   attack mirror  85% | commons  98% hp 31% | all  88%
+Lv 3 infernoclaw attack mirror  15% | commons  89% hp 54% | all  69%
+Lv 3 tidelord    attack mirror  55% | commons  90% hp 42% | all  78%
+Lv 3 vineguard   attack mirror  83% | commons  98% hp 32% | all  88%
+Lv 5 infernoclaw attack mirror  14% | commons  89% hp 53% | all  69%
+Lv 5 tidelord    attack mirror  56% | commons  90% hp 42% | all  78%
+Lv 5 vineguard   attack mirror  81% | commons  98% hp 33% | all  86%
+Lv10 infernoclaw attack mirror  16% | commons  65% hp 71% | all  61%
+Lv10 tidelord    attack mirror  55% | commons  82% hp 41% | all  74%
+Lv10 vineguard   attack mirror  79% | commons  83% hp 48% | all  78%
+Lv 1 infernoclaw naive  mirror  45% | commons  94% hp 44% | all  81%
+Lv 1 tidelord    naive  mirror  48% | commons  91% hp 41% | all  79%
+Lv 1 vineguard   naive  mirror  57% | commons  98% hp 19% | all  90%
+Lv 3 infernoclaw naive  mirror  48% | commons  94% hp 44% | all  83%
+Lv 3 tidelord    naive  mirror  47% | commons  90% hp 42% | all  78%
+Lv 3 vineguard   naive  mirror  55% | commons  98% hp 19% | all  90%
+Lv 5 infernoclaw naive  mirror  50% | commons  96% hp 41% | all  84%
+Lv 5 tidelord    naive  mirror  48% | commons  90% hp 42% | all  78%
+Lv 5 vineguard   naive  mirror  54% | commons  98% hp 20% | all  88%
+Lv10 infernoclaw naive  mirror  51% | commons  82% hp 54% | all  78%
+Lv10 tidelord    naive  mirror  47% | commons  82% hp 41% | all  75%
+Lv10 vineguard   naive  mirror  52% | commons  90% hp 31% | all  84%

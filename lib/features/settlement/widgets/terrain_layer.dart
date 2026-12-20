@@ -12,6 +12,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import '../data/building_definitions.dart' show kGridCols, kGridRows;
 import '../data/iso_grid.dart';
 import '../data/water_cells.dart' show kWaterRuns;
+import '../data/water_kinds.dart' show kPondRuns, kRiverRuns;
 import 'building_icon.dart'
     show castShadowImage, kShadowTint, kShadowOpacity;
 
@@ -122,7 +123,10 @@ class TerrainLayer extends StatefulWidget {
     final shadows = d?.shadowBatch;
     if (d == null || sway == null || shadows == null) return null;
     final cover = view?.inflate(math.max(view.width, view.height) * 0.5);
-    final water = d.plan.waterPositions.length ~/ 2;
+    final water = (d.plan.waterPositions.length +
+            d.plan.riverPositions.length +
+            d.plan.pondPositions.length) ~/
+        2;
     final beach = d.plan.beachPositions.length ~/ 2;
     if (cover == null) {
       return (
@@ -135,7 +139,10 @@ class TerrainLayer extends StatefulWidget {
     return (
       props: sway.posed(0, cover).$1.length ~/ 4,
       shadows: _TerrainPainter._within(shadows, cover).$1.length ~/ 4,
-      waterVerts: d.waterChunks.vertexCountFor(cover, water),
+      waterVerts:
+          d.waterChunks.vertexCountFor(cover, d.plan.waterPositions.length ~/ 2) +
+          d.riverChunks.vertexCountFor(cover, d.plan.riverPositions.length ~/ 2) +
+          d.pondChunks.vertexCountFor(cover, d.plan.pondPositions.length ~/ 2),
       beachVerts: d.beachChunks.vertexCountFor(cover, beach),
     );
   }
@@ -391,7 +398,11 @@ const int _kStoneA = 0, // stones: pebble-sized .. big
     _kFCrowUpNe = 73,
     _kFCrowDownNe = 74,
     _kFHawkSe = 75,
-    _kFHawkNe = 76;
+    _kFHawkNe = 76,
+    // The other two waters (user 2026-12-19: 13 sea, 14 river, 12 pond); the sea
+    // is [_kWaterTile] itself.
+    _kWaterRiverTile = 77,
+    _kWaterPondTile = 78;
 
 /// Image pixels per canvas pixel, for every prop picture: the render scale
 /// (5) times the shipping density (960 / 1227) — the same number the
@@ -462,6 +473,8 @@ final List<String> _kAssets = [
   'assets/images/terrain/sand_tile.webp', // _kSandTile
   'assets/images/terrain/water_tile.webp', // _kWaterTile
   for (final n in _kFaunaFiles) 'assets/images/terrain/life_$n.webp',
+  'assets/images/terrain/water_river_tile.webp', // _kWaterRiverTile
+  'assets/images/terrain/water_pond_tile.webp', // _kWaterPondTile
 ];
 
 const List<String> _kLandmarkFiles = [
@@ -580,6 +593,27 @@ class _TerrainData {
     waterMesh,
   );
 
+  late final ui.Vertices riverMesh = ui.Vertices.raw(
+    ui.VertexMode.triangles,
+    plan.riverPositions,
+    colors: plan.riverColors,
+  );
+  late final ui.Vertices pondMesh = ui.Vertices.raw(
+    ui.VertexMode.triangles,
+    plan.pondPositions,
+    colors: plan.pondColors,
+  );
+  late final _MeshChunks riverChunks = _MeshChunks.build(
+    plan.riverPositions,
+    plan.riverColors,
+    riverMesh,
+  );
+  late final _MeshChunks pondChunks = _MeshChunks.build(
+    plan.pondPositions,
+    plan.pondColors,
+    pondMesh,
+  );
+
   /// Works out everything the painters would otherwise build lazily on their
   /// FIRST paint — the sprite batches, the meshes and their tiles. Called while
   /// the loading screen is up, so the first frame of the map does not pay it.
@@ -589,6 +623,8 @@ class _TerrainData {
     shadowBatch;
     beachChunks;
     waterChunks;
+    riverChunks;
+    pondChunks;
   }
 
   static final List<_TerrainData> _cache = [];
@@ -1107,6 +1143,13 @@ class _TerrainPlan {
   final Float32List waterPositions;
   final Int32List waterColors;
 
+  /// The river and the ponds: the same water, a mesh of their own each, so
+  /// each gets its own tile (the sea is [waterPositions]).
+  final Float32List riverPositions;
+  final Int32List riverColors;
+  final Float32List pondPositions;
+  final Int32List pondColors;
+
   /// Depth-sorted props, [_propStride] doubles each: kind, gx, gy,
   /// widthInTiles, offX, offY, rotation, flip.
   final Float64List props;
@@ -1119,6 +1162,10 @@ class _TerrainPlan {
     required this.beachColors,
     required this.waterPositions,
     required this.waterColors,
+    required this.riverPositions,
+    required this.riverColors,
+    required this.pondPositions,
+    required this.pondColors,
     required this.props,
     required this.fauna,
   });
@@ -1274,6 +1321,35 @@ class _TerrainPlanner {
       final v = 0.92 + 0.08 * _noise(gx / 7, gy / 7, 81);
       return Color.from(alpha: 0, red: v, green: v * 0.98, blue: v * 0.95);
     });
+    // Which water is a river or a pond (water_kinds.dart); the rest is sea.
+    final riverKeys = <int>{}, pondKeys = <int>{};
+    for (var gy = 0; gy < kGridRows; gy++) {
+      for (final (runs, into) in [
+        (kRiverRuns[gy], riverKeys),
+        (kPondRuns[gy], pondKeys),
+      ]) {
+        for (var i = 0; i < runs.length; i += 2) {
+          for (var gx = runs[i]; gx < runs[i + 1]; gx++) {
+            into.add(_cellKey(gx, gy));
+          }
+        }
+      }
+    }
+    // 0 sea, 1 river, 2 pond. A cell the smoothed shore bulges into (not water
+    // itself) takes the kind of a river/pond neighbour, else sea.
+    final kindMemo = <int, int>{};
+    int kindOf(int k) => kindMemo.putIfAbsent(k, () {
+      if (riverKeys.contains(k)) return 1;
+      if (pondKeys.contains(k)) return 2;
+      if (bands.water.contains(k)) return 0;
+      final (cx, cy) = _cellFromKey(k);
+      for (final (dx, dy) in _kNeighbors8) {
+        final nk = _cellKey(cx + dx, cy + dy);
+        if (riverKeys.contains(nk)) return 1;
+        if (pondKeys.contains(nk)) return 2;
+      }
+      return 0;
+    });
     Color waterTint(int ring, int gx, int gy) {
       // The depth colour as a TINT for the voxel water tile, which is
       // rendered in the shallow colour: shallow water is the tile as it is,
@@ -1286,13 +1362,32 @@ class _TerrainPlanner {
         blue: (c.b / _waterShallow.b).clamp(0.0, 1.0),
       );
     }
-    final water = _shoreMesh(
+    // A river and a pond stay clearer than the open sea: their depth tint
+    // stops early, so the stones and the pebbles show through.
+    int ringFor(int k) {
+      final ring = bands.waterRing[k] ?? _kWaterRingCap;
+      return switch (kindOf(k)) {
+        1 => math.min(ring, 2),
+        2 => math.min(ring, 3),
+        // The open sea stops short of the darkest blue so its wave trains stay
+        // readable.
+        _ => math.min(ring, 3),
+      };
+    }
+
+    // The same smoothed shore for all three: each mesh keeps only its own kind's
+    // cells, so they meet edge to edge and the coast is cut once.
+    (Float32List, Int32List) waterOf(int kind) => _shoreMesh(
       bands.water,
-      (k, gx, gy) => waterTint(bands.waterRing[k] ?? _kWaterRingCap, gx, gy),
+      (k, gx, gy) => waterTint(ringFor(k), gx, gy),
       // The smoothed edge bulges into land cells too: they take the shore tint.
       outside: (k, gx, gy) => waterTint(1, gx, gy),
       smoothRings: bands.waterRing,
+      keep: (k) => kindOf(k) == kind,
     );
+    final water = waterOf(0);
+    final river = waterOf(1);
+    final pond = waterOf(2);
     final placements = _scatterProps();
     final props = Float64List(placements.length * _propStride);
     for (var i = 0; i < placements.length; i++) {
@@ -1314,6 +1409,10 @@ class _TerrainPlanner {
       beachColors: beach.$2,
       waterPositions: water.$1,
       waterColors: water.$2,
+      riverPositions: river.$1,
+      riverColors: river.$2,
+      pondPositions: pond.$1,
+      pondColors: pond.$2,
       props: props,
       fauna: _scatterFauna(),
     );
@@ -1327,6 +1426,7 @@ class _TerrainPlanner {
     Color Function(int key, int gx, int gy) colorOf, {
     Color? Function(int key, int gx, int gy)? outside,
     Map<int, int>? smoothRings,
+    bool Function(int key)? keep,
   }) {
     final positions = <double>[];
     final colors = <int>[];
@@ -1446,6 +1546,7 @@ class _TerrainPlanner {
       }
     }
     for (final k in loopCells) {
+      if (keep != null && !keep(k)) continue;
       final (gx, gy) = _cellFromKey(k);
       var lo = 1.0, hi = 0.0;
       if (smoothRings != null) {
@@ -1536,70 +1637,11 @@ class _TerrainPlanner {
   static (int, int) _cellFromKey(int k) =>
       (k % _extW + _extX0, k ~/ _extW + _extY0);
 
-  // ── The coastline and river, continued past the real grid ──────
-  // Exactly tool/blender/terrain.py's own `coast_at`/`river_spine`, ported
-  // rather than shared — that file needs `bpy` to even import, and this one
-  // must not. Only ever consulted OUTSIDE the real grid (see [_isWater]):
-  // inside it, [kWaterRuns] stays the one authority, so gameplay
-  // buildability can never disagree with what gets painted.
-  /// [gy] is clamped to just past the real grid's own rows before it ever
-  /// reaches the sine: this is meant as a SHORT continuation of the coast
-  /// right at the real grid's north/south edge, not a function to be
-  /// evaluated anywhere. The canvas's own corners (see [_inPicture]) push
-  /// [gy] out to roughly ±100 at the diamond's top and bottom tips — far
-  /// outside that intended range — and being periodic, the raw sine there
-  /// cycles back through "land" every ~74 cells, which painted as a row of
-  /// stray grass teeth poking up through open sea (user 2026-10-01: "ich
-  /// sehe oben bei der Map den Übergang von Wasser und grün, dies sollte so
-  /// nicht sein"). Clamping holds the coastline at its edge-of-grid value
-  /// for every cell beyond that, so the sea reads as one continuous sheet
-  /// all the way to the canvas corner instead of repeating itself.
-  static double _coastAt(double gy) {
-    final clamped = gy.clamp(-20.0, kGridRows + 20.0);
-    return 12.0 +
-        5.0 * math.sin(clamped * 0.085) +
-        2.6 * math.sin(clamped * 0.031 + 1.1);
-  }
-
-  static const int _riverSpineN = 760;
-  static (double, double, double) _riverSpineAt(double t) {
-    final x = 6.0 + (kGridCols - 6.0) * t;
-    final y = 58.0 + 26.0 * math.sin(t * math.pi * 1.9 + 0.35) + 10.0 * t;
-    final w = 4.2 + 1.0 * math.sin(t * 7.0 + 0.6);
-    return (x, y, w);
-  }
-
-  static final List<(double, double, double)> _riverSpine = [
-    for (var i = 0; i <= _riverSpineN; i++)
-      _riverSpineAt(-0.55 + 1.95 * i / _riverSpineN),
-  ];
-  static final double _riverSpineX0 = _riverSpine.first.$1;
-  static final double _riverSpineDX =
-      (_riverSpine.last.$1 - _riverSpineX0) / _riverSpineN;
-
-  /// > 0 means inside the river, and the bigger it is the further from
-  /// either bank — same windowed search as terrain.py's own `_river_depth`,
-  /// so the padding cells this is ever called for cost a few dozen hypots
-  /// each, not 760.
-  static double _riverDepth(double gx, double gy) {
-    final mid = ((gx - _riverSpineX0) / _riverSpineDX).round();
-    final lo = math.max(0, mid - 30);
-    final hi = math.min(_riverSpine.length, mid + 31);
-    var best = -99.0;
-    for (var i = lo; i < hi; i++) {
-      final (sx, sy, sw) = _riverSpine[i];
-      final d = sw - math.sqrt((gx - sx) * (gx - sx) + (gy - sy) * (gy - sy));
-      if (d > best) best = d;
-    }
-    return best;
-  }
-
-  /// True for a padding cell that continues the sea or the river past the
-  /// real grid's edge — never consulted for a real cell (see [_isWater]).
-  static bool _isExtWater(int gx, int gy) {
-    final cx = gx + 0.5, cy = gy + 0.5;
-    return cx < _coastAt(cy) || _riverDepth(cx, cy) > 0;
-  }
+  /// Every padding cell is SEA: the settlement is an island (tool/map_shape.py,
+  /// the "Flusstal" map, 2026-12-18) whose own rim of the grid is already
+  /// water, so the sea simply carries on to the canvas's corners. Never
+  /// consulted for a real cell (see [_isWater]).
+  static bool _isExtWater(int gx, int gy) => true;
 
   static const List<(int, int)> _kNeighbors4 = [
     (1, 0),
@@ -2856,17 +2898,24 @@ class _TerrainPainter extends CustomPainter {
   /// The water: the voxel water tile, its ripples drifting slowly along the
   /// ground's own diagonal as [t] runs, tinted by depth per vertex.
   void paintWater(Canvas canvas, double t, [Rect? cover]) {
-    final tile =
-        data.images.length > _kWaterTile ? data.images[_kWaterTile] : null;
-    if (tile == null) return;
-    final paint = Paint()
-      ..isAntiAlias = false
-      ..shader = _tileShader(tile, t * 5.0, t * 2.5);
-    if (cover == null) {
-      canvas.drawVertices(data.waterMesh, BlendMode.modulate, paint);
-    } else {
-      data.waterChunks.draw(canvas, cover, paint);
+    // Three waters (user 2026-12-19: "13 meer, 14 fluss, 12 brunnen"): the sea
+    // rolls its wave trains along, the river runs faster, the ponds barely move.
+    void one(int tileId, double speed, ui.Vertices mesh, _MeshChunks chunks) {
+      final tile = data.images.length > tileId ? data.images[tileId] : null;
+      if (tile == null) return;
+      final paint = Paint()
+        ..isAntiAlias = false
+        ..shader = _tileShader(tile, t * speed, t * speed / 2);
+      if (cover == null) {
+        canvas.drawVertices(mesh, BlendMode.modulate, paint);
+      } else {
+        chunks.draw(canvas, cover, paint);
+      }
     }
+
+    one(_kWaterTile, 5.0, data.waterMesh, data.waterChunks);
+    one(_kWaterRiverTile, 8.0, data.riverMesh, data.riverChunks);
+    one(_kWaterPondTile, 1.5, data.pondMesh, data.pondChunks);
   }
 
   static Shader _tileShader(ui.Image tile, double dx, double dy) => ImageShader(

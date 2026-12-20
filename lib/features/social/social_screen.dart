@@ -9,6 +9,7 @@ import 'chat_pane.dart';
 import 'friends_pane.dart';
 import 'pvp_pane.dart';
 import 'ranking_pane.dart';
+import 'models/message.dart';
 import 'services/message_notifier.dart';
 import 'social_controller.dart';
 import 'widgets/social_kit.dart';
@@ -37,8 +38,18 @@ class SocialScreen extends StatefulWidget {
   /// Opens the chat with this friend — where a message banner takes you.
   final String? startChatWith;
 
+  /// Only tests pass one: the open chat's messages.
+  @visibleForTesting
+  final List<ChatMessage>? chatSeed;
+
+  /// Only tests pass one: 'ranking' or 'friends'.
+  @visibleForTesting
+  final String? startPane;
+
   const SocialScreen({
     super.key,
+    this.chatSeed,
+    this.startPane,
     this.controller,
     this.startOnPvp = false,
     this.startChatWith,
@@ -51,7 +62,13 @@ class SocialScreen extends StatefulWidget {
 class _SocialScreenState extends State<SocialScreen> {
   late final SocialController _ctrl = widget.controller ?? SocialController();
 
-  late _Pane _pane = widget.startOnPvp ? _Pane.pvp : _Pane.chat;
+  late _Pane _pane = widget.startOnPvp
+      ? _Pane.pvp
+      : switch (widget.startPane) {
+          'ranking' => _Pane.ranking,
+          'friends' => _Pane.friends,
+          _ => _Pane.chat,
+        };
   late String? _selectedId = widget.startChatWith;
 
   @override
@@ -317,7 +334,12 @@ class _SocialScreenState extends State<SocialScreen> {
     switch (pane) {
       case _Pane.chat:
         final f = _selected(friends)!;
-        return ChatPane(key: ValueKey(f.userId), ctrl: _ctrl, friend: f);
+        return ChatPane(
+          key: ValueKey(f.userId),
+          ctrl: _ctrl,
+          friend: f,
+          seed: widget.chatSeed,
+        );
       case _Pane.friends:
         return FriendsPane(ctrl: _ctrl, onOpenChat: _openChat);
       case _Pane.pvp:

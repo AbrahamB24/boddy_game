@@ -1,0 +1,27 @@
+00:22.594  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_reg\tiger_s0_q.png'
+00:24.172  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_reg\tiger_s0_side.png'
+00:49.109  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_reg\tiger_s1_q.png'
+00:50.703  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_reg\tiger_s1_side.png'
+01:15.813  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_reg\tiger_s2_q.png'
+01:17.594  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_reg\tiger_s2_side.png'
+register front: IoU 0.712 scale 1.182
+register back: IoU 0.673 scale 1.179
+register side: IoU 0.569 scale 1.130
+painted: faces 12712, stripe 2494, cream 2809
+wrote docs/renders/monsters/tiger_reg\tiger_s0_q.png 360 x 360
+wrote docs/renders/monsters/tiger_reg\tiger_s0_side.png 360 x 360
+register front: IoU 0.767 scale 1.020
+register back: IoU 0.747 scale 1.040
+register side: IoU 0.672 scale 1.093
+painted: faces 21346, stripe 4354, cream 4160
+wrote docs/renders/monsters/tiger_reg\tiger_s1_q.png 360 x 360
+wrote docs/renders/monsters/tiger_reg\tiger_s1_side.png 360 x 360
+register front: IoU 0.794 scale 1.287
+register back: IoU 0.791 scale 1.309
+register side: IoU 0.639 scale 1.198
+painted: faces 23764, stripe 5091, cream 3997
+wrote docs/renders/monsters/tiger_reg\tiger_s2_q.png 360 x 360
+wrote docs/renders/monsters/tiger_reg\tiger_s2_side.png 360 x 360
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

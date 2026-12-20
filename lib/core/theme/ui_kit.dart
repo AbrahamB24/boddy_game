@@ -392,7 +392,11 @@ Widget sectionLabel(String title, {IconData? icon, Widget? trailing}) => Row(
     ],
     Text(
       title.toUpperCase(),
-      style: TextStyle(fontSize: 13, letterSpacing: 1.0, color: UiPalette.accent),
+      style: TextStyle(
+        fontSize: 13,
+        letterSpacing: 1.0,
+        color: UiPalette.accent,
+      ),
     ),
     const Spacer(),
     if (trailing != null) trailing,
@@ -454,11 +458,10 @@ ShapeDecoration voxelBlock({
 }) => ShapeDecoration(
   color: color ?? UiPalette.tileTop,
   shape: VoxelShape(notch: notch, edge: edge, light: Voxel.rim),
-  shadows: voxelDrop(depth: depth, color: shadow ?? UiPalette.tanShadow)
-      .map(
-        (s) => BoxShadow(color: s.color, offset: Offset(0, depth)),
-      )
-      .toList(),
+  shadows: voxelDrop(
+    depth: depth,
+    color: shadow ?? UiPalette.tanShadow,
+  ).map((s) => BoxShadow(color: s.color, offset: Offset(0, depth))).toList(),
 );
 
 /// A small light tile standing on a [uiCard] — lighter than the card, with a
@@ -483,22 +486,22 @@ ShapeDecoration raisedTile({
         shadows: voxelDrop(depth: 3, color: UiPalette.tanShadow),
       )
     : ShapeDecoration(
-  // One shaded tone, a stair-cut pixel outline and a hard slab of shadow: a
-  // block standing on the card, the same finish as every other tile. [edge] /
-  // [lines] recolour and thicken the outline (a selected or flagged tile).
-  color: locked ? UiPalette.lockedTop : UiPalette.tileTop,
-  shape: VoxelShape(
-    notch: radius <= 9 ? 1 : 2,
-    edge: edge ?? (lit ? UiPalette.goldDeep : null),
-    lines: lines,
-    light: Voxel.rim,
-    shade: true,
-  ),
-  shadows: voxelDrop(
-    depth: 3,
-    color: lit ? UiPalette.goldDeep : UiPalette.tanShadow,
-  ),
-);
+        // One shaded tone, a stair-cut pixel outline and a hard slab of shadow: a
+        // block standing on the card, the same finish as every other tile. [edge] /
+        // [lines] recolour and thicken the outline (a selected or flagged tile).
+        color: locked ? UiPalette.lockedTop : UiPalette.tileTop,
+        shape: VoxelShape(
+          notch: radius <= 9 ? 1 : 2,
+          edge: edge ?? (lit ? UiPalette.goldDeep : null),
+          lines: lines,
+          light: Voxel.rim,
+          shade: true,
+        ),
+        shadows: voxelDrop(
+          depth: 3,
+          color: lit ? UiPalette.goldDeep : UiPalette.tanShadow,
+        ),
+      );
 
 /// The one button look: a chunky GOLD pill like the build menu's active
 /// category, navy ink on it — or, when it can't be pressed, the grey the menu
@@ -597,13 +600,8 @@ class VoxelGround extends StatelessWidget {
   const VoxelGround({super.key, required this.child});
 
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      const MenuGround(),
-      child,
-    ],
-  );
+  Widget build(BuildContext context) =>
+      Stack(fit: StackFit.expand, children: [const MenuGround(), child]);
 }
 
 /// Pushes [page] as an ordinary full screen, with a short fade. Every
@@ -634,6 +632,10 @@ class MenuScaffold extends StatelessWidget {
   /// A readout at the right of the title card — a count, a purse. It sits on
   /// cream, so it must use [UiPalette.text], not white.
   final Widget? trailing;
+
+  /// Sits in the middle of the title row (e.g. a tab switch), whatever the
+  /// title and [trailing] widths are.
+  final Widget? center;
   final Widget child;
 
   /// Caps the content's width so a wide window does not stretch a menu across
@@ -684,6 +686,7 @@ class MenuScaffold extends StatelessWidget {
     required this.title,
     required this.child,
     this.trailing,
+    this.center,
     this.maxWidth = 960,
     this.showClose = true,
     this.showHeader = true,
@@ -709,9 +712,7 @@ class MenuScaffold extends StatelessWidget {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const Positioned.fill(
-            child: MenuGround(),
-          ),
+          const Positioned.fill(child: MenuGround()),
           SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -746,40 +747,53 @@ class MenuScaffold extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (showHeader) ...[
-                          Row(
+                          Stack(
+                            alignment: Alignment.center,
                             children: [
-                              Expanded(
-                                child: Text(
-                                  title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 21,
-                                    letterSpacing: 0.3,
-                                    color: UiPalette.text,
-                                    shadows: bare
-                                        ? const [
-                                            Shadow(
-                                              color: Colors.black87,
-                                              blurRadius: 4,
-                                            ),
-                                          ]
-                                        : null,
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 21,
+                                        letterSpacing: 0.3,
+                                        color: UiPalette.text,
+                                        shadows: bare
+                                            ? const [
+                                                Shadow(
+                                                  color: Colors.black87,
+                                                  blurRadius: 4,
+                                                ),
+                                              ]
+                                            : null,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  if (trailing != null) ...[
+                                    trailing!,
+                                    const SizedBox(width: 10),
+                                  ],
+                                  if (showClose)
+                                    KitCloseButton(
+                                      back: back ?? nested,
+                                      onTap: onClose,
+                                    ),
+                                ],
                               ),
-                              if (trailing != null) ...[
-                                trailing!,
-                                const SizedBox(width: 10),
-                              ],
-                              if (showClose)
-                                KitCloseButton(
-                                  back: back ?? nested,
-                                  onTap: onClose,
-                                ),
+                              // ON TOP of the row (sound pass 2026-12-11): the
+                              // title's Expanded text spans the whole row and
+                              // took every tap meant for [center] — the bag's
+                              // tabs could not be switched in the web build.
+                              if (center != null) center!,
                             ],
                           ),
-                          if (showHairline) hairline(gap: 8) else const SizedBox(height: 6),
+                          if (showHairline)
+                            hairline(gap: 8)
+                          else
+                            const SizedBox(height: 6),
                         ],
                         Expanded(child: child),
                       ],
@@ -877,13 +891,13 @@ class KitCloseButton extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color.lerp(UiPalette.tileTop, Colors.white, 0.08)!,
-                    UiPalette.tileBottom,
+                    Color.lerp(color, Colors.white, 0.1)!,
+                    Color.lerp(color, Colors.black, 0.25)!,
                   ],
                 ),
                 shape: VoxelShape(
                   notch: 2,
-                  edge: color,
+                  edge: Color.lerp(color!, Colors.black, 0.45),
                   lines: 2,
                   light: Voxel.rim,
                   shade: true,
@@ -1035,11 +1049,7 @@ class EmptySeat extends StatelessWidget {
           children: [
             // The gold "+" picture on its own, no plate behind it (user
             // 2026-11-17: "Gelben hintergrund beim plus löschen").
-            const PixelIcon(
-              Icons.add,
-              size: 28,
-              color: UiPalette.ink,
-            ),
+            const PixelIcon(Icons.add, size: 28, color: UiPalette.ink),
             // "Add" is never written under the plus (user 2026-12-01).
             if (label != null && label != 'Add') ...[
               const SizedBox(height: 5),

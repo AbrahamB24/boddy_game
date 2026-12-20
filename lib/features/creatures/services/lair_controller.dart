@@ -62,10 +62,8 @@ class LairController extends ChangeNotifier {
       if (!busyTrainers.contains(c.id)) c,
   ];
 
-  double trainerEffectOf(CreatureInstance c) => LegendaryMath.trainerEffect(
-    c.species?.trainerPower ?? 0,
-    c.level,
-  );
+  double trainerEffectOf(CreatureInstance c) =>
+      LegendaryMath.trainerEffect(c.species?.trainerPower ?? 0, c.level);
 
   /// Loads the lairs, makes one for any legendary that has none yet (a boss
   /// just fell), settles finished upgrades, syncs the monsters' levels and

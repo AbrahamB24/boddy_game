@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Frost-Otter Player</title>
+<style>
+body{margin:0;background:#2b2f3a;color:#e8eefc;font:14px system-ui,sans-serif;padding:16px}
+h1{font-size:18px;margin:0 0 12px}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.card{background:#363b49;border-radius:10px;padding:10px;width:560px}
+canvas{background:#c9d6e2;border-radius:6px;width:540px;height:432px;display:block}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+button{background:#4a5166;color:#fff;border:0;border-radius:6px;padding:6px 11px;cursor:pointer}
+button.on{background:#5aa0ff}
+small{opacity:.7}
+</style></head><body>
+<h1>Frost-Otter – gebackene Animationen (ohne Live-Kristalle/Schnurrhaare)</h1>
+<div class="row" id="row"></div>
+<script>
+const NAMES=['Stufe 1 (s0)','Stufe 2 (s1)','Stufe 3 (s2)'];
+const COLS=8;
+const VIEWS={front:{FW:560,FH:448,clips:{calm:[40,12,1],idle:[40,12,0],attack:[26,16,0],hurt:[10,14,0]}},
+ back:{FW:560,FH:448,clips:{calm:[40,12,1],idle:[40,12,0],attack:[26,16,0],hurt:[10,14,0]}},
+ se:{FW:544,FH:435,clips:{calm:[40,12,1],walk:[8,10,1]}},
+ ne:{FW:544,FH:435,clips:{calm:[40,12,1],walk:[8,10,1]}},
+ nw:{FW:544,FH:435,clips:{calm:[40,12,1],walk:[8,10,1]}},
+ sw:{FW:544,FH:435,clips:{calm:[40,12,1],walk:[8,10,1]}}};
+const LBL={calm:'Ruhe',idle:'Idle (Extra)',attack:'Angriff',hurt:'Treffer',walk:'Gehen',front:'Vorne',back:'Hinten',se:'Karte SE',ne:'Karte NE',nw:'Karte NW',sw:'Karte SW'};
+[0,1,2].forEach(s=>{
+  const card=document.createElement('div');card.className='card';
+  card.innerHTML='<b>'+NAMES[s]+'</b> <small id="l'+s+'"></small><canvas width="560" height="448"></canvas><div class="btns vb"></div><div class="btns cb"></div>';
+  document.getElementById('row').appendChild(card);
+  const cv=card.querySelector('canvas'),cx=cv.getContext('2d'),vb=card.querySelector('.vb'),cb=card.querySelector('.cb');
+  const imgs={};let view='front',cur='calm',t0=performance.now();
+  const img=(v,c)=>{const k=v+c;if(!imgs[k]){const i=new Image();i.src='s'+s+'/'+v+'_'+c+'.webp';imgs[k]=i}return imgs[k]};
+  const draw=()=>{[...vb.children].forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+    cb.innerHTML='';Object.keys(VIEWS[view].clips).forEach(c=>{const b=document.createElement('button');b.textContent=LBL[c];b.dataset.c=c;b.classList.toggle('on',c===cur);b.onclick=()=>{cur=c;t0=performance.now();draw()};cb.appendChild(b)})};
+  Object.keys(VIEWS).forEach(v=>{const b=document.createElement('button');b.textContent=LBL[v];b.dataset.v=v;b.onclick=()=>{view=v;cur='calm';t0=performance.now();draw()};vb.appendChild(b)});
+  draw();
+  (function loop(now){
+    const V=VIEWS[view],[n,fps,lp]=V.clips[cur];
+    let f=Math.floor((now-t0)/1000*fps);
+    if(!lp&&f>=n){cur='calm';t0=now;draw();f=0}else f=f%n;
+    const im=img(view,cur);
+    if(im.complete&&im.naturalWidth){const k=im.naturalWidth/(COLS*V.FW),w=V.FW*k,h=V.FH*k,r=Math.floor(f/COLS),c=f%COLS;
+      cx.clearRect(0,0,560,448);cx.drawImage(im,c*w,r*h,w,h,(560-V.FW)/2,(448-V.FH)/2,V.FW,V.FH)}
+    document.getElementById('l'+s).textContent=LBL[view]+' / '+LBL[cur]+' '+(f+1)+'/'+n;
+    requestAnimationFrame(loop);
+  })(performance.now());
+});
+</script></body></html>

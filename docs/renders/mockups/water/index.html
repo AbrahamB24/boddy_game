@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Wasser: 10 animierte Vorschläge</title>
+<style>
+  body { margin: 0; background: #1f2a1c; color: #f3ecd8; font: 15px/1.35 system-ui, sans-serif; }
+  header { padding: 14px 20px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; background: #2c3a27; position: sticky; top: 0; z-index: 2; }
+  h1 { font-size: 18px; margin: 0; }
+  button, select { font: inherit; padding: 4px 10px; border-radius: 6px; border: 1px solid #6b7f5e; background: #3d4f35; color: #f3ecd8; cursor: pointer; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 14px; padding: 16px; }
+  .card { background: #2a3626; border-radius: 10px; overflow: hidden; border: 1px solid #44563b; }
+  .card h2 { margin: 0; padding: 8px 12px 2px; font-size: 16px; }
+  .card p { margin: 0; padding: 0 12px 8px; color: #c9d4bd; font-size: 13px; }
+  .view { position: relative; width: 100%; padding-top: 51.3%; overflow: hidden; background: #5b9a2f; }
+  .view img { position: absolute; left: 0; top: -10.7%; width: 100%; }
+  .n { color: #ffd76a; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Wasser – 10 animierte Vorschläge (echte Voxel-Grafik, 12 Bilder pro Schleife)</h1>
+  <button id="pp">Pause</button>
+  <label>Tempo <select id="sp"><option value="250">langsam</option><option value="150" selected>normal</option><option value="90">schnell</option></select></label>
+</header>
+<div class="grid" id="grid"></div>
+<script>
+const NF = 12;
+const LOOKS = [
+  ['Wellen', 'Echte Höhenwellen mit Schaumkronen, zwei sich kreuzende Dünungen.'],
+  ['Glitzern', 'Ruhige Fläche, treibende Farbtöne, funkelnde Lichtpunkte.'],
+  ['Regenringe', 'Ringe breiten sich von Tropfen aus über stillem Wasser.'],
+  ['Strömung', 'Streifen ziehen diagonal wie ein Fluss, Schaum am Ufer.'],
+  ['Tiefe + Schaum', 'Türkis am Ufer bis Tiefblau, Schaum schwappt an den Rand.'],
+  ['Seerosen-Teich', 'Dunkler ruhiger Teich, Seerosen wippen, Ringe um die Blätter.'],
+  ['Kaustik', 'Helles Becken mit wanderndem Lichtnetz.'],
+  ['Schaumkronen', 'Wellenzüge laufen der Uferlinie nach auf den Strand zu.'],
+  ['Leuchten', 'Dunkles Zauberwasser, Lichtpunkte steigen auf.'],
+  ['Tinte', 'Grosse weiche Wirbel, wenig Kontrast, ruhig und reduziert.'],
+];
+const grid = document.getElementById('grid');
+const imgs = [];
+LOOKS.forEach(([name, text], i) => {
+  const n = String(i + 1).padStart(2, '0');
+  const c = document.createElement('div');
+  c.className = 'card';
+  c.innerHTML = `<h2><span class="n">${i + 1}</span> ${name}</h2><p>${text}</p><div class="view"><img alt="${name}" src="w${n}_00.png"></div>`;
+  grid.appendChild(c);
+  const img = c.querySelector('img');
+  imgs.push([img, n]);
+  for (let f = 0; f < NF; f++) { const im = new Image(); im.src = `w${n}_${String(f).padStart(2, '0')}.png`; }
+});
+let f = 0, paused = false, timer = null;
+function tick() {
+  if (!paused) { f = (f + 1) % NF; imgs.forEach(([img, n]) => img.src = `w${n}_${String(f).padStart(2, '0')}.png`); }
+}
+function start() { clearInterval(timer); timer = setInterval(tick, +document.getElementById('sp').value); }
+document.getElementById('pp').onclick = e => { paused = !paused; e.target.textContent = paused ? 'Weiter' : 'Pause'; };
+document.getElementById('sp').onchange = start;
+start();
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 // ── Fachwerk: the UI's materials, taken from the buildings ──────────────────
 //
-// User 2026-11-02, showing the new Blender-rendered Breeding Hut (terracotta
+// User 2026-11-02, showing the new Blender-rendered Brood Farm (terracotta
 // roof tiles, dark timber framing over pale plaster, rubble stone, grass,
 // teal/yellow shutters, warm lit windows): "ich mache die Gebäude nun in
 // diesem Stil. Kannst du das UI komplett daran anpassen?"

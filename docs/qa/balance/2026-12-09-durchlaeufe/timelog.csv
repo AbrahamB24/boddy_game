@@ -1,0 +1,15 @@
+lauf,sim_tag,aktion,uebersprungene_min,methode,gold_kosten,echte_spielzeit_min,kommentar
+L1,0,Registrierung + Bestätigungslink,0,-,0,2,Wegwerf-Account qa-boddy-lauf1-20261209
+L1,0,Intro Starterwahl Infernoclaw,0,-,0,2,
+L1,0,Kampf 1 (Tutorial geskriptet; Sieg 2 Sterne),0,-,0,4,Callouts lesen; Lv 1->2
+L1,0,Spital bauen (24 s Jumpstart),0.4,Gold-Skip (Tutorial),1,1,Fertigstellen fuer 1 Gold
+L1,0,Spital Starter heilen (27 Fisch verlangt / 20 vorhanden),1.35,Gold-Skip,13,1,Fisch danach 0
+L1,0,Tutorial-Jagd 500 Schritte,5,Gold-Skip (Schritte),1,3,Frostpup Lv 5 gefangen (Uebungswurf)
+L1,0,Kampf 2 Auto (Quackling Lv 2),0,-,0,1.5,Sieg 3 Sterne +60 Gold
+L1,0,Kampf 3 Auto (Shadowmouse Lv 3),0,-,0,1.5,Sieg 3 Sterne 81 % HP
+L1,0,Kampf 4 Auto (Nightkit Lv 3),0,-,0,2,Sieg 2 Sterne 14 % HP uebrig
+L1,0,Kampf 5 Auto Starter 14 % HP (Thornwood Lv 4),0,-,0,1.5,NIEDERLAGE Starter K.O.
+L1,0,Kampf 5 mit Frostpup (Lv 5),0,-,0,2,Sieg 3 Sterne 87 % HP
+L1,0,Fischladen + Scout Post gebaut (Auto-Platz am Burgwall),0.8,Jumpstart-Bauzeit,0,4,Tuer ohne Strasse -> offline; 0 Expeditionsslots
+L1,0,Strasse von Hand legen (4 Felder) - Tuer nicht erreicht,0,-,0,6,Fischladen bleibt offline
+L1,0,Heilung Starter K.O. Lv 4: 59 Fisch + 2 h 32 min,152,nicht moeglich (0 Fisch),0,1,Blockiert: Fisch 0 + kein Slot fuer Fischtrip -> Lauf 1 live hier beendet

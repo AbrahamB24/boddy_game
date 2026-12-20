@@ -5,6 +5,8 @@ import 'package:flutter/material.dart' hide Text;
 import '../../../core/theme/ui_kit.dart';
 import '../../../core/theme/ui_theme.dart';
 import '../../../core/ui/duration_format.dart';
+import '../../../core/ui/feel.dart';
+import '../../../core/ui/motion.dart' show FxNudge;
 import '../../../core/ui/pressable.dart';
 import '../../guild/guild_service.dart' show GuildMembership;
 import '../../onboarding/intro_flow.dart' show IntroStep, introBuildTarget;
@@ -773,8 +775,8 @@ class _TrayCard extends StatelessWidget {
     final artBottom = height - _textH;
     final panelTop = artBottom * 0.42;
     final artW = width - 2; // bigger preview (user 2026-11-30)
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return _CardPress(
+      enabled: true,
       onTap: onTap,
       child: SizedBox(
         width: width,
@@ -855,6 +857,45 @@ class _TrayCard extends StatelessWidget {
   }
 }
 
+/// The build cards' press: the card dips like every other button (no dark
+/// wash — the art rises out of the box into thin air), and a card that cannot
+/// be built answers a tap with a refusal and a head-shake instead of nothing
+/// (its reason is already written on it).
+class _CardPress extends StatefulWidget {
+  final bool enabled;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final Widget child;
+
+  const _CardPress({
+    required this.enabled,
+    required this.onTap,
+    required this.child,
+    this.onLongPress,
+  });
+
+  @override
+  State<_CardPress> createState() => _CardPressState();
+}
+
+class _CardPressState extends State<_CardPress> {
+  int _refused = 0;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    wash: false,
+    sound: widget.enabled,
+    onTap: widget.enabled
+        ? widget.onTap
+        : () {
+            Feel.deny();
+            setState(() => _refused++);
+          },
+    onLongPress: widget.onLongPress,
+    child: FxNudge(trigger: _refused, child: widget.child),
+  );
+}
+
 /// One building, small: the art stands on a line and rises out of the card's top
 /// edge, everything written sits BELOW that line in its own fixed-height band —
 /// name, then time / footprint / how many you have, then the cost — so the text
@@ -895,9 +936,9 @@ class _CarouselCard extends StatelessWidget {
     final panelTop = artBottom * 0.42;
     final artW = width - 2; // bigger preview (user 2026-11-30)
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: enabled ? onTap : null,
+    return _CardPress(
+      enabled: enabled,
+      onTap: onTap,
       // A long press is the same door as the (i), for a thumb already resting
       // on the card.
       onLongPress: onInfo,

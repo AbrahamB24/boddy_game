@@ -17,7 +17,7 @@ void main() {
     // Names the ones that must qualify, so a rule that accidentally stopped
     // matching (e.g. a pen re-authored as an effect instead of the column) fails
     // here rather than by quietly losing its door.
-    final dwellings = ['small_house', 'large_house', 'pen_a_e2', 'pen_b_e8'];
+    final dwellings = ['small_house', 'large_house', 'pen_a_e2', 'pen_b_e2'];
     for (final id in dwellings) {
       final def = kFallbackBuildingDefs[id]!;
       expect(

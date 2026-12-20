@@ -108,10 +108,8 @@ class _FightIntroState extends State<FightIntro>
   }
 
   /// The lead first, then the rest of its side, three at most.
-  static List<Combatant> _lineup(Combatant lead, List<Combatant> team) => [
-    lead,
-    ...team.where((c) => c.id != lead.id),
-  ].take(3).toList();
+  static List<Combatant> _lineup(Combatant lead, List<Combatant> team) =>
+      [lead, ...team.where((c) => c.id != lead.id)].take(3).toList();
 
   /// The real TRADING CARDS (user 2026-11-30: "beim Kampfintro sollen die
   /// Monster Trading Cards benutzt werden"): yours is the card of the Monsters
@@ -341,12 +339,15 @@ class FightOutro extends StatefulWidget {
 
 class _FightOutroState extends State<FightOutro>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2100),
-  )..addStatusListener((s) {
-      if (s == AnimationStatus.completed) widget.onRevealed?.call();
-    })..forward();
+  late final AnimationController _c =
+      AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 2100),
+        )
+        ..addStatusListener((s) {
+          if (s == AnimationStatus.completed) widget.onRevealed?.call();
+        })
+        ..forward();
 
   @override
   void dispose() {

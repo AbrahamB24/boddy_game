@@ -1,0 +1,38 @@
+arch gc088  dials=-
+-- Lv3 (200 runs/pair, vs all 10 incl. mirror)
+  duelist      62%
+  sprinter     61%
+  allrounder   61%
+  berserker    60%
+  skirmisher   59%
+  tank         59%
+  bruiser      52%
+  bulwark      51%
+  guardian     48%
+  glassCannon  33%
+-- Lv10 (200 runs/pair, vs all 10 incl. mirror)
+  bulwark      62%
+  tank         61%
+  duelist      60%
+  skirmisher   58%
+  allrounder   57%
+  guardian     55%
+  bruiser      54%
+  sprinter     53%
+  berserker    53%
+  glassCannon  30%
+-- Lv20 (200 runs/pair, vs all 10 incl. mirror)
+  guardian     63%
+  berserker    59%
+  allrounder   58%
+  bruiser      57%
+  skirmisher   57%
+  tank         55%
+  bulwark      53%
+  sprinter     52%
+  duelist      51%
+  glassCannon  34%
+anchor 3v1 T5 W5: 100% 6.0 act 11% hp
+anchor 3v1 T5 W13: 100% 9.0 act 16% hp
+anchor 3v1 T10 W10: 100% 6.0 act 11% hp
+anchor 3v1 T11 W11 boss: 100% 9.0 act 17% hp

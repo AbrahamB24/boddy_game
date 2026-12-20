@@ -4,6 +4,7 @@ import '../../core/theme/kit_buttons.dart';
 
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_theme.dart';
+import '../../core/ui/feel.dart';
 import '../../core/ui/pressable.dart';
 import '../creatures/models/creature_instance.dart';
 import '../creatures/services/creatures_controller.dart';
@@ -435,6 +436,7 @@ class _WorkScreenState extends State<WorkScreen> {
       }
     }
     if (!mounted) return;
+    if (done > 0) Feel.success();
     context.snack(
           lastError == null
               ? 'Filled $done seat${done == 1 ? '' : 's'}.'

@@ -343,7 +343,8 @@ void main() {
             'region-1 buildings remain buildable once granted '
             '(user answer 8)',
       );
-      expect(inRegion2, contains('clay_camp_e2'));
+      // Era II is in reserve (kReservedEras, 2026-12-20): granted, reached, still hidden.
+      expect(inRegion2, isNot(contains('clay_camp_e2')));
       // ...and region-2 buildings are NOT offered while still in region 1,
       // even though the SAME node already granted them — the region gate
       // is a second, independent condition.

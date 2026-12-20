@@ -1,0 +1,2 @@
+s3 front IoU 0.746 (shift 0,0)  sheetAR 1.19 renderAR 1.19
+s3 side  IoU 0.624 (shift 0,0)  sheetAR 0.84 renderAR 0.74

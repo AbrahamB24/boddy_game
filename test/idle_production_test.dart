@@ -38,11 +38,6 @@ void main() {
     test('an EMPTY level-1 lumber camp makes 20 points × post mult', () {
       final base = producer('small_wood_camp').idleProductionAt(1);
       expect(base['wood'], closeTo(20 * kWoodStonePostMult, 1e-9));
-      // A large camp has two base seats — twice the base.
-      expect(
-        producer('large_wood_camp').idleProductionAt(1)['wood'],
-        closeTo(2 * 20 * kWoodStonePostMult, 1e-9),
-      );
     });
 
     test('it grows +30 % per level, compounding (a curve, not a table)', () {
@@ -211,10 +206,11 @@ void main() {
 
     test('a def without its own factor follows the dials', () {
       final d = plain();
-      expect(d.costFactor, 1.5);
-      expect(d.timeFactor, 2.0);
-      expect(d.resourceCostAt(3)['wood'], closeTo(225, 1e-9));
-      expect(d.constructionSecondsAt(3), closeTo(360 * 2, 1e-9));
+      // ×1.35 / ×1.8 since 2026-12-16 (docs/balancing.md §13).
+      expect(d.costFactor, 1.35);
+      expect(d.timeFactor, 1.8);
+      expect(d.resourceCostAt(3)['wood'], closeTo(100 * 1.35 * 1.35, 1e-9));
+      expect(d.constructionSecondsAt(3), closeTo(360 * 1.8, 1e-9));
       // …and keeps following them when the author turns the dial.
       GameTuning.i.set(Dials.buildingCostGrowth, 1.8);
       expect(d.resourceCostAt(2)['wood'], closeTo(180, 1e-9));
@@ -223,7 +219,7 @@ void main() {
     test('an authored factor still wins, and only that one is saved', () {
       final own = plain(cf: 1.3);
       expect(own.costFactor, 1.3);
-      expect(own.timeFactor, 2.0);
+      expect(own.timeFactor, 1.8);
       final meta = own.toDefRow()['metadata'] as Map;
       expect(meta['costFactor'], 1.3);
       expect(meta.containsKey('timeFactor'), isFalse);

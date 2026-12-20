@@ -1,0 +1,10 @@
+Basis 12-10 (110/Tag, 60/Knoten)              | L6 Optimierer (Pflanze) Boss Tag 2.6 (p10 2.3, p90 3.5) nie:0% Kämpfe 27 Niederl. 8 Wdh 24 Fänge 11 aktiv 78 min/Tag heilblockiert 7 Gold-Skip 1355
+vorher A (ohne Gilde), Sterne 35              | L6 Optimierer (Pflanze) Boss Tag 2.6 (p10 2.3, p90 3.5) nie:0% Kämpfe 27 Niederl. 8 Wdh 24 Fänge 11 aktiv 80 min/Tag heilblockiert 5 Gold-Skip 1635
+vorher A, Skip bis 4 h                        | L6 Optimierer (Pflanze) Boss Tag 2.5 (p10 2.3, p90 3.4) nie:0% Kämpfe 27 Niederl. 8 Wdh 24 Fänge 10 aktiv 80 min/Tag heilblockiert 5 Gold-Skip 1729
+vorher B Solo-Gilde (Boss täglich verbucht)   | L6 Optimierer (Pflanze) Boss Tag 2.5 (p10 1.9, p90 3.3) nie:0% Kämpfe 27 Niederl. 8 Wdh 24 Fänge 10 aktiv 81 min/Tag heilblockiert 4 Gold-Skip 2012
+nachher A                                     | L6 Optimierer (Pflanze) Boss Tag 2.6 (p10 2.3, p90 3.5) nie:0% Kämpfe 27 Niederl. 8 Wdh 24 Fänge 11 aktiv 78 min/Tag heilblockiert 6 Gold-Skip 1311
+nachher B Solo-Gilde (Boss täglich verbucht)  | L6 Optimierer (Pflanze) Boss Tag 2.6 (p10 2.3, p90 3.5) nie:0% Kämpfe 27 Niederl. 8 Wdh 24 Fänge 11 aktiv 78 min/Tag heilblockiert 5 Gold-Skip 1369
+ohne Gold-Skip                                | L6 Optimierer (Pflanze) Boss Tag 4.4 (p10 3.8, p90 4.9) nie:0% Kämpfe 26 Niederl. 7 Wdh 21 Fänge 18 aktiv 65 min/Tag heilblockiert 18 Gold-Skip 0
+vorher A, Skip-Exponent 0.75                  | L6 Optimierer (Pflanze) Boss Tag 2.5 (p10 2.3, p90 3.4) nie:0% Kämpfe 27 Niederl. 8 Wdh 24 Fänge 10 aktiv 80 min/Tag heilblockiert 5 Gold-Skip 1729
+vorher A, Skip-Exponent 0.85                  | L6 Optimierer (Pflanze) Boss Tag 2.6 (p10 2.3, p90 3.5) nie:0% Kämpfe 27 Niederl. 8 Wdh 24 Fänge 11 aktiv 78 min/Tag heilblockiert 6 Gold-Skip 1873
+vorher A, Skip-Exponent 1                     | L6 Optimierer (Pflanze) Boss Tag 2.6 (p10 2.3, p90 3.5) nie:0% Kämpfe 27 Niederl. 8 Wdh 24 Fänge 11 aktiv 77 min/Tag heilblockiert 7 Gold-Skip 2082

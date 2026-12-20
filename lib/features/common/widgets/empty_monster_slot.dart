@@ -24,15 +24,16 @@ class EmptyMonsterSlot extends StatelessWidget {
   const EmptyMonsterSlot({super.key, required this.onTap, this.label});
 
   @override
-  Widget build(BuildContext context) => Pressable(
-    behavior: HitTestBehavior.opaque,
-    onTap: onTap,
-    child: LayoutBuilder(
-      // The tile reserves its top 17% for the art that pops out of a filled
-      // slot's card, so the empty one leaves the same gap to stay lined up
-      // with it.
-      builder: (context, box) => Padding(
-        padding: EdgeInsets.only(top: box.maxHeight * 0.17),
+  Widget build(BuildContext context) => LayoutBuilder(
+    // The tile reserves its top 17% for the art that pops out of a filled
+    // slot's card, so the empty one leaves the same gap to stay lined up
+    // with it. The Pressable sits INSIDE that gap, so its press wash covers
+    // only the visible seat, not the empty strip above it.
+    builder: (context, box) => Padding(
+      padding: EdgeInsets.only(top: box.maxHeight * 0.17),
+      child: Pressable(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
         child: EmptySeat(radius: 14, label: label),
       ),
     ),

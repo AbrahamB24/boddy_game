@@ -110,7 +110,7 @@ enum Sfx {
     Sfx.coin => const ['sfx/coin.mp3', 'sfx/coin_v2.mp3', 'sfx/coin_v3.mp3'],
     Sfx.coinsBig => const ['sfx/coins_big.mp3'],
     Sfx.message => const ['sfx/message.mp3'],
-    Sfx.buildStart => const ['sfx/build_start.wav'],
+    Sfx.buildStart => const ['sfx/build_start.wav', 'sfx/build_start_v2.wav', 'sfx/build_start_v3.wav'],
     Sfx.buildDone => const ['sfx/build_done.mp3'],
     Sfx.upgrade => const ['sfx/upgrade.mp3'],
     Sfx.remove => const ['sfx/remove.wav'],
@@ -122,8 +122,8 @@ enum Sfx {
     Sfx.hitCrit => const ['sfx/hit_crit.wav', 'sfx/hit_crit_v2.wav', 'sfx/hit_crit_v3.wav'],
     Sfx.miss => const ['sfx/miss.wav', 'sfx/miss_v2.wav', 'sfx/miss_v3.wav'],
     Sfx.faint => const ['sfx/faint.mp3'],
-    Sfx.heal => const ['sfx/heal.mp3'],
-    Sfx.buff => const ['sfx/buff.mp3'],
+    Sfx.heal => const ['sfx/heal.mp3', 'sfx/heal_v2.mp3', 'sfx/heal_v3.mp3'],
+    Sfx.buff => const ['sfx/buff.mp3', 'sfx/buff_v2.mp3', 'sfx/buff_v3.mp3'],
     Sfx.debuff => const ['sfx/debuff.mp3'],
     Sfx.turnStart => const ['sfx/turn_start.mp3', 'sfx/turn_start_v2.mp3', 'sfx/turn_start_v3.mp3'],
     Sfx.victory => const ['sfx/victory.mp3'],
@@ -403,6 +403,7 @@ enum Sfx {
 /// Takes of the cues played through FeelEvent / attackSound rather than through [Sfx].
 const Map<String, List<String>> kLegacyTakes = {
   'collect': ['sfx/collect.wav', 'sfx/collect_v2.wav', 'sfx/collect_v3.wav'],
+  'deny': ['sfx/deny.wav', 'sfx/deny_v2.wav', 'sfx/deny_v3.wav'],
   'place': ['sfx/place.wav', 'sfx/place_v2.wav', 'sfx/place_v3.wav'],
   'success': ['sfx/success.wav', 'sfx/success_v2.wav', 'sfx/success_v3.wav'],
   'tap': ['sfx/tap.wav', 'sfx/tap_v2.wav', 'sfx/tap_v3.wav', 'sfx/tap_v4.wav'],
@@ -416,4 +417,18 @@ const Map<String, int> kLegacyLengthMs = {
   'place': 188,
   'success': 479,
   'tap': 80,
+};
+
+/// Takes of each element's attack swing (by CreatureElement.name), played by
+/// Feel.attackSound round-robin: the original first, then -4.5 % / +4.5 %.
+const Map<String, List<String>> kAttackTakes = {
+  'fire': ['sfx/fire_attack.mp3', 'sfx/fire_attack_v2.mp3', 'sfx/fire_attack_v3.mp3'],
+  'ice': ['sfx/ice_attack.mp3', 'sfx/ice_attack_v2.mp3', 'sfx/ice_attack_v3.mp3'],
+  'plant': ['sfx/plant_attack.mp3', 'sfx/plant_attack_v2.mp3', 'sfx/plant_attack_v3.mp3'],
+  'lightning': ['sfx/lightning_attack.mp3', 'sfx/lightning_attack_v2.mp3', 'sfx/lightning_attack_v3.mp3'],
+  'water': ['sfx/water_attack.mp3', 'sfx/water_attack_v2.mp3', 'sfx/water_attack_v3.mp3'],
+  'stone': ['sfx/stone_attack.mp3', 'sfx/stone_attack_v2.mp3', 'sfx/stone_attack_v3.mp3'],
+  'light': ['sfx/light_attack.mp3', 'sfx/light_attack_v2.mp3', 'sfx/light_attack_v3.mp3'],
+  'shadow': ['sfx/shadow_attack.mp3', 'sfx/shadow_attack_v2.mp3', 'sfx/shadow_attack_v3.mp3'],
+  'neutral': ['sfx/neutral_attack.mp3', 'sfx/neutral_attack_v2.mp3', 'sfx/neutral_attack_v3.mp3'],
 };

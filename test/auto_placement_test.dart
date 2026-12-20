@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:boddygame/features/settlement/data/building_definitions.dart';
+import 'package:boddygame/features/settlement/data/building_model.dart'
+    show entranceRoadCell, entrancesFor;
 import 'package:boddygame/features/settlement/models/placed_building.dart';
 import 'package:boddygame/features/settlement/settlement_controller.dart';
 
@@ -87,6 +89,46 @@ void main() {
     // spot.
     final plot = kFallbackBuildingDefs.values.firstWhere((d) => d.isBuildPlot);
     expect(ctrl.firstFreeSpotFor(plot.id), isNull);
+  });
+
+  // Balance run 2026-12-09: the nearest legal cell put the Fish Shop's and the
+  // Scout Post's DOOR against the Castle wall — never road-connected, so no
+  // fish and no expedition slots for a new player. The auto spot now prefers a
+  // door that opens onto a road, then one whose cell can still take a road.
+  test('the auto spot never turns its DOOR to a blocked cell', () {
+    final hallDef = kFallbackBuildingDefs.values.firstWhere((d) => d.isMainBuilding);
+    ctrl.buildings = [placed('h', hallDef.id, kInitialPlotX + 8, kInitialPlotY + 8)];
+    for (final type in ['fish_shop', 'scout_post', 'small_wood_camp', 'small_quarry']) {
+      final def = kFallbackBuildingDefs[type]!;
+      final doors = entrancesFor(def.artId, def.gridW, def.gridH);
+      if (doors == null) continue;
+      final spot = ctrl.firstFreeSpotFor(type)!;
+      final ok = doors.any((e) {
+        final (rx, ry) = entranceRoadCell(e, spot.$1, spot.$2);
+        return ctrl.isPlacementValid('road', rx, ry);
+      });
+      expect(ok, isTrue, reason: '$type at $spot: no door cell takes a road');
+    }
+  });
+
+  test('a door already on a road wins over a nearer roadless spot', () {
+    final hallDef = kFallbackBuildingDefs.values.firstWhere((d) => d.isMainBuilding);
+    ctrl.buildings = [placed('h', hallDef.id, kInitialPlotX + 8, kInitialPlotY + 8)];
+    final def = kFallbackBuildingDefs['fish_shop']!;
+    final doors = entrancesFor(def.artId, def.gridW, def.gridH);
+    if (doors == null) return;
+    final first = ctrl.firstFreeSpotFor('fish_shop')!;
+    // Occupy the nearest spot, lay a road in front of the next one's door.
+    ctrl.buildings = [...ctrl.buildings, placed('x', 'fish_shop', first.$1, first.$2)];
+    final second = ctrl.firstFreeSpotFor('fish_shop')!;
+    final (rx, ry) = entranceRoadCell(doors.first, second.$1, second.$2);
+    ctrl.buildings = [
+      ctrl.buildings.first,
+      placed('r', 'road', rx, ry),
+    ];
+    final pick = ctrl.firstFreeSpotFor('fish_shop')!;
+    final onRoad = doors.any((e) => entranceRoadCell(e, pick.$1, pick.$2) == (rx, ry));
+    expect(onRoad, isTrue, reason: 'picked $pick, road at ($rx,$ry)');
   });
 
   test('an unknown type asks for nothing', () {

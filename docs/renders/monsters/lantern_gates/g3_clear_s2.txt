@@ -1,0 +1,11 @@
+clearance calm          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance idle          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance attack        arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance hurt          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk_in       arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk_out      arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+CLEARANCE 0 []
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

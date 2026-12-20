@@ -653,7 +653,8 @@ Map<CreatureStat, StatCurve> normalizeStatBudget({
 }) {
   // The combat half is scaled by the archetype the spread belongs to
   // (kCombatArchetypeBudgetFactor) — inferred from the stats themselves.
-  final t = targets ??
+  final t =
+      targets ??
       _forArchetype(
         defaultBudget(rarity: rarity, tier: tier),
         inferCombatArchetype(stats),
@@ -744,7 +745,8 @@ StatBudgetReport auditStatBudget({
   int tier = 1,
   BudgetTargets? targets,
 }) {
-  final t = targets ??
+  final t =
+      targets ??
       _forArchetype(
         defaultBudget(rarity: rarity, tier: tier),
         inferCombatArchetype(stats),

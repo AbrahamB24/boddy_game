@@ -1,0 +1,3 @@
+path boss_lv8  dials=-
+node party foes | moves | win med-act hp | per starter win
+20B 3v2 Lv11.0 team 8 | kit    |  32% 10 84% | inf 29% tid 43% vin 25%

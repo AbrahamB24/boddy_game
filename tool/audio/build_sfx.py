@@ -44,8 +44,12 @@ def _ref_attack_db():
     return float(np.mean(vals)) if vals else -17.0
 
 
-ATTACK_DB = _ref_attack_db()
-print("reference element-attack RMS:", round(ATTACK_DB, 1), "dB")
+# FROZEN (sound-pass 2026-12-11): the mean of the user's six clips as shipped
+# until then. Three of them were levelled down to the 0.8 ceiling afterwards (see
+# USER_RELEVEL below); measuring live would have nudged the generated ice /
+# lightning / stone swings with them. _ref_attack_db() is kept to re-measure.
+ATTACK_DB = -16.503468104437903
+print("reference element-attack RMS:", round(ATTACK_DB, 1), "dB (frozen; live", round(_ref_attack_db(), 1), "dB)")
 
 # RMS target (dBFS) per category. The pre-existing UI cues sit at about -13 dB RMS,
 # so everything is levelled to that family; jingles and big moments run hotter.
@@ -152,7 +156,11 @@ VARIANTS = {"tap": 3, "ui_open": 2, "ui_close": 2, "ui_tab": 2, "hit_light": 3, 
             "miss": 2, "turn_start": 2, "coin": 2, "xp_tick": 2, "tick_burn": 2, "tick_poison": 2, "tick_generic": 2,
             "catch_shake": 3, "switch_in": 2, "impact_fire": 2, "impact_ice": 2, "impact_plant": 2,
             "impact_lightning": 2, "impact_water": 2, "impact_stone": 2, "impact_light": 2, "impact_shadow": 2,
-            "place": 2, "collect": 2, "success": 2}
+            "place": 2, "collect": 2, "success": 2,
+            # sound-pass 2026-12-10: deny now also answers every error toast; a
+            # building placement, a heal and a stat buff come back every few
+            # seconds in a busy session / fight.
+            "deny": 2, "build_start": 2, "heal": 2, "buff": 2}
 TAKES = [(0.955, -0.8), (1.045, 0.7), (0.985, -0.3)]
 variants = {}
 cache = {}
@@ -168,6 +176,11 @@ for name, count in VARIANTS.items():
         f, db = TAKES[k]
         idx = np.arange(0, len(base) - 1, f)
         v = np.interp(idx, np.arange(len(base)), base) * 10 ** (db / 20)
+        # The +0.7 dB take pushed every base that sits near the 0.8 ceiling over
+        # it (sound-pass 2026-12-10: 11 takes peaked at 0.81-0.87). Scale, never clip.
+        pk = float(np.max(np.abs(v)))
+        if pk > 0.8:
+            v = v * (0.8 / pk)
         v = fade(v, 0.001, 0.02)
         nm = f"{name}_v{k + 2}"
         if ext == "mp3":
@@ -195,6 +208,76 @@ def priority_of(n):
 
 lengths = {n: int(len(x) / SR * 1000) for n, x in items}
 
+# ── element swings: the most frequent fight sound, now with takes ──────────────
+# (user decision 2026-12-11.) The six user clips stay the originals; three of them
+# (light, neutral, shadow) peaked at 0.86-0.94 per channel and are levelled to the
+# 0.8 ceiling ONCE (volume only, same rate/bitrate, idempotent: a clip already
+# under the ceiling is never rewritten). Every element then gets two takes
+# resampled -4.5 % / +4.5 % (TAKES above), capped at 0.8, as stereo MP3.
+import aud
+ELEMENTS = ["fire", "ice", "plant", "lightning", "water", "stone", "light", "shadow", "neutral"]
+USER_RELEVEL = {"light", "neutral", "shadow"}
+CEIL = 0.74  # under 0.8: MP3 re-encoding overshoots by up to ~0.5 dB
+
+
+def _read(path):
+    s = aud.Sound.file(path)
+    rate = int(s.specs[0])
+    d = s.data()
+    if d.ndim == 1:
+        d = d[:, None]
+    return d.astype(np.float64), rate
+
+
+def _write(path, d, rate, kbps):
+    # Through a 16-bit WAV like write_mp3 (an aud.Sound.buffer source left a
+    # spike in the last samples of the encoded file).
+    import tempfile
+    import wave as _wave
+    tmp = os.path.join(tempfile.gettempdir(), "boddy_tmp_attack.wav")
+    # 60 ms of silence after the sound: the encoder's last frame otherwise
+    # ends on the waveform and the decoder leaves a click (spikes to 1.05).
+    d = np.concatenate([d, np.zeros((int(0.06 * rate), d.shape[1]))])
+    pcm = (np.clip(d, -1, 1) * 32767).astype("<i2")
+    with _wave.open(tmp, "wb") as w:
+        w.setnchannels(d.shape[1])
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(pcm.tobytes())
+    aud.Sound.file(tmp).write(path, rate, d.shape[1], aud.FORMAT_S16, aud.CONTAINER_MP3, aud.CODEC_MP3, kbps)
+    os.remove(tmp)
+
+
+for el in sorted(USER_RELEVEL):
+    p = os.path.join(OUT, f"{el}_attack.mp3")
+    d, rate = _read(p)
+    pk = float(np.max(np.abs(d)))
+    if pk > 0.8:
+        _write(p, d * (CEIL / pk), rate, 320)
+        print(f"levelled {el}_attack: peak {pk:.3f} -> {CEIL}")
+
+attack_takes = {}
+for el in ELEMENTS:
+    p = os.path.join(OUT, f"{el}_attack.mp3")
+    d, rate = _read(p)
+    paths = [f"sfx/{el}_attack.mp3"]
+    for k in range(2):
+        f, db = TAKES[k]
+        idx = np.arange(0, len(d) - 1, f)
+        v = np.stack([np.interp(idx, np.arange(len(d)), d[:, c]) for c in range(d.shape[1])], axis=1)
+        v = v * 10 ** (db / 20)
+        pk = float(np.max(np.abs(v)))
+        if pk > CEIL:
+            v = v * (CEIL / pk)
+        n = len(v)
+        a, b = int(0.001 * rate), int(0.02 * rate)
+        v[:a] *= np.linspace(0, 1, a)[:, None]
+        v[-b:] *= np.linspace(1, 0, b)[:, None]
+        nm = f"{el}_attack_v{k + 2}"
+        _write(os.path.join(OUT, nm + ".mp3"), v, rate, 128)
+        paths.append(f"sfx/{nm}.mp3")
+    attack_takes[el] = paths
+
 # Generated Dart manifest: one enum value per clip, so call sites cannot typo a name.
 dart = ["// GENERATED by tool/audio/build_sfx.py - do not edit by hand.", "",
         "/// Every one-shot cue produced by tool/audio (played via Feel.sfx).", "enum Sfx {"]
@@ -219,6 +302,12 @@ for n in sorted(LEGACY):
         dart.append(f"  '{n}': [" + ", ".join(f"'{t}'" for t in takes) + "],")
 dart += ["};", "", "/// Lengths (ms) of the FeelEvent cues.", "const Map<String, int> kLegacyLengthMs = {"]
 dart += [f"  '{n}': {lengths[n]}," for n in sorted(LEGACY)]
+dart += ["};", ""]
+dart += ["/// Takes of each element's attack swing (by CreatureElement.name), played by",
+         "/// Feel.attackSound round-robin: the original first, then -4.5 % / +4.5 %.",
+         "const Map<String, List<String>> kAttackTakes = {"]
+for el in ELEMENTS:
+    dart.append(f"  '{el}': [" + ", ".join(f"'{t}'" for t in attack_takes[el]) + "],")
 dart += ["};", ""]
 open(os.path.join(ROOT, "lib", "core", "ui", "sfx.g.dart"), "w", encoding="utf-8").write("\n".join(dart))
 print("manifest ->", len(manifest), "clips")

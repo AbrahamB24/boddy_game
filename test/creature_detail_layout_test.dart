@@ -183,17 +183,24 @@ void main() {
     await t.pump(const Duration(milliseconds: 200));
     expect(find.text('LINE'), findsOneWidget);
     expect(find.text('Level too low'), findsOneWidget);
-    // A form you have not seen is blacked out and unnamed, like the Bestiary:
-    // the monster is a preview at stage 2 of 3 and none of the species is owned,
-    // so only its own form is named and the two others are "???".
+    // Since 2026-12-05 every form is its own trading card, named; a form you
+    // have not seen is the same card DARKENED. The monster is a preview at
+    // stage 2 of 3 and none of the species is owned, so the two other forms
+    // are darkened and its own is not.
     expect(find.text('Tidetest'), findsWidgets);
-    expect(find.text('Tiny'), findsNothing);
-    expect(find.text('Big'), findsNothing);
-    final unseen = find.text('???');
-    expect(unseen, findsNWidgets(2));
+    expect(find.text('Tiny'), findsWidgets);
+    expect(find.text('Big'), findsWidgets);
+    final dark = find.byWidgetPredicate(
+      (w) =>
+          w is ColorFiltered &&
+          w.colorFilter ==
+              const ColorFilter.mode(Color(0xCC000000), BlendMode.srcATop),
+    );
+    expect(dark, findsNWidgets(2));
     // The three forms spread over the card: first and last far apart.
     expect(
-      t.getCenter(unseen.at(1)).dx - t.getCenter(unseen.at(0)).dx,
+      t.getCenter(find.text('Big').first).dx -
+          t.getCenter(find.text('Tiny').first).dx,
       greaterThan(300),
     );
     expect(t.takeException(), isNull);

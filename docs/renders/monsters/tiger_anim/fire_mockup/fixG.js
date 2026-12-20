@@ -1,0 +1,15 @@
+const fs = require('fs');
+let t = fs.readFileSync('template.html', 'utf8').replace(/\r\n/g, '\n');
+const rep = (a, b) => { if (!t.includes(a)) throw new Error('missing ' + a.slice(0, 50)); t = t.replace(a, () => b); };
+rep('function start(old,nof){', "function start(old,nof){\ndocument.querySelector('h1').textContent=D.title;document.querySelectorAll('.cap')[0].textContent=D.left;");
+rep('let n=dt*60*7.5*ST.rate*', 'let n=dt*60*7.5*ST.rate*(D.fire||1)*');
+rep("*(k==='tail'?ST.tailRate:1);", "*(k==='tail'?ST.tailRate:1)*(D.fire||1);");
+fs.writeFileSync('template.html', t);
+let b = fs.readFileSync('build_mockup.js', 'utf8');
+b = b.replace("const root=path.join(__dirname,'..');", "const root=path.join(__dirname,'..');\nconst st=process.argv[2]===undefined?2:+process.argv[2];\nconst NF=st===2?'nofire':'nofire_s'+st, OLD=st===2?'vid':NF;\nconst TITLES=['Tiger Stufe 1 – Live-Feuer (Glut)','Tiger Stufe 2 – Live-Feuer (Glut)','Tiger Stufe 3 – Flammen als Live-Effekt statt Voxel'];");
+b = b.replace(/path\.join\(root,'nofire','f_anchors\.json'\)/, "path.join(root,NF,'f_anchors.json')");
+b = b.replace("path.join(root,'vid','f_'+n+'.png')", "path.join(root,OLD,'f_'+n+'.png')");
+b = b.replace("path.join(root,'nofire','f_'+n+'.png')", "path.join(root,NF,'f_'+n+'.png')");
+b = b.replace("anch:names.map(n=>an[n])}", "anch:names.map(n=>an[n]),title:TITLES[st],left:st===2?'Jetzt: Voxel-Flammen':'Körper ohne Feuer',fire:[.45,.7,1][st]}");
+b = b.replace("'tiger_fire_mockup.html'", "st===2?'tiger_fire_mockup.html':'tiger_fire_mockup_s'+st+'.html'");
+fs.writeFileSync('build_mockup.js', b);

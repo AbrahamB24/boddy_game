@@ -116,17 +116,46 @@ class QuickDock extends StatefulWidget {
   final QuickPadItem main;
   final List<QuickPadItem> more;
 
-  const QuickDock({super.key, required this.main, required this.more});
+  /// Standing at the RIGHT edge: the row unfolds to the left and the fold tab
+  /// sits on the main tile's left (user 2026-12-05: a second drawer on the right).
+  final bool mirrored;
+
+  /// When given, the parent owns the open state (so the two drawers can close
+  /// each other); otherwise the dock keeps it itself.
+  final bool? open;
+  final VoidCallback? onToggle;
+
+  /// The widest the unfolded row may be, so it scrolls instead of overflowing.
+  final double? maxRowWidth;
+
+  const QuickDock({
+    super.key,
+    required this.main,
+    required this.more,
+    this.mirrored = false,
+    this.open,
+    this.onToggle,
+    this.maxRowWidth,
+  });
 
   @override
   State<QuickDock> createState() => _QuickDockState();
 }
 
 class _QuickDockState extends State<QuickDock> {
-  bool _open = false;
+  bool _openLocal = false;
+  bool get _open => widget.open ?? _openLocal;
+  void _toggle() {
+    if (widget.onToggle != null) {
+      widget.onToggle!();
+    } else {
+      setState(() => _openLocal = !_openLocal);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final mirrored = widget.mirrored;
     final hidden = widget.more.fold<int>(0, (n, i) => n + i.badge);
     // No door when there's nothing behind it (2026-10-01: the tutorial's own
     // solo hand-off hands this dock just its one lit tile, `more: []` — a
@@ -135,10 +164,7 @@ class _QuickDockState extends State<QuickDock> {
     // BOTTOM-aligned (user 2026-11-04: the small icons must stand on the same
     // line as the ones on the right, not float at the big compass's middle);
     // the fold plate is centred on that one line of tiles.
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      mainAxisSize: MainAxisSize.min,
-      children: [
+    final children = <Widget>[
         QuickRail._anchored(widget.main),
         // Beside the compass, no longer tucked over its edge (user 2026-11-12:
         // "der Aufklappbutton sollte nicht den andern Button überlagern").
@@ -156,28 +182,44 @@ class _QuickDockState extends State<QuickDock> {
           child: AnimatedSize(
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOut,
-            alignment: Alignment.centerLeft,
+            alignment: mirrored ? Alignment.centerRight : Alignment.centerLeft,
             // The row stays MOUNTED either way (user 2026-09-29: "beim
             // Zuklappen fehlt die Animation"): an `Align` with a widthFactor
             // keeps the row's own laid-out size honest (0 when closed) without
             // tearing it down, so AnimatedSize has something real to shrink.
             child: Align(
-              alignment: Alignment.bottomLeft,
+              alignment: mirrored ? Alignment.bottomRight : Alignment.bottomLeft,
               widthFactor: _open ? 1 : 0,
               heightFactor: 1,
               child: Padding(
                 // Right: room for a badge that hangs past the last button.
                 // Left: the same gap as between the compass and the fold tab.
-                padding: const EdgeInsets.only(
-                  left: QuickRail.gap,
-                  right: _kHang,
+                padding: EdgeInsets.only(
+                  left: mirrored ? _kHang : QuickRail.gap,
+                  right: mirrored ? QuickRail.gap : _kHang,
                 ),
-                child: QuickRail(items: widget.more),
+                child: widget.maxRowWidth == null
+                    ? QuickRail(items: widget.more)
+                    : ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: widget.maxRowWidth!,
+                        ),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          clipBehavior: Clip.none,
+                          reverse: mirrored,
+                          child: QuickRail(items: widget.more),
+                        ),
+                      ),
               ),
             ),
           ),
         ),
-      ],
+      ];
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: mirrored ? children.reversed.toList() : children,
     );
   }
 
@@ -196,12 +238,13 @@ class _QuickDockState extends State<QuickDock> {
           Positioned.fill(
             child: VoxelCell(
               tile: true,
-              onTap: () => setState(() => _open = !_open),
-              color: _open ? UiPalette.goldDeep : null,
+              onTap: _toggle,
               padding: EdgeInsets.zero,
               child: Center(
                 child: PixelIcon(
-                  _open ? Icons.chevron_left : Icons.chevron_right,
+                  (_open != widget.mirrored)
+                      ? Icons.chevron_left
+                      : Icons.chevron_right,
                   size: 16,
                   color: UiPalette.text,
                 ),
@@ -209,7 +252,12 @@ class _QuickDockState extends State<QuickDock> {
             ),
           ),
           if (!_open && hidden > 0)
-            Positioned(top: -8, right: -8, child: _badge(hidden)),
+            Positioned(
+              top: -8,
+              right: widget.mirrored ? null : -8,
+              left: widget.mirrored ? -8 : null,
+              child: _badge(hidden),
+            ),
         ],
       ),
     ),
@@ -248,7 +296,7 @@ class _QuickTile extends StatelessWidget {
     const d = QuickRail.tile;
     // The compass tile is Manage, drawn as a globe (user 2026-11-08); the rest
     // wear their pixel glyph, or the flat icon where there is none.
-    final pxName = item.compass ? 'globe' : UiArt.iconPxFor(item.label);
+    final pxName = UiArt.iconPxFor(item.compass ? 'Expedition' : item.label);
     // "Daily tasks" is too long for one fixed size on the plate.
     final shown = item.compass
         ? 'Expedition'

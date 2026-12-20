@@ -1,6 +1,8 @@
 -- ═══════════════════════════════════════════════════════════════════════════
 -- balance_alles_2026-11-29.sql — ALLE offenen Balance-Änderungen in einer Datei
 --
+-- STAND 2026-12-09: LIVE ANGEWENDET (geprüft: Arten-Stats, Pfad, Survival-
+-- Spalte, Scout Post Knoten 2 stimmen mit der DB überein). Nicht erneut nötig.
 -- NICHT automatisch angewendet. Einmal im Supabase-SQL-Editor ausführen
 -- (oder: supabase db query --linked -f supabase/balance_alles_2026-11-29.sql).
 -- Eine Transaktion, IDEMPOTENT: ein zweiter Lauf ändert nichts mehr.
@@ -183,10 +185,14 @@ end $$;
 --   K=260: −16 % → Paarung 13,4 h, Ei 13,4 h  (27 h bis zum Junges)
 -- Nur dieser Schlüssel; buildPointsForHalfTime (ebenfalls live abweichend)
 -- gehört zum Aufbau und steht auskommentiert in balance_aufbau_kurven_2026-11.sql (c).
-update public.game_config
-   set value = value || '{"breedingK": 260}'::jsonb
- where key = 'tuning_settlement'
-   and coalesce((value->>'breedingK')::numeric, -1) <> 260;
+-- ÜBERHOLT 2026-12-09 (balance-systems): diese Datei ist LIVE angewendet, und
+-- danach hat balance_expedition_2026-11-30.sql breedingK auf 35 000 gesetzt
+-- (Code-Default ebenso). Ein zweiter Lauf hätte 35 000 wieder auf 260
+-- zurückgedreht — darum auskommentiert.
+-- update public.game_config
+--    set value = value || '{"breedingK": 260}'::jsonb
+--  where key = 'tuning_settlement'
+--    and coalesce((value->>'breedingK')::numeric, -1) <> 260;
 
 -- ── 3. Tote Belohnung: Fell gibt es nicht mehr ─────────────────────────────
 -- Knoten 5 und 15 vergeben je `pack_fur_10`. Fell ist kein Gut mehr

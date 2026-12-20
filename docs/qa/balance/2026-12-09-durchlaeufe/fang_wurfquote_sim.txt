@@ -1,0 +1,11 @@
+Fang-Minispiel, Modell-Spieler, 2000 Würfe je Zelle. Werte = mittlere Fangchance je Wurf (Fischköder Start 5 %)
+
+geübt (0,20 s)         Catch 10 (Balken 24 %): common 50 % · uncommon 49 % · rare 48 % · epic 50 %
+geübt (0,20 s)         Catch 17 (Balken 27 %): common 53 % · uncommon 52 % · rare 52 % · epic 54 %
+geübt (0,20 s)         Catch 30 (Balken 30 %): common 58 % · uncommon 56 % · rare 57 % · epic 58 %
+normal (0,30 s)        Catch 10 (Balken 24 %): common 42 % · uncommon 43 % · rare 42 % · epic 38 %
+normal (0,30 s)        Catch 17 (Balken 27 %): common 46 % · uncommon 48 % · rare 47 % · epic 43 %
+normal (0,30 s)        Catch 30 (Balken 30 %): common 50 % · uncommon 51 % · rare 50 % · epic 48 %
+gelegentlich (0,45 s)  Catch 10 (Balken 24 %): common 34 % · uncommon 32 % · rare 31 % · epic 31 %
+gelegentlich (0,45 s)  Catch 17 (Balken 27 %): common 39 % · uncommon 36 % · rare 35 % · epic 35 %
+gelegentlich (0,45 s)  Catch 30 (Balken 30 %): common 43 % · uncommon 41 % · rare 39 % · epic 39 %

@@ -1,0 +1,7 @@
+SLIDE calm     worst planted-foot drift 0.000 units  legh_p_2@12
+SLIDE idle     worst planted-foot drift 0.006 units  legh_p_2@23
+SLIDE attack   worst planted-foot drift 0.019 units  legf_n_2@12
+SLIDE hurt     worst planted-foot drift 0.012 units  legh_p_2@5
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

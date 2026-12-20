@@ -200,7 +200,7 @@ def wheelbarrow(M, x, y, rot=0.0, load='rock', s=1.0):
     for g in (-1, 1):
         beam(at(0.14, g * 0.06, 0.05), at(-0.22, g * 0.07, 0.15), 0.02 * s, M['timber'])
         beam(at(-0.1, g * 0.07, 0.1), at(-0.12, g * 0.07, 0.0), 0.018 * s, M['timber'])
-    for i in range(5):
+    for i in range(5 if load else 0):
         a = TAU * i / 5
         p = at(math.cos(a) * 0.05 + 0.01, math.sin(a) * 0.04, 0.17)
         ellipsoid(p[0], p[1], p[2], 0.04 * s, 0.035 * s, 0.03 * s, M[load], seg=8, rings=6)
@@ -304,7 +304,7 @@ def mine_cart(M, x, y, rot=0.0, z=None, load='rock'):
         for g in (-0.08, 0.08):
             disc(M, (x + c * f - s * g, y + s * f + c * g, z0 + 0.045), (-s, c, 0), 0.035, 0.015,
                  'iron')
-    for i in range(5):
+    for i in range(5 if load else 0):
         a = TAU * i / 5
         ellipsoid(x + math.cos(a) * 0.04, y + math.sin(a) * 0.035, z0 + 0.155, 0.04, 0.035, 0.03,
                   M[load], seg=8, rings=6)

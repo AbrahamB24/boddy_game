@@ -1,0 +1,10 @@
+const {createCanvas,loadImage}=require('@napi-rs/canvas');const fs=require('fs');
+const NAMES=['Nase an Nase','Im Wasser + auf der Insel','Auf dem Rand ueber dem Strahl','Mutter und Junges','Auf dem Felsen','Ball zwischen ihnen','Fangen um die Insel','Ruecken an Ruecken, Saeule','Ringkampf','Auf Trittsteinen'];
+(async()=>{const dir='../../docs/renders/mockups/otters/';
+const ims=[];for(let i=1;i<=10;i++)ims.push(await loadImage(dir+'otter_'+String(i).padStart(2,'0')+'.png'));
+const w=ims[0].width,h=ims[0].height;const sx=Math.round(w*0.2),sw=Math.round(w*0.6),sy=Math.round(h*0.42),sh=Math.round(h*0.5);const cw=520,ch=Math.round(sh*cw/sw);
+const c=createCanvas(cw*5,(ch+34)*2);const x=c.getContext('2d');x.fillStyle='#72b341';x.fillRect(0,0,c.width,c.height);
+x.font='bold 22px sans-serif';
+ims.forEach((im,i)=>{const cx=(i%5)*cw,cy=Math.floor(i/5)*(ch+34);x.drawImage(im,sx,sy,sw,sh,cx,cy+34,cw,ch);
+x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=4;const t=(i+1)+'  '+NAMES[i];x.strokeText(t,cx+8,cy+24);x.fillText(t,cx+8,cy+24);});
+fs.writeFileSync(dir+'uebersicht.png',c.toBuffer('image/png'));console.log(w,h)})();

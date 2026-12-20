@@ -732,6 +732,8 @@ def main():
     # ground is a backdrop and is allowed to be soft, unlike the buildings and
     # the roads drawn on top of it.
     ap.add_argument('--scale', type=float, default=0.4)
+    ap.add_argument('--legacy-dart', action='store_true',
+                    help='write the OLD water mask (overwrites map_shape.py output)')
     ap.add_argument('--no-render', action='store_true',
                     help='rewrite the Dart mask only')
     args = ap.parse_args(argv)
@@ -750,7 +752,11 @@ def main():
             f'{len(wet)} water cells inside the starting plot, e.g. {wet[0]} '
             '\u2014 move the river (river_spine) or the coast (coast_at)')
 
-    emit_dart(t, os.path.join(_ROOT, args.dart))
+    # SUPERSEDED 2026-12-18: the water mask now comes from tool/map_shape.py
+    # (island + river + fords on the 5x5 plot lattice). This file's own
+    # classify() is the OLD west-sea map; writing it out would undo the new one.
+    if args.legacy_dart:
+        emit_dart(t, os.path.join(_ROOT, args.dart))
     if args.no_render:
         return
 

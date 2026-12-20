@@ -39,12 +39,13 @@ void main() {
   test('a hut only shelters anyone while a road reaches the hall', () {
     // The hall is 10x10 at (0,0), so it fills x 0..9 and y 0..9. The hut
     // stands below it at (8,10); its ENTRANCE (user 2026-11-03) is its
-    // east side's southern cell, so the road has to reach (10,11) — a run
+    // front door (south side, left cell), so the road has to reach (8,12) — a run
     // down the hall's side from its east gate.
     final hall = _b('hall', 'castle', 0, 0);
     // (from the hall's east gate at (10,4), where the network starts)
     final roads = [
       for (var y = 4; y <= 11; y++) _b('road${y - 3}', 'road', 10, y),
+      for (var x = 8; x <= 10; x++) _b('roadS$x', 'road', x, 12),
     ];
     final hut = _b('hut1', 'small_house', 8, 10);
 

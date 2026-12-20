@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import '../../core/theme/kit_buttons.dart';
-import '../../core/theme/kit_inputs.dart';
 
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_theme.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/snack.dart';
+import '../common/widgets/filter_pills.dart';
+import '../common/widgets/pop_tile.dart';
 import '../../core/ui/pressable.dart';
+import '../../core/theme/voxel_icons.dart';
+import '../creatures/models/creature_enums.dart' show CreatureElement;
 import '../common/widgets/recess_bar.dart';
 import '../creatures/egg_detail_screen.dart';
 import '../creatures/models/breeding_job.dart';
@@ -15,8 +19,10 @@ import '../creatures/models/species_def.dart';
 import '../creatures/services/breeding_controller.dart';
 import '../creatures/services/creature_power.dart';
 import '../creatures/services/creatures_controller.dart';
-import '../creatures/widgets/creature_family.dart' show CreatureAvatar;
-import '../creatures/widgets/egg_card.dart';
+import '../creatures/widgets/creature_family.dart' show CreatureFace;
+import '../creatures/widgets/creature_head_tile.dart';
+import '../creatures/widgets/egg_trading_card.dart';
+import '../creatures/widgets/egg_details.dart' show EggGeneTable;
 import '../common/widgets/monster_tile_grid.dart' show kMonsterTileAspect;
 import 'data/item_definitions.dart';
 import 'data/resource_icons.dart';
@@ -62,13 +68,19 @@ Future<void> openBag(BuildContext context) =>
 /// different moments. A drawer each keeps every list short enough to read at a
 /// glance.
 enum _BagTab {
-  items('Items'),
-  eggs('Eggs'),
-  packs('Resource packs'),
-  resources('Resources');
+  items('Items', Icons.healing),
+  eggs('Eggs', Icons.egg),
+  packs('Resource packs', Icons.inventory_2),
+  resources('Resources', Icons.forest);
 
   final String label;
-  const _BagTab(this.label);
+  final IconData icon;
+  const _BagTab(this.label, this.icon);
+  String get short => this == packs
+      ? 'Packs'
+      : this == resources
+      ? 'Stores'
+      : label;
 }
 
 class BagScreen extends StatefulWidget {
@@ -88,12 +100,27 @@ class _BagScreenState extends State<BagScreen>
   /// button is dead while its own redeem is in flight.
   String? _using;
 
+  /// How many of the chosen pack "Open" opens at once.
+  int _openQty = 1;
+
   /// What is chosen in each drawer; null (or an id that is gone) = the first.
   String? _selItem;
   String? _selPack;
   String? _selEgg;
 
   _BagTab _tab = _BagTab.items;
+
+  /// Drawers opened since the bag came up — their count badge is gone (user
+  /// 2026-12-06: the numbers vanish once you open the tab).
+  final Set<_BagTab> _opened = {_BagTab.items};
+
+  // Search / filter / sort (user 2026-12-06). Filter and sort reset when the
+  // drawer changes, since each drawer offers its own; the search text stays.
+  static final PillPalette _pills = PillPalette.cream;
+  final _searchCtrl = TextEditingController();
+  String _query = '';
+  String _filter = '';
+  String _sort = 'name';
 
   /// A frozen copy of NewItems' counts, taken the instant this screen opens
   /// — BEFORE [NewItems.markSeen] clears the live map (user 2026-08-29:
@@ -122,6 +149,7 @@ class _BagScreenState extends State<BagScreen>
   void dispose() {
     _breeding.removeListener(_onChanged);
     _creatures.removeListener(_onChanged);
+    _searchCtrl.dispose();
     super.dispose();
   }
 
@@ -161,30 +189,38 @@ class _BagScreenState extends State<BagScreen>
     // raw rather than dropped — silently swallowing a possession is worse.
     // A pack IS an item (see item_definitions), so the two drawers split one
     // bag rather than reading two.
-    final packs =
-        bag.entries.where((e) => e.value > 0 && isPackId(e.key)).toList()
-          ..sort((a, b) => a.key.compareTo(b.key));
-    final entries =
-        bag.entries.where((e) => e.value > 0 && !isPackId(e.key)).toList()
-          ..sort((a, b) {
-            final an = kItemDefs[a.key]?.name ?? a.key;
-            final bn = kItemDefs[b.key]?.name ?? b.key;
-            return an.compareTo(bn);
-          });
+    final rawPacks = bag.entries
+        .where((e) => e.value > 0 && isPackId(e.key))
+        .toList();
+    final rawEntries = bag.entries
+        .where((e) => e.value > 0 && !isPackId(e.key))
+        .toList();
+    final packs = _prepItems(rawPacks, _BagTab.packs);
+    final entries = _prepItems(rawEntries, _BagTab.items);
     // EGGS ARE ITEMS (user 2026-07-26: "Bitte ei als Item bezeichnen und somit
     // in den Bag senden können"). They are not kItemDefs rows and cannot be —
     // an egg carries the two parents its child's genes are rolled from, which a
     // fungible id→count bag has nowhere to put. So the bag lists them as their
     // own kind of item: one entry each, named by species.
-    final eggs = _breeding.eggs;
-    final itemCount = entries.fold<int>(0, (s, e) => s + e.value);
-    final packCount = packs.fold<int>(0, (s, e) => s + e.value);
-    final total = itemCount + eggs.length;
+    final allEggs = _breeding.eggs;
+    final eggs = _prepEggs(allEggs);
+    final itemCount = rawEntries.fold<int>(0, (s, e) => s + e.value);
+    final packCount = rawPacks.fold<int>(0, (s, e) => s + e.value);
 
     return MenuScaffold(
       // No icon (user 2026-07-27) — the newer menus name themselves in words.
       title: 'Bag',
-      trailing: KitReadout(total == 0 ? 'empty' : '$total item${total > 1 ? 's' : ''}'),
+      // Search, filter and sort live in the header; the drawers are an icon
+      // rail down the left edge (user 2026-12-06).
+      // The drawers sit in the middle of the header, on the app's one tab
+      // plate (KitTabs: recessed row, gold-rimmed chosen tab).
+      center: _tabRail({
+        _BagTab.items: itemCount,
+        _BagTab.eggs: allEggs.length,
+        _BagTab.packs: packCount,
+        _BagTab.resources: 0,
+      }),
+      trailing: _tools(),
       // The drawer list and its chosen item ARE different Gebiete (user
       // 2026-09-29, "Trennlinien und Zonen gemischt", app-wide) — browsing
       // versus the one thing you are looking at in full — so the detail
@@ -197,19 +233,9 @@ class _BagScreenState extends State<BagScreen>
           children: [
             // LEFT: the drawers and the chosen drawer's tiles.
             Expanded(
-              flex: 14,
+              flex: _tab == _BagTab.eggs ? 9 : 14,
               child: Column(
                 children: [
-                  _tabBar({
-                    _BagTab.items: itemCount,
-                    _BagTab.eggs: eggs.length,
-                    _BagTab.packs: packCount,
-                    _BagTab.resources: 0,
-                  }),
-                  Container(
-                    height: 1,
-                    color: UiPalette.tan.withValues(alpha: 0.55),
-                  ),
                   Expanded(
                     child: switch (_tab) {
                       _BagTab.items => _tileDrawer(
@@ -223,7 +249,10 @@ class _BagScreenState extends State<BagScreen>
                       _BagTab.packs => _tileDrawer(
                         packs,
                         _selPack,
-                        (id) => setState(() => _selPack = id),
+                        (id) => setState(() {
+                          _selPack = id;
+                          _openQty = 1;
+                        }),
                         'No resource packs.\n\nThey are won on the map — every '
                         'battle pays one — and open into your stores from here.',
                       ),
@@ -243,7 +272,7 @@ class _BagScreenState extends State<BagScreen>
             if (_tab != _BagTab.resources) ...[
               const SizedBox(width: 14),
               Expanded(
-                flex: 11,
+                flex: _tab == _BagTab.eggs ? 16 : 11,
                 child: zoneBox(
                   padding: EdgeInsets.zero,
                   child: switch (_tab) {
@@ -279,14 +308,205 @@ class _BagScreenState extends State<BagScreen>
     return eggs.first;
   }
 
-  /// The drawers, with what each one holds. A count on the tab means you never
-  /// have to open an empty one to find that out.
-  Widget _tabBar(Map<_BagTab, int> counts) => KitTabs<_BagTab>(
-    items: [for (final t in _BagTab.values) (t, t.label)],
-    value: _tab,
-    onChanged: (t) => setState(() => _tab = t),
-    badges: counts,
+  /// The drawers as an icon rail down the left edge, each with what it holds
+  /// as a count badge — you never have to open an empty one to find that out.
+  Widget _tabRail(Map<_BagTab, int> counts) => Container(
+    padding: const EdgeInsets.all(3),
+    decoration: BoxDecoration(
+      color: UiPalette.tan.withValues(alpha: 0.18),
+      borderRadius: vr(12),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final t in _BagTab.values)
+          Pressable(
+            sound: false,
+            onTap: () => setState(() {
+              if (t != _tab) Feel.sfx(Sfx.uiTab);
+              _tab = t;
+              _opened.add(t);
+              _openQty = 1;
+              _filter = '';
+              _sort = _defaultSort(t);
+            }),
+            child: Container(
+              width: 60,
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              alignment: Alignment.center,
+              decoration: t == _tab ? selectedTab() : null,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      // Items wear the golden egg (user 2026-12-07).
+                      if (t == _BagTab.items)
+                        Image.asset(
+                          'assets/images/icons/gold_egg.webp',
+                          width: 26,
+                          height: 26,
+                          cacheWidth: 78,
+                          filterQuality: FilterQuality.medium,
+                        )
+                      else
+                        PixelIcon(
+                          t.icon,
+                          size: 24,
+                          color: t == _tab
+                              ? selectedTabInk
+                              : UiPalette.textSoft,
+                        ),
+                      if ((counts[t] ?? 0) > 0 && !_opened.contains(t))
+                        Positioned(
+                          right: -6,
+                          top: -4,
+                          child: CountBadge(counts[t]!),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    t.short,
+                    maxLines: 1,
+                    style: Ui.label(size: 9.5).copyWith(
+                      color: t == _tab ? selectedTabInk : UiPalette.textSoft,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    ),
   );
+
+  // ── Search · filter · sort ───────────────────────────────
+  String _defaultSort(_BagTab t) => t == _BagTab.eggs ? 'power' : 'name';
+
+  static String _itemGroup(ItemKind? k) => switch (k) {
+    ItemKind.heal || ItemKind.revive => 'heal',
+    ItemKind.buff ||
+    ItemKind.catchBoost ||
+    ItemKind.cureStatus ||
+    ItemKind.cureDebuffs => 'battle',
+    _ => 'other',
+  };
+
+  List<MapEntry<String, int>> _prepItems(
+    List<MapEntry<String, int>> list,
+    _BagTab tab,
+  ) {
+    final q = _query.trim().toLowerCase();
+    final filter = tab == _tab ? _filter : '';
+    String nameOf(MapEntry<String, int> e) => kItemDefs[e.key]?.name ?? e.key;
+    final out = list.where((e) {
+      if (q.isNotEmpty && !nameOf(e).toLowerCase().contains(q)) return false;
+      if (filter.isNotEmpty && _itemGroup(kItemDefs[e.key]?.kind) != filter) {
+        return false;
+      }
+      return true;
+    }).toList();
+    final byCount = tab == _tab && _sort == 'count';
+    out.sort((a, b) {
+      if (byCount) {
+        final c = b.value.compareTo(a.value);
+        if (c != 0) return c;
+      }
+      return nameOf(a).compareTo(nameOf(b));
+    });
+    return out;
+  }
+
+  List<BreedingJob> _prepEggs(List<BreedingJob> list) {
+    final q = _query.trim().toLowerCase();
+    final filter = _tab == _BagTab.eggs ? _filter : '';
+    String nameOf(BreedingJob j) =>
+        kSpeciesDefs[j.speciesId]?.name ?? j.speciesId;
+    int power(BreedingJob j) => j.hasChildGenes ? genePower(j.childBase) : 0;
+    final out = list.where((j) {
+      if (q.isNotEmpty && !nameOf(j).toLowerCase().contains(q)) return false;
+      if (filter.isNotEmpty &&
+          kSpeciesDefs[j.speciesId]?.element.name != filter) {
+        return false;
+      }
+      return true;
+    }).toList();
+    final sort = _tab == _BagTab.eggs ? _sort : 'power';
+    out.sort((a, b) {
+      switch (sort) {
+        case 'name':
+          return nameOf(a).compareTo(nameOf(b));
+        case 'age':
+          return b.readyAt.compareTo(a.readyAt);
+        default:
+          final c = power(b).compareTo(power(a));
+          return c != 0 ? c : nameOf(a).compareTo(nameOf(b));
+      }
+    });
+    return out;
+  }
+
+  Widget _tools() {
+    if (_tab == _BagTab.resources) return const SizedBox.shrink();
+    final eggs = _tab == _BagTab.eggs;
+    final List<MapEntry<String, String>> filterEntries = eggs
+        ? [
+            const MapEntry('', 'All types'),
+            for (final e in CreatureElement.values)
+              if (e != CreatureElement.neutral) MapEntry(e.name, e.label),
+          ]
+        : _tab == _BagTab.items
+        ? const [
+            MapEntry('', 'All items'),
+            MapEntry('heal', 'Healing'),
+            MapEntry('battle', 'Battle'),
+            MapEntry('other', 'Other'),
+          ]
+        : const [];
+    final List<MapEntry<String, String>> sortEntries = eggs
+        ? const [
+            MapEntry('power', 'Power'),
+            MapEntry('name', 'Name'),
+            MapEntry('age', 'Newest'),
+          ]
+        : const [MapEntry('name', 'Name'), MapEntry('count', 'Amount')];
+    final sortLabel = sortEntries.firstWhere((e) => e.key == _sort).value;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SearchPill(
+          controller: _searchCtrl,
+          onChanged: (v) => setState(() => _query = v),
+          palette: _pills,
+        ),
+        if (filterEntries.isNotEmpty) ...[
+          const SizedBox(width: 8),
+          MenuPill<String>(
+            icon: Icons.filter_alt,
+            label: 'Filter',
+            engaged: _filter.isNotEmpty,
+            value: _filter,
+            entries: filterEntries,
+            onSelected: (v) => setState(() => _filter = v),
+            palette: _pills,
+          ),
+        ],
+        const SizedBox(width: 8),
+        MenuPill<String>(
+          icon: Icons.swap_vert,
+          label: 'Sort: $sortLabel',
+          engaged: _sort != _defaultSort(_tab),
+          value: _sort,
+          entries: sortEntries,
+          onSelected: (v) => setState(() => _sort = v),
+          palette: _pills,
+        ),
+      ],
+    );
+  }
 
   Widget _empty(String message) => Center(
     child: Padding(
@@ -294,7 +514,9 @@ class _BagScreenState extends State<BagScreen>
       child: Text(
         message,
         textAlign: TextAlign.center,
-        style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft, height: 1.4),
+        style: Ui.dim(
+          size: 12,
+        ).copyWith(color: UiPalette.textSoft, height: 1.4),
       ),
     ),
   );
@@ -312,9 +534,9 @@ class _BagScreenState extends State<BagScreen>
       padding: const EdgeInsets.all(14),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 104,
-        mainAxisSpacing: 10,
+        mainAxisSpacing: 8,
         crossAxisSpacing: 10,
-        childAspectRatio: 1,
+        mainAxisExtent: 108,
       ),
       itemCount: list.length,
       itemBuilder: (_, i) => _itemTile(
@@ -337,67 +559,25 @@ class _BagScreenState extends State<BagScreen>
   ) {
     final def = kItemDefs[id];
     final newCount = _newSnapshot[id] ?? 0;
-    return Pressable(
-      onTap: () => onSelect(id),
-      child: Container(
-        decoration: raisedTile(
-          radius: 14,
-          edge: selected ? UiPalette.gold : null,
-          lines: selected ? 2 : 1,
-        ),
-        child: Stack(
-          children: [
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    def?.emoji ?? '❔',
-                    style: const TextStyle(fontSize: 32, height: 1.1),
-                  ),
-                  const SizedBox(height: 4),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: Text(
-                      def?.name ?? id,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Ui.label(size: 11).copyWith(
-                        color: UiPalette.text,
-                        fontWeight: FontWeight.w400,
-                        height: 1.15,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Positioned(
-              top: 6,
-              right: 8,
-              child: Text(
-                '×$count',
-                style: Ui.value(size: 12).copyWith(color: UiPalette.accent),
-              ),
-            ),
-            if (newCount > 0)
-              Positioned(
-                top: 8,
-                left: 8,
-                child: Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.rectangle,
-                    color: UiPalette.gold,
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                ),
-              ),
-          ],
-        ),
+    // The same box as the resource shelves (user 2026-12-06): the glyph big and
+    // hanging over the top edge, the name, the count; a gold badge marks what
+    // arrived since the bag was last opened.
+    return PopTile(
+      art: Center(
+        child: Text(def?.emoji ?? '❔', style: const TextStyle(fontSize: 38)),
       ),
+      // A pack reads as what it holds — "10 Fish", "100 Stone" (user 2026-12-06).
+      name:
+          def != null &&
+              def.kind == ItemKind.resourcePack &&
+              def.resourceId != null
+          ? '${def.magnitude.toStringAsFixed(0)} ${resourceName(def.resourceId!)}'
+          : def?.name ?? id,
+      line: '×$count',
+      lineColor: UiPalette.accent,
+      badge: newCount > 0 ? 'new' : null,
+      selected: selected,
+      onTap: () => onSelect(id),
     );
   }
 
@@ -409,76 +589,65 @@ class _BagScreenState extends State<BagScreen>
   Widget _eggDrawer(List<BreedingJob> eggs) {
     if (eggs.isEmpty) {
       return _empty(
-        'No eggs.\n\nPair two monsters in the Breeding Hut — the egg they lay '
+        'No eggs.\n\nPair two monsters in the Breeding Farm — the egg they lay '
         'lands here.',
       );
     }
     final chosen = _chosenEgg(eggs)!.id;
+    // The gene-quality bar on each card is measured against the best egg shown.
+    final best = eggs.fold<int>(
+      0,
+      (m, e) => _eggPower(e) > m ? _eggPower(e) : m,
+    );
     return GridView.builder(
       padding: const EdgeInsets.all(14),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 110,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
+        maxCrossAxisExtent: 120,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
         childAspectRatio: kMonsterTileAspect,
       ),
       itemCount: eggs.length,
-      itemBuilder: (_, i) => EggCard(
+      itemBuilder: (_, i) => EggTradingCard(
         job: eggs[i],
+        quality: best <= 0 ? null : _eggPower(eggs[i]) / best,
         selected: eggs[i].id == chosen,
         onTap: () => setState(() => _selEgg = eggs[i].id),
       ),
     );
   }
 
+  int _eggPower(BreedingJob e) => e.hasChildGenes ? genePower(e.childBase) : 0;
+
   Widget _eggDetail(BreedingJob? job) {
     if (job == null) {
       return _empty('Nothing to show — no eggs yet.');
     }
-    final species = kSpeciesDefs[job.speciesId];
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              SizedBox(
-                width: 96,
-                height: 96 / kMonsterTileAspect,
-                child: EggCard(job: job),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${species?.name ?? job.speciesId} egg',
-                      style: Ui.title(size: 18).copyWith(color: UiPalette.text),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      job.hasChildGenes
-                          ? '$kPowerIcon ${genePower(job.childBase)}'
-                          : '$kPowerIcon ?',
-                      style: Ui.value(size: 15).copyWith(color: UiPalette.accent),
-                    ),
-                  ],
+          // ONLY THE STATS (user 2026-12-06: the egg, its name and power are
+          // gone) — all of them, never scrolled: if the pane is short, the table
+          // scales down to fit instead.
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, c) => FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: c.maxWidth,
+                  child: EggGeneTable(
+                    key: ValueKey(job.id),
+                    job: job,
+                    columns: 2,
+                  ),
                 ),
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            'The child inside was rolled when the egg was laid — two eggs of a '
-            'species are not the same egg. Open it to see the stats and to put '
-            'it in the Hatchery.',
-            style: Ui.dim(
-              size: 11.5,
-            ).copyWith(color: UiPalette.textSoft, height: 1.4),
-          ),
-          const Spacer(),
+          const SizedBox(height: 8),
           GoldButton(
             'Open egg',
             expand: true,
@@ -528,13 +697,17 @@ class _BagScreenState extends State<BagScreen>
                       def?.name ?? id,
                       style: Ui.title(size: 18).copyWith(color: UiPalette.text),
                     ),
-                    Text(
-                      def?.description ??
-                          "This item no longer exists in the content — it can't be used.",
-                      style: Ui.dim(size: 12).copyWith(
-                        color: def == null ? UiPalette.warn : UiPalette.textSoft,
+                    // A resource pack explains itself in its own block below.
+                    if (def?.kind != ItemKind.resourcePack)
+                      Text(
+                        def?.description ??
+                            "This item no longer exists in the content — it can't be used.",
+                        style: Ui.dim(size: 12).copyWith(
+                          color: def == null
+                              ? UiPalette.warn
+                              : UiPalette.textSoft,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -590,9 +763,7 @@ class _BagScreenState extends State<BagScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        UiHeading(
-          title: targets.isEmpty ? 'Use' : 'Use · ${targets.length}',
-        ),
+        UiHeading(title: targets.isEmpty ? 'Use' : 'Use · ${targets.length}'),
         const SizedBox(height: 10),
         Expanded(
           child: targets.isEmpty
@@ -619,26 +790,40 @@ class _BagScreenState extends State<BagScreen>
   Widget _targetRow(ItemDef def, CreatureInstance c) {
     final frac = c.maxHp <= 0 ? 0.0 : (c.hp / c.maxHp).clamp(0.0, 1.0);
     return Container(
-      height: 46,
-      padding: const EdgeInsets.fromLTRB(10, 0, 8, 0),
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
       decoration: raisedTile(radius: 12),
       child: Row(
         children: [
-          // The monster itself, not a coloured bar (user 2026-09-28).
-          CreatureAvatar.of(c, size: 36, showHp: false),
+          // The current monster tile (rarity frame, type backdrop), as the
+          // battle's turn order and the pickers show it.
+          CreatureHeadTile(face: CreatureFace.of(c), size: 40),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${c.isKo ? '💀 ' : ''}${c.displayName}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Ui.value(size: 12.5).copyWith(color: UiPalette.text),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${c.isKo ? '💀 ' : ''}${c.displayName}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Ui.value(
+                          size: 12.5,
+                        ).copyWith(color: UiPalette.text),
+                      ),
+                    ),
+                    Text(
+                      '${c.hp}/${c.maxHp}',
+                      style: Ui.dim(
+                        size: 10.5,
+                      ).copyWith(color: UiPalette.textSoft),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 4),
                 RecessBar(
                   value: frac,
                   color: frac < 0.5 ? UiPalette.warn : UiPalette.gold,
@@ -648,14 +833,11 @@ class _BagScreenState extends State<BagScreen>
             ),
           ),
           const SizedBox(width: 10),
-          Text(
-            '${c.hp}/${c.maxHp}',
-            style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
-          ),
-          const SizedBox(width: 10),
           GoldButton(
             'Use',
-            height: null,
+            height: 30,
+            fontSize: 12,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             onTap: () => _use(def, c),
           ),
         ],
@@ -691,54 +873,193 @@ class _BagScreenState extends State<BagScreen>
     final id = def.resourceId ?? '';
     final cap = _ctrl.storageCaps[id];
     final held = _ctrl.resources?.asMap[id] ?? 0;
-    final after = held + def.magnitude;
-    final over = cap != null && after > cap;
+    final have = _ctrl.items[def.id] ?? 1;
+    final qty = _openQty.clamp(1, have < 1 ? 1 : have);
+    final gain = def.magnitude * qty;
+    final after = held + gain;
+    final steps = id == kStepsResourceId;
+    final over = !steps && cap != null && after > cap;
+    Widget step(String label, VoidCallback? onTap) => Pressable(
+      onTap: onTap,
+      child: Opacity(
+        opacity: onTap == null ? 0.4 : 1,
+        child: Container(
+          width: 40,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: raisedTile(radius: 10),
+          child: Text(
+            label,
+            style: Ui.title(size: 16).copyWith(color: UiPalette.text),
+          ),
+        ),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        UiHeading(title: 'Opens into'),
-        const SizedBox(height: 10),
-        Text(
-          '${def.magnitude.toStringAsFixed(0)} ${resourceEmoji(id)} ${resourceName(id)}',
-          style: Ui.title(size: 20).copyWith(color: UiPalette.text),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          over
-              ? 'That is ${after.toStringAsFixed(0)} — over the '
-                    '${cap.toStringAsFixed(0)} ceiling, so no '
-                    '${resourceName(id).toLowerCase()} is produced until it '
-                    'drains back under.'
-              : 'It fits into the store.',
-          style: Ui.dim(size: 12).copyWith(
-            color: over ? UiPalette.warn : UiPalette.textSoft,
-            height: 1.4,
-            fontWeight: over ? FontWeight.w400 : null,
+        // Compact (user 2026-12-06): the pack's own description is gone; one short
+        // warning in the middle, then quantity and Open side by side.
+        Expanded(
+          child: Center(
+            child: Text(
+              steps
+                  ? def.description
+                  : 'This can take the store over its capacity — '
+                        '${resourceName(id).toLowerCase()} '
+                        'production then stops until it is back under.',
+              textAlign: TextAlign.center,
+              style: Ui.dim(size: 13).copyWith(
+                color: over ? UiPalette.warn : UiPalette.textSoft,
+                height: 1.4,
+                fontWeight: over ? FontWeight.w400 : null,
+              ),
+            ),
           ),
         ),
-        const Spacer(),
-        GoldButton(
-          over ? 'Open anyway' : 'Open',
-          expand: true,
-          height: null,
-          fontSize: 15,
-          onTap: _using == def.id ? null : () => _redeem(def),
+        // How many to open at once (user 2026-12-06).
+        Row(
+          children: [
+            if (have > 1) ...[
+              step(
+                '−',
+                qty > 1 ? () => setState(() => _openQty = qty - 1) : null,
+              ),
+              SizedBox(
+                width: 56,
+                height: 36,
+                child: _QtyField(
+                  value: qty,
+                  max: have,
+                  onChanged: (v) => setState(() => _openQty = v),
+                ),
+              ),
+              step(
+                '+',
+                qty < have ? () => setState(() => _openQty = qty + 1) : null,
+              ),
+              const SizedBox(width: 6),
+              step(
+                'Max',
+                qty < have ? () => setState(() => _openQty = have) : null,
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: GoldButton(
+                '${over ? 'Open anyway' : 'Open'}${qty > 1 ? ' ×$qty' : ''}',
+                expand: true,
+                height: 36,
+                fontSize: 14,
+                onTap: _using == def.id ? null : () => _redeem(def, qty),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 
-  Future<void> _redeem(ItemDef def) async {
+  Future<void> _redeem(ItemDef def, int qty) async {
     setState(() => _using = def.id);
-    final err = await _ctrl.redeemPack(def.id);
+    final err = await _ctrl.redeemPack(def.id, count: qty);
     if (!mounted) return;
-    setState(() => _using = null);
+    setState(() {
+      _using = null;
+      _openQty = 1;
+    });
     if (err != null) {
       Feel.deny();
       context.snack(err, error: true);
       return;
     }
     Feel.collect();
-    context.snack('${def.emoji} ${def.name} unpacked.');
+    context.snack(
+      '${def.emoji} ${def.name}${qty > 1 ? ' ×$qty' : ''} unpacked.',
+    );
   }
+}
+
+/// A number box for "how many to open": typing is clamped to 1..[max] and
+/// reported live; the − / + / Max buttons beside it feed [value] back in.
+class _QtyField extends StatefulWidget {
+  final int value;
+  final int max;
+  final ValueChanged<int> onChanged;
+
+  const _QtyField({
+    required this.value,
+    required this.max,
+    required this.onChanged,
+  });
+
+  @override
+  State<_QtyField> createState() => _QtyFieldState();
+}
+
+class _QtyFieldState extends State<_QtyField> {
+  late final TextEditingController _c = TextEditingController(
+    text: '${widget.value}',
+  );
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    // Leaving the box with it empty or out of range snaps back to a valid number.
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _c.text = '${widget.value}';
+    });
+  }
+
+  @override
+  void didUpdateWidget(_QtyField old) {
+    super.didUpdateWidget(old);
+    // The buttons changed the number: show it (unless the typed text already
+    // means the same thing, so the cursor is not yanked while typing).
+    if (int.tryParse(_c.text) != widget.value && !_focus.hasFocus) {
+      _c.text = '${widget.value}';
+    } else if (_focus.hasFocus && int.tryParse(_c.text) != widget.value) {
+      _c.text = '${widget.value}';
+      _c.selection = TextSelection.collapsed(offset: _c.text.length);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6),
+    decoration: BoxDecoration(
+      color: UiPalette.tan.withValues(alpha: 0.18),
+      borderRadius: vr(10),
+    ),
+    child: TextField(
+      controller: _c,
+      focusNode: _focus,
+      textAlign: TextAlign.center,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      style: Ui.value(size: 16).copyWith(color: UiPalette.text),
+      cursorColor: UiPalette.accent,
+      decoration: const InputDecoration(
+        isDense: true,
+        filled: false,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        contentPadding: EdgeInsets.symmetric(vertical: 9),
+      ),
+      onChanged: (t) {
+        final n = int.tryParse(t);
+        if (n == null) return;
+        widget.onChanged(n.clamp(1, widget.max));
+      },
+    ),
+  );
 }

@@ -1,0 +1,68 @@
+<!doctype html><meta charset="utf-8"><title>Grove owl nature layer (ferns)</title>
+<style>body{background:#2a2a2a;margin:0}#g{display:grid;grid-template-columns:repeat(4,420px);gap:0}canvas{width:420px;height:420px}</style>
+<div id="g"></div><script>
+/*DATA*/
+const S=840;
+const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const cvs=[];let pending=0;
+for(const st in DATA)for(const v in DATA[st].views){
+  const c=document.createElement('canvas');c.width=S;c.height=S;document.getElementById('g').appendChild(c);
+  const im=new Image();pending++;im.onload=()=>{pending--;if(!pending)draw(0)};im.src=DATA[st].views[v].img;
+  cvs.push({c,im,els:DATA[st].views[v].els.filter(e=>e.v.some(q=>q)).sort((a,b)=>b.z-a.z)});
+}
+const lerp=(a,b,t)=>a+(b-a)*t;
+function pt(P,t){const f=t*(P.length-1),i=Math.min(P.length-2,Math.floor(f)),u=f-i;return[lerp(P[i][0],P[i+1][0],u),lerp(P[i][1],P[i+1][1],u)]}
+// one lanceolate pinna with midvein + side veins
+function pinna(x,bx,by,dx,dy,len,wid,shade,t){
+  const L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,nx=-uy,ny=ux;
+  const tx=bx+ux*len,ty=by+uy*len;
+  const g=x.createLinearGradient(bx,by,tx,ty);
+  g.addColorStop(0,shade?'#245c2c':'#2c6e34');g.addColorStop(.55,shade?'#3f8a3c':'#58a846');g.addColorStop(1,shade?'#7cc058':'#b4e47c');
+  x.beginPath();x.moveTo(bx,by);
+  x.bezierCurveTo(bx+ux*len*.25+nx*wid,by+uy*len*.25+ny*wid,bx+ux*len*.7+nx*wid*.8,by+uy*len*.7+ny*wid*.8,tx,ty);
+  x.bezierCurveTo(bx+ux*len*.7-nx*wid*.8,by+uy*len*.7-ny*wid*.8,bx+ux*len*.25-nx*wid,by+uy*len*.25-ny*wid,bx,by);
+  x.fillStyle=g;x.fill();x.lineWidth=.9;x.strokeStyle='rgba(14,46,20,.65)';x.stroke();
+  x.beginPath();x.moveTo(bx,by);x.lineTo(bx+ux*len*.94,by+uy*len*.94);x.strokeStyle='rgba(226,250,170,.6)';x.lineWidth=1.1;x.stroke();
+  x.beginPath();for(let k=1;k<5;k++){const q=k/5,px=bx+ux*len*q,py=by+uy*len*q,w=wid*.8*(1-q*.55);
+    x.moveTo(px,py);x.lineTo(px+nx*w+ux*w*.8,py+ny*w+uy*w*.8);x.moveTo(px,py);x.lineTo(px-nx*w+ux*w*.8,py-ny*w+uy*w*.8)}
+  x.strokeStyle='rgba(222,250,170,.30)';x.lineWidth=.7;x.stroke();
+}
+function frond(x,e,t,seed){
+  const P=e.pts.map(p=>[p[0]*S,p[1]*S]);
+  const sw=Math.sin(t*1.4+seed*1.7)*.035;                                  // sway about the base
+  const [ox,oy]=P[0];const ca=Math.cos(sw),sa=Math.sin(sw);
+  const Q=P.map(([px,py],i)=>{const k=i/5;const rx=px-ox,ry=py-oy;return[ox+(rx*ca-ry*sa)*1,oy+(rx*sa+ry*ca)*1+Math.sin(t*2+seed+i)*1.2*k]});
+  // midrib
+  x.lineCap='round';x.beginPath();for(let i=0;i<=24;i++){const [px,py]=pt(Q,i/24);i?x.lineTo(px,py):x.moveTo(px,py)}
+  x.strokeStyle='#3c7a30';x.lineWidth=2.6;x.stroke();
+  const svl=Math.hypot(e.sv[0],e.sv[1])*S;
+  const M=Math.max(10,e.n*2+4);
+  const Ltot=Q.reduce((s,p,i)=>i?s+Math.hypot(p[0]-Q[i-1][0],p[1]-Q[i-1][1]):0,0);
+  for(let i=1;i<=M;i++){
+    const tt=i/(M+1);const vi=Math.min(5,Math.round(tt*5));if(!e.v[vi])continue;
+    const [bx,by]=pt(Q,tt),[b2x,b2y]=pt(Q,Math.min(1,tt+.04));let tx=b2x-bx,ty=b2y-by;const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
+    let px=-ty,py=tx;
+    let sx=e.sv[0],sy=e.sv[1];const sl=Math.hypot(sx,sy);
+    const reachBase=Math.max(svl*1.15,Ltot*.13);
+    const shape=Math.sin(Math.PI*Math.min(1,.2+.8*(1-tt)))*(1-.25*tt);
+    const len=reachBase*shape*(.9+.2*rnd(seed*31+i));
+    for(const sg of [-1,1]){
+      let dirx,diry;
+      if(sl>Ltot*.04){const ssx=sx/sl*sg,ssy=sy/sl*sg;dirx=ssx*.85+tx*(.62-.25*tt);diry=ssy*.85+ty*(.62-.25*tt)}
+      else{dirx=px*sg*.8+tx*.7;diry=py*sg*.8+ty*.7}
+      const fl=Math.sin(t*2.2+seed+i*.7+sg)*.05;const c=Math.cos(fl),s=Math.sin(fl);
+      const dx=dirx*c-diry*s,dy=dirx*s+diry*c;
+      pinna(x,bx,by,dx,dy,len,Math.max(2.2,len*.2),sg<0,tt);
+    }
+  }
+  // tip pinna
+  const [tx0,ty0]=Q[5],[tx1,ty1]=Q[4];const dd=Math.hypot(tx0-tx1,ty0-ty1)||1;
+  if(e.v[5])pinna(x,tx0,ty0,(tx0-tx1)/dd,(ty0-ty1)/dd,Math.max(8,Ltot*.07),Math.max(2,Ltot*.012),false,1);
+}
+function draw(ms){const t=ms/1000;
+  for(const v of cvs){if(!v.im.complete)continue;const x=v.c.getContext('2d');x.clearRect(0,0,S,S);x.drawImage(v.im,0,0,S,S);
+    v.els.forEach((e,i)=>frond(x,e,t,i+1))}
+}
+function frameLoop(ms){draw(ms);requestAnimationFrame(frameLoop)}
+if(location.hash!=="#static")requestAnimationFrame(frameLoop);
+</script>

@@ -684,7 +684,9 @@ List<String> describeAbilityEffect(AbilityEffect e) {
         'attack.',
       );
     case AbilityEffectKind.haste:
-      out.add('The target acts more often for ${_turns(t)}: +${_pct(v)} speed.');
+      out.add(
+        'The target acts more often for ${_turns(t)}: +${_pct(v)} speed.',
+      );
     case AbilityEffectKind.selfDefDown:
       out.add(
         'COST: the user loses ${_pct(v)} defense for ${_turns(t)} — no '

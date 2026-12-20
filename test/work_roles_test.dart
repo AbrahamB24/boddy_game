@@ -48,14 +48,6 @@ void main() {
       }
       // And the trip posts still read what they amplify — the thing the first
       // logistics got in the way of.
-      expect(
-        kFallbackBuildingDefs['warehouse']!.workshops.single.stat,
-        CreatureStat.carry,
-      );
-      expect(
-        kFallbackBuildingDefs['smokehouse']!.workshops.single.stat,
-        CreatureStat.gathering,
-      );
     });
 
     test('carry is civilian but not a work role', () {
@@ -122,11 +114,6 @@ void main() {
               .workshops
               .firstWhere((w) => w.resource == output)
               .stat;
-      expect(statOf('warehouse', WorkshopRole.kExpCarry), CreatureStat.carry);
-      expect(
-        statOf('smokehouse', WorkshopRole.kExpGoods),
-        CreatureStat.gathering,
-      );
       // The Scout Post runs ONE combined post; the rule holds for the seat's
       // own stat as well as for each part (checked just below).
       for (final w in kFallbackBuildingDefs['scout_post']!.workshops) {
@@ -190,12 +177,14 @@ void main() {
       );
     });
 
-    test('the Caravanserai is the Scout Post on the other road', () {
+    test('the Trade Center\'s transport post is the Scout Post on the other road', () {
       // User 2026-07-30: "karawansarei gleich wie scout post. Geschwindigkeit,
       // carry etc. in einen Effekt packen mit den gleichen Monster." One seat,
       // one hire list, a dial per part — and its OWN buckets, so a drover
       // never shortens a hunt.
-      final post = kFallbackBuildingDefs['caravanserai']!.workshops.single;
+      final post = kFallbackBuildingDefs['trading_post']!.workshops.firstWhere(
+        (w) => w.resource == WorkshopRole.kCaravan,
+      );
       expect(post.isCombined, isTrue);
       expect(post.resource, WorkshopRole.kCaravan);
       expect(post.mults.keys.toSet(), {'carry', 'travel'});
@@ -219,10 +208,10 @@ void main() {
     });
 
     test('an ordinary post still yields exactly one output', () {
-      final role = kFallbackBuildingDefs['warehouse']!.workshops.single;
+      final role = kFallbackBuildingDefs['trading_post']!.workshops.first;
       expect(role.isCombined, isFalse);
       final out = role.contribution((_) => 100, 1);
-      expect(out.keys, [WorkshopRole.kExpCarry]);
+      expect(out.keys, [WorkshopRole.kTradeRate]);
       expect(out.values.single, closeTo(100 * role.mult, 1e-9));
     });
 
@@ -243,11 +232,6 @@ void main() {
       // translation is scoped to the three trips it was written for, or a store
       // authored in authoring would silently be staffed by carriers.
       expect(parsed(WorkshopRole.kStorageRoom), CreatureStat.logistics);
-    });
-
-    test('gathering now has a building too — the smokehouse', () {
-      // It used to be the one work stat that only worked on the MAP.
-      expect(stationable(), contains(CreatureStat.gathering));
     });
 
     test('their outputs are systems, not stockpile resources', () {
@@ -279,8 +263,6 @@ void main() {
       for (final (id, output) in [
         ('healing_hut', WorkshopRole.kHealSpeed),
         ('trading_post', WorkshopRole.kTradeRate),
-        ('warehouse', WorkshopRole.kExpCarry),
-        ('smokehouse', WorkshopRole.kExpGoods),
       ]) {
         final mult = multOf(id, output);
         expect(mult, greaterThan(0), reason: id);
@@ -290,7 +272,7 @@ void main() {
       // The Scout Post obeys it too, whether it runs the two older
       // single-purpose posts or the combined post with its three dials. A dial
       // may be 0 — that is how one PART of a combined post is switched off (the
-      // Scout Post leaves the goods yield to the Smokehouse) — but never large,
+      // Scout Post leaves the goods yield at 0) — but never large,
       // and never all of them at once.
       for (final w in kFallbackBuildingDefs['scout_post']!.workshops) {
         final dials = w.isCombined ? w.mults : {w.resource: w.mult};

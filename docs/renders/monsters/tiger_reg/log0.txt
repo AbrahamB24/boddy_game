@@ -1,0 +1,11 @@
+00:23.141  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_reg\tiger_s0_q.png'
+00:24.859  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_reg\tiger_s0_side.png'
+register front: IoU 0.774 scale 1.202
+register back: IoU 0.733 scale 1.183
+register side: IoU 0.569 scale 1.130
+painted: faces 12050, stripe 2417, cream 2461
+wrote docs/renders/monsters/tiger_reg\tiger_s0_q.png 360 x 360
+wrote docs/renders/monsters/tiger_reg\tiger_s0_side.png 360 x 360
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

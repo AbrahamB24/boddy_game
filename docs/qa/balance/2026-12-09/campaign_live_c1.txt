@@ -1,0 +1,23 @@
+campaign live_c1  pathovr=-
+node party foes(avg lv) | ONLY: lv, first-try win, attempts | SIDE(+2): lv, win, hp
+ 1  1 umbros:1                           (1.0) | ONLY Lv1.0  88% 1.4x | SIDE Lv3.0  91% 41%
+ 2  1 droplet:2                          (2.0) | ONLY Lv2.0 100% 1.0x | SIDE Lv4.0 100% 19%
+ 3  1 shadowmouse:3                      (3.0) | ONLY Lv2.0  93% 1.1x | SIDE Lv4.0  95% 30%
+ 4  1 nightblade:3                       (3.0) | ONLY Lv3.0  83% 1.4x | SIDE Lv5.0  93% 39%
+ 5  1 thornwood:4                        (4.0) | ONLY Lv4.0  92% 1.1x | SIDE Lv6.0  97% 24%
+ 6  2 vineguard:6                        (6.0) | ONLY Lv4.0  88% 1.3x | SIDE Lv6.0  93% 34%
+ 7  2 prismalynx:5                       (5.0) | ONLY Lv5.0 100% 1.0x | SIDE Lv7.0 100% 19%
+ 8  2 glimmergnaw:6                      (6.0) | ONLY Lv5.0  98% 1.0x | SIDE Lv7.0 100% 12%
+ 9  2 waveshark:8                        (8.0) | ONLY Lv5.0 100% 1.0x | SIDE Lv7.0 100% 17%
+10  2 vineguard:8                        (8.0) | ONLY Lv5.0  82% 1.5x | SIDE Lv7.0  90% 37%
+11  2 glimmergnaw:10                     (10.0) | ONLY Lv6.0  90% 1.2x | SIDE Lv8.0  98% 18%
+12  2 shadowmouse:8                      (8.0) | ONLY Lv6.0 100% 1.0x | SIDE Lv8.0  98% 21%
+13  2 vineguard:9                        (9.0) | ONLY Lv7.0  83% 1.4x | SIDE Lv9.0  96% 29%
+14  2 thornwood:9                        (9.0) | ONLY Lv7.0  99% 1.0x | SIDE Lv9.0 100% 16%
+15  2 droplet:10+emberkit:10             (10.0) | ONLY Lv7.0  53% 2.9x | SIDE Lv9.0  69% 49%
+16  3 sprout:10+tidelord:10              (10.0) | ONLY Lv8.0  48% 3.4x | SIDE Lv10.0  97% 25%
+17  3 tidelord:10+nightblade:10          (10.0) | ONLY Lv8.0  56% 3.5x | SIDE Lv10.0  99% 23%
+18  3 prismalynx:10+emberkit:10          (10.0) | ONLY Lv8.0  83% 1.5x | SIDE Lv10.0  99% 20%
+19  3 waveshark:10+glimmergnaw:10        (10.0) | ONLY Lv8.8  83% 1.6x | SIDE Lv10.0 100% 13%
+20B 3 solarion:12+vineguard:10           (11.0) | ONLY Lv9.0   9% 10.0x | SIDE Lv10.0  48% 72%
+only-player stuck (12 tries lost) events: 126 over 120 campaigns

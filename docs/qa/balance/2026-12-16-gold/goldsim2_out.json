@@ -1,0 +1,158 @@
+{
+ "A aktiv, ohne Gilde — vorher": {
+  "total": 5263,
+  "perDay": 752,
+  "byDay": [
+   472,
+   828,
+   1458,
+   272,
+   538,
+   842,
+   855
+  ],
+  "parts": {
+   "aufgaben": 268,
+   "truhe": 161,
+   "sterne": 858,
+   "ziele": 195,
+   "burg": 282,
+   "haeuser": 204,
+   "trip": 48,
+   "survival": 3227,
+   "gildenboss": 0,
+   "turm": 0,
+   "geschenk": 20
+  }
+ },
+ "A aktiv, ohne Gilde — nachher": {
+  "total": 2793,
+  "perDay": 399,
+  "byDay": [
+   352,
+   408,
+   558,
+   272,
+   346,
+   422,
+   437
+  ],
+  "parts": {
+   "aufgaben": 268,
+   "truhe": 161,
+   "sterne": 908,
+   "ziele": 195,
+   "burg": 282,
+   "haeuser": 204,
+   "trip": 48,
+   "survival": 707,
+   "gildenboss": 0,
+   "turm": 0,
+   "geschenk": 20
+  }
+ },
+ "B aktiv, Solo-Gilde — vorher": {
+  "total": 8802,
+  "perDay": 1257,
+  "byDay": [
+   472,
+   828,
+   1458,
+   272,
+   538,
+   842,
+   4393
+  ],
+  "parts": {
+   "aufgaben": 268,
+   "truhe": 161,
+   "sterne": 858,
+   "ziele": 195,
+   "burg": 282,
+   "haeuser": 204,
+   "trip": 48,
+   "survival": 3227,
+   "gildenboss": 3329,
+   "turm": 210,
+   "geschenk": 20
+  }
+ },
+ "B aktiv, Solo-Gilde — nachher": {
+  "total": 3303,
+  "perDay": 472,
+  "byDay": [
+   352,
+   408,
+   558,
+   272,
+   346,
+   422,
+   947
+  ],
+  "parts": {
+   "aufgaben": 268,
+   "truhe": 161,
+   "sterne": 908,
+   "ziele": 195,
+   "burg": 282,
+   "haeuser": 204,
+   "trip": 48,
+   "survival": 707,
+   "gildenboss": 300,
+   "turm": 210,
+   "geschenk": 20
+  }
+ },
+ "C aktiv, volle Gilde (10) — vorher": {
+  "total": 6373,
+  "perDay": 910,
+  "byDay": [
+   472,
+   828,
+   1458,
+   272,
+   538,
+   842,
+   1965
+  ],
+  "parts": {
+   "aufgaben": 268,
+   "truhe": 161,
+   "sterne": 858,
+   "ziele": 195,
+   "burg": 282,
+   "haeuser": 204,
+   "trip": 48,
+   "survival": 3227,
+   "gildenboss": 900,
+   "turm": 210,
+   "geschenk": 20
+  }
+ },
+ "C aktiv, volle Gilde (10) — nachher": {
+  "total": 3453,
+  "perDay": 493,
+  "byDay": [
+   352,
+   408,
+   558,
+   272,
+   346,
+   422,
+   1097
+  ],
+  "parts": {
+   "aufgaben": 268,
+   "truhe": 161,
+   "sterne": 908,
+   "ziele": 195,
+   "burg": 282,
+   "haeuser": 204,
+   "trip": 48,
+   "survival": 707,
+   "gildenboss": 450,
+   "turm": 210,
+   "geschenk": 20
+  }
+ }
+}

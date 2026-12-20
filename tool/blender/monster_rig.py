@@ -260,7 +260,7 @@ def bake(build_rig, table, out, views='front', samples=24, scale=1.0, map_k=1.3,
             shadow_obj = gb.contact_shadow(0)
             shadow_obj.scale = (shadow[0], shadow[1], 1)
             shadow_obj.location = (shadow[2], 0, 0.004)
-            battle = {k: v for k, v in table.items() if k not in map_anims or k == 'idle'}
+            battle = {k: v for k, v in table.items() if k not in map_anims or k in ('idle', 'calm')}
             gb.ANIMS = battle
             cam_loc = gb.battle_camera(rig, gb.VIEWS[view])
             gb.lights(cam_loc, Vector((0, 0, 0.5)), 0.25)

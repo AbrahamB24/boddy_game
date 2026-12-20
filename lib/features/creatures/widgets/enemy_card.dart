@@ -170,10 +170,9 @@ class _EnemyCardFace extends StatelessWidget {
                             child: Text(
                               e.name,
                               maxLines: 1,
-                              style: Ui.title(size: 19 * s).copyWith(
-                                color: Colors.white,
-                                shadows: _edge,
-                              ),
+                              style: Ui.title(
+                                size: 19 * s,
+                              ).copyWith(color: Colors.white, shadows: _edge),
                             ),
                           ),
                         ),
@@ -190,10 +189,7 @@ class _EnemyCardFace extends StatelessWidget {
               Positioned(
                 left: 7 * s,
                 top: 6 * s,
-                child: Text(
-                  element.emoji,
-                  style: TextStyle(fontSize: 22 * s),
-                ),
+                child: Text(element.emoji, style: TextStyle(fontSize: 22 * s)),
               ),
               Positioned(
                 right: 7 * s,
@@ -220,10 +216,9 @@ class _EnemyCardFace extends StatelessWidget {
                       offset: Offset(0, -5 * s),
                       child: Text(
                         'Lv ${e.level}',
-                        style: Ui.dim(size: 11 * s).copyWith(
-                          color: Colors.white,
-                          shadows: _edge,
-                        ),
+                        style: Ui.dim(
+                          size: 11 * s,
+                        ).copyWith(color: Colors.white, shadows: _edge),
                       ),
                     ),
                   ],
@@ -254,7 +249,9 @@ Widget _turnBadge(double s) => Container(
     color: UiPalette.gold,
     shape: BoxShape.circle,
     border: Border.all(color: const Color(0xFF061219), width: 1.5),
-    boxShadow: const [BoxShadow(color: Color(0x99000000), offset: Offset(0, 2))],
+    boxShadow: const [
+      BoxShadow(color: Color(0x99000000), offset: Offset(0, 2)),
+    ],
   ),
   child: PixelIcon(
     Icons.swap_horiz,
@@ -262,7 +259,6 @@ Widget _turnBadge(double s) => Container(
     color: const Color(0xFF061219),
   ),
 );
-
 
 /// The BACK of an [EnemyCard]: what beats this foe, what it hits hard, its
 /// combat stats and its moves — the few facts that decide a team. Fills the
@@ -282,13 +278,15 @@ class EnemyCardBack extends StatelessWidget {
     Widget label(String t) => Text(
       t.toUpperCase(),
       maxLines: 1,
-      style: Ui.label(size: 10).copyWith(
-        color: UiPalette.textSoft,
-        letterSpacing: 0.8,
-      ),
+      style: Ui.label(
+        size: 10,
+      ).copyWith(color: UiPalette.textSoft, letterSpacing: 0.8),
     );
     Widget types(List<CreatureElement> list, Color ring) => list.isEmpty
-        ? Text('—', style: Ui.value(size: 13).copyWith(color: UiPalette.textFaint))
+        ? Text(
+            '—',
+            style: Ui.value(size: 13).copyWith(color: UiPalette.textFaint),
+          )
         : Wrap(
             spacing: 3,
             runSpacing: 3,
@@ -355,12 +353,17 @@ class EnemyCardBack extends StatelessWidget {
                             e.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Ui.title(size: 15).copyWith(color: UiPalette.text),
+                            style: Ui.title(
+                              size: 15,
+                            ).copyWith(color: UiPalette.text),
                           ),
                         ),
                         const SizedBox(width: 4),
                         // The type icon, top right.
-                        Text(element.emoji, style: const TextStyle(fontSize: 17)),
+                        Text(
+                          element.emoji,
+                          style: const TextStyle(fontSize: 17),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 6),

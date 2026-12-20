@@ -74,13 +74,15 @@ void main() {
     test('settlement', () {
       expect(kBaseExpeditionSlots, 0);
       expect(kBaseCaravanSlots, 0);
-      expect(kBaseBuildSlots, 1);
+      // 1 → 2 (2026-12-16, docs/balancing.md §13): several builds in parallel.
+      expect(kBaseBuildSlots, 2);
       // 0 → 1 in the build-curve pass (2026-11-28b, docs/balancing.md §11):
       // one pre-paid build in line keeps the site busy between check-ins.
       expect(kBaseQueueSlots, 1);
-      // The global level curves of the same pass.
-      expect(kBuildingCostGrowth, 1.5);
-      expect(kBuildingTimeGrowth, 2.0);
+      // The global level curves: ×1.5/×2.0 (2026-11-28b) → ×1.35/×1.8
+      // (2026-12-16, §13, era-I cap level 10).
+      expect(kBuildingCostGrowth, 1.35);
+      expect(kBuildingTimeGrowth, 1.8);
       expect(kIdleBasePoints, 20);
       expect(kIdleBaseGrowth, closeTo(0.3, 1e-9));
       // The +50 %/level curve: L1 ×1, L2 ×1.5, L5 ×3.

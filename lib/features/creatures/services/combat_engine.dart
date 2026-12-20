@@ -742,7 +742,7 @@ class CombatEngine extends ChangeNotifier {
       playerField[slot] = target;
       _sendIn(target);
       lastEvents.clear();
-    lastAbility = null;
+      lastAbility = null;
       actionSeq++;
       lastAction = '🔄 ${target.name} steps up!';
       // Resume whatever the empty slot interrupted — the end of a turn, or
@@ -799,7 +799,7 @@ class CombatEngine extends ChangeNotifier {
       enemyField[slot] = target;
       _sendIn(target);
       lastEvents.clear();
-    lastAbility = null;
+      lastAbility = null;
       actionSeq++;
       lastAction = '🔄 ${target.name} steps up!';
       _advanceIfPending();
@@ -1667,9 +1667,7 @@ class CombatEngine extends ChangeNotifier {
     final def =
         math.max(1.0, target.effectiveDefense) * CombatTuning().defenseWeight;
     final b = GameTuning.i.raw(Dials.defenseRefBlend).clamp(0.0, 1.0);
-    final m = b == 0
-        ? atk
-        : (1 - b) * atk + b * referenceStat(actor.level);
+    final m = b == 0 ? atk : (1 - b) * atk + b * referenceStat(actor.level);
     return atk * (m / (m + def));
   }
 
@@ -1703,7 +1701,8 @@ class CombatEngine extends ChangeNotifier {
     final critMult = !deterministicCombat && rng.nextDouble() < critChance
         ? GameTuning.i.raw(Dials.critMultiplier)
         : 1.0;
-    final variance = 0.85 + rng.nextDouble() * 0.15;
+    // No spread in a deterministic fight: the same hit does the same damage.
+    final variance = deterministicCombat ? 1.0 : 0.85 + rng.nextDouble() * 0.15;
     final raw = (basis * stab * typeMult * critMult * variance).floor();
     // The cap is now OFF by default (user 2026-08-29: "es soll keine Grenze
     // geben" — a big enough level gap made every move land on the exact
@@ -1789,7 +1788,7 @@ class CombatEngine extends ChangeNotifier {
       final status = actor.mainStatus!;
       final dot = actor.tickStatusEndOfRound(_statusRng);
       lastEvents.clear();
-    lastAbility = null;
+      lastAbility = null;
       actionSeq++;
       if (dot > 0) {
         lastEvents.add(CombatEvent(target: actor, actor: actor, amount: dot));

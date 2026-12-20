@@ -7931,152 +7931,11 @@ def training_grounds(w, h):
     tufts('tgtuft', 0, 0, w - 0.4, h - 0.4)
 
 
-def workshop(w, h):
-    """Workshop — a master's shed, and the ring of stones it is named for.
-
-    ONE worker at first, one more each level, crafting `research`. So it is
-    not a manufactory: it is one person's bench, and what it shows is THINKING
-    made physical — a drawing board with a plan pinned to it, a pole lathe, a
-    half-built mechanism of gears that is plainly not finished.
-
-    The id is `thinker_circle`, which is older than the name and better than
-    it. The ring of low stones outside is that name kept: somewhere to sit and
-    work a problem, which is the other half of the trade.
-    """
-    # No plinth and no stone sill (user 2026-08-20: "keine Bodenplatten") —
-    # every z below is the old plinth (0.15) or sill-top (0.41) height with
-    # that base subtracted back out.
-    hw, hh_ = w / 2, h / 2
-    bw, bd = w - 1.2, h - 1.75
-    hx, hy = -0.15, hh_ - bd / 2 - 0.4
-    half_timber('wswall', hx, hy, 0.0, bw, bd, 1.05, bays=5)
-    roof_z = 1.05
-    shingle_gable('wsroof', hx, hy, roof_z, bw, bd, 1.0, overhang=0.3,
-                  rows=24, ridge_along='x')
-    ridge_crest('wscrest', hx, hy, roof_z + 0.96, bw + 0.5, axis='x')
-    moss('wsmoss', hx, hy, roof_z, bw * 0.6, bd * 0.6, 0.5, overhang=0.0,
-         patches=7)
-    face = hy - bd / 2
-    dagged('wsdag', hx, face - 0.32, roof_z, bw + 0.6)
-    gable_boards('wsgab', hx, face - 0.28, roof_z, bw + 0.55, 0.92, axis='x')
-    weathervane('wsvane', hx + bw / 2 + 0.06, hy, roof_z + 1.0, 0.42)
-    chimney('wschim', hx - bw / 2 + 0.22, hy + 0.34, 0, 0.28, roof_z + 0.9)
-    smoke('wssmoke', hx - bw / 2 + 0.22, hy + 0.34, roof_z + 0.96, h=0.7)
-    # OPEN-FRONTED: you have to be able to see the bench, or the building is
-    # a shed with a weathervane.
-    box('wsdark', hx, face + 0.14, 0.0, bw - 0.55, 0.1, 1.0, mat('dark'))
-    for s_ in (-1, 1):
-        carved_post(f'wsp{s_}', hx + s_ * (bw / 2 - 0.16), face, 0.0, 1.05)
-    box('wslint', hx, face, 1.03, bw - 0.06, 0.2, 0.14, mat('oak_light'))
-    leaded_window('wswinx', hx + bw / 2, hy + 0.14, 0.37, 0.26, 0.32,
-                  facing='x', open=True)
-    hanging_sign('wssign', hx + bw / 2 + 0.1, hy - 0.28, 0.84, w=0.34,
-                 facing='x')
-    for s_ in (-1, 1):
-        sconce(f'wslamp{s_}', hx + s_ * (bw / 2 - 0.3), face, 0.75)
-
-    # ── THE DRAWING BOARD: a plan, pinned, at an angle ──
-    dx, dy = hx + 0.5, face - 0.02
-    for s_ in (-1, 1):
-        cyl(f'wsdl{s_}', dx + s_ * 0.26, dy - 0.1, 0.0, 0.035, 0.62,
-            sides=8, key='oak')
-    board = box('wsboard', dx, dy - 0.14, 0.57, 0.66, 0.5, 0.05,
-                mat('oak_light'))
-    board.rotation_euler = (0.62, 0, 0)
-    plan = box('wsplan', dx, dy - 0.17, 0.63, 0.54, 0.4, 0.02, mat('linen'))
-    plan.rotation_euler = (0.62, 0, 0)
-    for i in range(3):
-        ln = box(f'wsline{i}', dx - 0.16 + i * 0.16, dy - 0.19, 0.65, 0.02,
-                 0.3, 0.01, mat('steel_dark'))
-        ln.rotation_euler = (0.62, 0, 0)
-
-    # ── THE POLE LATHE: a springy pole, a cord, a treadle ──
-    lx, ly = hx - 0.62, face - 0.06
-    for s_ in (-1, 1):
-        cyl(f'wsll{s_}', lx + s_ * 0.32, ly, 0.0, 0.045, 0.52, sides=8,
-            key='oak')
-    box('wsbed', lx, ly, 0.51, 0.85, 0.24, 0.09, mat('oak'))
-    cyl('wswork', lx, ly, 0.60, 0.07, 0.62, sides=10, axis='x',
-        key='oak_light')
-    pole = box('wspole', lx, ly + 0.1, 1.35, 0.05, 0.05, 1.15, mat('root'))
-    pole.rotation_euler = (0.34, 0, 0)
-    catenary('wscord', (lx, ly - 0.16, 1.37), (lx, ly - 0.06, 0.35), sag=0.04,
-             r=0.014, key='straw')
-    box('wstreadle', lx, ly - 0.18, 0.0, 0.5, 0.14, 0.05, mat('oak_light'))
-    straw_scatter('wsshav', lx, ly - 0.34, 0.0, 0.34, n=10, key='oak_light')
-
-    # ── THE MECHANISM: gears, and plainly not finished ──
-    gx, gy = hw - 0.62, -hh_ + 1.15
-    box('wstable', gx, gy, 0.0, 0.62, 0.5, 0.4, mat('oak'))
-    box('wstabletop', gx, gy, 0.40, 0.74, 0.6, 0.06, mat('oak_light'))
-    for i, (ox, oy, r_) in enumerate(((-0.12, 0.0, 0.15), (0.14, 0.06, 0.1))):
-        wheel = lathe(f'wsgear{i}', gx + ox, gy + oy, 0.46,
-                      [(r_ * 0.24, 0.0), (r_, 0.02), (r_, 0.05),
-                       (r_ * 0.24, 0.07)], sides=12, key='steel')
-        for k in range(9):
-            a = 2 * math.pi * k / 9
-            _at(box(f'wstooth{i}{k}', 0, 0, 0, 0.045, 0.035, 0.05,
-                    mat('steel_dark')),
-                gx + ox + r_ * 1.06 * math.cos(a),
-                gy + oy + r_ * 1.06 * math.sin(a), 0.495, 0, 0, a)
-        _ = wheel
-    cyl('wsaxle', gx - 0.12, gy, 0.46, 0.022, 0.2, sides=6, key='steel_dark')
-    box('wscal', gx + 0.26, gy - 0.16, 0.46, 0.2, 0.06, 0.03, mat('gold'))
-
-    # ── THE THINKER CIRCLE: what the id remembers ──
-    cx_, cy_ = -hw + 0.85, -hh_ + 0.95
-    for i in range(6):
-        a = 2 * math.pi * i / 6 + 0.4
-        crag(f'wsring{i}', cx_ + 0.62 * math.cos(a), cy_ + 0.62 * math.sin(a),
-             0.0, 0.26, 0.24, 0.3 + 0.1 * _hash01(f'ws{i}'), key='rock',
-             seed=40 + i)
-    paving('wscpav', cx_, cy_, 0.0, 1.0, 1.0, key_a='ashlar',
-           key_b='ashlar_dark', tile=0.16)
-    lathe('wsdial', cx_, cy_, 0.01, [(0.2, 0.0), (0.18, 0.1)], sides=10,
-          key='limestone')
-    gn = box('wsgnomon', cx_, cy_, 0.11, 0.05, 0.16, 0.22, mat('steel'))
-    gn.rotation_euler = (0.5, 0, 0)
-
-    # ── Somebody works here ──
-    for i in range(2):
-        box(f'wsshelf{i}', hx - bw / 2 + 0.28, hy + 0.2, 0.19 + i * 0.34,
-            0.34, 0.6, 0.06, mat('oak_light'))
-        for k in range(3):
-            cyl(f'wsscroll{i}{k}', hx - bw / 2 + 0.28, hy + 0.02 + k * 0.18,
-                0.25 + i * 0.34, 0.04, 0.28, sides=7, axis='x', key='linen')
-    tool_rack('wstools', hx + bw / 2 + 0.04, hy + 0.5, 0.0, w=0.6,
-              facing='x')
-    barrel('wsbar', hw - 0.45, hh_ - 0.6, 0.0, r=0.16, h=0.34)
-    crate('wscr', -hw + 0.45, hh_ - 0.55, 0.0, s=0.32)
-    basket('wsbask', gx - 0.5, gy - 0.42, 0.0, fill='oak_light')
-    lantern('wslamp', hx, face - 0.16, 0.91, drop=0.14)
-    critter('wscrit', -0.15, -hh_ + 0.45, 0.0, angle=1.9, kind=2, scale=0.8)
-    perch_bird('wsbird', hx + 0.35, face - 0.24, roof_z + 1.0)
-    window_box('wswb', hx + bw / 2 + 0.02, hy + 0.14, 0.29, 0.4, facing='x',
-               bloom='bloom_blue')
-    flower_bed('wsbed', hw - 0.5, hh_ - 1.5, 0.0, 0.46, 0.32,
-               bloom='bloom_pink', n=5)
-    tufts('wstuft', 0, 0, w - 0.4, h - 0.4)
-
-
-# ── Roads ──────────────────────────────────────────────────
-# A road cell is not a building: it has no silhouette of its own and its whole
-# job is to JOIN. So it is not modelled once — it is modelled sixteen times, one
-# for each combination of neighbours it might have, and the game picks. Straight
-# runs, corners, tees and a crossroads all fall out of that; nothing has to be
-# authored per junction and nothing can be laid the wrong way round.
-#
-# ── Which way is which ──
-# The mask arrives in the GAME's directions (see road_tiles.dart), and the
-# game's +y is not Blender's. Under this camera +x runs down-right and +y runs
-# UP-right, while the Dart projection has +y running down-LEFT — so the game's
-# +y is Blender's −y. Flipped once, here, rather than at sixteen call sites.
-_ROAD_DIRS = ((1, 0), (0, -1), (-1, 0), (0, 1))   # game +x, +y, −x, −y
-
-ROAD_HALF_WIDTH = 0.28    # carriageway, in tiles: 0.56 wide, kerbs outside it
-ROAD_COBBLE = 0.046       # one stone — ~16 px at the shipping scale
+ROAD_HALF_WIDTH = 0.28
+ROAD_COBBLE = 0.046
 ROAD_KERB_H = 0.038
 ROAD_SURFACE_H = 0.03
+_ROAD_DIRS = ((1, 0), (0, -1), (-1, 0), (0, 1))
 
 
 def _road_covers(px, py, mask, hw=ROAD_HALF_WIDTH):
@@ -8195,7 +8054,7 @@ PRESETS = {
     # small_quarry.blend, a noticeably wider quarry face — 5 x 4, not 4 x 3).
     # id renamed app-wide alongside this; see building_definitions.dart's
     # camp loop and supabase/rename_small_quarry.sql for the live-DB side.
-    'small_quarry': (stone_camp, 5, 4),
+    'small_quarry': (stone_camp, 4, 4),
     'large_wood_camp': (wood_works, 4, 4),
     # The LARGE quarry: the same hole, bigger, with a second face.
     'large_stone_camp': (stone_camp, 4, 4),
@@ -8225,7 +8084,6 @@ PRESETS = {
     'marketplace': (marketplace, 4, 4),
     'refinery_e2': (clay_refinery, 4, 4),
     'training_grounds': (training_grounds, 3, 3),
-    'thinker_circle': (workshop, 3, 3),
     # Not a building — surveyed ground (5 x 5, matching building_definitions
     # .dart's gridW/gridH for building_plot). See building_plot() for why.
     'building_plot': (building_plot, 5, 5),

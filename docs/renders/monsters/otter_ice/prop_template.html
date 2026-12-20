@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Otter – realistische Eiskristalle</title>
+<style>
+body{margin:0;background:#0d1620;color:#d8ecf6;font:14px system-ui,sans-serif;text-align:center}
+h1{font-size:16px;margin:12px 0 2px}p{margin:2px 0 10px;opacity:.7}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.box{background:radial-gradient(ellipse at 50% 85%,#1d3346,#0a121a 72%);border-radius:10px;padding:6px}
+canvas{display:block;width:660px;height:540px}
+.cap{margin:4px 0 2px;font-weight:600}
+button{background:#1d3346;color:#d8ecf6;border:1px solid #3f6a8a;border-radius:6px;padding:6px 12px;margin:8px 4px;cursor:pointer}
+button.on{background:#2a86b4}
+</style></head><body>
+<h1>Otter – realistische Eiskristalle (3D-Glas, kein Voxel)</h1>
+<p>Links: Voxel-Kristalle (alt). Rechts: echte Eiskristalle (Lichtbrechung, Farbverlauf) mit Live-Glanz, Glitzern, Frostnebel und echten Schnurrhaaren.</p>
+<div class="row"><div class="box"><div class="cap">Alt: Voxel-Kristalle</div><canvas id="a" width="660" height="540"></canvas></div>
+<div class="box"><div class="cap">Neu: Eiskristalle + Live-Effekte</div><canvas id="b" width="660" height="540"></canvas></div></div>
+<div><button id="s1">Stufe 2</button><button id="s2" class="on">Stufe 3</button> <button id="fx" class="on">Live-Effekte an</button></div>
+<script>
+const D=__DATA__;
+const W=660,H=540,R=Math.random,TAU=Math.PI*2;
+for(const s of ['s1','s2']){const J=D[s].json;J.whisk=J.items.filter(i=>i.k=='w');J.items=J.items.filter(i=>i.k!='w');}
+function whiskers(c,J,t){c.save();c.lineCap='round';
+ J.whisk.forEach((w,i)=>{const sw=Math.sin(t*.0016+i*1.3)*2.4+Math.sin(t*.0043+i*2.1)*.9,tx=w.q[0]+sw*.5,ty=w.q[1]+sw,cx=w.c[0]+sw*.25,cy=w.c[1]+sw*.2;
+  const g=c.createLinearGradient(w.p[0],w.p[1],tx,ty);g.addColorStop(0,'rgba(250,252,255,.95)');g.addColorStop(.7,'rgba(240,248,255,.8)');g.addColorStop(1,'rgba(235,246,255,.12)');
+  c.strokeStyle='rgba(200,225,245,.22)';c.lineWidth=2.4;c.beginPath();c.moveTo(w.p[0],w.p[1]);c.quadraticCurveTo(cx,cy,tx,ty);c.stroke();
+  c.strokeStyle=g;c.lineWidth=1.05;c.beginPath();c.moveTo(w.p[0],w.p[1]);c.quadraticCurveTo(cx,cy,tx,ty);c.stroke();});c.restore();}
+let stage=2,fxOn=true,imgs={};
+const load=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=src;});
+Promise.all([1,2].flatMap(s=>[load(D['s'+s].full),load(D['s'+s].glass)])).then(a=>{imgs={1:[a[0],a[1]],2:[a[2],a[3]]};requestAnimationFrame(frame);});
+const ca=document.getElementById('a').getContext('2d'),cb=document.getElementById('b').getContext('2d');
+const setStage=s=>{stage=s;parts.length=0;document.getElementById('s1').className=s==1?'on':'';document.getElementById('s2').className=s==2?'on':'';};
+document.getElementById('s1').onclick=()=>setStage(1);document.getElementById('s2').onclick=()=>setStage(2);
+document.getElementById('fx').onclick=e=>{fxOn=!fxOn;e.target.className=fxOn?'on':'';};
+function view(J){let x0=170,x1=520,y0=300,y1=560;for(const it of [...J.items,...J.whisk]){for(const q of [it.p,it.q,it.a1,it.a2]){if(!q)continue;x0=Math.min(x0,q[0]-10);x1=Math.max(x1,q[0]+10);y0=Math.min(y0,q[1]-10);y1=Math.max(y1,q[1]+10);}}
+ const s=Math.min(W/(x1-x0),H/(y1-y0))*.96;return{s,tx:(W-(x1-x0)*s)/2-x0*s,ty:(H-(y1-y0)*s)/2-y0*s};}
+const parts=[];let last=0;
+function emit(dt,J){const em=J.items.filter(it=>it.k!='b'&&Math.hypot(it.q[0]-it.p[0],it.q[1]-it.p[1])>28);
+ let n=dt*60*.5;n=Math.floor(n)+(R()<n%1?1:0);
+ for(let i=0;i<n;i++){const it=em[(R()*em.length)|0];const f=.3+R()*.7;parts.push({k:'m',x:it.p[0]+(it.q[0]-it.p[0])*f,y:it.p[1]+(it.q[1]-it.p[1])*f,vx:(R()-.5)*7,vy:-(7+R()*13),r:9+R()*15,age:0,life:2.2+R()*1.8});}
+ let m=dt*60*.15;m=Math.floor(m)+(R()<m%1?1:0);for(let i=0;i<m;i++)parts.push({k:'f',x:150+R()*420,y:230+R()*40,vx:(R()-.5)*8,vy:6+R()*8,r:.9+R()*1.3,age:0,life:5+R()*4});}
+function drawParts(c,dt){c.save();c.globalCompositeOperation='lighter';
+ for(const p of parts){p.age+=dt;p.x+=p.vx*dt+Math.sin(p.age*1.6+p.y*.02)*dt*6;p.y+=p.vy*dt;const a=p.age/p.life;if(a>=1)continue;
+  if(p.k=='m'){const al=.12*Math.sin(Math.PI*a),r=p.r*(1+a*1.1);const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,'rgba(200,240,255,'+al+')');g.addColorStop(1,'rgba(120,200,240,0)');c.fillStyle=g;c.beginPath();c.arc(p.x,p.y,r,0,TAU);c.fill();}
+  else{c.fillStyle='rgba(235,250,255,'+(.8*Math.sin(Math.PI*a))+')';c.beginPath();c.arc(p.x,p.y,p.r,0,TAU);c.fill();}}
+ for(let i=parts.length-1;i>=0;i--)if(parts[i].age>=parts[i].life)parts.splice(i,1);c.restore();}
+function shimmer(c,J,t){c.save();c.globalCompositeOperation='lighter';
+ const gp=((t*.16)%1500)-250;
+ J.items.forEach((it,i)=>{const p=it.p,q=it.k=='b'?[it.p[0]+it.r*.2,it.p[1]-it.r*.8]:it.q;const L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L<6)return;
+  const cx=(p[0]+q[0])/2,cy=(p[1]+q[1])/2;
+  // inner light pulsing
+  const pu=.05+.04*Math.sin(t*.0023+i);const g=c.createRadialGradient(cx,cy,0,cx,cy,L*.8);g.addColorStop(0,'rgba(150,235,255,'+pu+')');g.addColorStop(1,'rgba(60,160,230,0)');c.fillStyle=g;c.beginPath();c.arc(cx,cy,L*.8,0,TAU);c.fill();
+  // travelling glint line along the crystal edge
+  const b=Math.exp(-Math.pow((cx*.9+cy*.5-gp)/70,2));if(b>.04&&it.k!='b'){const nx=-(q[1]-p[1])/L,ny=(q[0]-p[0])/L,o=(it.r||L*.07)*.35;c.strokeStyle='rgba(255,255,255,'+(.75*b)+')';c.lineWidth=1.8;c.beginPath();c.moveTo(p[0]+nx*o+(q[0]-p[0])*.1,p[1]+ny*o+(q[1]-p[1])*.1);c.lineTo(q[0]+nx*o*.2-(q[0]-p[0])*.06,q[1]+ny*o*.2-(q[1]-p[1])*.06);c.stroke();}
+  // sparkle at the tip
+  if(it.k!='b'){const ph=(t*.0006*(.6+(i%5)*.15)+i*.37)%1;if(ph<.16&&((i*7)%11)/11<.5){const a=Math.sin(ph/.16*Math.PI),s=(5+(i%4)*2)*a;c.strokeStyle='rgba(240,252,255,'+a+')';c.lineWidth=1.2;c.beginPath();c.moveTo(q[0]-s,q[1]);c.lineTo(q[0]+s,q[1]);c.moveTo(q[0],q[1]-s);c.lineTo(q[0],q[1]+s);c.stroke();c.fillStyle='rgba(255,255,255,'+a+')';c.beginPath();c.arc(q[0],q[1],1.6*a,0,TAU);c.fill();}}});
+ c.restore();}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now,S=D['s'+stage],J=S.json,V=view(J),[full,gl]=imgs[stage];
+ ca.setTransform(1,0,0,1,0,0);ca.clearRect(0,0,W,H);ca.setTransform(V.s,0,0,V.s,V.tx,V.ty);ca.drawImage(full,0,0);
+ cb.setTransform(1,0,0,1,0,0);cb.clearRect(0,0,W,H);cb.setTransform(V.s,0,0,V.s,V.tx,V.ty);cb.drawImage(gl,0,0);whiskers(cb,J,t);
+ if(fxOn){emit(dt,J);shimmer(cb,J,t);drawParts(cb,dt);}
+ requestAnimationFrame(frame);}
+</script></body></html>

@@ -1,0 +1,11 @@
+ground calm      worst 0.000 
+ground idle      worst 0.000 
+ground attack    worst 0.000 
+ground hurt      worst 0.000 
+ground walk      worst 0.000 
+ground walk_in   worst 0.000 
+ground walk_out  worst 0.000 
+BELOW GROUND 0 []
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

@@ -1,0 +1,18 @@
+calm      start max deviation = 0.000 
+calm      end   max deviation = 0.000 tail_1[5]
+idle      start max deviation = 0.000 
+idle      end   max deviation = 85.185 eye_n[11]   <-- JUMP
+attack    start max deviation = 0.000 
+attack    end   max deviation = 0.000 tail_1[5]
+hurt      start max deviation = 0.000 
+hurt      end   max deviation = 0.000 tail_1[5]
+walk      start max deviation = 0.000 
+walk      end   max deviation = 0.000 legh_n_0[4]
+walk_in   start max deviation = 0.000 
+walk_in   end   max deviation = 0.000 
+walk_out  start max deviation = 0.000 
+walk_out  end   max deviation = 0.000 
+WORST 85.185
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

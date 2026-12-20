@@ -98,7 +98,9 @@ class BreedingController extends ChangeNotifier {
       if (j.status == BreedingStatus.breeding && j.isReady) {
         // A mating with a borrowed guild monster was rolled when it began (the
         // borrowed genes are a copy that exists only for that moment).
-        final child = j.hasChildGenes ? (j.childBase, j.childSlope) : _rollChild(j);
+        final child = j.hasChildGenes
+            ? (j.childBase, j.childSlope)
+            : _rollChild(j);
         jobs[i] = j.copyWith(
           status: BreedingStatus.egg,
           childBase: child?.$1,
@@ -245,7 +247,7 @@ class BreedingController extends ChangeNotifier {
     return null;
   }
 
-  /// Starts a mating job in the Breeding Hut. Duration = the rarity base hours
+  /// Starts a mating job in the Breeding Farm. Duration = the rarity base hours
   /// cut down by the breeders stationed in the hut; capped by its slots.
   /// Returns null on success or a user-facing error.
   Future<String?> start(CreatureInstance a, CreatureInstance b) async {
@@ -264,9 +266,9 @@ class BreedingController extends ChangeNotifier {
     final species = kSpeciesDefs[a.speciesId];
     if (species == null) return 'Unknown species.';
 
-    // The Breeding Hut's concurrent-mating cap (its `breeding` effect, summed
+    // The Breeding Farm's concurrent-mating cap (its `breeding` effect, summed
     // over levels). No hut / no free slot → nothing to start.
-    if (breedingSlots <= 0) return 'Build a Breeding Hut first.';
+    if (breedingSlots <= 0) return 'Build a Breeding Farm first.';
     if (freeBreedingSlots <= 0) {
       return 'All breeding slots are busy ($breedingSlots).';
     }
@@ -353,7 +355,7 @@ class BreedingController extends ChangeNotifier {
     if (CreaturesController().breedingIds.contains(mine.id)) {
       return 'That creature is already breeding.';
     }
-    if (breedingSlots <= 0) return 'Build a Breeding Hut first.';
+    if (breedingSlots <= 0) return 'Build a Breeding Farm first.';
     if (freeBreedingSlots <= 0) {
       return 'All breeding slots are busy ($breedingSlots).';
     }
@@ -412,9 +414,7 @@ class BreedingController extends ChangeNotifier {
         childBase: BreedingJob.genesToJson(childBase),
         childSlope: BreedingJob.genesToJson(childSlope),
       );
-      jobs.add(
-        job.copyWith(childBase: childBase, childSlope: childSlope),
-      );
+      jobs.add(job.copyWith(childBase: childBase, childSlope: childSlope));
       unawaited(
         GameNotifications.schedule(
           kind: NotifyKind.breeding,

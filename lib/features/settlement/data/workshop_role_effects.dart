@@ -136,8 +136,8 @@ String buildingEffectLabel(String type) => switch (type) {
   'resource' => 'Production bonus',
   'expedition' => 'Expedition bonus',
   'expeditionSlots' => 'Expedition slots',
-  'caravan' => 'Caravan bonus',
-  'caravanSlots' => 'Caravan slots',
+  'caravan' => 'Transport bonus',
+  'caravanSlots' => 'Transport slots',
   'huntOptions' => 'Hunt lengths',
   'heal' => 'Healing cut',
   'healSlots' => 'Healing slots',
@@ -472,9 +472,9 @@ String? workshopRoleName(String resource) => switch (resource) {
   // improves — the three parts are spelled out on its value line.
   WorkshopRole.kExpedition => 'Expedition',
   // The combined caravan post — named for the whole run, like its twin.
-  WorkshopRole.kCaravan => 'Caravan',
-  WorkshopRole.kCarCarry => 'Caravan cargo',
-  WorkshopRole.kCarTravel => 'Caravan road time',
+  WorkshopRole.kCaravan => 'Transport',
+  WorkshopRole.kCarCarry => 'Transport cargo',
+  WorkshopRole.kCarTravel => 'Transport road time',
   // Named for what it buys, like every other system post: the store's room.
   WorkshopRole.kStorageRoom => 'Storage room',
   _ => null,

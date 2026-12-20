@@ -41,6 +41,7 @@ Thema → Gegenthema → ruhiger Teil → Finale, in 8-Takt-Abschnitten, die sic
 | `lanterns` | Rotation | G-Dur, 76 | Schlaflied: Glocken, Harfe, Cello, kaum Rhythmus |
 | `festival` | Rotation | D-Dur, 128 | Jahrmarkt: Marimba, Horn, Pauken, flott |
 | `dawn` | Rotation | F-Dur, 84 | Sonnenaufgang: Cello, weiches Horn, Harfenwellen |
+| `stay` | Rotation (Karte) | Es-Dur, 135 | Pop-Rock nach Jeans for Jesus „Wosch no chli blibä" (≈135 bpm, Cm–B♭–E♭): Snare-Backbeat, treibender Bass, Marimba-Hook mit synkopiertem Auftakt, Flöte und Glöckchen. Eigene Melodie |
 | `battle` | jeder Kampf | Es-Dur, 152 | Angriff: Blech, Power-Akkorde, galoppierender Bass, Pauken, Fills; der ruhige Teil ist ein Spannungsaufbau (Snare-Wirbel, Rauschband). Kein Marimba, Flöte, Glöckchen, Harfe |
 
 **Nur zwei Situationen (User 2026-11-30):** Kampf und Nicht-Kampf. Zehn Stücke (Dorf, Titel, Wildnis, Expedition, Horizon, Drift, Harbor, Lanterns, Festival, Dawn; je 2–3,5 Min.)

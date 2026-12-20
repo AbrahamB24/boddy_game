@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'feel.dart';
+import 'motion.dart';
 
 /// Wraps ANY tappable widget with the same physical "pressed" feel the
 /// QuickPad tiles already had (user 2026-09-07: "bei allen Buttons, den
@@ -37,6 +38,11 @@ class Pressable extends StatefulWidget {
   /// controls that play a sound of their own (tabs, segments).
   final bool sound;
 
+  /// Whether the press darkens a rectangle over the child. Off for children
+  /// whose box is mostly transparent (a building card whose art rises out of
+  /// it): there the rectangle would show as a grey block in the air.
+  final bool wash;
+
   /// How far the child travels down when pressed.
   static const double depth = 2;
 
@@ -51,6 +57,7 @@ class Pressable extends StatefulWidget {
     required this.child,
     this.behavior = HitTestBehavior.opaque,
     this.sound = true,
+    this.wash = true,
   });
 
   @override
@@ -84,11 +91,20 @@ class _PressableState extends State<Pressable> {
     final active = widget.onTap != null;
     return GestureDetector(
       behavior: widget.behavior,
-      onTapDown: active ? (_) => _setDown(true) : null,
+      onTapDown: active
+          ? (d) {
+              ResourceFlow.lastTap = d.globalPosition;
+              _setDown(true);
+            }
+          : null,
       onTapUp: active ? (_) => _release() : null,
       onTapCancel: active ? () => _setDown(false) : null,
       onLongPress: widget.onLongPress,
-      child: AnimatedContainer(
+      child: AnimatedScale(
+        scale: _down ? 0.97 : 1,
+        duration: Pressable.duration,
+        curve: Curves.easeOut,
+        child: AnimatedContainer(
         duration: Pressable.duration,
         curve: Curves.easeOut,
         transform: Matrix4.translationValues(0, _down ? Pressable.depth : 0, 0),
@@ -114,7 +130,7 @@ class _PressableState extends State<Pressable> {
             // and at this opacity the plain rectangle's corners poking past
             // a rounded child's are not something a press this brief draws
             // the eye to.
-            if (active)
+            if (active && widget.wash)
               Positioned.fill(
                 child: IgnorePointer(
                   child: AnimatedOpacity(
@@ -128,6 +144,7 @@ class _PressableState extends State<Pressable> {
                 ),
               ),
           ],
+        ),
         ),
       ),
     );

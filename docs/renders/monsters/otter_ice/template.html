@@ -1,0 +1,121 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Otter – Live-Eis Mockup</title>
+<style>
+body{margin:0;background:#0d1620;color:#d8ecf6;font:14px system-ui,sans-serif;text-align:center}
+h1{font-size:16px;margin:12px 0 2px}p{margin:2px 0 10px;opacity:.7}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.box{background:radial-gradient(ellipse at 50% 85%,#1d3346,#0a121a 72%);border-radius:10px;padding:6px}
+canvas{display:block;width:660px;height:540px}
+.cap{margin:4px 0 2px;font-weight:600}
+button{background:#1d3346;color:#d8ecf6;border:1px solid #3f6a8a;border-radius:6px;padding:6px 12px;margin:8px 4px;cursor:pointer}
+button.on{background:#2a86b4}
+</style></head><body>
+<h1>Otter – Kristalle als Live-Effekt statt Voxel</h1>
+<p>Links: Voxel-Kristalle (heute). Rechts: Körper ohne Kristalle, darüber live gezeichnetes Eis (Glas, Glanz, Glitzern, Frostnebel). Echtzeit.</p>
+<div class="row"><div class="box"><div class="cap">Jetzt: Voxel-Kristalle</div><canvas id="a" width="660" height="540"></canvas></div>
+<div class="box"><div class="cap">Neu: Live-Eis</div><canvas id="b" width="660" height="540"></canvas></div></div>
+<div><button id="s1">Stufe 2</button><button id="s2" class="on">Stufe 3</button> &nbsp; <span id="styles"></span></div>
+<script>
+const D=__DATA__;
+const W=660,H=540,R=Math.random;
+for(const s of ['s1','s2']){const J=D[s].json;J.whisk=J.items.filter(i=>i.k=='w');J.items=J.items.filter(i=>i.k!='w');}
+function whiskers(c,J,t){
+ c.save();c.lineCap='round';
+ J.whisk.forEach((w,i)=>{const sw=Math.sin(t*.0016+i*1.3)*2.4+Math.sin(t*.0043+i*2.1)*.9,tx=w.q[0]+sw*.5,ty=w.q[1]+sw,cx=w.c[0]+sw*.25,cy=w.c[1]+sw*.2;
+  const g=c.createLinearGradient(w.p[0],w.p[1],tx,ty);g.addColorStop(0,'rgba(250,252,255,.95)');g.addColorStop(.7,'rgba(240,248,255,.8)');g.addColorStop(1,'rgba(235,246,255,.12)');
+  c.strokeStyle='rgba(200,225,245,.22)';c.lineWidth=2.4;c.beginPath();c.moveTo(w.p[0],w.p[1]);c.quadraticCurveTo(cx,cy,tx,ty);c.stroke();
+  c.strokeStyle=g;c.lineWidth=1.05;c.beginPath();c.moveTo(w.p[0],w.p[1]);c.quadraticCurveTo(cx,cy,tx,ty);c.stroke();});
+ c.restore();}
+
+const MATC={ice:[120,220,242],ice2:[205,246,252],ice3:[52,150,208]};
+const STYLES={
+ glas:{n:'Glas',a0:.42,a1:.92,glint:1,glow:.10,mist:.5,spark:1,snow:.5,rim:.10,tint:[0,0,0]},
+ frost:{n:'Frost',a0:.97,a1:1,glint:.5,glow:.04,mist:1.3,spark:.6,snow:1,rim:.26,tint:[10,6,0]},
+ polar:{n:'Polarlicht',a0:.75,a1:.95,glint:.8,glow:.38,mist:.45,spark:1.7,snow:.3,rim:.20,tint:[-30,25,5]}};
+let ST=STYLES.glas, stage=2, imgs={};
+function load(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=src;});}
+Promise.all([1,2].flatMap(s=>[load(D['s'+s].full),load(D['s'+s].noice)])).then(a=>{imgs={1:[a[0],a[1]],2:[a[2],a[3]]};requestAnimationFrame(frame);});
+const ca=document.getElementById('a').getContext('2d'),cb=document.getElementById('b').getContext('2d');
+document.getElementById('s1').onclick=e=>setStage(1);document.getElementById('s2').onclick=e=>setStage(2);
+function setStage(s){stage=s;parts.length=0;document.getElementById('s1').className=s==1?'on':'';document.getElementById('s2').className=s==2?'on':'';}
+{const box=document.getElementById('styles');for(const k in STYLES){const b=document.createElement('button');b.textContent=STYLES[k].n;if(k=='glas')b.className='on';b.onclick=()=>{ST=STYLES[k];parts.length=0;for(const x of box.children)x.classList.remove('on');b.classList.add('on');};box.appendChild(b);}}
+function view(J){ // fit the model (items + body region) into the canvas
+ let x0=170,x1=520,y0=300,y1=560;
+ for(const it of [...J.items,...J.whisk]){for(const q of [it.p,it.q,it.a1,it.a2]){if(!q)continue;x0=Math.min(x0,q[0]-10);x1=Math.max(x1,q[0]+10);y0=Math.min(y0,q[1]-10);y1=Math.max(y1,q[1]+10);}}
+ const s=Math.min(W/(x1-x0),H/(y1-y0))*.96;return {s,tx:(W-(x1-x0)*s)/2-x0*s,ty:(H-(y1-y0)*s)/2-y0*s};}
+function col(it,sh,tint){const c=MATC[it.mat]||MATC.ice;return [c[0]+sh+tint[0],c[1]+sh+tint[1],c[2]+sh+tint[2]].map(v=>Math.max(0,Math.min(255,v|0)));}
+const rgba=(c,a)=>'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';
+function tri(it,i,t){ // triangle points with a little sway
+ let A,B,T;
+ if(it.k=='s'){const dx=it.q[0]-it.p[0],dy=it.q[1]-it.p[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,r=Math.max(2,it.r);A=[it.p[0]+nx*r,it.p[1]+ny*r];B=[it.p[0]-nx*r,it.p[1]-ny*r];T=it.q;}
+ else{A=it.a1;B=it.a2;T=it.q;}
+ const L=Math.hypot(T[0]-it.p[0],T[1]-it.p[1]),sw=L*.025;
+ T=[T[0]+Math.sin(t*.0017+i*1.7)*sw,T[1]+Math.cos(t*.0021+i*2.3)*sw*.6];
+ return [A,B,T,L];}
+function fillTri(c,P,fills){c.beginPath();c.moveTo(P[0][0],P[0][1]);c.lineTo(P[1][0],P[1][1]);c.lineTo(P[2][0],P[2][1]);c.closePath();}
+function drawShard(c,it,i,t,glintPos){
+ const tint=ST.tint;
+ if(it.k=='b'){ // chunky crystal block: hexagon with 3 faces
+  const r=it.r,x=it.p[0],y=it.p[1],h=r*.9;
+  const pts=[[x-r,y],[x-r*.5,y-h*.55],[x+r*.5,y-h*.55],[x+r,y],[x+r*.5,y+h*.55],[x-r*.5,y+h*.55]];
+  c.beginPath();pts.forEach((q,j)=>j?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();
+  const g=c.createLinearGradient(x-r,y-h,x+r,y+h);g.addColorStop(0,rgba(col(it,40,tint),ST.a1));g.addColorStop(1,rgba(col(it,-30,tint),ST.a0+.2));c.fillStyle=g;c.fill();
+  c.strokeStyle='rgba(235,252,255,.55)';c.lineWidth=1;c.stroke();
+  c.beginPath();c.moveTo(x-r*.5,y-h*.55);c.lineTo(x,y);c.lineTo(x+r*.5,y-h*.55);c.moveTo(x,y);c.lineTo(x,y+h*.55);c.strokeStyle='rgba(235,252,255,.30)';c.stroke();
+  const b=Math.exp(-Math.pow((x*.9+y*.5-glintPos)/60,2))*ST.glint;if(b>.03){c.fillStyle='rgba(255,255,255,'+(.6*b)+')';c.beginPath();pts.forEach((q,j)=>j?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();c.fill();}
+  return;}
+ const [A,B,T,L]=tri(it,i,t);const M=[(A[0]+B[0])/2,(A[1]+B[1])/2];
+ const gl=c.createLinearGradient(M[0],M[1],T[0],T[1]),gd=c.createLinearGradient(M[0],M[1],T[0],T[1]);
+ gl.addColorStop(0,rgba(col(it,25,tint),ST.a0));gl.addColorStop(1,rgba(col(it,45,tint),ST.a1));
+ gd.addColorStop(0,rgba(col(it,-35,tint),ST.a0));gd.addColorStop(1,rgba(col(it,-5,tint),ST.a1));
+ c.fillStyle=gl;c.beginPath();c.moveTo(A[0],A[1]);c.lineTo(M[0],M[1]);c.lineTo(T[0],T[1]);c.closePath();c.fill();
+ c.fillStyle=gd;c.beginPath();c.moveTo(M[0],M[1]);c.lineTo(B[0],B[1]);c.lineTo(T[0],T[1]);c.closePath();c.fill();
+ c.strokeStyle='rgba(235,252,255,.5)';c.lineWidth=1;c.beginPath();c.moveTo(A[0],A[1]);c.lineTo(T[0],T[1]);c.lineTo(B[0],B[1]);c.stroke();
+ c.strokeStyle='rgba(255,255,255,.38)';c.beginPath();c.moveTo(M[0],M[1]);c.lineTo(T[0],T[1]);c.stroke();
+ const cx=(A[0]+B[0]+T[0])/3,cy=(A[1]+B[1]+T[1])/3,b=Math.exp(-Math.pow((cx*.9+cy*.5-glintPos)/70,2))*ST.glint;
+ if(b>.03){c.fillStyle='rgba(255,255,255,'+(.7*b)+')';c.beginPath();c.moveTo(A[0],A[1]);c.lineTo(B[0],B[1]);c.lineTo(T[0],T[1]);c.closePath();c.fill();}
+ return;}
+function glow(c,it,i,t,vs){ // soft inner light of each crystal
+ if(ST.glow<=0)return;let x,y,r;
+ if(it.k=='b'){x=it.p[0];y=it.p[1];r=it.r*1.8;}else{const [A,B,T,L]=tri(it,i,t);x=(A[0]+B[0]+T[0])/3;y=(A[1]+B[1]+T[1])/3;r=L*.9;}
+ const pu=ST.glow*(.7+.3*Math.sin(t*.0023+i));const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(150,235,255,'+pu+')');g.addColorStop(1,'rgba(60,160,230,0)');
+ c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,6.283);c.fill();}
+const parts=[];let last=0;
+function emit(dt,J){
+ const em=J.items.filter(it=>it.k!='b'&&Math.hypot(it.q[0]-it.p[0],it.q[1]-it.p[1])>28);
+ let n=dt*60*.55*ST.mist;n=Math.floor(n)+(R()<n%1?1:0);
+ for(let i=0;i<n;i++){const it=em[(R()*em.length)|0];const f=.35+R()*.65;
+  parts.push({k:'m',x:it.p[0]+(it.q[0]-it.p[0])*f,y:it.p[1]+(it.q[1]-it.p[1])*f,vx:(R()-.5)*7,vy:-(7+R()*13),r:9+R()*15,age:0,life:2.2+R()*1.8});}
+ let m=dt*60*.18*ST.snow;m=Math.floor(m)+(R()<m%1?1:0);
+ for(let i=0;i<m;i++){parts.push({k:'f',x:150+R()*420,y:250+R()*40,vx:(R()-.5)*8,vy:6+R()*8,r:.9+R()*1.3,age:0,life:5+R()*4});}}
+function drawParts(c,dt){
+ c.save();c.globalCompositeOperation='lighter';
+ for(const p of parts){p.age+=dt;p.x+=p.vx*dt+Math.sin(p.age*1.6+p.y*.02)*dt*6;p.y+=p.vy*dt;const a=p.age/p.life;if(a>=1)continue;
+  if(p.k=='m'){const al=.13*Math.sin(Math.PI*a),r=p.r*(1+a*1.1);const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,'rgba(200,240,255,'+al+')');g.addColorStop(1,'rgba(120,200,240,0)');c.fillStyle=g;c.beginPath();c.arc(p.x,p.y,r,0,6.283);c.fill();}
+  else{c.fillStyle='rgba(235,250,255,'+(.8*Math.sin(Math.PI*a))+')';c.beginPath();c.arc(p.x,p.y,p.r,0,6.283);c.fill();}}
+ for(let i=parts.length-1;i>=0;i--)if(parts[i].age>=parts[i].life)parts.splice(i,1);
+ c.restore();}
+function sparkles(c,J,t){
+ if(ST.spark<=0)return;c.save();c.globalCompositeOperation='lighter';
+ J.items.forEach((it,i)=>{if(it.k=='b')return;const ph=(t*.0006*(.6+(i%5)*.15)+i*.37)%1;if(ph>.16)return;if(((i*7)%11)/11>.45*ST.spark)return;
+  const a=Math.sin(ph/.16*Math.PI),x=it.q[0],y=it.q[1],s=(5+(i%4)*2)*a;
+  c.strokeStyle='rgba(240,252,255,'+a+')';c.lineWidth=1.2;c.beginPath();c.moveTo(x-s,y);c.lineTo(x+s,y);c.moveTo(x,y-s);c.lineTo(x,y+s);c.stroke();
+  c.fillStyle='rgba(255,255,255,'+a+')';c.beginPath();c.arc(x,y,1.6*a,0,6.283);c.fill();});c.restore();}
+function rime(c,J,t){ // frost light on the fur near the crystal roots
+ if(ST.rim<=0)return;c.save();c.globalCompositeOperation='lighter';
+ J.items.forEach((it,i)=>{const x=it.p[0],y=it.p[1],r=(it.k=='b'?it.r*1.6:26),g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(170,235,255,'+(ST.rim*(.8+.2*Math.sin(t*.003+i)))+')');g.addColorStop(1,'rgba(90,180,240,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,6.283);c.fill();});c.restore();}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now;
+ const S=D['s'+stage],J=S.json,V=view(J),[full,nof]=imgs[stage];
+ ca.setTransform(1,0,0,1,0,0);ca.clearRect(0,0,W,H);ca.setTransform(V.s,0,0,V.s,V.tx,V.ty);ca.drawImage(full,0,0);
+ cb.setTransform(1,0,0,1,0,0);cb.clearRect(0,0,W,H);cb.setTransform(V.s,0,0,V.s,V.tx,V.ty);
+ emit(dt,J);
+ const cz=J.center[2],glintPos=((t*.18)%1500)-250;
+ const behind=it=>it.p[2]<cz-.1&&it.p[1]>470;
+ J.items.forEach((it,i)=>{if(behind(it)){glow(cb,it,i,t,V);drawShard(cb,it,i,t,glintPos);}});
+ cb.drawImage(nof,0,0);
+ whiskers(cb,J,t);
+ rime(cb,J,t);
+ J.items.forEach((it,i)=>{if(!behind(it)){glow(cb,it,i,t,V);}});
+ J.items.forEach((it,i)=>{if(!behind(it))drawShard(cb,it,i,t,glintPos);});
+ drawParts(cb,dt);sparkles(cb,J,t);
+ requestAnimationFrame(frame);}
+</script></body></html>

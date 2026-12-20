@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:boddygame/core/theme/game_icon_data.dart' show kEmojiToIcon;
+import 'package:boddygame/core/theme/voxel_icons.dart' show GameIcon;
 import 'package:boddygame/features/creatures/models/creature_enums.dart';
 import 'package:boddygame/features/creatures/widgets/type_chart_screen.dart';
 
@@ -26,23 +28,27 @@ void main() {
     expect(kChartTypes, isNot(contains(CreatureElement.neutral)));
   });
 
-  test('the lists are the matrix, strongest first', () {
+  test('the lists are the matrix, in one fixed element order', () {
     const f = CreatureElement.fire;
-    expect(typesHitHard(f), [
+    // One fixed element order for every list (user 2026-12-05), so "Weak
+    // against" and "Beaten by" line up — not strongest first any more.
+    List<CreatureElement> ordered(Iterable<CreatureElement> l) =>
+        l.toList()..sort((a, b) => a.index.compareTo(b.index));
+    expect(typesHitHard(f), ordered([
       CreatureElement.plant, // ×1.5
       CreatureElement.ice, // ×1.25
       CreatureElement.shadow, // ×1.25
-    ]);
-    expect(typesHitWeak(f), [
+    ]));
+    expect(typesHitWeak(f), ordered([
       CreatureElement.lightning, // ×0.75
       CreatureElement.stone, // ×0.75
       CreatureElement.water, // ×0.5
-    ]);
-    expect(typesHittingHard(f), [
+    ]));
+    expect(typesHittingHard(f), ordered([
       CreatureElement.water, // ×1.5
       CreatureElement.lightning, // ×1.25
       CreatureElement.stone, // ×1.25
-    ]);
+    ]));
     // Every type: exactly 3 strengths, 3 weaknesses, 1 neutral (2026-11-17),
     // and the matrix is reciprocal.
     for (final a in kChartTypes) {
@@ -97,9 +103,16 @@ void main() {
 
   testWidgets('tapping a type in the ring selects it', (t) async {
     await open(t);
-    // The ring is the left card, so its emoji come first in the tree.
-    await t.tap(find.text('💧').first);
-    await t.pump(const Duration(milliseconds: 400));
+    // The ring's nodes are the type icons now (not emoji text); the ring is
+    // the left card, so its icon comes first in the tree.
+    await t.tap(
+      find.byWidgetPredicate(
+        (w) => w is GameIcon && w.name == kEmojiToIcon[CreatureElement.water.emoji],
+      ).first,
+    );
+    // The info card cross-fades to the new type; let the old one go.
+    await t.pump(const Duration(milliseconds: 1200));
+    await t.pump(const Duration(milliseconds: 100));
     expect(heading('Water'), findsOneWidget);
     expect(heading('Fire'), findsNothing);
     expect(t.takeException(), isNull);

@@ -19,7 +19,7 @@ class RarityConfig {
   final double catchRate;
 
   /// Base MATING time in HOURS for this rarity (user 2026-07-24): rarer =
-  /// longer. The Breeding Hut breeders' `breeding` stat cuts it down (see
+  /// longer. The Breeding Farm breeders' `breeding` stat cuts it down (see
   /// breedingHours). Legendary is never bred, so its value is unused.
   final double breedHours;
 

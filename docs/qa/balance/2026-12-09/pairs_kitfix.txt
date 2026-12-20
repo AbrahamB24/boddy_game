@@ -1,0 +1,4 @@
+pairs kitfix  starters=live
+kit    Lv 1 inf>tid   1%  inf>vin 100%  tid>vin   2%  | mirror inf  50% tid  51% vin  49% | vs commons inf 90%/40% tid 92%/38% vin 99%/18% 
+kit    Lv 5 inf>tid   0%  inf>vin 100%  tid>vin   2%  | mirror inf  50% tid  51% vin  49% | vs commons inf 91%/40% tid 91%/39% vin 98%/21% 
+kit    Lv10 inf>tid   1%  inf>vin 100%  tid>vin   4%  | mirror inf  51% tid  52% vin  48% | vs commons inf 77%/52% tid 84%/41% vin 92%/34% 

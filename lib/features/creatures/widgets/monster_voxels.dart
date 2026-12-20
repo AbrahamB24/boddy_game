@@ -122,7 +122,12 @@ Future<MonsterVoxels?> _load(String url, int grid) async {
         MonsterVoxel(
           (x + .5) / gw,
           (y + .5) / gh,
-          Color.fromARGB(255, (r / a).round(), (g / a).round(), (b / a).round()),
+          Color.fromARGB(
+            255,
+            (r / a).round(),
+            (g / a).round(),
+            (b / a).round(),
+          ),
         ),
       );
     }

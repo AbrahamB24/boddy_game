@@ -16,7 +16,10 @@ import '../creatures/widgets/creature_card.dart';
 /// army — the one fact the rest of the tutorial leans on), and a single gold
 /// button carries on. Popping the card in with a small overshoot is the
 /// "reward" animation; nothing else moves, so it never competes with the text.
-Future<void> showStarterWelcome(BuildContext context, CreatureInstance monster) {
+Future<void> showStarterWelcome(
+  BuildContext context,
+  CreatureInstance monster,
+) {
   return showDialog<void>(
     context: context,
     barrierColor: UiPalette.dim,
@@ -48,8 +51,33 @@ class StarterWelcomeCard extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
-        child: uiCard(
+        // The box wears the starter's type colour (user 2026-12-06).
+        child: Container(
           padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color.lerp(
+                  monster.species?.element.color ?? UiPalette.gold,
+                  Colors.black,
+                  0.35,
+                )!,
+                Color.lerp(
+                  monster.species?.element.color ?? UiPalette.gold,
+                  Colors.black,
+                  0.6,
+                )!,
+              ],
+            ),
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(
+              color: (monster.species?.element.color ?? UiPalette.gold)
+                  .withValues(alpha: 0.9),
+              width: 2,
+            ),
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -78,21 +106,23 @@ class StarterWelcomeCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 10,
                         letterSpacing: 1.1,
-                        color: UiPalette.accent,
+                        color: Colors.white70,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       '${monster.displayName} joins you!',
-                      style: Ui.title(size: 18).copyWith(color: UiPalette.text),
+                      style: Ui.title(size: 18).copyWith(color: Colors.white),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Monsters are your workforce and your army — they '
-                      'build, gather and fight for your settlement.',
+                      monster.species == null
+                          ? 'It is ready for its first battle.'
+                          : '${monster.species!.element.label} type. It will fight your '
+                                'first battle next.',
                       style: Ui.label(
                         size: 12,
-                      ).copyWith(color: UiPalette.textSoft, height: 1.3),
+                      ).copyWith(color: Colors.white70, height: 1.3),
                     ),
                     const SizedBox(height: 16),
                     Pressable(

@@ -28,10 +28,10 @@ void main() {
     expect(xpToNextLevel(1), 6); // 6 · L^2.5
     expect(xpToNextLevel(10), (6 * 316.227766).round());
     expect(kTrainingXpPerHour, 250);
-    // Kill XP: 9 · L^1.8, a boss ×3 (1.3 from 2026-07-29, raised on
+    // Kill XP: 6 · L^1.8 (9 until 2026-12-06), a boss ×3 (1.3 from 2026-07-29, raised on
     // 2026-11-02 — see XpConfig.killExponent).
-    expect(kXpBalance.killXp(1).round(), 9);
-    expect(kXpBalance.killXp(10).round(), (9 * 63.0957344).round());
+    expect(kXpBalance.killXp(1).round(), 6);
+    expect(kXpBalance.killXp(10).round(), (6 * 63.0957344).round());
     expect(
       kXpBalance.killXp(10, boss: true),
       closeTo(kXpBalance.killXp(10) * 3, 1e-9),

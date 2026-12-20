@@ -14,7 +14,7 @@ import fw_kit as F
 def hall(M, x0, x1, y0, y1, eave, axis='y', roof='roof', doors=(), wins=(),
          pitch=F.PITCH, oh=0.1, oe=0.1, lanterns=True, mid=False, z_base=None,
          win_dz=None, wins_up=(), extra_holes=(), mid_through=False,
-         planters=True, beds=True, plinth=True, over=()):
+         planters=True, beds=True, plinth=True, over=(), body=True):
     """A one-storey hall. Ridge along `axis`; its two gables are plain plaster
     triangles with the king-post frame. Doors and windows are cut out of the
     frame so no timber crosses a pane."""
@@ -27,7 +27,8 @@ def hall(M, x0, x1, y0, y1, eave, axis='y', roof='roof', doors=(), wins=(),
     if plinth:
         box(xm, ym, zb, x1 - x0 + 0.06, y1 - y0 + 0.06, DIM['plinth'], M['stone_dk'], bevel=0.01)
     zpl = zb + (DIM['plinth'] if plinth else 0.0)
-    box(xm, ym, zpl, x1 - x0, y1 - y0, eave - zpl, M['plaster'], bevel=0.008)
+    if body:                                   # body=False: the caller draws the walls itself (hollow rooms)
+        box(xm, ym, zpl, x1 - x0, y1 - y0, eave - zpl, M['plaster'], bevel=0.008)
     faces = {'s': (y0, x0, x1), 'n': (y1, x0, x1), 'e': (x1, y0, y1), 'w': (x0, y0, y1)}
     holes = {f: [] for f in faces}
     for f, a, w, h in doors:

@@ -1,0 +1,198 @@
+// TEMPORARY gold probe (balance-tester, 2026-12-16). Loads the LIVE dumps from
+// docs/qa/balance/2026-12-16-gold/live and drives the real CombatEngine to
+// measure the two combat-driven gold sources that the 2026-11-30 gold sim did
+// not price: Survival record floors and the weekly guild boss.
+// A copy lives in docs/qa/balance/2026-12-16-gold/gold_probe_test.dart.txt;
+// delete from test/ after use.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:boddygame/core/tuning/game_tuning.dart';
+import 'package:boddygame/features/creatures/models/ability_def.dart';
+import 'package:boddygame/features/creatures/models/combatant.dart';
+import 'package:boddygame/features/creatures/models/creature_enums.dart';
+import 'package:boddygame/features/creatures/models/creature_instance.dart';
+import 'package:boddygame/features/creatures/models/species_balance.dart';
+import 'package:boddygame/features/creatures/models/species_def.dart';
+import 'package:boddygame/features/creatures/models/xp_balance.dart';
+import 'package:boddygame/features/creatures/services/combat_engine.dart';
+import 'package:boddygame/features/creatures/services/survival_run.dart';
+import 'package:boddygame/features/guild/guild_boss.dart';
+
+const dir = 'docs/qa/balance/2026-12-16-gold';
+dynamic _j(String f) => jsonDecode(File('$dir/live/$f').readAsStringSync());
+final _env = Platform.environment;
+
+void loadLive() {
+  kSpeciesDefs.clear();
+  for (final r in _j('species_defs.json') as List) {
+    final s = SpeciesDef.fromDefRow((r as Map).cast<String, dynamic>());
+    kSpeciesDefs[s.id] = s;
+  }
+  kAbilityDefs.clear();
+  for (final r in _j('ability_defs.json') as List) {
+    final a = AbilityDef.fromDefRow((r as Map).cast<String, dynamic>());
+    kAbilityDefs[a.id] = a;
+  }
+  for (final row in _j('game_config.json') as List) {
+    final key = row['key'] as String;
+    final v = (row['value'] as Map).cast<String, dynamic>();
+    if (key == 'xp_balance') kXpBalance = XpConfig.fromJson(v);
+    if (key == 'species_balance') kSpeciesBalance = SpeciesBalance.fromJson(v);
+    if (key.startsWith('tuning_')) {
+      for (final e in v.entries) {
+        if (e.value is num) GameTuning.i.set(e.key, (e.value as num).toDouble());
+      }
+    }
+  }
+  final dials = _env['PROBE_DIALS'];
+  if (dials != null && dials.isNotEmpty) {
+    for (final kv in dials.split(',')) {
+      final p = kv.split('=');
+      GameTuning.i.set(p[0], double.parse(p[1]));
+    }
+  }
+}
+
+int stageFor(SpeciesDef s, int level) =>
+    level >= s.evoLevel2 ? 2 : (level >= s.evoLevel1 ? 1 : 0);
+
+/// A collection monster as the game builds it, with its starting kit.
+CreatureInstance mon(SpeciesDef s, int level, math.Random rng) {
+  final st = stageFor(s, level);
+  final c = CreatureInstance(
+    id: 'c${rng.nextInt(1 << 30)}',
+    userId: 'u',
+    speciesId: s.id,
+    gender: CreatureGender.male,
+    level: level,
+    stage: st,
+    statBase: CreatureInstance.rollBaseGenes(s, rng),
+    statSlope: CreatureInstance.rollSlopeGenes(s, rng),
+    learnedAbilityIds: null,
+  );
+  for (var k = 0; k < st; k++) {
+    for (final stat in CreatureStat.values) {
+      c.statBase[stat] =
+          (c.statBase[stat] ?? 0) + s.statCurve(stat).evolutionBonus(k);
+    }
+  }
+  c.backfillAbilities();
+  c.hp = c.maxHp;
+  return c;
+}
+
+const starters = ['infernoclaw', 'tidelord', 'vineguard'];
+
+List<SpeciesDef> commons() => kSpeciesDefs.values
+    .where((s) => s.rarity == CreatureRarity.common && !starters.contains(s.id))
+    .toList()
+  ..sort((a, b) => a.id.compareTo(b.id));
+
+/// An Era-I collection: the epic starter plus [size]-1 commons, all at [lv].
+List<Combatant> eraOneTeam(int size, int lv, math.Random rng) {
+  final st = kSpeciesDefs[starters[rng.nextInt(3)]]!;
+  final pool = commons();
+  return [
+    Combatant.fromInstance(mon(st, lv, rng)),
+    for (var i = 1; i < size; i++)
+      Combatant.fromInstance(mon(pool[rng.nextInt(pool.length)], lv, rng)),
+  ];
+}
+
+bool runFight(List<Combatant> players, List<Combatant> enemies, math.Random rng) {
+  final e = CombatEngine(players: players, enemies: enemies, rng: rng);
+  var g = 0;
+  while (e.outcome == null && g < 1500) {
+    if (e.needsPlayerSwitch && e.autoSwitchIn()) continue;
+    e.performAutoAction();
+    g++;
+  }
+  final won = e.outcome == CombatOutcome.victory;
+  e.dispose();
+  return won;
+}
+
+void main() {
+  setUpAll(loadLive);
+
+  test('survival: record floors and first-run gold for Era-I teams', () {
+    final b = StringBuffer(
+      'survival (live dumps 2026-12-16, kit moves, no healing between floors, 200 runs)\n'
+      'team | floors p25/median/p75 | first-run gold median (dial ${kSurvivalGoldPerFloor.toStringAsFixed(0)}/floor) | max\n',
+    );
+    for (final size in [1, 2, 3, 4, 6]) {
+      for (final lv in [5, 8, 10]) {
+        final floors = <int>[];
+        for (var r = 0; r < 200; r++) {
+          final rng = math.Random(r * 31 + size * 7 + lv);
+          final ps = eraOneTeam(size, lv, rng);
+          var f = 0;
+          while (f < 80) {
+            final squad = buildFloorSquad(f + 1, rng: rng);
+            if (!runFight(ps, squad, rng)) break;
+            f++;
+            ps.removeWhere((p) => !p.alive);
+            if (ps.isEmpty) break;
+          }
+          floors.add(f);
+        }
+        floors.sort();
+        final med = floors[floors.length ~/ 2];
+        b.writeln('$size x Lv$lv | ${floors[50]}/$med/${floors[150]} | '
+            '${goldRewardForFloors(med).round()} | ${floors.last}');
+      }
+    }
+    File('$dir/probe_survival${_env['PROBE_TAG'] ?? ''}.txt')
+        .writeAsStringSync(b.toString());
+    // ignore: avoid_print
+    print(b);
+  });
+
+  test('guild boss: damage points per attempt for Era-I teams', () {
+    final pool = kSpeciesDefs.values
+        .where((s) => s.rarity != CreatureRarity.legendary)
+        .toList()
+      ..sort((a, b) => a.id.compareTo(b.id));
+    final b = StringBuffer(
+      'guild boss (guild level 1 -> boss Lv ${GuildBoss.pick(1).level}, stat x$kGuildBossStatScale, '
+      'every non-legendary species once, 20 runs each)\n'
+      'team | mean points/attempt | p25/median/p75 | wins | gold/day at 3 attempts (2 per point)\n',
+    );
+    for (final size in [1, 2, 3, 4, 6]) {
+      for (final lv in [5, 8, 10]) {
+        final pts = <int>[];
+        var wins = 0;
+        for (final s in pool) {
+          for (var r = 0; r < 20; r++) {
+            final rng = math.Random(r * 13 + size * 101 + lv + s.id.hashCode);
+            final ps = eraOneTeam(size, lv, rng);
+            final foe = Combatant.fromSpecies(
+              s,
+              level: GuildBoss.pick(1).level,
+              id: 'guild_boss',
+              isBoss: true,
+              statScale: kGuildBossStatScale,
+              rng: math.Random(s.id.hashCode),
+            );
+            final start = foe.hp;
+            if (runFight(ps, [foe], rng)) wins++;
+            final taken = (start - foe.hp).clamp(0, start);
+            pts.add(start <= 0 ? 0 : (taken * 100 / start).round());
+          }
+        }
+        pts.sort();
+        final mean = pts.reduce((a, c) => a + c) / pts.length;
+        b.writeln('$size x Lv$lv | ${mean.toStringAsFixed(1)} | '
+            '${pts[pts.length ~/ 4]}/${pts[pts.length ~/ 2]}/${pts[pts.length * 3 ~/ 4]} | '
+            '${(wins * 100 / pts.length).round()}% | ${(mean * 3 * 2).round()}');
+      }
+    }
+    File('$dir/probe_guild_boss.txt').writeAsStringSync(b.toString());
+    // ignore: avoid_print
+    print(b);
+  });
+}

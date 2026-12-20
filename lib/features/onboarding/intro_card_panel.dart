@@ -4,30 +4,35 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_theme.dart';
+import '../../core/analytics/game_analytics.dart';
+import '../../core/ui/feel.dart';
 import '../../core/ui/pressable.dart';
 import '../creatures/models/expedition.dart';
 import '../creatures/services/expedition_controller.dart';
 import '../settlement/settlement_controller.dart';
 import '../social/social_actions.dart' show confirmDialog;
+import 'intro_companion.dart';
 import 'intro_flow.dart';
 import '../../core/ui/game_text.dart';
 
 /// The new-player guidance card, shown over the settlement map for as long as
 /// the intro chain runs. Deliberately a card the player can ignore rather than
-/// a modal tour: it names the next move and gets out of the way, and the skip
-/// cross ends it (and the jumpstart) for good.
+/// a modal tour: it names the next move and gets out of the way.
 ///
-/// IN THE CREAM KIT since 2026-09-21 — it was the last surface still wearing
-/// the old dark/blue `Ui.panel` look after the app-wide redesign, which made
-/// the very first thing a new player ever sees the one thing that did not
-/// match the game around it. Same paper, tan shadow and gold button as every
-/// dialog and menu: [uiCard] for the body, [goldButton] for the
-/// call-to-action, [KitCloseButton] for the skip, and the shared cream
-/// [confirmDialog] for the confirmation behind it.
+/// REDESIGNED 2026-12-11: the card is now Wick's speech — the guide
+/// ([WickCompanion]) sits beside the words, the words arrive typewriter-style
+/// (a tap shows them at once), the header says which CHAPTER of five this is
+/// with a segmented bar that fills as the chapter's steps are done, and the
+/// opening beat is a two-page story before any instruction. The skip cross
+/// only exists from chapter 2 on ([IntroChapter.allowsSkip]).
+///
+/// In the cream kit like the rest of the app: [uiCard] for the body,
+/// [goldButton] for the call-to-action, [KitCloseButton] for the skip, and the
+/// shared cream [confirmDialog] behind it.
 ///
 /// Sizing is the caller's job — the settlement screen centres this over the
 /// map and caps it at 520 px (see SettlementScreen._introCard).
-class IntroCardPanel extends StatelessWidget {
+class IntroCardPanel extends StatefulWidget {
   final SettlementController ctrl;
 
   /// Opens the screen a step's call-to-action points at. The card owns no
@@ -39,6 +44,21 @@ class IntroCardPanel extends StatelessWidget {
     required this.ctrl,
     required this.onNavigate,
   });
+
+  @override
+  State<IntroCardPanel> createState() => _IntroCardPanelState();
+}
+
+class _IntroCardPanelState extends State<IntroCardPanel> {
+  /// Which story page the welcome card is on (index into IntroCard.story;
+  /// == story.length means "the body page").
+  int _page = 0;
+
+  /// Set by a tap on the card: the current text is shown whole at once.
+  bool _revealAll = false;
+  String? _revealFor;
+
+  SettlementController get ctrl => widget.ctrl;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +75,8 @@ class IntroCardPanel extends StatelessWidget {
   Widget _card(BuildContext context) {
     final step = ctrl.introStep;
     final card = introCardFor(step);
-    if (card == null) return const SizedBox.shrink();
+    final chapter = IntroChapter.of(step);
+    if (card == null || chapter == null) return const SizedBox.shrink();
 
     // The catch step spans a trip: once the hunt is out, the job is playing
     // it from the Trips list, not sending another one — the CTA follows.
@@ -64,75 +85,140 @@ class IntroCardPanel extends StatelessWidget {
         ExpeditionController().expeditions.any(
           (e) => e.type == ExpeditionType.capture,
         );
-    final ctaLabel = capturePending ? 'Open Trips' : card.ctaLabel;
+
+    // Story pages (welcome only): "Next" until the last page, whose button is
+    // the card's own CTA.
+    final inStory = _page < card.story.length;
+    final text = inStory ? card.story[_page] : card.body;
+    final ctaLabel = inStory
+        ? 'Next'
+        : (capturePending ? 'Open Trips' : card.ctaLabel);
     final destination = capturePending
         ? IntroDestination.trips
         : card.destination;
 
-    return uiCard(
-      padding: const EdgeInsets.fromLTRB(16, 13, 16, 16),
+    if (_revealFor != text) {
+      _revealFor = text;
+      _revealAll = false;
+    }
+
+    final waitingForTap = ctaLabel == null;
+
+    final guide = Padding(
+      padding: const EdgeInsets.only(right: 4),
+      child: WickCompanion(
+        mood: waitingForTap ? WickMood.point : WickMood.calm,
+        size: 100,
+      ),
+    );
+    // The wizard stands BESIDE the card, not inside it (user 2026-12-12).
+    final cardBox = uiCard(
+      padding: const EdgeInsets.fromLTRB(14, 12, 16, 14),
       // The skip cross rides the card's own corner, like every other cream
-      // surface's leaving button — it no longer has to share the header row
-      // with the step counter.
-      corner: _skipButton(context),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      // surface's leaving button — only from chapter 2 on.
+      corner: chapter.allowsSkip ? _skipButton(context) : null,
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _stepTrail(step),
-          const SizedBox(height: 9),
-          // FLAT heading, never a gold pill — in this kit a pill means
-          // "pressable", and the title is not (see ui_kit.dart).
-          Text(
-            card.title,
-            style: Ui.title(size: 16).copyWith(color: UiPalette.text),
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              // A tap anywhere on the words finishes the typing.
+              onTap: () => setState(() => _revealAll = true),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _chapterTrail(
+                    step,
+                    chapter,
+                    reserveCorner: chapter.allowsSkip,
+                  ),
+                  const SizedBox(height: 8),
+                  // FLAT heading, never a gold pill — in this kit a pill means
+                  // "pressable", and the title is not (see ui_kit.dart).
+                  Text(
+                    card.title,
+                    style: Ui.title(size: 16).copyWith(color: UiPalette.text),
+                  ),
+                  const SizedBox(height: 6),
+                  TypewriterText(
+                    text: text,
+                    instant: _revealAll,
+                    style: Ui.label(
+                      size: 12,
+                    ).copyWith(color: UiPalette.textSoft, height: 1.3),
+                  ),
+                  if (ctaLabel != null && destination != null) ...[
+                    const SizedBox(height: 12),
+                    _ctaButton(ctaLabel, destination, step, inStory: inStory),
+                  ],
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 7),
-          Text(
-            card.body,
-            style: Ui.label(size: 12).copyWith(color: UiPalette.textSoft, height: 1.3),
-          ),
-          if (ctaLabel != null && destination != null) ...[
-            const SizedBox(height: 14),
-            _ctaButton(ctaLabel, destination, step),
-          ],
         ],
       ),
     );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        guide,
+        Expanded(child: cardBox),
+      ],
+    );
   }
 
-  /// Where the player is in the chain, as a row of pips rather than "3/9".
-  /// A new player has no idea how long nine steps is; a short row they can
-  /// see filling up answers "how much more of this?" at a glance, which is
-  /// the only question the counter was ever really being asked.
-  Widget _stepTrail(IntroStep step) {
-    final total = IntroStep.done.index;
-    return Row(
+  /// "CHAPTER 2 · FIRST BATTLE" and, under it, five segments — one per
+  /// chapter — done ones solid, the current one filling with the progress of
+  /// its own steps. A new player has no idea how long a tutorial is; this
+  /// answers "how much more of this?" at a glance.
+  Widget _chapterTrail(
+    IntroStep step,
+    IntroChapter chapter, {
+    required bool reserveCorner,
+  }) {
+    final progress = introChapterProgress(step);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'GETTING STARTED',
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w400,
-            letterSpacing: 1.1,
-            color: UiPalette.accent,
+        Padding(
+          padding: EdgeInsets.only(
+            right: reserveCorner ? KitCloseButton.size - 8 : 0,
+          ),
+          child: Text(
+            'CHAPTER ${chapter.number} · ${chapter.title.toUpperCase()}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w400,
+              letterSpacing: 1.1,
+              color: UiPalette.accent,
+            ),
           ),
         ),
-        const SizedBox(width: 10),
-        // Room for the corner button, so a long trail never runs under it.
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(right: KitCloseButton.size - 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                for (var i = 0; i < total; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: _Pip(done: i < step.index, current: i == step.index),
+        const SizedBox(height: 5),
+        Padding(
+          padding: EdgeInsets.only(
+            right: reserveCorner ? KitCloseButton.size - 8 : 0,
+          ),
+          child: Row(
+            children: [
+              for (var i = 0; i < IntroChapter.count; i++) ...[
+                if (i > 0) const SizedBox(width: 3),
+                Expanded(
+                  child: _Segment(
+                    fill: i < chapter.index
+                        ? 1
+                        : i == chapter.index
+                        ? 0.18 + progress * 0.82
+                        : 0,
+                    current: i == chapter.index,
                   ),
+                ),
               ],
-            ),
+            ],
           ),
         ),
       ],
@@ -142,9 +228,15 @@ class IntroCardPanel extends StatelessWidget {
   Widget _ctaButton(
     String label,
     IntroDestination destination,
-    IntroStep step,
-  ) => Pressable(
+    IntroStep step, {
+    required bool inStory,
+  }) => Pressable(
     onTap: () {
+      if (inStory) {
+        Feel.tap();
+        setState(() => _page++);
+        return;
+      }
       // welcome has no milestone of its own to advance from elsewhere, so
       // its CTA just advances the chain — the player stays on the
       // settlement map and sees the pickStarter step next, which (like
@@ -157,7 +249,7 @@ class IntroCardPanel extends StatelessWidget {
         unawaited(ctrl.advanceIntro(step));
         return;
       }
-      onNavigate(destination);
+      widget.onNavigate(destination);
     },
     child: Container(
       width: double.infinity,
@@ -185,37 +277,35 @@ class IntroCardPanel extends StatelessWidget {
         danger: true,
         cancelLabel: 'Keep it',
       );
-      if (ok) await ctrl.skipIntro();
+      if (ok) {
+        GameAnalytics.log('tutorial_skip', {'step': ctrl.introStep.name});
+        await ctrl.skipIntro();
+      }
     },
   );
 }
 
-/// One step of the trail: filled for a step already behind the player, gold
-/// and a touch larger for the one they are on, hollow for what is still to
-/// come.
-class _Pip extends StatelessWidget {
-  final bool done;
+/// One chapter's segment in the trail: solid when done, partly filled gold for
+/// the current chapter, hollow for what is still to come.
+class _Segment extends StatelessWidget {
+  final double fill;
   final bool current;
 
-  const _Pip({required this.done, required this.current});
+  const _Segment({required this.fill, required this.current});
 
   @override
-  Widget build(BuildContext context) {
-    final size = current ? 8.0 : 6.0;
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.rectangle,
-        color: current
-            ? UiPalette.gold
-            : done
-            ? UiPalette.tan
-            : Colors.transparent,
-        border: done || current
-            ? null
-            : Border.all(color: UiPalette.tan.withValues(alpha: 0.5)),
+  Widget build(BuildContext context) => Container(
+    height: 6,
+    decoration: BoxDecoration(
+      border: Border.all(color: UiPalette.tan.withValues(alpha: 0.55)),
+    ),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: FractionallySizedBox(
+        widthFactor: fill.clamp(0.0, 1.0),
+        heightFactor: 1,
+        child: ColoredBox(color: current ? UiPalette.gold : UiPalette.tan),
       ),
-    );
-  }
+    ),
+  );
 }

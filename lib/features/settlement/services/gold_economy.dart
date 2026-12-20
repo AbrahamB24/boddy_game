@@ -115,6 +115,17 @@ int goldToSkip(Duration remaining) {
   return math.max(1, price.ceil());
 }
 
+/// Price factor on skipping a HEALING treatment with gold, on top of
+/// [goldToSkip] (user 2026-12-17, balance Ära I). The optimiser style (3 hunts a
+/// day, 60+ min of play, gold into every heal wait) reached the Era-I boss on
+/// day 2.9–4.4, below the 5-day floor; paying the hut's wait with gold was part
+/// of that. Measured with docs/qa/balance/2026-12-16-aera1/sim_aera1.js: x5
+/// moves the optimiser to day 3.6–4.8 (x1: 2.9–4.4); the rest of the gap is
+/// double playtime and the guild tower, which a price cannot close. Building,
+/// training and expedition skips keep the plain price, and the tutorial's heal
+/// skip is exempt (its purse is ~40–80 gold).
+const double kHealSkipGoldMult = 5.0;
+
 /// Assumed walking pace — ~100 steps/min — used ONLY to price a step skip at
 /// the same gold/minute value every other wait already has
 /// ([kSecondsPerGold]); it never gates or paces anything real (user

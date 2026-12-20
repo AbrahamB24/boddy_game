@@ -1,7 +1,12 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 
+import '../../../core/theme/ui_kit.dart' show UiPalette;
+import '../../../core/theme/ui_theme.dart';
+import '../../../core/theme/voxel_kit.dart' show VoxelBar, vr;
+import '../../../core/ui/feel.dart';
 import '../../../core/ui/fx_kit.dart';
 import '../../../core/ui/game_text.dart';
 import '../models/creature_enums.dart';
@@ -32,18 +37,32 @@ Future<void> showLevelUps(
     final pal = await loadMonsterPalette(up.imageUrl, kFxGold);
     if (!context.mounted) return;
     final kit = LevelFxKit(pal);
+    // The scene was silent (sound pass 2026-12-11): ONE fanfare when the
+    // monster lands from its hop and "LEVEL a → b" lands with it. Cancelled
+    // if the player skips the scene first, so it never sounds over the
+    // screen behind.
+    final cue = Timer(kLevelUpCueAt, Feel.fanfare);
     await showFx(
       context,
-      duration: const Duration(milliseconds: 4600),
+      duration: kLevelUpSceneDuration,
       hold: const Duration(milliseconds: 1800),
       builder: (context, t, size) => levelUpSceneFor(t, size, up, kit: kit),
     );
+    cue.cancel();
   }
 }
 
-const _green = Color(0xFF1F9A30);
-const _ink = Color(0xFF3B2414);
-const _parch = Color(0xFFF1E6CF);
+/// How long one level-up scene runs.
+const Duration kLevelUpSceneDuration = Duration(milliseconds: 4600);
+
+/// When its sound plays: the hop's landing (t ≈ .34) where the "LEVEL a → b"
+/// headline finishes popping in (t .26–.36).
+const Duration kLevelUpCueAt = Duration(milliseconds: 1500);
+
+const _timberTop = Color(0xFF7A4B38);
+const _timberBottom = Color(0xFF3E261D);
+const _outline = Color(0xFF2A1A14);
+const _cream = Color(0xFFF6E7C4);
 
 /// The sparks, built once per scene — in the MONSTER's colours.
 class LevelFxKit {
@@ -193,12 +212,20 @@ class _LevelUpScene extends StatelessWidget {
                     vertical: h * .035,
                   ),
                   decoration: BoxDecoration(
-                    color: _parch.withValues(alpha: .96),
-                    borderRadius: BorderRadius.circular(h * .03),
-                    border: Border.all(
-                      color: const Color(0xFF58412E),
-                      width: h * .014,
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [_timberTop, _timberBottom],
                     ),
+                    borderRadius: vr(8),
+                    border: Border.all(color: _outline, width: h * .012),
+                    boxShadow: [
+                      BoxShadow(color: _outline, offset: Offset(0, h * .014)),
+                      BoxShadow(
+                        color: UiPalette.gold.withValues(alpha: .35),
+                        blurRadius: h * .05,
+                      ),
+                    ],
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -207,7 +234,12 @@ class _LevelUpScene extends StatelessWidget {
                         _row(
                           gains[i].key,
                           gains[i].value,
-                          fxSeg(t, .42 + i * .07, .56 + i * .07, Curves.easeOutCubic),
+                          fxSeg(
+                            t,
+                            .42 + i * .07,
+                            .56 + i * .07,
+                            Curves.easeOutCubic,
+                          ),
                           rowH,
                         ),
                     ],
@@ -222,7 +254,7 @@ class _LevelUpScene extends StatelessWidget {
 
   Widget _row(CreatureStat stat, int gain, double p, double rowH) {
     // Bars read "how far along the old level's value the new one reaches": the
-    // old part stays gold, the gain fills green on top of it.
+    // blocks light up gold and turn green as the gain counts up.
     final shown = (gain * p).round();
     final fill = (.55 + .4 * (gain / (gain + 6))) * p;
     return SizedBox(
@@ -233,30 +265,16 @@ class _LevelUpScene extends StatelessWidget {
             width: rowH * 2.1,
             child: Text(
               _abbrev(stat),
-              style: TextStyle(
-                fontSize: rowH * .5,
-                fontWeight: FontWeight.w800,
-                color: _ink,
-              ),
+              style: Ui.title(size: rowH * .56).copyWith(color: _cream),
             ),
           ),
           Expanded(
-            child: Container(
-              height: rowH * .3,
-              decoration: BoxDecoration(
-                color: _ink.withValues(alpha: .15),
-                borderRadius: BorderRadius.circular(rowH),
-              ),
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(
-                widthFactor: fill.clamp(0.0, 1.0),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Color.lerp(const Color(0xFFC9962C), _green, p),
-                    borderRadius: BorderRadius.circular(rowH),
-                  ),
-                ),
-              ),
+            child: VoxelBar(
+              value: fill.clamp(0.0, 1.0),
+              height: rowH * .42,
+              block: rowH * .4,
+              onDark: true,
+              color: Color.lerp(UiPalette.gold, UiPalette.better, p)!,
             ),
           ),
           SizedBox(
@@ -264,11 +282,9 @@ class _LevelUpScene extends StatelessWidget {
             child: Text(
               '+$shown',
               textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: rowH * .55 * (1 + .25 * math.sin(math.pi * p)),
-                fontWeight: FontWeight.w900,
-                color: Color.lerp(_ink, _green, p),
-              ),
+              style: Ui.title(
+                size: rowH * .62 * (1 + .25 * math.sin(math.pi * p)),
+              ).copyWith(color: Color.lerp(_cream, UiPalette.better, p)),
             ),
           ),
         ],

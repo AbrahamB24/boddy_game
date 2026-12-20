@@ -85,4 +85,3 @@ class BreedingService {
     await supabase.from(_table).delete().eq('id', id);
   }
 }
-

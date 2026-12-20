@@ -159,7 +159,9 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
   @override
   Widget build(BuildContext context) => MenuScaffold(
     title: 'Survival',
-    trailing: KitReadout('Floor $_floor · best ${SettlementController().survivalBestFloor}'),
+    trailing: KitReadout(
+      'Floor $_floor · best ${SettlementController().survivalBestFloor}',
+    ),
     child: switch (_phase) {
       _Phase.loading => const SizedBox.shrink(),
       _Phase.betweenFloors => _betweenFloorsView(),
@@ -236,7 +238,9 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
                     Text(
                       'The next floor holds a boss.',
                       textAlign: TextAlign.center,
-                      style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
+                      style: Ui.dim(
+                        size: 11,
+                      ).copyWith(color: UiPalette.textSoft),
                     ),
                   const SizedBox(height: 12),
                   TileButton(

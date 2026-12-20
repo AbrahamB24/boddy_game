@@ -356,7 +356,11 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         atLevelOne: 500,
         growthPerLevel: 1.25,
       ),
-      ..._storageFor(const ['gold'], atLevelOne: 2000, growthPerLevel: 1.25),
+      // Gold: only a SMALL room here (2026-12-16, user: "Gold Vault bedeutender
+      // machen"). At 2 000 the Castle held a week's income, so the Gold Vault
+      // (+100 live) was worth nothing. At 400 the Castle fills in ~2 days of
+      // play and the Vault (2 000 each, below) is what you build to SAVE.
+      ..._storageFor(const ['gold'], atLevelOne: 400, growthPerLevel: 1.25),
       // ── Every new era gives the Castle a base stock too (user 2026-11-30:
       // "bei einem Ärawechsel soll das Castle auch von den neuen Ressourcen
       // einen Grundstock produzieren und Lager bieten") ──
@@ -375,18 +379,6 @@ final Map<String, BuildingEffects> kBuildingEffects = {
       ),
     ],
   ),
-  'large_wood_camp': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'wood',
-        mult: kWoodStonePostMult,
-        slots: 2,
-        levelFactor: kWorkerLevelGrowth,
-        slotSteps: {2: 2, 3: 2, 4: 2, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 2},
-      ),
-    ],
-  ),
   'small_quarry': BuildingEffects(
     workshops: [
       WorkshopRole(
@@ -396,18 +388,6 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         slots: 1,
         levelFactor: kWorkerLevelGrowth,
         slotSteps: {2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1},
-      ),
-    ],
-  ),
-  'large_stone_camp': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'stone',
-        mult: kWoodStonePostMult,
-        slots: 2,
-        levelFactor: kWorkerLevelGrowth,
-        slotSteps: {2: 2, 3: 2, 4: 2, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 2},
       ),
     ],
   ),
@@ -551,7 +531,7 @@ final Map<String, BuildingEffects> kBuildingEffects = {
   ),
   // Combat School (user 2026-09-05) — same shape as the Healing Hut just
   // above (slots + a line, both level-scaled), but NO `workshops` list: this
-  // mirrors `caravanserai`, not `healing_hut`/`scout_post`. Staffing it would
+  // mirrors the old `caravanserai`, not `healing_hut`/`scout_post`. Staffing it would
   // mean picking one of the 8 fixed civilian work stats to reuse for
   // something thematically unrelated, and inventing a new one is the one
   // kind of change that re-rolls every creature's genes — not warranted
@@ -605,8 +585,50 @@ final Map<String, BuildingEffects> kBuildingEffects = {
           24: 1,
         },
       ),
+      // The TRANSPORT post (was the Caravanserai's): one seat count, a dial per
+      // part — cargo reads `carry`, road time reads `speed`. No `goods` part:
+      // a transport's return is PRICED at send.
+      WorkshopRole(
+        stat: CreatureStat.carry,
+        resource: WorkshopRole.kCaravan,
+        slots: 1,
+        levelFactor: kWorkerLevelGrowth,
+        mults: {'carry': 0.003, 'travel': 0.002},
+        slotSteps: {
+          2: 1,
+          3: 1,
+          4: 1,
+          5: 1,
+          6: 1,
+          7: 1,
+          8: 1,
+          9: 1,
+          10: 1,
+          11: 1,
+          12: 1,
+          13: 1,
+          14: 1,
+          15: 1,
+          16: 1,
+          17: 1,
+          18: 1,
+          19: 1,
+          20: 1,
+          21: 1,
+          22: 1,
+          23: 1,
+          24: 1,
+        },
+      ),
     ],
-    effects: [BuildingEffect(type: 'trade', value: 5)],
+    effects: [
+      BuildingEffect(type: 'trade', value: 5),
+      // TRANSPORT seats (user 2026-12-20: the Caravanserai is folded into the
+      // Trade Center — "ein Gebäude, in welchem ich handle und die Waren
+      // aussende"). Same ladder the Caravanserai had: 1 at L1, +1 at L4 and L8.
+      // The effect key stays `caravanSlots` (live config + DB use it).
+      BuildingEffect(type: 'caravanSlots', value: 1, levelSteps: {4: 1, 8: 1}),
+    ],
   ),
   'breeding_hut': BuildingEffects(
     workshops: [
@@ -698,8 +720,8 @@ final Map<String, BuildingEffects> kBuildingEffects = {
   // post still matters, it just isn't two decisions any more.
   //
   // The two mults are the ones the old posts carried. `goods` is 0: gathering
-  // yield is the Smokehouse's job. Turn it up in authoring if the Scout Post
-  // should help there too — the dial is there, it is simply off.
+  // yield is no building's job any more. Turn it up in authoring if the Scout
+  // Post should raise it — the dial is there, it is simply off.
   'scout_post': BuildingEffects(
     workshops: [
       WorkshopRole(
@@ -757,63 +779,6 @@ final Map<String, BuildingEffects> kBuildingEffects = {
       ),
     ],
   ),
-  // ⚠ The caravanSlots effect below was NOT in the exported config, and with
-  // the base pool set to 0 that meant no caravan could ever leave — the whole
-  // trade road was unreachable. Restored to the ladder the code shipped
-  // (1 at L1, +1 at L4 and L8). Set it to 0 in authoring if trade really is
-  // meant to be off; deleting the shape is a code change now.
-  'caravanserai': BuildingEffects(
-    effects: [
-      BuildingEffect(type: 'caravanSlots', value: 1, levelSteps: {4: 1, 8: 1}),
-    ],
-    // ONE post, exactly like the Scout Post (user 2026-07-30: "karawansarei
-    // gleich wie scout post. Geschwindigkeit, carry etc. in einen Effekt packen
-    // mit den gleichen Monster").
-    //
-    // It was two posts with two seat counts, so a drover who was both quick and
-    // strong-backed had to be hired twice to be worth either. Now one seat, one
-    // ladder, and a dial per part — cargo still reads `carry`, road time still
-    // reads `speed`, so who you post still decides which half improves.
-    //
-    // No `goods` part: a caravan's return is PRICED at send, so a yield
-    // multiplier would have nothing to multiply (see caravanBonuses).
-    workshops: [
-      WorkshopRole(
-        // The seat key and the hire ranking. Cargo is what a caravan is for,
-        // so the list leads with carry — the twin of the Scout Post's speed.
-        stat: CreatureStat.carry,
-        resource: WorkshopRole.kCaravan,
-        slots: 1,
-        levelFactor: kWorkerLevelGrowth,
-        mults: {'carry': 0.003, 'travel': 0.002},
-        slotSteps: {
-          2: 1,
-          3: 1,
-          4: 1,
-          5: 1,
-          6: 1,
-          7: 1,
-          8: 1,
-          9: 1,
-          10: 1,
-          11: 1,
-          12: 1,
-          13: 1,
-          14: 1,
-          15: 1,
-          16: 1,
-          17: 1,
-          18: 1,
-          19: 1,
-          20: 1,
-          21: 1,
-          22: 1,
-          23: 1,
-          24: 1,
-        },
-      ),
-    ],
-  ),
   'clay_camp_e2': BuildingEffects(
     workshops: [
       WorkshopRole(
@@ -834,17 +799,7 @@ final Map<String, BuildingEffects> kBuildingEffects = {
       ),
     ],
   ),
-  'refinery_e2': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.crafting,
-        resource: 'frame',
-        mult: 0.3,
-        slots: 8,
-      ),
-    ],
-  ),
-  'thinker_circle': BuildingEffects(
+  'workshop': BuildingEffects(
     workshops: [
       WorkshopRole(
         stat: CreatureStat.crafting,
@@ -895,46 +850,6 @@ final Map<String, BuildingEffects> kBuildingEffects = {
       ),
     ],
   ),
-  'lime_camp_e3': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'lime',
-        mult: 1.3,
-        slots: 6,
-      ),
-    ],
-  ),
-  'lime_works_e3': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'lime',
-        mult: 2,
-        slots: 10,
-      ),
-    ],
-  ),
-  'refinery_e3': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.crafting,
-        resource: 'daub',
-        mult: 0.5,
-        slots: 8,
-      ),
-    ],
-  ),
-  'lux_wine': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'wine',
-        mult: 0.3,
-        slots: 3,
-      ),
-    ],
-  ),
   'training_grounds': BuildingEffects(
     workshops: [
       WorkshopRole(
@@ -942,226 +857,6 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         resource: WorkshopRole.kTraining,
         mult: 0,
         slots: 4,
-      ),
-    ],
-  ),
-  'warehouse': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.carry,
-        resource: WorkshopRole.kExpCarry,
-        mult: 0.003,
-        slots: 3,
-      ),
-    ],
-  ),
-  'smokehouse': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.gathering,
-        resource: WorkshopRole.kExpGoods,
-        mult: 0.003,
-        slots: 3,
-      ),
-    ],
-  ),
-  'ore_camp_e4': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'ore',
-        mult: 2,
-        slots: 6,
-      ),
-    ],
-  ),
-  'ore_works_e4': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'ore',
-        mult: 3.3,
-        slots: 10,
-      ),
-    ],
-  ),
-  'refinery_e4': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.crafting,
-        resource: 'plaster',
-        mult: 0.8,
-        slots: 8,
-      ),
-    ],
-  ),
-  'lux_spices': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'spices',
-        mult: 0.5,
-        slots: 3,
-      ),
-    ],
-  ),
-  'coal_camp_e5': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'coal',
-        mult: 3.3,
-        slots: 6,
-      ),
-    ],
-  ),
-  'coal_works_e5': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'coal',
-        mult: 5.2,
-        slots: 10,
-      ),
-    ],
-  ),
-  'refinery_e5': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.crafting,
-        resource: 'truss',
-        mult: 1.3,
-        slots: 8,
-      ),
-    ],
-  ),
-  'lux_salt': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'salt',
-        mult: 0.8,
-        slots: 3,
-      ),
-    ],
-  ),
-  'sand_camp_e6': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'sand',
-        mult: 5.2,
-        slots: 6,
-      ),
-    ],
-  ),
-  'sand_works_e6': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'sand',
-        mult: 8.4,
-        slots: 10,
-      ),
-    ],
-  ),
-  'refinery_e6': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.crafting,
-        resource: 'clinker',
-        mult: 2.1,
-        slots: 8,
-      ),
-    ],
-  ),
-  'lux_coffee': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'coffee',
-        mult: 1.3,
-        slots: 3,
-      ),
-    ],
-  ),
-  'crystal_camp_e7': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'crystal',
-        mult: 8.4,
-        slots: 6,
-      ),
-    ],
-  ),
-  'crystal_works_e7': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'crystal',
-        mult: 13.4,
-        slots: 10,
-      ),
-    ],
-  ),
-  'refinery_e7': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.crafting,
-        resource: 'glasswork',
-        mult: 3.4,
-        slots: 8,
-      ),
-    ],
-  ),
-  'lux_tea': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'tea',
-        mult: 2,
-        slots: 3,
-      ),
-    ],
-  ),
-  'aether_camp_e8': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'aether',
-        mult: 13.4,
-        slots: 6,
-      ),
-    ],
-  ),
-  'aether_works_e8': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'aether',
-        mult: 21.5,
-        slots: 10,
-      ),
-    ],
-  ),
-  'refinery_e8': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.crafting,
-        resource: 'vault',
-        mult: 5.4,
-        slots: 8,
-      ),
-    ],
-  ),
-  'lux_perfume': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'perfume',
-        mult: 3.2,
-        slots: 3,
       ),
     ],
   ),

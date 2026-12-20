@@ -631,6 +631,14 @@ MEL = {
         A=P("E5:3 G5:1 | C6:3 B5:1 | A5:2 G5:2 | E5:4 | E5:3 G5:1 | D6:3 C6:1 | B5:2 A5:2 | G5:4"),
         B=P("F5:2 A5:2 | C6:3 A5:1 | G5:2 E5:2 | C5:4 | F5:2 A5:2 | D6:3 C6:1 | B5:2 G5:2 | C6:4"),
         C=P("A4:4 | C5:3 E5:1 | D5:4 | F5:3 A5:1 | G5:4 | B5:3 D6:1 | C6:2 G5:2 | E5:4")),
+    # "Bliib no chli" (user 2026-12-16, after Jeans for Jesus "Wosch no chli blibä": ~135 bpm, Bern alt-pop-rock,
+    # chords Cm-Bb-Eb = Am-G-C in C; own tune). Hook = the syncopated pickup "wosch-no-chli-blibä" on a repeated
+    # note, answered by a falling line; the chorus lifts it up and sings it over F C G Am.
+    "stay": dict(
+        ch=(["Am", "G", "C", "C", "Am", "G", "C", "G"], ["F", "C", "G", "Am", "F", "C", "G", "G"], ["Am", "Am", "F", "F", "C", "C", "G", "G"]),
+        A=P("r:.5 E5:.5 E5:.5 E5:.5 A5:1 G5:1 | E5:1.5 D5:.5 B4:2 | r:.5 G5:.5 G5:.5 G5:.5 C6:1 B5:1 | G5:2.5 E5:1.5 | r:.5 E5:.5 E5:.5 E5:.5 A5:1 G5:1 | D6:1.5 B5:.5 G5:2 | E5:.5 G5:.5 C6:1 B5:1 G5:1 | A5:2 B5:1 r:1"),
+        B=P("A5:1 A5:.5 C6:.5 A5:1 F5:1 | G5:1 G5:.5 C6:.5 G5:1 E5:1 | B5:1 B5:.5 D6:.5 B5:1 G5:1 | C6:3 r:1 | A5:1 C6:.5 F6:.5 E6:1 C6:1 | E6:1 E6:.5 G6:.5 E6:1 C6:1 | D6:1 D6:.5 B5:.5 D6:1 G5:1 | G5:3 r:1"),
+        C=P("E5:2 A5:2 | E5:2 C6:2 | F5:2 A5:2 | C6:4 | G5:2 E5:2 | G5:2 C6:2 | B5:3 D6:1 | G5:4")),
 }
 
 
@@ -694,6 +702,10 @@ def festival():  # D major, fair
 
 def dawn():      # F major, sunrise
     return spec_piece(84, 5, 0.0, form("dawn", CE, HO, FL, 2), dict(_MIX, pad=(1.1, .55)), wet=0.34, rev_s=3.0, arp=[0, 1, 2, 3, 2, 1, 0, 1], bass="long", pad_dark=3.2)
+
+
+def stay():      # E-flat major, 135 bpm alt-pop-rock
+    return spec_piece(135, 3, 0.0, form("stay", MA, FL, BE, 2), _MIX, wet=0.2, rev_s=1.8, arp=[0, 1, 2, 1, 0, 1, 2, 1], arp_step=0.5, bass="drive", march=True)
 
 
 # ═══════ TWO MORE FIGHT PIECES (user 2026-12-12) ═══════
@@ -811,4 +823,4 @@ def siege():
 
 THEMES = {"village": village, "title": title, "wild": wild, "battle": battle, "clash": clash, "siege": siege,
           "expedition": expedition, "horizon": horizon, "drift": drift,
-          "harbor": harbor, "lanterns": lanterns, "festival": festival, "dawn": dawn}
+          "harbor": harbor, "lanterns": lanterns, "festival": festival, "dawn": dawn, "stay": stay}

@@ -13,11 +13,14 @@ Future<void> showIntroGraduation(BuildContext context) => showDialog<void>(
   context: context,
   barrierColor: UiPalette.dim,
   barrierDismissible: false,
-  builder: (ctx) => Dialog(
-    backgroundColor: Colors.transparent,
-    elevation: 0,
-    insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-    child: IntroGraduationCard(onDone: () => Navigator.pop(ctx)),
+  // No Dialog wrapper: its Material/padding drew a glass rectangle around the
+  // card (user 2026-12-12). A bare transparent Material is just the card.
+  builder: (ctx) => Material(
+    type: MaterialType.transparency,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      child: IntroGraduationCard(onDone: () => Navigator.pop(ctx)),
+    ),
   ),
 );
 
@@ -36,10 +39,7 @@ class IntroGraduationCard extends StatelessWidget {
       'Keep climbing',
       'The next battles on the map are tougher — and pay better.',
     ),
-    (
-      'Catch more monsters',
-      'Send hunts from Expedition to grow your team.',
-    ),
+    ('Catch more monsters', 'Send hunts from Expedition to grow your team.'),
   ];
 
   @override

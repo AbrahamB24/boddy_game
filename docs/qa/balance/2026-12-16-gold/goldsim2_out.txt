@@ -1,0 +1,73 @@
+# Gold-Tagesbilanz Ära I (goldsim2.js, 20 Seeds, Ziel §9a: ~200–250 🪙/Tag)
+
+## A aktiv, ohne Gilde — vorher
+Tag | verdient | aufgaben/truhe/sterne/ziele/burg/haeuser/trip/survival/gildenboss/turm/geschenk
+1 | 472 | 39/20/122/85/24/12/0/150/0/0/20
+2 | 828 | 38/19/132/60/24/18/8/529/0/0/0
+3 | 1458 | 39/26/136/50/36/30/8/1134/0/0/0
+4 | 272 | 38/20/119/0/36/36/8/15/0/0/0
+5 | 538 | 38/23/124/0/54/36/8/255/0/0/0
+6 | 842 | 40/28/135/0/54/36/8/541/0/0/0
+7 | 855 | 37/27/90/0/54/36/8/603/0/0/0
+Summe 7 Tage 5263 → Ø 752 🪙/Tag (234 % gegen 225)
+Anteile: survival 3227, sterne 858, burg 282, aufgaben 268, haeuser 204, ziele 195, truhe 161, trip 48, geschenk 20
+
+## A aktiv, ohne Gilde — nachher
+Tag | verdient | aufgaben/truhe/sterne/ziele/burg/haeuser/trip/survival/gildenboss/turm/geschenk
+1 | 352 | 39/20/122/85/24/12/0/30/0/0/20
+2 | 408 | 38/19/132/60/24/18/8/109/0/0/0
+3 | 558 | 39/26/136/50/36/30/8/234/0/0/0
+4 | 272 | 38/20/119/0/36/36/8/15/0/0/0
+5 | 346 | 38/23/124/0/54/36/8/63/0/0/0
+6 | 422 | 40/28/135/0/54/36/8/121/0/0/0
+7 | 437 | 37/27/140/0/54/36/8/135/0/0/0
+Summe 7 Tage 2793 → Ø 399 🪙/Tag (77 % gegen 225)
+Anteile: sterne 908, survival 707, burg 282, aufgaben 268, haeuser 204, ziele 195, truhe 161, trip 48, geschenk 20
+
+## B aktiv, Solo-Gilde — vorher
+Tag | verdient | aufgaben/truhe/sterne/ziele/burg/haeuser/trip/survival/gildenboss/turm/geschenk
+1 | 472 | 39/20/122/85/24/12/0/150/0/0/20
+2 | 828 | 38/19/132/60/24/18/8/529/0/0/0
+3 | 1458 | 39/26/136/50/36/30/8/1134/0/0/0
+4 | 272 | 38/20/119/0/36/36/8/15/0/0/0
+5 | 538 | 38/23/124/0/54/36/8/255/0/0/0
+6 | 842 | 40/28/135/0/54/36/8/541/0/0/0
+7 | 4393 | 37/27/90/0/54/36/8/603/3329/210/0
+Summe 7 Tage 8802 → Ø 1257 🪙/Tag (459 % gegen 225)
+Anteile: gildenboss 3329, survival 3227, sterne 858, burg 282, aufgaben 268, turm 210, haeuser 204, ziele 195, truhe 161, trip 48, geschenk 20
+
+## B aktiv, Solo-Gilde — nachher
+Tag | verdient | aufgaben/truhe/sterne/ziele/burg/haeuser/trip/survival/gildenboss/turm/geschenk
+1 | 352 | 39/20/122/85/24/12/0/30/0/0/20
+2 | 408 | 38/19/132/60/24/18/8/109/0/0/0
+3 | 558 | 39/26/136/50/36/30/8/234/0/0/0
+4 | 272 | 38/20/119/0/36/36/8/15/0/0/0
+5 | 346 | 38/23/124/0/54/36/8/63/0/0/0
+6 | 422 | 40/28/135/0/54/36/8/121/0/0/0
+7 | 947 | 37/27/140/0/54/36/8/135/300/210/0
+Summe 7 Tage 3303 → Ø 472 🪙/Tag (110 % gegen 225)
+Anteile: sterne 908, survival 707, gildenboss 300, burg 282, aufgaben 268, turm 210, haeuser 204, ziele 195, truhe 161, trip 48, geschenk 20
+
+## C aktiv, volle Gilde (10) — vorher
+Tag | verdient | aufgaben/truhe/sterne/ziele/burg/haeuser/trip/survival/gildenboss/turm/geschenk
+1 | 472 | 39/20/122/85/24/12/0/150/0/0/20
+2 | 828 | 38/19/132/60/24/18/8/529/0/0/0
+3 | 1458 | 39/26/136/50/36/30/8/1134/0/0/0
+4 | 272 | 38/20/119/0/36/36/8/15/0/0/0
+5 | 538 | 38/23/124/0/54/36/8/255/0/0/0
+6 | 842 | 40/28/135/0/54/36/8/541/0/0/0
+7 | 1965 | 37/27/90/0/54/36/8/603/900/210/0
+Summe 7 Tage 6373 → Ø 910 🪙/Tag (305 % gegen 225)
+Anteile: survival 3227, gildenboss 900, sterne 858, burg 282, aufgaben 268, turm 210, haeuser 204, ziele 195, truhe 161, trip 48, geschenk 20
+
+## C aktiv, volle Gilde (10) — nachher
+Tag | verdient | aufgaben/truhe/sterne/ziele/burg/haeuser/trip/survival/gildenboss/turm/geschenk
+1 | 352 | 39/20/122/85/24/12/0/30/0/0/20
+2 | 408 | 38/19/132/60/24/18/8/109/0/0/0
+3 | 558 | 39/26/136/50/36/30/8/234/0/0/0
+4 | 272 | 38/20/119/0/36/36/8/15/0/0/0
+5 | 346 | 38/23/124/0/54/36/8/63/0/0/0
+6 | 422 | 40/28/135/0/54/36/8/121/0/0/0
+7 | 1097 | 37/27/140/0/54/36/8/135/450/210/0
+Summe 7 Tage 3453 → Ø 493 🪙/Tag (119 % gegen 225)
+Anteile: sterne 908, survival 707, gildenboss 450, burg 282, aufgaben 268, turm 210, haeuser 204, ziele 195, truhe 161, trip 48, geschenk 20

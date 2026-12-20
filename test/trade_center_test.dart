@@ -148,11 +148,12 @@ void main() {
   });
 
   group('the Trade Center building', () {
-    test('exists, is era I and is on the path', () {
+    test('exists and is era II (user 2026-12-16), not path-gated', () {
       final def = kFallbackBuildingDefs['trading_post'];
       expect(def, isNotNull, reason: 'the Market action keys on this id');
-      expect(def!.eraIds, contains('era_1'));
-      expect(buildingUnlockBattle('trading_post'), 11);
+      expect(def!.eraIds, contains('era_2'));
+      expect(def.eraIds, isNot(contains('era_1')));
+      expect(buildingUnlockBattle('trading_post'), 0);
     });
 
     test('its trade effect grows with the level and is read per level', () {

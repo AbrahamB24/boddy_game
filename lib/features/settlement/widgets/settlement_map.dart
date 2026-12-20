@@ -640,7 +640,7 @@ class SettlementMapState extends State<SettlementMap>
   // ── Opening and closing a session ─────────────────────────
   /// Puts [typeId] under the player's thumb. [moveId] names a building that is
   /// already standing — then the session MOVES it instead of placing a new one.
-  void _startAim(String typeId, {String? moveId}) {
+  void _startAim(String typeId, {String? moveId, bool focus = true}) {
     final def = kBuildingDefs[typeId];
     if (def == null) return;
     // Build plots are permanent (settlement_controller refuses to move one), so
@@ -702,7 +702,9 @@ class SettlementMapState extends State<SettlementMap>
           bottomInset: 90,
         );
       } else if (b != null && !fromStorage) {
-        focusBuilding(b);
+        // A long press starts the move right where the finger is: the building
+        // is already on screen, so the camera stays put (user 2026-12-12).
+        if (focus) focusBuilding(b);
       } else {
         _dropGhostAtCentre(def);
       }
@@ -1273,7 +1275,7 @@ class SettlementMapState extends State<SettlementMap>
     // 2026-07-20) — it stays up until Done, so you can rearrange several in a
     // row.
     widget.onEnterEditMode?.call();
-    _startAim(hit.buildingTypeId, moveId: hit.id);
+    _startAim(hit.buildingTypeId, moveId: hit.id, focus: false);
   }
 
   // ── Delete ────────────────────────────────────────────────
@@ -4111,6 +4113,8 @@ class _ChainArrowState extends State<_ChainArrow>
       gameIconAsset(right ? 'arrowRight' : 'arrowLeft'),
       width: widget.size,
       height: widget.size,
+      // Decoded at the size it is drawn (a few px), not at source size.
+      cacheWidth: (widget.size * 2).ceil(),
       filterQuality: FilterQuality.none,
       gaplessPlayback: true,
     );

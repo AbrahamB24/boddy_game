@@ -216,7 +216,7 @@ class _CreamFieldState extends State<_CreamField> {
         // The kit's plate, dug in: a dark well with the same stepped corners
         // and outline as the buttons; the outline turns gold while focused.
         decoration: ShapeDecoration(
-          color: const Color(0xFF0B252A),
+          color: const Color(0xFF3B2118),
           shape: VoxelShape(
             notch: 2,
             bevel: false,
@@ -260,7 +260,21 @@ class _CreamFieldState extends State<_CreamField> {
       fontWeight: FontWeight.w400,
       color: UiPalette.text,
     ),
-    decoration: const InputDecoration.collapsed(hintText: null),
+    // The theme's enabled/focused borders and fill win over `collapsed`'s own
+    // `border: none` (applyDefaults), which drew a second bar inside the
+    // well (user 2026-12-05: "die schwarzen Balken passen nicht"). Every
+    // border is switched off here; the well around it is the only bar.
+    decoration: const InputDecoration(
+      isCollapsed: true,
+      filled: false,
+      border: InputBorder.none,
+      enabledBorder: InputBorder.none,
+      focusedBorder: InputBorder.none,
+      disabledBorder: InputBorder.none,
+      errorBorder: InputBorder.none,
+      focusedErrorBorder: InputBorder.none,
+      contentPadding: EdgeInsets.zero,
+    ),
     // Enter submits — moves to the next field, or logs in/signs up from
     // the last one, whichever mode is active.
     onSubmitted: (_) {
@@ -469,6 +483,9 @@ class _LoginScreenState extends State<LoginScreen> {
         email: _email.text.trim(),
         password: _password.text,
       );
+      // The door opens: the welcome cue existed but was never played.
+      Feel.duckMusic(const Duration(milliseconds: 2600));
+      Feel.sfx(Sfx.welcome, haptic: FeelHaptic.light);
     } on AuthException catch (e) {
       if (mounted) {
         Feel.deny();
@@ -486,6 +503,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _signUp() async {
     if (_password.text != _passwordConfirm.text) {
+      Feel.deny();
       setState(() => _error = 'Passwords do not match.');
       return;
     }

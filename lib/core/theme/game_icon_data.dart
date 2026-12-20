@@ -8,6 +8,7 @@ const Set<String> kGameIconKeys = {
   'statAttack',
   'statDefense',
   'statSpeed',
+  'statTrainer',
   'statCatch',
   'statGathering',
   'statProduction',

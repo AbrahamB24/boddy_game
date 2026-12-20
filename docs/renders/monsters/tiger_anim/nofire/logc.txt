@@ -1,0 +1,46 @@
+C:\Users\hirschi\Documents\GitHub\boddy_game\tool\blender\tiger_anim.py:68: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  if not m.use_nodes:
+00:11.610  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:17.766  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.0000.png'
+00:21.313  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.0312.png'
+00:25.188  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.0625.png'
+00:28.906  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.0938.png'
+00:32.656  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.1250.png'
+00:36.313  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.1562.png'
+00:40.125  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.1875.png'
+00:43.860  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.2188.png'
+00:47.422  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.2500.png'
+00:51.235  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.2812.png'
+00:55.047  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.3125.png'
+00:58.906  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.3438.png'
+01:02.797  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.3750.png'
+01:06.735  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.4062.png'
+01:10.610  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.4375.png'
+01:15.250  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.4688.png'
+01:19.078  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.5000.png'
+01:22.844  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.5312.png'
+01:26.735  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.5625.png'
+01:30.500  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.5938.png'
+01:34.203  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.6250.png'
+01:37.985  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.6562.png'
+01:41.860  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.6875.png'
+01:45.610  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.7188.png'
+01:49.344  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.7500.png'
+01:53.078  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.7812.png'
+01:56.953  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.8125.png'
+02:00.985  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.8438.png'
+02:04.860  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.8750.png'
+02:08.797  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.9062.png'
+02:12.750  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.9375.png'
+02:16.485  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\nofire\c_calm_0.9688.png'
+painted: faces 9794, stripe 2750, cream 1883
+painted: faces 5082, stripe 282, cream 1518
+painted: faces 2394, stripe 988, cream 767
+painted: faces 2696, stripe 492, cream 95
+painted: faces 3586, stripe 1197, cream 125
+painted: faces 2694, stripe 481, cream 79
+painted: faces 3604, stripe 1194, cream 119
+PARTS [('vox_body', 9796), ('vox_head', 5080), ('vox_jaw', 720), ('vox_tail', 2379), ('vox_eye_p', 252), ('vox_ear_p', 578), ('vox_legf_p', 2697), ('vox_legh_p', 3581), ('vox_eye_n', 248), ('vox_ear_n', 586), ('vox_legf_n', 2696), ('vox_legh_n', 3600)]
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

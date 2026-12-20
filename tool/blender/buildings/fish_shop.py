@@ -1,21 +1,23 @@
-"""The Fisher's: a boathouse on piles over a pond, tier C (3 x 3 tiles).
+"""The Fisher's Hut (Fischerhütte), rebuilt 1:1 from the user's new concept picture
+(2026-12-17). 4 x 4 tiles. Draft module: the game's id stays `fish_shop`; this file
+replaces buildings/fish_shop.py once the previews are approved.
 
-Chosen from the mockups (user 2026-11-04: "Fischer: 3, aber mit einem
-Trocknungsgestell auf einem Steg").
-
-Reads as: fish is landed here. A half-timbered boathouse stands on piles in a
-pond, an upturned tarred boat is the roof of its porch, a plank walk leads in
-from the road, and a side pier carries a drying rack hung with fish. A fish on
-the sign, a lantern on the porch, smoke from the chimney.
-
-Moving parts: the fish sway on the rack, a rowing boat bobs at the bank, the
-reeds sway; the windows and lamps glow by themselves.
+A two-storey half-timbered house (stone ground floor, plaster + timber upper floor, red
+tile roof, a stone chimney) stands on the land at the back (north). In front of it a
+wooden dock on piles in the water: the west deck carries a net frame with big nets hung
+over it, a fish crate, a net-covered chest and a crate; a plank walk runs along the
+house to the door, a jetty reaches south into the water (the road ends at its tip), the
+east pier holds two fish crates. East of the house the earth plateau (with a raw cliff)
+carries two drying racks hung with fish, a barrel and baskets. Two rowing boats lie in
+the water.
 
 Layout (x east, y north; the camera looks from +x/-y):
 
-    pond (back)          boathouse on its platform, porch to the south
-    plank walk from the south cell (x = 0), side pier with the rack to the east
-    bank with barrels and nets in front
+    land + house (back)            plateau: racks, barrel, baskets (east)
+    west deck (nets)   plank walk along the house   east pier (fish crates)
+    water, jetty to the south (the road), two rowing boats
+
+Moving parts: nets and fish sway, the boats bob, plants sway, windows glow by themselves.
 """
 import math
 import random
@@ -23,220 +25,430 @@ import random
 from fw_kit import *  # noqa: F401,F403
 from camp_kit import *  # noqa: F401,F403
 import fw_kit as F
+import civic_kit as C
+import era1_common as E
+import town_kit as T
 
 ID = 'fish_shop'
-W, H = 3, 3
-ENTRANCE = ('s', 1)                 # the south edge's middle cell, x = 0
-HEADROOM = 0.6
+GLOW = {
+    "pane_glow": ("glow", 0.45, 6.0), "lamp": ("flicker", 0.7, 1.0), **C.LAMP_GLOW,
+}
+W, H = 4, 4
+ENTRANCE = [("s", 2), ("n", 1)]      # the jetty tip (x = 0.5) and the back door (x = -0.5)
+CHIMNEY = (-0.3, 1.4, G + 3.2)      # z set by build() from the real ridge
+HEADROOM = 1.0
+# cells the monsters may walk (grid x from the west, y from the NORTH): jetty, then the walk to the door
+WALKWAY_TO = [(2, 3), (2, 2), (2, 1), (1, 2), (1, 1), (1, 0)]
 
-ZD = G + 0.16                       # deck top, 0.8 m above the water
-EAVE = ZD + 0.72
-HX0, HX1, HY0, HY1 = -0.95, 0.75, 0.12, 1.12
-CHX, CHY, CHZ0, CHH = -0.62, 0.86, ZD + 0.92, 0.46
-CHIMNEY = (CHX, CHY, CHZ0 + CHH + 0.13)
+UP = 0.06                           # the platform lies close to the ground; land and decks share this level
+WZ = G + 0.01                       # the pond is sunk into the ground; water surface
+ZD = G + UP                         # deck top
+WATER = (-1.98, 1.98, -1.98, 0.6)   # the pond
 
-POND = (-1.42, 1.42, -0.95, 1.40)   # x0, x1, y0, y1
+# the house (outer wall planes; the stone base is inset 0.1)
+HX0, HX1, HY0, HY1 = -1.95, 0.54, 0.45, 1.85
+YS = HY0 + 0.1                      # the south stone wall plane = 0.55
+DECK_N = 0.53                       # deck and land meet here, under the plinth
 
 
-def house_on(M, x0, x1, y0, y1, zb, eave, door, wins, sign):
-    """The boathouse: the hut of camp_kit, but standing on a deck at zb."""
+class Lift:
+    """Everything built inside stands UP higher: author it at G, it ends on the deck level."""
+
+    def __init__(self, dz=UP):
+        self.dz = dz
+
+    def __enter__(self):
+        import bpy
+        self._before = set(bpy.data.objects)
+        return self
+
+    def __exit__(self, *exc):
+        import bpy
+        for o in bpy.data.objects:
+            if o not in self._before and o.parent is None:
+                o.location.z += self.dz
+        return False
+
+
+# ── the dock ──────────────────────────────────────────────────────────────────
+def deck(M, x0, x1, y0, y1):
+    """Planks along y with dark gaps, a joist frame and edge beams underneath."""
     xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
-    zpl = zb + 0.02
-    box(xm, ym, zb, x1 - x0, y1 - y0, eave - zb, M['plaster'], bevel=0.008)
-    faces = {'s': (y0, x0, x1), 'n': (y1, x0, x1), 'e': (x1, y0, y1), 'w': (x0, y0, y1)}
-    holes = {f: [] for f in faces}
-    holes[door[0]].append((door[1], DIM['door'][0]))
-    for f, a, *_ in wins:
-        holes[f].append((a, DIM['window'][0]))
-    for f, (fx, a0, a1) in faces.items():
-        nb = max(2, round((a1 - a0) / 0.3))
-        F.wall_frame(M, f, fx, a0, a1, zpl, eave, nb, braces=(0, nb - 1), holes=holes[f])
-    f, a = door
-    F.door(M, f, faces[f][0], a, *DIM['door'], zpl)
-    F.lantern(M, f, faces[f][0], a + 0.16, zpl + DIM['door'][1] - 0.02)
-    zc = zpl + 0.36
-    for f, a, shut, glow in wins:
-        F.window(M, f, faces[f][0], a, zc, *DIM['window'], shut, glow)
-    F.gable_wall(M, 'e', x1, y0, y1, eave)
-    F.gable_wall(M, 'w', x0, y0, y1, eave)
-    zr = F.gable_roof(M, xm, ym, eave, x1 - x0, y1 - y0, 'x', M['roof'], oh=0.12, oe=0.12)
-    f, a, emb, sz = sign
-    F.hanging_sign(M, f, faces[f][0], a, eave - 0.02, emblem(M, f, emb), size=sz)
-    return zr
+    box(xm, ym, ZD - 0.11, x1 - x0 - 0.02, y1 - y0 - 0.02, 0.05, M['timber'], bevel=0.002)
+    n = max(2, round((x1 - x0) / 0.14))
+    pw = (x1 - x0) / n
+    for i in range(n):
+        x = x0 + (i + 0.5) * pw
+        box(x, ym, ZD - 0.07, pw - 0.018, y1 - y0, 0.07, M['planks'], bevel=0.003)
+    for y in (y0 + 0.02, y1 - 0.02):                      # the rim boards at the ends of the planks
+        box(xm, y, ZD - 0.14, x1 - x0, 0.04, 0.09, M['timber'], bevel=0.003)
+    for x in (x0 + 0.02, x1 - 0.02):
+        box(x, ym, ZD - 0.14, 0.04, y1 - y0, 0.09, M['timber'], bevel=0.003)
 
 
-def deck(M, x0, x1, y0, y1, z=None):
-    z = ZD if z is None else z
-    box((x0 + x1) / 2, (y0 + y1) / 2, z - 0.05, x1 - x0, y1 - y0, 0.05, M['planks'], bevel=0.004)
-    # the joists show as dark edges under the deck
-    box((x0 + x1) / 2, (y0 + y1) / 2, z - 0.075, x1 - x0 - 0.04, y1 - y0 - 0.04, 0.03,
-        M['timber'], bevel=0.002)
+def pile(M, x, y, extra=0.1):
+    cyl(x, y, WZ - 0.05, 0.05, 0.05, ZD + extra - WZ + 0.05, M['wood'], seg=10, bevel=0.0)
+    ellipsoid(x, y, ZD + extra, 0.05, 0.05, 0.022, M['wood'], seg=10, rings=5)
 
 
-def pile(M, x, y, z=None):
-    cyl(x, y, G - 0.01, 0.03, 0.03, (ZD if z is None else z) - G + 0.04, M['timber'], seg=8)
+def ramps(M):
+    """Grass slopes down from the raised land to the map ground on the north, east and west edges."""
+    a = math.atan2(UP, 0.18)
+    L = math.hypot(0.18, UP) + 0.02
+    zm = G + UP / 2 - 0.02
+    rbox((1.89, 1.09, zm), (L, 1.78, 0.04), (0, a, 0), M["grass"], bevel=0.003)
+    rbox((-1.89, 1.255, zm), (L, 1.45, 0.04), (0, -a, 0), M["grass"], bevel=0.003)
+    rbox((0.0, 1.89, zm), (3.6, L, 0.04), (-a, 0, 0), M["grass"], bevel=0.003)
 
 
-def rail(M, pts, h=0.1):
-    """Posts and a rope along a deck edge."""
-    for p in pts:
-        beam((p[0], p[1], ZD - 0.04), (p[0], p[1], ZD + h), 0.026, M['timber'])
-    for a, b in zip(pts, pts[1:]):
-        beam((a[0], a[1], ZD + h - 0.01), (b[0], b[1], ZD + h - 0.01), 0.014, M['net'], bevel=0)
+def jetty_ramp(M):
+    """The road ends on a cobbled landing at the south edge; two low plank steps lead up to the jetty."""
+    box(0.5, -1.8, G - 0.01, 0.7, 0.36, 0.03, M["cobble"], bevel=0.003)
+    box(0.5, -1.56, G - 0.01, 0.68, 0.12, 0.05, M["planks"], bevel=0.003)
+    box(0.5, -1.56, G + 0.035, 0.7, 0.14, 0.012, M["timber"], bevel=0.002)
 
 
-def lamp_post(M, x, y):
-    beam((x, y, ZD - 0.04), (x, y, ZD + 0.34), 0.03, M['timber'])
-    beam((x, y, ZD + 0.34), (x + 0.07, y, ZD + 0.34), 0.02, M['timber'])
-    ellipsoid(x + 0.07, y, ZD + 0.30, 0.026, 0.026, 0.04, M['lamp'], seg=10, rings=8)
-
-
-def hang_fish(M, x, y, ztop, i):
-    """One fish on a string from the beam at ztop."""
-    mat = M['fish_o'] if i % 3 == 2 else M['fish_s']
-    beam((x, y, ztop), (x, y, ztop - 0.045), 0.006, M['net'], bevel=0)
-    ellipsoid(x, y, ztop - 0.115, 0.02, 0.03, 0.085, mat, seg=10, rings=8)
-    rbox((x, y, ztop - 0.205), (0.05, 0.008, 0.045), (0, 0, 0), mat, bevel=0)
-
-
-def drying_rack(M, x0, x1, y):
-    """Two posts, a top beam and a low one, fish on strings, a net draped over."""
-    ztop, zlow = ZD + 0.58, ZD + 0.34
-    for x in (x0, x1):
-        for g in (-1, 1):
-            beam((x, y + g * 0.07, ZD), (x, y, ztop + 0.02), 0.034, M['timber'])
-    beam((x0, y, ztop), (x1, y, ztop), 0.04, M['timber'])
-    beam((x0, y, zlow), (x1, y, zlow), 0.03, M['timber'])
-    with F.anim('rack_fish', 'sway', pivot=((x0 + x1) / 2, y, ztop), amp=0.22, period=2.5):
-        n = 8
-        for i in range(n):
-            hang_fish(M, x0 + 0.05 + (x1 - x0 - 0.1) * i / (n - 1), y + (0.02 if i % 2 else -0.02),
-                      ztop, i)
-    # a net over the lower beam, bank side
-    rbox(((x0 + x1) / 2, y - 0.045, zlow - 0.07), (x1 - x0 - 0.06, 0.012, 0.15), (0.12, 0, 0),
-         M['net'], bevel=0)
-
-
-def boat_canopy(M, x, y, z, rx=0.38, ry=0.17):
-    """An upturned tarred rowing boat on four posts: the porch roof."""
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            beam((x + sx * rx * 0.62, y + sy * ry * 0.7, ZD), (x + sx * rx * 0.62, y + sy * ry * 0.7, z),
-                 0.03, M['timber'])
-    ellipsoid(x, y, z, rx, ry, 0.13, M['tar'], seg=20, rings=12, egg=0.18)
-    for sy in (-1, 1):                              # the gunwales
-        beam((x - rx * 0.92, y + sy * ry * 0.72, z + 0.012), (x + rx * 0.92, y + sy * ry * 0.72, z + 0.012),
-             0.024, M['planks'])
-    beam((x - rx * 0.98, y, z + 0.125), (x + rx * 0.98, y, z + 0.125), 0.026, M['planks'])
-    for k in (-0.5, 0.0, 0.5):                      # ribs
-        ellipsoid(x + k * rx, y, z + 0.05, 0.012, ry * (1 - k * k * 0.55), 0.09, M['planks'],
-                  seg=8, rings=6)
-
-
-def rowboat(M, x, y):
-    with F.anim('rowboat', 'bob', pivot=(x, y, G), amp=0.012, period=2.8):
-        ellipsoid(x, y, G + 0.05, 0.22, 0.085, 0.05, M['planks'], seg=16, rings=8, egg=0.15)
-        ellipsoid(x + 0.01, y, G + 0.075, 0.19, 0.06, 0.035, M['dark'], seg=14, rings=6)
-        for k in (-0.08, 0.06):
-            beam((x + k, y - 0.085, G + 0.08), (x + k, y + 0.085, G + 0.08), 0.02, M['timber'])
-        beam((x - 0.15, y + 0.04, G + 0.1), (x + 0.06, y + 0.2, G + 0.13), 0.012, M['timber'])
-
-
-def reeds(M, x, y, n, seed):
-    rnd = random.Random(seed)
-    with F.anim(f'reed{x:+.2f}{y:+.2f}', 'sway', pivot=(x, y, G), amp=0.28, period=3.3):
-        for _ in range(n):
-            px, py = x + rnd.uniform(-0.09, 0.09), y + rnd.uniform(-0.07, 0.07)
-            h = rnd.uniform(0.2, 0.34)
-            lean = (rnd.uniform(-0.04, 0.04), rnd.uniform(-0.04, 0.04))
-            beam((px, py, G), (px + lean[0], py + lean[1], G + h), 0.014, M['stem'], bevel=0)
-            ellipsoid(px + lean[0], py + lean[1], G + h, 0.016, 0.016, 0.04, M['timber'], seg=8,
-                      rings=6)
+def ripples(M):
+    """Light ripple dashes on the water, drifting along the ground's diagonal like the map's sea;
+    two emissive materials pulse out of step, so the surface seems to shimmer and move."""
+    rnd = random.Random(23)
+    covered = ((-1.97, -0.49, -1.81, 0.54), (-0.51, 0.46, -0.34, 0.54), (0.44, 1.96, -0.34, 0.21),
+               (0.17, 0.83, -1.99, -0.32), (0.55, 1.65, -1.6, -0.4))      # decks, jetty, boat: nothing to see there
+    k = 0
+    pts = [[], [], [], []]
+    y = -1.9
+    while y < 0.5:
+        x = -1.9 + (0.17 if int((y + 2) / 0.28) % 2 else 0.0)
+        while x < 1.9:
+            px, py = x + rnd.uniform(-0.12, 0.12), y + rnd.uniform(-0.09, 0.09)
+            inpond = py < 0.2 or px < 0.4
+            if inpond and not any(a <= px <= b and c <= py <= d for a, b, c, d in covered):
+                ln = rnd.uniform(0.06, 0.13)
+                if rnd.random() < 0.5:
+                    ln, wd = ln, 0.022
+                else:
+                    ln, wd = 0.022, ln
+                pts[k % 4].append((px, py, ln, wd))
+                k += 1
+            x += 0.4
+        y += 0.32
+    # four groups bob out of step: the ripples visibly move over the water
+    for gi, (per, amp) in enumerate(((2.6, 0.016), (3.1, 0.013), (3.7, 0.018), (4.3, 0.014))):
+        with F.anim('water%d' % gi, 'bob', pivot=(0, 0, WZ), amp=amp, period=per):
+            for px, py, ln, wd in pts[gi]:
+                box(px, py, WZ - 0.004, ln, wd, 0.016, M['ripple'], bevel=0)
 
 
 def pond(M):
-    x0, x1, y0, y1 = POND
-    box((x0 + x1) / 2, (y0 + y1) / 2, G - 0.004, x1 - x0, y1 - y0, 0.05, M['water'], bevel=0)
-    rnd = random.Random(11)
-    pts = []
-    n = 0.19
-    x = x0
-    while x <= x1:
-        for y in (y0, y1):
-            if not (y == y0 and abs(x) < 0.27):      # the walk comes in here
-                pts.append((x, y))
-        x += n
-    y = y0
-    while y <= y1:
-        pts += [(x0, y), (x1, y)]
-        y += n
-    for px, py in pts:
-        r = rnd.uniform(0.06, 0.1)
-        ellipsoid(px + rnd.uniform(-0.03, 0.03), py + rnd.uniform(-0.03, 0.03), G + r * 0.45,
-                  r, r * 0.85, r * 0.7, M['rock'], seg=10, rings=7)
+    for (x0, x1, y0, y1) in ((-1.98, 1.98, -1.98, 0.2), (-1.98, 0.45, 0.2, DECK_N)):      # the rest is the map grass
+        box((x0 + x1) / 2, (y0 + y1) / 2, WZ - 0.06, x1 - x0, y1 - y0, 0.06, M["water"], bevel=0)
+
+
+def land(M, x0, x1, y0, y1, top="dirt"):
+    """Earth with a raw cliff side, a tan top."""
+    xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
+    box(xm, ym, G, x1 - x0, y1 - y0, ZD - G - 0.04, M["soil"], bevel=0.004)
+    box(xm, ym, ZD - 0.04, x1 - x0, y1 - y0, 0.04, M[top], bevel=0.003)
+
+
+# ── nets and fish ─────────────────────────────────────────────────────────────
+def net_panel(M, a, b, ztop, hang, bulge, nrm, name, sp=0.085):
+    """A net hung from a rail: strands down to a sagging hem, cross strands between them,
+    the whole sheet bulging out a little, swaying about the rail."""
+    L = math.hypot(b[0] - a[0], b[1] - a[1])
+    n = max(3, round(L / sp))
+    ux, uy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+
+    def zb(u):
+        return ztop - hang * (0.62 + 0.38 * math.sin(math.pi * u))
+
+    def pt(u, z):
+        o = bulge * math.sin(math.pi * u)
+        return (a[0] + (b[0] - a[0]) * u + nrm[0] * o, a[1] + (b[1] - a[1]) * u + nrm[1] * o, z)
+    mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+    with F.anim(name, 'sway', pivot=(mx, my, ztop), amp=0.11, period=3.4):
+        for i in range(n + 1):
+            u = i / n
+            beam(pt(u, ztop - 0.01), pt(u, zb(u)), 0.02, M['net'], bevel=0)
+        k = 1
+        while ztop - k * sp > ztop - hang:
+            z = ztop - k * sp
+            for i in range(n):
+                u0, u1 = i / n, (i + 1) / n
+                if z >= zb(u0) and z >= zb(u1):
+                    beam(pt(u0, z), pt(u1, z), 0.02, M['net'], bevel=0)
+            k += 1
+        for i in range(n):                                # the hem rope
+            u0, u1 = i / n, (i + 1) / n
+            beam(pt(u0, zb(u0)), pt(u1, zb(u1)), 0.026, M['tar'], bevel=0)
+
+
+def net_frame(M):
+    """Six posts in two columns, rails along x, a rail along the east column, nets over them."""
+    PH = 0.95
+    xs = (-1.72, -0.72)
+    ys = (-1.62, -0.72, 0.18)
+    zt = ZD + PH
+    for x in xs:
+        for y in ys:
+            beam((x, y, ZD), (x, y, zt + 0.02), 0.07, M['wood'])
+            ellipsoid(x, y, zt + 0.03, 0.04, 0.04, 0.025, M['wood'], seg=10, rings=5)
+    for y in ys:                                          # the rails along x, a little proud of the posts
+        beam((xs[0] - 0.05, y, zt - 0.03), (xs[1] + 0.05, y, zt - 0.03), 0.06, M['wood'])
+    beam((xs[1], ys[0] - 0.05, zt - 0.03), (xs[1], ys[2] + 0.05, zt - 0.03), 0.06, M['wood'])
+    beam((xs[0], ys[0], zt - 0.04), (xs[0], ys[2], zt - 0.04), 0.03, M['net'], bevel=0)   # a rope along the west column
+    for y in ys:                                          # rope bindings where rail meets post
+        for x in xs:
+            box(x, y, zt - 0.075, 0.09, 0.09, 0.03, M['net'], bevel=0.002)
+    ztn = zt - 0.04
+    net_panel(M, (xs[0], ys[0]), (xs[1], ys[0]), ztn, 0.62, 0.07, (0, -1), 'net_front')
+    net_panel(M, (xs[0], ys[0]), (xs[0], ys[1]), ztn, 0.6, 0.07, (-1, 0), 'net_wl')
+    net_panel(M, (xs[0], ys[1]), (xs[0], ys[2]), ztn, 0.6, 0.06, (-1, 0), 'net_wl2')
+    net_panel(M, (xs[0], ys[1]), (xs[1], ys[1]), ztn, 0.5, 0.06, (0, 1), 'net_mid')
+    net_panel(M, (xs[0], ys[2]), (xs[1], ys[2]), ztn, 0.55, 0.06, (0, 1), 'net_back')
+
+
+def _fish_mats(M, mat):
+    if mat == 'fish_o':
+        return M['fish_o'], M['fish_od'], M['fish_olt']
+    return M['fish_s'], M['fish_dk'], M['fish_lt']
+
+
+def fish_body(M, x, y, z, mat='fish_s', rot=0.0, s=1.0):
+    """One fish lying on its side (along u = rot), seen from above: dark back, light belly,
+    head with eye and gill, forked tail, a dorsal fin."""
+    body, dk, lt = _fish_mats(M, mat)
+    c, sn = math.cos(rot), math.sin(rot)
+
+    def P_(u, v, dz=0.0):
+        return (x + c * u * s - sn * v * s, y + sn * u * s + c * v * s, z + dz * s)
+    ellipsoid(*P_(0, 0), 0.085 * s, 0.032 * s, 0.026 * s, body, seg=14, rings=8, tilt=(0, 0, rot))
+    ellipsoid(*P_(0.0, -0.013, 0.004), 0.07 * s, 0.018 * s, 0.022 * s, lt, seg=12, rings=6, tilt=(0, 0, rot))   # belly
+    ellipsoid(*P_(-0.005, 0.016, 0.012), 0.065 * s, 0.015 * s, 0.018 * s, dk, seg=12, rings=6, tilt=(0, 0, rot))  # back
+    ellipsoid(*P_(0.07, 0.0), 0.034 * s, 0.026 * s, 0.022 * s, body, seg=10, rings=6, tilt=(0, 0, rot))         # head
+    ellipsoid(*P_(0.07, -0.019, 0.01), 0.011 * s, 0.006 * s, 0.011 * s, M['fl_white'], seg=8, rings=4, tilt=(0, 0, rot))
+    ellipsoid(*P_(0.073, -0.023, 0.01), 0.006 * s, 0.005 * s, 0.006 * s, M['dark'], seg=6, rings=4, tilt=(0, 0, rot))
+    rbox(P_(0.045, -0.02, 0.0), (0.006 * s, 0.006 * s, 0.03 * s), (0, 0, rot), dk, bevel=0)                     # gill
+    for sg in (-1, 1):                                                                                          # forked tail
+        rbox(P_(-0.115, sg * 0.014), (0.05 * s, 0.01 * s, 0.014 * s), (0, 0, rot + sg * 0.5), body, bevel=0)
+    rbox(P_(-0.01, 0.012, 0.03), (0.04 * s, 0.006 * s, 0.018 * s), (0, 0, rot), dk, bevel=0)                    # dorsal fin
+
+
+def fish_crate(M, x, y, rot=0.0):
+    """A wicker-sided open crate on the deck, packed with ice and fish."""
+    w, d, h = 0.42, 0.32, 0.17
+    c, s = math.cos(rot), math.sin(rot)
+    rbox((x, y, ZD + h / 2), (w, d, h - 0.02), (0, 0, rot), M['wicker'], bevel=0.004)
+    for u, v, ww, dd in ((0, d / 2, w + 0.02, 0.025), (0, -d / 2, w + 0.02, 0.025),
+                         (w / 2, 0, 0.025, d + 0.02), (-w / 2, 0, 0.025, d + 0.02)):
+        rbox((x + c * u - s * v, y + s * u + c * v, ZD + h - 0.005), (ww, dd, 0.03), (0, 0, rot), M['timber'], bevel=0.003)
+    for u in (-w / 2, w / 2):
+        for v in (-d / 2, d / 2):
+            rbox((x + c * u - s * v, y + s * u + c * v, ZD + h / 2 - 0.01), (0.035, 0.035, h), (0, 0, rot), M['timber'], bevel=0.003)
+    rbox((x, y, ZD + h - 0.012), (w - 0.07, d - 0.07, 0.035), (0, 0, rot), M['ice'], bevel=0.003)
+    rnd = random.Random(int(abs(x * 31 + y * 17) * 100))
+    fz = ZD + h + 0.012                                       # the crate is heaped: two layers of fish, the ice hardly shows
+    for row in (-1, 1):
+        for col in (-1, 1):
+            u, v = col * 0.1 + rnd.uniform(-0.015, 0.015), row * 0.065 + rnd.uniform(-0.01, 0.01)
+            fish_body(M, x + c * u - s * v, y + s * u + c * v, fz + 0.012, "fish_s", rot + rnd.uniform(-0.2, 0.2) + (0 if col > 0 else math.pi), 1.0)
+    for k in range(3):
+        u, v = (k - 1) * 0.12, rnd.uniform(-0.03, 0.03)
+        fish_body(M, x + c * u - s * v, y + s * u + c * v, fz + 0.045, "fish_o" if k == 1 else "fish_s", rot + rnd.uniform(-0.35, 0.35) + (math.pi if k == 1 else 0), 1.0)
+
+
+def net_chest(M, x, y):
+    """A low plank chest with a net thrown over it."""
+    rbox((x, y, ZD + 0.1), (0.5, 0.36, 0.2), (0, 0, 0.0), M['planks'], bevel=0.005)
+    rnd = random.Random(5)
+    for _ in range(9):
+        ellipsoid(x + rnd.uniform(-0.2, 0.2), y + rnd.uniform(-0.13, 0.13), ZD + 0.2 + rnd.uniform(0, 0.02),
+                  rnd.uniform(0.07, 0.11), rnd.uniform(0.06, 0.09), 0.03, M['net'], seg=10, rings=6,
+                  tilt=(0, 0, rnd.uniform(0, 3.1)))
+    for u in (-0.2, 0.0, 0.2):                              # net hanging over the south face
+        ellipsoid(x + u, y - 0.19, ZD + 0.13, 0.07, 0.02, 0.075, M['net'], seg=10, rings=6)
+
+
+def wood_crate(M, x, y):
+    F.crate(M, x, y, 0.3, 0.0, z=ZD, kind=1)
+
+
+# ── the drying racks (lifted: built at G) ────────────────────────────────────
+def hang_fish(M, x, y, ztop, i, S=1.25):
+    """A fish hung by its head, tail down: a slender tapered body, a dark blue back, a silver
+    belly, a small eye, a thin gill, a wide forked tail and a fin on the back. S scales it."""
+    body, dk, lt = _fish_mats(M, 'fish_o' if i % 4 == 3 else 'fish_s')
+    beam((x, y, ztop), (x, y, ztop - 0.07), 0.012, M['net'], bevel=0)
+    zt = ztop - 0.05
+    zc = zt - 0.15 * S
+    ellipsoid(x, y, zc, 0.042 * S, 0.032 * S, 0.12 * S, body, seg=14, rings=10)                          # body
+    ellipsoid(x, y, zt - 0.045 * S, 0.03 * S, 0.026 * S, 0.05 * S, body, seg=10, rings=6)                  # the pointed head
+    ellipsoid(x, y, zc - 0.115 * S, 0.026 * S, 0.02 * S, 0.06 * S, body, seg=10, rings=6)                  # the slim tail root
+    ellipsoid(x - 0.02 * S, y - 0.008 * S, zc + 0.005 * S, 0.02 * S, 0.034 * S, 0.13 * S, dk, seg=12, rings=8)    # dark back
+    ellipsoid(x + 0.022 * S, y - 0.01 * S, zc - 0.01 * S, 0.02 * S, 0.033 * S, 0.11 * S, lt, seg=12, rings=8)      # silver belly
+    ellipsoid(x + 0.004 * S, y - 0.03 * S, zt - 0.05 * S, 0.011 * S, 0.006, 0.011 * S, M['fl_white'], seg=8, rings=4)
+    ellipsoid(x + 0.004 * S, y - 0.035 * S, zt - 0.05 * S, 0.006 * S, 0.005, 0.006 * S, M['dark'], seg=6, rings=4)
+    rbox((x + 0.002, y - 0.034 * S, zt - 0.1 * S), (0.05 * S, 0.006, 0.006 * S), (0, 0, 0), dk, bevel=0)   # the gill
+    for sg in (-1, 1):                                                                                  # wide forked tail
+        rbox((x + sg * 0.03 * S, y, zc - 0.215 * S), (0.022 * S, 0.014, 0.085 * S), (0, sg * 0.5, 0), dk, bevel=0)
+    rbox((x - 0.04 * S, y, zc + 0.1 * S), (0.026 * S, 0.01, 0.06 * S), (0, -0.3, 0), dk, bevel=0)       # dorsal fin
+    rbox((x + 0.036 * S, y - 0.01 * S, zc - 0.05 * S), (0.02 * S, 0.01, 0.045 * S), (0, 0.4, 0), lt, bevel=0)
+
+
+LAYER_DEPTH = {}      # layer name -> (x, y, bias): make_building sorts these by the camera's depth, every quarter turn
+
+
+def drying_rack(M, x0, x1, y, top, nfish, name):
+    """Two crossed-leg frames and a rail resting in the forks, fish on strings.
+    Every leg, the fish and the rail are separate layers; the bake orders them by depth for each
+    view, so the fish always hang behind the legs nearer the camera and in front of the far ones."""
+    cx = (x0 + x1) / 2
+    for x in (x0 + 0.08, x1 - 0.08):
+        for g in (-1, 1):
+            n = '%s_leg%d%d' % (name, int(x > cx), g > 0)
+            with F.anim(n, 'bob', pivot=(x, y, G), amp=0.0, period=3.0):
+                beam((x, y - g * 0.15, G), (x, y + g * 0.035, top + 0.12), 0.045, M['wood'])
+            LAYER_DEPTH[n] = (x, y - g * 0.06, 0.0)
+    with F.anim(name, 'sway', pivot=(cx, y, G + top), amp=0.2, period=2.6):
+        for i in range(nfish):
+            x = x0 + 0.3 + (x1 - x0 - 0.6) * i / max(1, nfish - 1)
+            hang_fish(M, x, y + (0.02 if i % 2 else -0.02), top - 0.01, i)
+    LAYER_DEPTH[name] = (cx, y, 0.0)
+    with F.anim(name + '_rail', 'bob', pivot=(cx, y, G + top), amp=0.0, period=3.0):
+        beam((x0, y, top), (x1, y, top), 0.05, M['wood'])
+        for x in (x0 + 0.08, x1 - 0.08):
+            box(x, y, top - 0.02, 0.07, 0.07, 0.045, M['net'], bevel=0.002)
+    LAYER_DEPTH[name + '_rail'] = (cx, y, 0.02)
+
+
+def basket(M, x, y, r=0.085, h=0.1, fish=True):
+    cyl(x, y, G, r * 0.82, r, h, M['wicker'], seg=16)
+    cyl(x, y, G + h - 0.012, r + 0.012, r + 0.012, 0.024, M['timber'], seg=16)
+    for g in (-1, 1):                                        # two ear handles
+        ellipsoid(x + g * (r + 0.012), y, G + h + 0.015, 0.014, 0.03, 0.03, M['wicker'], seg=8, rings=6)
+    if fish:
+        ellipsoid(x, y, G + h - 0.005, r * 0.78, r * 0.78, 0.022, M['ice'], seg=14, rings=5)
+        fish_body(M, x, y, G + h + 0.02, "fish_s", 0.5, 1.0)
+
+
+# ── boats ─────────────────────────────────────────────────────────────────────
+def rowboat(M, cx, cy, yaw, L=1.05, B=0.4, name='boat'):
+    """A rowing boat, kept simple so it reads: a mid-brown hull, one dark rim, a light
+    wooden floor, three light thwarts, a raised stem and stern post, one oar."""
+    c, s = math.cos(yaw), math.sin(yaw)
+    z0 = WZ
+    n = 24
+    sl = L / n
+
+    def wp(u, v, z):
+        return (cx + c * u - s * v, cy + s * u + c * v, z)
+
+    def wid_at(t):
+        return B * max(0.12, (1 - abs(t) ** 2.4)) ** 0.7
+    with F.anim(name, "rock", pivot=(cx, cy, WZ), amp=0.05, period=3.4):      # the boat rolls to and fro, undistorted
+        for k in range(n):
+            t = (k + 0.5) / n * 2 - 1
+            wid = wid_at(t)
+            rise = 0.05 * abs(t) ** 2.6
+            u = t * L / 2
+            rbox(wp(u, 0, z0 + 0.04), (sl * 1.7, wid, 0.07), (0, 0, yaw), M['planks'], bevel=0.002)             # hull
+            rbox(wp(u, 0, z0 + 0.082), (sl * 1.7, max(0.02, wid - 0.08), 0.03), (0, 0, yaw), M['crate'], bevel=0)  # light floor
+            for sg in (-1, 1):
+                vv = sg * (wid / 2 - 0.02)
+                rbox(wp(u, vv, z0 + 0.1 + rise / 2), (sl * 1.7, 0.055, 0.12 + rise), (0, 0, yaw), M['planks'], bevel=0.002)   # side
+                rbox(wp(u, vv, z0 + 0.17 + rise), (sl * 1.7, 0.055, 0.02), (0, 0, yaw), M['wood'], bevel=0)                   # the dark rim
+        for sg, ht in ((1, 0.2), (-1, 0.15)):                                                                   # stem and stern post
+            rbox(wp(sg * (L / 2 - 0.015), 0, z0 + 0.1 + ht / 2), (0.05, 0.05, ht), (0, 0, yaw), M['wood'], bevel=0.002)
+        for t in (-0.42, 0.04, 0.5):                                                                              # the thwarts
+            wd = wid_at(t)
+            rbox(wp(t * L / 2, 0, z0 + 0.13), (0.1, wd - 0.02, 0.03), (0, 0, yaw), M['crate'], bevel=0.002)
+        p0, p1 = wp(0.04, -0.12, z0 + 0.16), wp(-0.04, 0.34, z0 + 0.2)                                           # one oar, blade out over the side
+        beam(p0, p1, 0.022, M['crate'], bevel=0.002)
+        rbox(wp(-0.05, 0.4, z0 + 0.2), (0.07, 0.12, 0.012), (0, 0, yaw), M['crate'], bevel=0.002)
 
 
 def build():
+    random.seed(17)
     M = mats()
+    C.vivid(M)
+    C.lamp_mats(M)
+    C.reset_lamps()
+    E.extra_mats(M)
+    M['water'] = F.plain('water', '#2f7f94', rough=0.08, bump=0.0, vary=0.0)
+    M['wicker'] = F.plain('wicker', '#b07c3c', rough=0.9, bump=0.5, bump_scale=130, vary=0.1)
+    M['ice'] = F.plain('ice', '#d4e6ee', rough=0.3, bump=0.1, vary=0.04)
+    M['net'] = F.plain('net', '#6f6a45', rough=0.95, bump=0.2, vary=0.1)
+    M['wood'] = F.plain('wood', '#7a5430', rough=0.9, bump=0.5, bump_scale=70, vary=0.12)
+    M["ripple"] = F.plain("ripple", "#8ccbe0", rough=0.3, bump=0.0, vary=0.0)
+    M['fish_s'] = F.plain('fish_s', '#6f8ca3', rough=0.35, metal=0.3, bump=0.05, vary=0.08)
+    M["fish_dk"] = F.plain("fish_dk", "#2f4a66", rough=0.4, metal=0.2, bump=0.05, vary=0.06)
+    M["fish_lt"] = F.plain("fish_lt", "#cfdde6", rough=0.35, metal=0.2, bump=0.05, vary=0.05)
+    M["fish_o"] = F.plain("fish_o", "#e08a3e", rough=0.5, bump=0.05, vary=0.08)
+    M["fish_od"] = F.plain("fish_od", "#a8481f", rough=0.5, bump=0.05, vary=0.08)
+    M["fish_olt"] = F.plain("fish_olt", "#f2c07a", rough=0.5, bump=0.05, vary=0.08)
+
     pond(M)
+    ripples(M)
 
-    # ── piles ─────────────────────────────────────────────
-    for x in (-1.0, -0.5, 0.0, 0.5, 0.8):
-        for y in (0.04, 0.45, 0.85, 1.2):
-            pile(M, x, y)
-    for y in (-0.8, -0.5, -0.15):
-        for x in (-0.12, 0.12):
-            pile(M, x, y)
-    for x in (0.4, 0.9, 1.28):
-        for y in (-0.62, -0.38):
-            pile(M, x, y)
-    for x in (-0.7, 0.3):
-        pile(M, x, -0.28)
+    # ── land ────────────────────────────────────────────────────────────────────
 
-    # ── decks ─────────────────────────────────────────────
-    deck(M, -1.07, 0.87, 0.0, 1.24)                      # the boathouse platform
-    deck(M, -0.13, 0.13, -0.98, 0.02)                    # the plank walk
-    deck(M, -0.80, 0.36, -0.30, 0.02)                    # the porch
-    deck(M, 0.12, 1.32, -0.64, -0.36)                    # the side pier
-    # the ramp from the bank up onto the walk
-    rbox((0, -1.24, (G + 0.02 + ZD) / 2 - 0.02), (0.26, 0.56, 0.04), (0.28, 0, 0), M['planks'],
-         bevel=0.004)
-    F.cobble_path(M, [(0.0, -1.5), (0.0, -1.42)], seed=3, width=0.2)
-    rail(M, [(0.13, -0.9), (0.13, -0.68)])
-    rail(M, [(-0.13, -0.9), (-0.13, -0.5), (-0.13, -0.32)])
-    rail(M, [(1.32, -0.64), (1.32, -0.36)])
-    rail(M, [(0.45, -0.64), (0.9, -0.64), (1.32, -0.64)], h=0.1)
-    rail(M, [(0.45, -0.36), (0.9, -0.36), (1.32, -0.36)], h=0.1)
-    lamp_post(M, 0.13, -0.92)
-    lamp_post(M, 1.32, -0.5)
+    # ── piles ───────────────────────────────────────────────────────────────────
+    for (x, y) in ((-1.86, -1.77), (-1.25, -1.77), (-0.62, -1.77), (-0.58, -1.05), (-0.55, -0.34), (-1.86, -1.0), (-1.86, -0.25),
+                   (0.22, -1.38), (0.78, -1.38), (0.78, -1.0), (0.22, -1.0),
+                   (0.46, -0.31), (1.05, -0.31), (1.92, -0.31), (1.92, 0.12)):
+        pile(M, x, y, extra=0.1 if (x, y) != (-0.58, -1.05) else 0.05)
 
-    # ── the boathouse ─────────────────────────────────────
-    house_on(M, HX0, HX1, HY0, HY1, ZD, EAVE, door=('s', 0.0),
-             wins=[('s', -0.58, 'teal', True), ('e', 0.62, 'red', True),
-                   ('w', 0.62, 'teal', False), ('n', -0.1, 'teal', False)],
-             sign=('s', 0.30, 'fish', F.m(2.0)))
-    F.chimney(M, CHX, CHY, CHZ0, CHH)
-    boat_canopy(M, -0.44, -0.14, ZD + 0.5)
-    F.barrel(M, -0.72, -0.2, r=0.07, h=0.17, z=ZD)
-    F.barrel(M, -0.66, -0.06, r=0.06, h=0.15, z=ZD)
-    F.crate(M, 0.22, -0.2, 0.11, z=ZD)
-    ellipsoid(0.26, -0.06, ZD + 0.04, 0.09, 0.07, 0.05, M['net'], seg=10, rings=7)
+    # ── decks ───────────────────────────────────────────────────────────────────
+    deck(M, -1.95, -0.5, -1.80, DECK_N)                     # the west deck
+    deck(M, -0.5, 0.45, -0.33, DECK_N)                      # the walk along the house
+    deck(M, 0.45, 1.95, -0.33, 0.2)                         # the east pier
+    deck(M, 0.18, 0.82, -1.5, -0.33)
+    jetty_ramp(M)                       # the jetty
 
-    # ── the drying rack on the side pier ──────────────────
-    drying_rack(M, 0.52, 1.18, -0.5)
-    F.crate(M, 1.2, -0.45, 0.1, z=ZD)
+    net_frame(M)
+    fish_crate(M, -0.9, -1.12)
+    net_chest(M, -0.85, -0.3)
+    wood_crate(M, -0.6, 0.27)
+    for k in range(5):                                      # planks stacked against the house wall
+        box(-1.28, 0.22, ZD + 0.03 * k, 0.5, 0.3, 0.03, M['planks'], bevel=0.003)
+    fish_crate(M, 1.12, -0.12)
+    fish_crate(M, 1.6, -0.12)
 
-    # ── the bank ──────────────────────────────────────────
-    rowboat(M, -1.0, -0.55)
-    reeds(M, -1.32, 0.2, 7, 1)
-    reeds(M, 1.32, 0.9, 7, 2)
-    reeds(M, 1.28, -0.2, 6, 3)
-    F.barrel(M, 0.55, -1.25, r=0.075, h=0.18)
-    F.barrel(M, 0.74, -1.18, r=0.06, h=0.15)
-    F.crate(M, -0.55, -1.3, 0.13)
-    sack(M, -0.78, -1.18)
-    stump(M, 0.95, -1.3)
-    leafy(M, -1.28, -1.25, 0.95, seed=2)
-    leafy(M, 1.25, 1.25, 0.85, seed=5)
-    F.bush(M, -0.4, -1.3, 0.12, 3, ['fl_white'])
-    F.flower_patch(M, 1.05, -1.0, 5, ['fl_yel', 'fl_white'], 7)
+    # ── the house, on the land ────────────────────────────────────────────────
+    global CHIMNEY
+    with Lift(0.0):
+        T.PITCH = 48.0
+        pl_up = ['fl_white']
+        wins = [('s', -1.4, "SH", False, 0.0, None, pl_up), ('s', -0.75, "SH", True, 0.0, None, None),
+                ('s', -0.1, "SH", False, 0.0, None, pl_up),
+                ('e', 0.95, "SH", True, 0.0, None, pl_up), ('e', 1.45, "SH", False, 0.0, None, pl_up),
+                ('n', -1.4, "SH", False, 0.0, None, None), ('n', -0.75, "SH", True, 0.0, None, None),
+                ('n', -0.1, "SH", False, 0.0, None, None),
+                ('w', 1.15, "SH", True, 0.0, None, pl_up)]
+        wins = [(f, a, ["teal", "red", "mustard"][i % 3], *rest) for i, (f, a, _s, *rest) in enumerate(wins)]   # shutters
+        ridge = T.wing(M, HX0, HX1, HY0, HY1, 'x', doors=[], tall=0.85, oh=0.12, oe=0.14, jstep=0.3, win_dz=0.42,
+                       wins_custom=(wins, []), stone_wins=[('s', -0.69), ("n", -1.4), ('w', 1.15)],
+                       gable_windows=False, beds=False)
+        F.door(M, "s", YS, -0.1, 0.24, 0.46, ZD, step="planks")
+        F.rbox(F.P('s', YS, -0.1, ZD + 0.52 - G + G, 0.03), F.D("s", 0.4, 0.07, 0.05), (0, 0, 0), M['stone'], bevel=0.004)
+        YN = HY1 - 0.1                                      # the back door, with its own cobbled way to the north edge
+        F.door(M, "n", YN, -0.5, 0.24, 0.46, G, step="stone")
+        F.rbox(F.P("n", YN, -0.5, G + 0.52, 0.03), F.D("n", 0.4, 0.07, 0.05), (0, 0, 0), M["stone"], bevel=0.004)
+        F.cobble_path(M, [(-0.5, YN + 0.1), (-0.5, 2.0)], seed=3, width=0.22)
+        ch_base = ridge - 0.5
+        F.chimney(M, -0.3, 1.4, ch_base, 0.82)
+        CHIMNEY = (-0.3, 1.4, ch_base + 0.82 + 0.13 + UP)
+
+        # ── the plateau east of the house: two drying racks, a barrel, baskets ─
+        drying_rack(M, 1.02, 1.97, 0.62, 0.72, 3, 'rack_a')
+        drying_rack(M, 1.02, 1.97, 1.36, 0.86, 4, 'rack_b')
+        F.barrel(M, 0.8, 0.66, r=0.1, h=0.24)
+        basket(M, 1.42, 0.55)
+        basket(M, 1.72, 0.52, r=0.07, h=0.08)
+        basket(M, 1.66, 1.1, r=0.085, h=0.11, fish=False)
+        F.bush(M, -1.8, 1.8, 0.14, 3, ['fl_white'])
+        F.bush(M, 0.3, 1.78, 0.12, 4, ['fl_yel'])
+
+    # ── boats ───────────────────────────────────────────────────────────────────
+    rowboat(M, 1.08, -1.0, math.pi / 2, name="boat_a")
+    return M

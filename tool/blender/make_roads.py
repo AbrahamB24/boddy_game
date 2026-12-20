@@ -72,43 +72,39 @@ def materials():
                               sat=1.0, val=0.75, nstr=1.0, vary=0.05)
     M['cobble2'] = fw_kit.plain('cobble2', '#bfae8e', rough=0.85, bump=0.55,
                                 bump_scale=40, vary=0.14, speck='#988a70')
+    for k, c in (('slab1', '#cfc2a4'), ('slab2', '#b9ad96'), ('slab3', '#d9ceb6')):
+        M[k] = fw_kit.plain(k, c, rough=0.85, bump=0.35, bump_scale=30, vary=0.10, speck='#a89a7c')
+    M['mortar'] = fw_kit.plain('mortar', '#6d5f4e', rough=0.95, bump=0.2, vary=0.06)
     return M
 
 
 def tile(mask):
+    """Flagstone slabs (user pick 2, 2026-12-17): 4 x 4 cells of 1/20 tile (~1.1 m), each slab its
+    own height and tone, a voxel of mortar between. 20 cells = 5 blocks, so the block grid has
+    the same phase in every tile and slabs meet at an ordinary joint. No kerb: the grass is the edge.
+    (Every layer is >= 1 voxel; slab tops 2-3 voxels over a 1-voxel mortar bed, or they merge.)"""
     M = materials()
-    n = round(1 / STEP)
-    rnd = random.Random(1000 + mask)
-
-    def centre(ix, iy):
-        return -0.5 + STEP * (ix + 0.5), -0.5 + STEP * (iy + 0.5)
+    n = 20
+    S = 1.0 / n
+    VOX = V_ROAD
+    B = 4
 
     on = {(ix, iy) for iy in range(n) for ix in range(n)
-          if covers(*centre(ix, iy), mask)}
+          if covers(-0.5 + S * (ix + 0.5), -0.5 + S * (iy + 0.5), mask)}
     for ix, iy in on:
-        px, py = centre(ix, iy)
-        fw_kit.box(px, py, G, STEP, STEP, 0.014, M['bed'], bevel=0)
-        # a stone, jittered but kept inside its own square, so nothing ever
-        # crosses into the neighbouring tile
-        r = STEP * rnd.uniform(0.40, 0.47)
-        slack = STEP / 2 - r
-        jx, jy = rnd.uniform(-slack, slack), rnd.uniform(-slack, slack)
-        fw_kit.ellipsoid(px + jx, py + jy, G + 0.016, r, r * rnd.uniform(0.85, 1.0),
-                         0.022, M['cobble' if rnd.random() < 0.7 else 'cobble2'],
-                         seg=12, rings=7, tilt=(0, 0, rnd.uniform(0, 3.14)))
-    # The kerb finds itself: a square that is not road but touches road
-    # (eight-way, so outer corners close). It opens by itself at a junction —
-    # the ground beside one arm is the middle of the next.
-    for iy in range(n):
-        for ix in range(n):
-            if (ix, iy) in on:
-                continue
-            if not any((ix + dx, iy + dy) in on
-                       for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy):
-                continue
-            px, py = centre(ix, iy)
-            fw_kit.box(px, py, G, STEP * 0.9, STEP * 0.9, 0.032,
-                       M['stone_dk'], bevel=0)
+        fw_kit.box(-0.5 + S * (ix + 0.5), -0.5 + S * (iy + 0.5), G, S, S, 0.0167, M['mortar'], bevel=0)
+    blocks = {}
+    for ix, iy in on:
+        blocks.setdefault((ix // B, iy // B), []).append((ix, iy))
+    for (bx, by), cells in blocks.items():
+        r = random.Random(bx * 131 + by * 71 + mask * 7)
+        h = r.choice((0.033, 0.05, 0.05))
+        mat = M[r.choice(('slab1', 'slab2', 'slab3', 'slab1'))]
+        for ix, iy in cells:
+            gx = 1 if ix % B == B - 1 or (ix + 1, iy) not in on else 0
+            gy = 1 if iy % B == B - 1 or (ix, iy + 1) not in on else 0
+            sx, sy = S - gx * VOX, S - gy * VOX
+            fw_kit.box(-0.5 + S * ix + sx / 2, -0.5 + S * iy + sy / 2, G, sx, sy, h, mat, bevel=0)
 
 
 def render_tile(mask, samples, out_png):

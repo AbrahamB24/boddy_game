@@ -11,6 +11,9 @@ import 'social_actions.dart';
 import 'social_controller.dart';
 import 'widgets/social_kit.dart';
 import '../../core/ui/game_text.dart';
+import '../../core/theme/voxel_icons.dart';
+import '../../core/theme/voxel_kit.dart' show VoxelBar;
+import '../guild/guild_kit.dart';
 
 /// The PvP list: challenges waiting on you, and every match that is under way —
 /// a challenge I sent nobody accepted yet, an accepted match whose lobby anyone
@@ -72,18 +75,13 @@ class _PvpPaneState extends State<PvpPane> {
     builder: (context, _) {
       final incoming = _ctrl.incoming;
       final matches = [..._ctrl.open, ..._ctrl.sent];
-      if (incoming.isEmpty && matches.isEmpty) {
-        return Center(
-          child: Text(
-            'No pending challenges.\nChallenge a friend from their chat.',
-            textAlign: TextAlign.center,
-            style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
-          ),
-        );
-      }
       return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
         children: [
+          _hero(),
+          const SizedBox(height: 12),
+          if (incoming.isEmpty && matches.isEmpty)
+            socialHint('No pending challenges. Challenge a friend from their chat.'),
           if (incoming.isNotEmpty) ...[
             socialSection('Incoming challenges · ${incoming.length}'),
             for (final m in incoming) _incomingRow(m),
@@ -97,6 +95,63 @@ class _PvpPaneState extends State<PvpPane> {
       );
     },
   );
+
+  /// My rating: the number, the record, and where I stand among my friends.
+  Widget _hero() {
+    final board = _ctrl.leaderboard;
+    final me = board.where((s) => s.userId == _ctrl.myId).firstOrNull;
+    final rating = me?.rating ?? 1000;
+    final wins = me?.wins ?? 0;
+    final losses = me?.losses ?? 0;
+    final games = wins + losses;
+    final rank = me == null ? 0 : board.indexOf(me) + 1;
+    return flexTile(
+      pad: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      child: Row(
+        children: [
+          const GameIcon('trophy', size: 48),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              microLabel('Rating'),
+              goldText('$rating', size: 30),
+            ],
+          ),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    if (rank > 0) goldChip('#$rank of ${board.length} friends'),
+                    const Spacer(),
+                    gt('${wins}W · ${losses}L', size: 12),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                VoxelBar(
+                  value: games == 0 ? 0 : wins / games,
+                  height: 9,
+                  block: 8,
+                  color: UiPalette.better,
+                ),
+                const SizedBox(height: 4),
+                gt(
+                  games == 0
+                      ? 'No matches yet'
+                      : '${(wins * 100 / games).round()} % wins',
+                  size: 10.5,
+                  dim: true,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _gap(Widget row) =>
       Padding(padding: const EdgeInsets.only(bottom: 8), child: row);
@@ -132,9 +187,10 @@ class _PvpPaneState extends State<PvpPane> {
     return _gap(
       socialRow(
         warm: true,
+        height: 54,
         child: Row(
           children: [
-            SocialAvatar(name, size: 30),
+            SocialAvatar(name, size: 38),
             const SizedBox(width: 10),
             _title(
               '$name challenged you',
@@ -149,7 +205,7 @@ class _PvpPaneState extends State<PvpPane> {
                 child: KitSpinner(size: 18),
               )
             else ...[
-              GoldButton('Accept', height: 28, onTap: () => _accept(m)),
+              GoldButton('Accept', height: 34, onTap: () => _accept(m)),
               const SizedBox(width: 8),
               GlyphButton(
                 Icons.close,
@@ -188,7 +244,7 @@ class _PvpPaneState extends State<PvpPane> {
                   : pending
                   ? 'Enter lobby'
                   : 'Enter',
-              height: 28,
+              height: 34,
               onTap: () => openMatch(context, _ctrl, m),
             ),
             if (!active) ...[

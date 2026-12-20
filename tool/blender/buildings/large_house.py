@@ -1,26 +1,17 @@
-"""The Large House: a half-timbered TOWN HOUSE, tier B (4 x 3 tiles).
+"""The Large House: a stone-and-timber TOWN HOUSE, tier B (3 x 3 tiles).
 
-Concept 1 "Eckturmhaus", chosen 2026-12-12 from ten mock-ups, from the user's
-reference picture: two steep gables meeting at a corner, a hexagonal stair tower
-with a needle roof in the notch between them, a stone ground floor under an
-overhanging half-timbered upper part, dormers, shutters, stone chimneys.
+Rebuilt 2026-12-18 from the user's new reference picture (replaces the Eckturmhaus):
+ONE steep gable roof, a stone ground floor with a round-arched plank door and small
+slit windows, an overhanging half-timbered upper storey with window boxes, a stone
+chimney, two wall lanterns and a stone water trough beside the house.
 
-Reads as: a well-off family lives here (a dwelling in a medieval town, replacing
-the stable of the earlier 2 x 5 model). A TOWN house: it fills its plot, only a
-strip of yard (user 2026-12-12). Two entrances: the main door in the west
-wing's stone floor and a side door on the east wing; a cellar bulkhead
-outside against the east wing; windows on every side, attic windows in the
-gables and in dormers on every slope. The crest flag on the tower is the
-settlement's monster.
-
-Layout (x east, y north; the camera looks from +x/-y):
-
-    west wing  (ridge along y, gable south; main door, x = -0.5)
-    east wing  (ridge along x, gable east, set back to the north; cellar bulkhead)
-    tower      in the notch between them (door x = 0.5)
-    yard       a strip in front: ONE straight path to each entrance point
+Layout (x east, y north; the camera looks from +x/-y): ridge along y, the gable and
+the door face south. ONE straight path from the door to the entrance cell's edge.
 """
+import math
 import random
+
+from mathutils import Vector
 
 import civic_kit as C
 import fw_kit as F
@@ -28,52 +19,125 @@ from fw_kit import G, base_materials
 import town_kit as T
 
 ID = 'large_house'
-W, H = 4, 3
-ENTRANCE = [('s', 1), ('e', 2)]         # main door south (x = -0.5); side door on the east wing
+W, H = 3, 3
+ENTRANCE = ("s", 1)                      # door x = 0.0, in the middle of the front
 HEADROOM = 1.0
-CHIMNEY = (-0.7, 0.4, G + 3.0)          # z fixed in build()
-WX0, WX1, WY0, WY1 = -1.5, 0.1, -1.0, 1.0       # west wing
-EX0, EX1, EY0, EY1 = -0.5, 1.7, 0.2, 1.4  # east wing
-TOWER = (0.25, 0.0, 0.42)                       # x, y, radius: half inside both wings
+CHIMNEY = (-0.4, 0.5, G + 3.0)           # z fixed in build()
+X0, X1, Y0, Y1 = -0.65, 0.65, -0.90, 0.60   # the house; the stair tower stands at its back right corner
+TOWER = (0.40, Y1 + 0.12, 0.38)             # against the north gable wall, clear of the house windows and the back door
+XD = 0.0
+
+
+def trough(M, x, y0, y1):
+    """A stone water trough along the east wall: hollow, the water lies well
+    below the rim and has the map's standing-water look (teal over a sandy bed)."""
+    ym, ln, wd, h, t = (y0 + y1) / 2, y1 - y0, 0.22, 0.14, 0.03
+    F.box(x, ym, G, wd, ln, 0.03, M['stone_dk'], bevel=0.008)                    # floor
+    for sx in (-1, 1):                                                           # long walls
+        F.box(x + sx * (wd / 2 - t / 2), ym, G, t, ln, h, M['stone_dk'], bevel=0.008)
+    for sy in (-1, 1):                                                           # end walls
+        F.box(x, ym + sy * (ln / 2 - t / 2), G, wd, t, h, M['stone_dk'], bevel=0.008)
+    F.box(x, ym, G + 0.03, wd - 2 * t, ln - 2 * t, 0.035, M['pond_bed'], bevel=0.0)   # the bed
+    F.box(x, ym, G + 0.065, wd - 2 * t, ln - 2 * t, 0.028, M['water'], bevel=0.0)      # water, 5 cm under the rim
+
+def picket(M, pts, h=0.17, step=0.07):
+    """A picket fence along a polyline at yard level (like the Small House's)."""
+    for i in range(len(pts) - 1):
+        a, b = Vector(pts[i] + (G,)), Vector(pts[i + 1] + (G,))
+        n = max(1, int((b - a).length / step))
+        for k in range(n + 1):
+            p = a + (b - a) * (k / n)
+            F.beam(p, p + Vector((0, 0, h)), 0.022, M['planks'], bevel=0.003)
+        for z in (h * 0.35, h * 0.8):
+            F.beam(a + Vector((0, 0, z)), b + Vector((0, 0, z)), 0.016, M['timber'], bevel=0.002)
+
+
+def veg_rows(M, x0, x1, y0, y1, seed):
+    """A raised vegetable bed: soil, rows of cabbages."""
+    rnd = random.Random(seed)
+    F.box((x0 + x1) / 2, (y0 + y1) / 2, G, x1 - x0, y1 - y0, 0.05, M['planks'], bevel=0.006)
+    F.box((x0 + x1) / 2, (y0 + y1) / 2, G + 0.03, x1 - x0 - 0.05, y1 - y0 - 0.05, 0.03, M['soil'], bevel=0.004)
+    rows = 3
+    for r in range(rows):
+        y = y0 + (y1 - y0) * (r + 0.5) / rows
+        for k in range(int((x1 - x0) / 0.09)):
+            x = x0 + 0.06 + k * 0.09
+            rr = rnd.uniform(0.026, 0.034)
+            F.ellipsoid(x, y, G + 0.07 + rr * 0.6, rr, rr, rr * 0.8, M['leaf' if r != 1 else 'leaf2'], seg=8, rings=6)
 
 
 def build():
     global CHIMNEY
     random.seed(23)
     M = C.vivid(base_materials())
+    M['water'] = F.plain('water', '#46a3ad', rough=0.08, bump=0.0, vary=0.0)
+    M['pond_bed'] = F.plain('pond_bed', '#b9aa8a', rough=0.8, bump=0.0, vary=0.1)
     C.lamp_mats(M)
     C.reset_lamps()
-    M['banner'] = F.plain('banner', '#5b3f9e', rough=0.9, bump=0.2, bump_scale=120, vary=0.04)
+    T.PITCH = 44.0                       # flatter roof (user 2026-12-18)
+    T.DORMER_PITCH = 32.0                # flat dormer roofs: always below the main ridge (user rule)
+    T.DORMER_OE = 0.15                   # the dormer roofs overhang at the front (user 2026-12-18)
+    # every facade its own rhythm (user 2026-12-18): windows sit ON a post position so the
+    # shutters are centred between the neighbouring posts; X-braces in other panels
+    def post(f, k):
+        a0, a1 = (X0, X1) if f in "sn" else (Y0, Y1)
+        a0, a1 = F.on_grid(a0), F.on_grid(a1)
+        nb = max(2, round((a1 - a0) / 0.3))
+        return a0 + (a1 - a0) * k / nb
+    wins = [("s", post("s", 1), "red", True), ("s", post("s", 3), "teal", True),
+            ("e", post("e", 2), "teal", True),
+            ("n", post("n", 1), "mustard", True),
+            ("w", post("w", 1), "mustard", True), ("w", post("w", 3), "red", True)]
+    # the SECOND floor: a row between the first row and the roof (user 2026-12-18)
+    wins_up = [("s", post("s", 1), "teal", True), ("s", post("s", 3), "mustard", False),
+               ("e", post("e", 2), "red", True),
+               ("n", post("n", 1), "teal", False),
+               ("w", post("w", 1), "red", True), ("w", post("w", 3), "teal", True)]
+    TALL = 1.45
+    zb = G + T.BASE_H
+    zl, zh, zmid = zb + 0.08, zb + TALL - 0.08, zb + TALL / 2
+    xp = []
+    for (f, fx, ka, kb) in (("e", X1, 0, 1), ("w", X0, 4, 5)):          # ONE cross per facade (user 2026-12-18)
+        a0, a1 = post(f, ka), post(f, kb)
+        fx = F.on_grid(fx)
+        xp += [(f, fx, a0, a1, zl, zmid - 0.03)]
+    rw = T.wing(M, X0, X1, Y0, Y1, "y", doors=[("s", XD, 0.26, 0.44), ("n", post("n", 1), 0.26, 0.44)], tall=TALL,
+                over=("s", "e", "w"), dormers=[(0.0, "w"), (-0.3, "e")], dormer_h=0.28, dormer_drop=0.05, x_panels=xp,
+                wins_custom=(wins, wins_up), win_dz=0.26)
+    xc = (X0 + X1) / 2
+    F.chimney(M, xc, 0.1, rw - 0.12, 0.6)
+    # the hexagonal stair tower at the back, a FLAT-ish roof (user 2026-12-18: not so pointed)
+    T.round_tower(M, TOWER[0], TOWER[1], TOWER[2], G, TALL + T.BASE_H - 0.3 + 0.27, 0.45, inside=[(X0, X1, Y0, Y1)])
+    CHIMNEY = (xc, 0.1, rw - 0.12 + 0.6 + 0.13)
 
-    rw = T.wing(M, WX0, WX1, WY0, WY1, 'y', doors=[('s', -0.5, 0.26, 0.44)], tall=1.3,
-                skip=[('e', 0.0, 0.6)], over=('s', 'w'), dormers=[(-0.3, 'w'), (0.55, 'w')])
-    xc = (WX0 + WX1) / 2
-    F.chimney(M, xc, 0.3, rw - 0.12, 0.6)
-    CHIMNEY = (xc, 0.3, rw - 0.12 + 0.6 + 0.13)
-    re_ = T.wing(M, EX0, EX1, EY0, EY1, 'x', tall=1.3, doors=[('e', 1.0, 0.26, 0.44)], over=('e',), stone_skip=[('s', 1.25, 0.5)],
-                 skip=[('w', 0.6, 0.5), ('s', -0.05, 0.75)], dormers=[(1.1, 's'), (1.1, 'n')])
-    F.chimney(M, 1.35, (EY0 + EY1) / 2, re_ - 0.12, 0.6)
-    T.hex_tower(M, TOWER[0], TOWER[1], TOWER[2], G, 1.9, 1.1, flag=True,
-                inside=[(WX0, WX1 + 0.05, WY0, WY1), (EX0, EX1, EY0, EY1)])   # no door: it is part of the house
-    T.cellar_bulkhead(M, 1.25, 0.12)
-
-    # climbers on the timber storey, between the windows
+    # ivy between the windows, a different amount per side
     z0 = G + T.BASE_H + 0.08
-    for (face, fixed, a, hgt) in (('s', WY0, -1.25, 0.8), ('w', WX0, -0.4, 0.8), ('w', WX0, 0.7, 0.9),
-                                  ('e', EX1, 0.5, 0.8), ('n', EY1, 1.1, 0.8)):
-        C.climber(M, face, fixed, a, hgt, int(a * 100) + 5, z0=z0)
+    for (face, fixed, a, hgt) in (("e", X1, -0.05, 0.8), ("w", X0, 0.45, 0.7)):
+        C.climber(M, face, fixed, a, hgt, int(abs(a) * 100) + 5, z0=z0)
 
-    # the yard is only a strip: one straight path to each entrance point
-    _, ey = F.entrance_point(W, H, 's', 1)
-    F.cobble_path(M, [(-0.5, -0.97), (-0.5, ey - 0.02)], seed=4)
-    ex2, ey2 = F.entrance_point(W, H, 'e', 2)
-    F.cobble_path(M, [(EX1 - 0.07, ey2), (ex2 - 0.02, ey2)], seed=5)
-    F.barrel(M, -1.65, 0.3, r=0.07, h=0.17)
-    F.barrel(M, -1.65, 0.5, r=0.07, h=0.17)
-    C.herb_bed(M, -1.3, -0.5, 1.15, 1.4, 11)
-    for (x, y, s, cols) in ((1.8, -0.9, 0.14, ['fl_white', 'fl_pink']), (-1.85, -1.2, 0.13, ['fl_yel']),
-                            (1.85, 1.3, 0.15, ['fl_white']), (-1.85, 1.3, 0.15, None)):
+    # path: straight from the door through the gate to the entrance cell's edge
+    _, ey = F.entrance_point(W, H, *ENTRANCE)
+    F.cobble_path(M, [(XD, Y0 - 0.12), (XD, ey - 0.02)], seed=4)
+
+    # the fenced garden: a picket fence inside the plot edge, a gate gap where the path runs
+    f = 1.42
+    bx = post("n", 1)                                         # the back door's x
+    picket(M, [(-0.17, -f), (-f, -f), (-f, f), (f, f), (f, -f), (0.17, -f)])      # closed at the back: NO street access there
+    for gx, gy in ((-0.17, -f), (0.17, -f)):                                     # the front gate posts
+        F.beam((gx, gy, G), (gx, gy, G + 0.26), 0.04, M["timber"], bevel=0.004)
+    F.cobble_path(M, [(bx, Y1 + 0.06), (bx, 1.0)], seed=7)                      # the back door leads into the garden only
+    C.herb_bed(M, bx - 0.45, bx + 0.45, 1.05, 1.3, 13)
+    # front garden: herb beds either side of the path, flowers along the fence
+    C.herb_bed(M, -1.25, -0.32, -1.28, -0.95, 11)
+    C.herb_bed(M, 0.32, 1.25, -1.28, -0.95, 12)
+    F.flower_patch(M, -0.75, -1.12, 5, ['fl_red', 'fl_yel'], 5, rx=0.3)
+    F.flower_patch(M, 0.75, -0.78, 5, ['fl_blue', 'fl_white'], 6, rx=0.3)
+    # west side: vegetable beds and a rain barrel; east side: water trough, bench, hedge-like bushes
+    veg_rows(M, -1.3, -0.97, -0.5, 0.5, 3)
+    F.barrel(M, -0.9, 0.7, r=0.07, h=0.17)
+    F.barrel(M, -0.9, 0.9, r=0.07, h=0.17)
+    trough(M, X1 + 0.38, -0.4, 0.1)      # clear of the overhanging upper floor (jetty reaches X1 + 0.1)
+    # every bush well INSIDE the fence (fence at 1.42): centre + 1.2 * radius < 1.36, clear of the trough and tower
+    for (x, y, s, cols) in ((1.1, -0.9, 0.14, ["fl_white", "fl_pink"]), (1.1, 0.5, 0.17, ["fl_yel"]),
+                            (1.1, 1.08, 0.15, None), (-1.1, 1.1, 0.17, None)):
         F.bush(M, x, y, s, int(abs(x) * 10 + y), cols)
-    F.flower_patch(M, -1.0, -1.25, 6, ['fl_red', 'fl_yel'], 5, rx=0.25)
-    F.flower_patch(M, 1.2, -0.45, 5, ['fl_blue', 'fl_white'], 6)
-    F.flower_patch(M, 0.4, -1.3, 4, ['fl_pink', 'fl_yel'], 7)

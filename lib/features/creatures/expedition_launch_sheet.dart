@@ -816,9 +816,10 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
         final r = switch (sortKey) {
           'level' => a.level.compareTo(b.level),
           'name' => a.displayName.compareTo(b.displayName),
-          'carry' => a
-              .statValue(CreatureStat.carry)
-              .compareTo(b.statValue(CreatureStat.carry)),
+          'carry' =>
+            a
+                .statValue(CreatureStat.carry)
+                .compareTo(b.statValue(CreatureStat.carry)),
           'combat' => combatPower(a).compareTo(combatPower(b)),
           _ => primary(a).compareTo(primary(b)),
         };
@@ -881,7 +882,9 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
                           const MapEntry('name', 'Name'),
                         ],
                         trailing: PixelIcon(
-                          descending ? Icons.arrow_downward : Icons.arrow_upward,
+                          descending
+                              ? Icons.arrow_downward
+                              : Icons.arrow_upward,
                           size: 14,
                           color: UiPalette.goldInk,
                         ),
@@ -1107,9 +1110,9 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
               picked ? 'In group' : 'Free',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Ui.dim(size: 10).copyWith(
-                color: picked ? UiPalette.textSoft : UiPalette.better,
-              ),
+              style: Ui.dim(
+                size: 10,
+              ).copyWith(color: picked ? UiPalette.textSoft : UiPalette.better),
             ),
           ),
         ),
@@ -1145,7 +1148,10 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
       moreStats: [
         _isHunt
             ? (CreatureStat.attack.iconKey, '${combatPower(c)}')
-            : (CreatureStat.carry.iconKey, '${c.statValue(CreatureStat.carry)}'),
+            : (
+                CreatureStat.carry.iconKey,
+                '${c.statValue(CreatureStat.carry)}',
+              ),
       ],
       u: u,
     );

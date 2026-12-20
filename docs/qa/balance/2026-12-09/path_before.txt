@@ -1,0 +1,42 @@
+path before  dials=-
+node party foes | moves | win med-act hp | per starter win
+ 1  1v1 Lv1.0 team 1 | attack |  86% 5 61% | inf 97% tid 61% vin 100%
+ 2  1v1 Lv2.0 team 2 | attack | 100% 6 41% | inf 100% tid 99% vin 100%
+ 3  1v1 Lv3.0 team 3 | attack |  90% 3 53% | inf 99% tid 71% vin 100%
+ 4  1v1 Lv3.0 team 3 | attack |  92% 11 62% | inf 92% tid 85% vin 98%
+ 5  1v1 Lv4.0 team 4 | attack |  92% 10 52% | inf 100% tid 76% vin 100%
+ 6  2v1 Lv6.0 team 6 | attack |  84% 14 53% | inf 91% tid 83% vin 78%
+ 7  2v1 Lv5.0 team 5 | attack |  92% 4 29% | inf 79% tid 100% vin 97%
+ 8  2v1 Lv6.0 team 6 | attack | 100% 4 12% | inf 99% tid 100% vin 100%
+ 9  2v1 Lv8.0 team 8 | attack | 100% 11 17% | inf 100% tid 100% vin 100%
+10  2v1 Lv8.0 team 8 | attack |  90% 14 44% | inf 97% tid 79% vin 95%
+11  2v1 Lv10.0 team 10 | attack | 100% 4 8% | inf 100% tid 100% vin 100%
+12  2v1 Lv8.0 team 8 | attack |  94% 3 29% | inf 88% tid 97% vin 96%
+13  2v1 Lv9.0 team 9 | attack |  91% 14 42% | inf 92% tid 82% vin 98%
+14  2v1 Lv9.0 team 9 | attack | 100% 12 22% | inf 100% tid 99% vin 100%
+15  2v2 Lv10.0 team 10 | attack |  88% 10 33% | inf 76% tid 95% vin 92%
+16  3v2 Lv10.0 team 10 | attack | 100% 11 10% | inf 100% tid 100% vin 99%
+17  3v2 Lv10.0 team 10 | attack | 100% 18 16% | inf 100% tid 100% vin 100%
+18  3v2 Lv10.0 team 10 | attack | 100% 5 17% | inf 99% tid 100% vin 100%
+19  3v2 Lv10.0 team 10 | attack | 100% 14 9% | inf 100% tid 100% vin 100%
+20B 3v2 Lv11.0 team 10 | attack |  86% 19 51% | inf 83% tid 83% vin 93%
+ 1  1v1 Lv1.0 team 1 | naive  |  86% 3 47% | inf 97% tid 60% vin 100%
+ 2  1v1 Lv2.0 team 2 | naive  | 100% 5 31% | inf 100% tid 100% vin 100%
+ 3  1v1 Lv3.0 team 3 | naive  |  90% 2 40% | inf 99% tid 71% vin 100%
+ 4  1v1 Lv3.0 team 3 | naive  |  96% 9 36% | inf 100% tid 89% vin 100%
+ 5  1v1 Lv4.0 team 4 | naive  |  92% 8 32% | inf 100% tid 77% vin 100%
+ 6  2v1 Lv6.0 team 6 | naive  |  93% 10 35% | inf 100% tid 84% vin 96%
+ 7  2v1 Lv5.0 team 5 | naive  |  98% 3 29% | inf 98% tid 100% vin 97%
+ 8  2v1 Lv6.0 team 6 | naive  |  99% 3 14% | inf 98% tid 100% vin 100%
+ 9  2v1 Lv8.0 team 8 | naive  | 100% 9 12% | inf 100% tid 100% vin 100%
+10  2v1 Lv8.0 team 8 | naive  |  95% 10 28% | inf 100% tid 86% vin 100%
+11  2v1 Lv10.0 team 10 | naive  | 100% 3 10% | inf 100% tid 100% vin 100%
+12  2v1 Lv8.0 team 8 | naive  |  98% 2 25% | inf 99% tid 95% vin 100%
+13  2v1 Lv9.0 team 9 | naive  |  95% 10 28% | inf 100% tid 87% vin 99%
+14  2v1 Lv9.0 team 9 | naive  |  99% 9 15% | inf 100% tid 97% vin 100%
+15  2v2 Lv10.0 team 10 | naive  |  80% 7 41% | inf 59% tid 86% vin 94%
+16  3v2 Lv10.0 team 10 | naive  |  99% 9 16% | inf 98% tid 99% vin 100%
+17  3v2 Lv10.0 team 10 | naive  |  99% 14 21% | inf 98% tid 100% vin 100%
+18  3v2 Lv10.0 team 10 | naive  | 100% 3 19% | inf 100% tid 100% vin 100%
+19  3v2 Lv10.0 team 10 | naive  | 100% 11 11% | inf 100% tid 100% vin 100%
+20B 3v2 Lv11.0 team 10 | naive  |  66% 13 62% | inf 57% tid 63% vin 79%

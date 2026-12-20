@@ -114,7 +114,9 @@ class CreatureFigure extends StatelessWidget {
     if (HideCreatureArt.of(context)) return const SizedBox.shrink();
     final url = imageUrl;
     if (url == null) {
-      return const Center(child: PixelIcon(Icons.pets, color: UiPalette.gold, size: 40));
+      return const Center(
+        child: PixelIcon(Icons.pets, color: UiPalette.gold, size: 40),
+      );
     }
     return Stack(
       fit: StackFit.expand,
@@ -295,7 +297,13 @@ class CreatureCrewCard extends StatelessWidget {
 
   /// The asset key (`assets/images/icons/KEY.webp`) of that stat's glyph.
   final String? statIcon;
+
+  /// Further values stacked under [statLabel] (icon key, number), top left.
+  final List<(String, String)> moreStats;
   final double u;
+
+  /// Enlarges the corner value (and its glyph) on the full card.
+  final double statScale;
 
   const CreatureCrewCard({
     super.key,
@@ -305,7 +313,9 @@ class CreatureCrewCard extends StatelessWidget {
     this.name,
     this.statLabel,
     this.statIcon,
+    this.moreStats = const [],
     this.u = 1,
+    this.statScale = 1,
     this.compact = false,
   });
 
@@ -331,11 +341,23 @@ class CreatureCrewCard extends StatelessWidget {
   Widget? _valueChip(double fontSize) {
     final v = statLabel;
     if (v == null) return null;
+    if (moreStats.isEmpty) return _chipRow(statIcon, v, fontSize);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _chipRow(statIcon, v, fontSize),
+        for (final (icon, value) in moreStats) _chipRow(icon, value, fontSize),
+      ],
+    );
+  }
+
+  Widget _chipRow(String? statIcon, String v, double fontSize) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (statIcon != null) ...[
-          GameIcon(statIcon!, size: fontSize * 0.85),
+          GameIcon(statIcon, size: fontSize * 0.85),
           SizedBox(width: fontSize * 0.12),
         ],
         Text(
@@ -408,25 +430,39 @@ class CreatureCrewCard extends StatelessWidget {
                   // Top left: the stat's value (where the type icon was); top
                   // right: the effect it makes here (user 2026-11-30). No type
                   // icon, no stat bar, a slimmer name band.
-                  if (_valueChip(15 * u) case final chip?)
-                    Positioned(left: 4 * u, top: 2 * u, child: chip),
+                  // Icon + stat smaller on the left, the figure with its unit
+                  // bigger on the right (user 2026-12-05).
+                  // One row, so both sit on the same centre line.
+                  // One line: small stat left, larger production figure + icon
+                  // right.
                   Positioned(
+                    left: 4 * u,
                     right: 4 * u,
-                    top: 3 * u,
-                    left: 40 * u,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        figure,
-                        maxLines: 1,
-                        style: Ui.value(
-                          size: (12 * u).clamp(8.0, 15.0),
-                        ).copyWith(
-                          color: const Color(0xFFFFD45A),
-                          shadows: kTileTextEdge,
+                    top: 2 * u,
+                    child: Row(
+                      crossAxisAlignment: moreStats.isEmpty
+                          ? CrossAxisAlignment.center
+                          : CrossAxisAlignment.start,
+                      children: [
+                        if (_valueChip(8 * u * statScale) case final chip?)
+                          chip,
+                        SizedBox(width: 3 * u),
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              figure,
+                              maxLines: 1,
+                              style: Ui.value(size: (13 * u).clamp(9.0, 18.0))
+                                  .copyWith(
+                                    color: const Color(0xFFFFD45A),
+                                    shadows: kTileTextEdge,
+                                  ),
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
                   if (name != null)
@@ -482,4 +518,3 @@ class CreatureCrewCard extends StatelessWidget {
     corner: _valueChip((11 * u).clamp(8.0, 14.0)),
   );
 }
-

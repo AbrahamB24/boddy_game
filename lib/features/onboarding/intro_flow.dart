@@ -82,6 +82,60 @@ enum IntroStep {
       this == IntroStep.done ? done : IntroStep.values[index + 1];
 }
 
+/// The tutorial told as five CHAPTERS (redesign 2026-12-11). Nine loose steps
+/// read as a to-do list; five chapters, each with a goal and a finish line,
+/// read as a story the player can see the end of. The persisted unit stays the
+/// step (no migration) — a chapter is purely a grouping of steps.
+enum IntroChapter {
+  yourMonster('Your Monster', 'Choose who fights at your side.'),
+  firstBattle('First Battle', 'Win your first fight on the map.'),
+  hospital('The Hospital', 'Build it, link it, staff it, use it.'),
+  theHunt('The Hunt', 'Catch a second monster.'),
+  pushOn('Push On', 'Take the next battle with your new team.');
+
+  final String title;
+  final String goal;
+  const IntroChapter(this.title, this.goal);
+
+  /// 1-based number shown to the player ("Chapter 2 of 5").
+  int get number => index + 1;
+
+  static int get count => IntroChapter.values.length;
+
+  /// The chapter [step] belongs to; null for [IntroStep.done].
+  static IntroChapter? of(IntroStep step) => switch (step) {
+    IntroStep.welcome || IntroStep.pickStarter => yourMonster,
+    IntroStep.firstNode => firstBattle,
+    IntroStep.buildHealingHut ||
+    IntroStep.buildRoad ||
+    IntroStep.assignHealer ||
+    IntroStep.healStarter => hospital,
+    IntroStep.firstCapture => theHunt,
+    IntroStep.secondNode => pushOn,
+    IntroStep.done => null,
+  };
+
+  /// The steps that make up this chapter, in order.
+  List<IntroStep> get steps => [
+    for (final s in IntroStep.values)
+      if (IntroChapter.of(s) == this) s,
+  ];
+
+  /// Skipping the guided start is only offered from chapter 2 on: the first
+  /// chapter hands out the starter and is too short to be worth skipping, and
+  /// without a monster nothing else in the game works.
+  bool get allowsSkip => index >= 1;
+}
+
+/// How far through its chapter [step] is, 0..1 (the step itself counts as
+/// not yet done). 0 for [IntroStep.done].
+double introChapterProgress(IntroStep step) {
+  final chapter = IntroChapter.of(step);
+  if (chapter == null) return 0;
+  final steps = chapter.steps;
+  return steps.indexOf(step) / steps.length;
+}
+
 /// Where a step's call-to-action sends the player. The card itself owns no
 /// navigation — the settlement screen maps these onto its existing routes
 /// (and, for [healingHut]/[mainHall], opens the building's dialog directly:
@@ -97,11 +151,16 @@ class IntroCard {
   final String? ctaLabel;
   final IntroDestination? destination;
 
+  /// Opening story pages shown BEFORE [body], one per tap ("Next"). Only the
+  /// welcome card uses them: a short story beat, then straight into play.
+  final List<String> story;
+
   const IntroCard({
     required this.title,
     required this.body,
     this.ctaLabel,
     this.destination,
+    this.story = const [],
   });
 }
 
@@ -111,18 +170,23 @@ class IntroCard {
 IntroCard? introCardFor(IntroStep step) => switch (step) {
   IntroStep.welcome => const IntroCard(
     title: 'Welcome to Boddy Builder',
+    story: [
+      "Hello, traveller! I'm Wick. This village has no walls, no workers "
+          'and no protector yet.',
+      'Monsters are the answer: they build, gather and fight for you. '
+          "Let's find yours.",
+    ],
     body:
-        'Grow a settlement, raise monsters, and send them out to fight, '
-        'gather and explore. A short guided start takes you through it — '
-        'first up, your very own monster.',
+        'Five short chapters: pick a monster, win a fight, build a '
+        'hospital, catch a second monster, and push on.',
     ctaLabel: 'Let\'s go',
     destination: IntroDestination.collection,
   ),
   IntroStep.pickStarter => const IntroCard(
     title: 'Choose your first monster',
     body:
-        'Every settlement starts with one monster. Pick the one you like — '
-        'it will work and fight for you.',
+        'Each starter has its own element, and elements decide who wins a '
+        'fight. Look them over and take the one that suits you.',
     // No CTA of its own any more (user 2026-09-30: "Direkt den Button
     // anzeigen und den Text mit 'tap monsters to choose'") — the quick
     // menu's own Monsters tile is the lit target from the moment this step
@@ -138,8 +202,8 @@ IntroCard? introCardFor(IntroStep step) => switch (step) {
     // overlay, see OverworldScreen._mapIntroOverlay) explains the path of
     // battles; this card only needs to say monsters fight too.
     body:
-        'Your monsters can fight, too — and battles are where the biggest '
-        'rewards come from.',
+        'Battles earn XP and rewards, and they cost HP. This first one '
+        'comes with hints along the way.',
     // No CTA of its own (user 2026-09-02: "kein Button open the map,
     // sondern ich will, dass der User nun den Mapbutton sieht und diesen
     // drücken muss") — the quick menu's own Map tile is the lit target
@@ -161,8 +225,8 @@ IntroCard? introCardFor(IntroStep step) => switch (step) {
     // (building_detail_dialog's gold-rush action) still works, just
     // undocumented here now, by the same request.
     body:
-        'Your monster is hurt, and HP never heals by itself. Injured '
-        'monsters are treated at the Hospital — build one now.',
+        'HP never comes back by itself, not after a fight and not '
+        'overnight. The Hospital is where monsters are healed.',
     // No CTA of its own (user 2026-09-06, same reasoning as firstNode) —
     // the bottom build carousel itself is the lit target now (2026-09-18:
     // it replaced the quick menu's old Build tile), and it appears the
@@ -178,8 +242,8 @@ IntroCard? introCardFor(IntroStep step) => switch (step) {
     // longer this card's job now that the spot itself is fixed for the
     // player (see SettlementScreen's own placement lock for this step).
     body:
-        'Buildings only work while a road links them back to your Castle. '
-        'Lay one now.',
+        'A building only works when a road links it to your Castle. Lay '
+        'one from the Hospital to the Castle.',
     // No CTA of its own (user 2026-09-06, same reasoning as buildHealingHut)
     // — the build carousel's own category-row spotlight is the lit target
     // now (2026-09-18), pointing at the Roads category specifically.
@@ -191,9 +255,8 @@ IntroCard? introCardFor(IntroStep step) => switch (step) {
     // "schreiben, dass Gebäude meistens nur dann arbeiten, wenn Monster
     // darin arbeiten und sonst nicht funktionieren").
     body:
-        'Most buildings only work once a monster is stationed inside — '
-        'without one, they sit idle. Open the Hospital and post a '
-        'monster to its medicine role.',
+        'A building without a worker stands idle. Open the Hospital and '
+        'post a monster to its medicine role.',
     // No CTA of its own (user 2026-09-06, same reasoning as buildHealingHut):
     // the Healing Hut ON THE MAP is the lit target instead — see
     // SettlementScreen._soloQuickPadAnchor.
@@ -214,8 +277,8 @@ IntroCard? introCardFor(IntroStep step) => switch (step) {
     // opens explains the cost on the tile itself, and a K.O. surcharge is
     // not something to teach before anybody has been K.O.'d.
     body:
-        'The Hospital is ready. Healing costs resources and takes time — '
-        'gold can speed it up, just like it did for the building.',
+        'Healing uses resources and takes time. Gold skips the wait, '
+        'exactly as it did while building.',
     ctaLabel: 'Heal it now',
     destination: IntroDestination.healingHut,
   ),
@@ -226,8 +289,9 @@ IntroCard? introCardFor(IntroStep step) => switch (step) {
     // 2026-10-01: "nur bis 'go out and catch your second monster'. Den
     // Rest löschen") — the mechanical how-a-hunt-works explanation that
     // used to follow is gone.
-    body: "Now it's time to grow your population — go out and catch your "
-        'second monster.',
+    body:
+        'One monster cannot do everything. Open Trips and send out a hunt '
+        'to catch a wild one.',
     // No CTA of its own any more (user 2026-09-30: "Hier bereits den Trips
     // Button sichtbar machen und nur dieser darf anwählbar sein") — the
     // bottom quick pad's own Expedition button is the lit target instead,
@@ -238,8 +302,8 @@ IntroCard? introCardFor(IntroStep step) => switch (step) {
   IntroStep.secondNode => const IntroCard(
     title: 'Push on',
     body:
-        'Two monsters now — one can rest while the other fights. Head back '
-        'to the map and take the next battle. It is the last guided one.',
+        'With two monsters, one rests while the other fights, and you '
+        'choose who goes in. Battle 2 is the last one with hints.',
     ctaLabel: 'Open the map',
     destination: IntroDestination.map,
   ),
@@ -262,6 +326,13 @@ String? introBuildTarget(IntroStep step) {
   return null;
 }
 
+/// What finishing chapter 4 ("The Hunt", the first catch) puts in the bag
+/// (user 2026-12-16): Trail Boots = 500 steps, opened from the bag through
+/// the pedometer's own path. Meant for the first REAL hunts after the
+/// tutorial (Scout Post, battle 2), so it is a flying start, not a jumpstart
+/// multiplier — a one-off ~1–2 finds, inside the width of the §1 anchors.
+const Map<String, int> kIntroHuntRewardItems = {'pack_steps_500': 1};
+
 // ── Jumpstart ────────────────────────────────────────────────
 // Active for exactly as long as the tutorial is (IntroStep.isActive), so a
 // player who quits after ten minutes keeps the whole boost — the window is
@@ -280,6 +351,11 @@ const double kJumpstartTimeScale = 0.02;
 /// effectively unloseable — the script's promise is "this cannot fail", so
 /// the numbers have to actually deliver that, not merely "kinder".
 const double kJumpstartEnemyStatMult = 0.2;
+
+/// Battle 2 is the last hinted fight and was a walkover at 0.2 (user
+/// 2026-12-12: 354 vs 55 power). It now fields a real opponent, still softened
+/// so the tutorial can't be lost by a sensible team.
+const double kJumpstartSecondNodeStatMult = 0.6;
 
 // The tutorial's free construction power (kIntroBaseBuildPower) is GONE
 // (user 2026-07-26). It existed for one reason: zero builders used to mean

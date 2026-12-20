@@ -44,7 +44,11 @@ class UsernamePromptCard extends StatefulWidget {
   final Future<void> Function(String name) save;
   final VoidCallback onDone;
 
-  const UsernamePromptCard({super.key, required this.save, required this.onDone});
+  const UsernamePromptCard({
+    super.key,
+    required this.save,
+    required this.onDone,
+  });
 
   @override
   State<UsernamePromptCard> createState() => _UsernamePromptCardState();
@@ -81,7 +85,9 @@ class _UsernamePromptCardState extends State<UsernamePromptCard> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = taken ? 'That name is taken — try another.' : 'Could not save, try later.';
+        _error = taken
+            ? 'That name is taken — try another.'
+            : 'Could not save, try later.';
       });
     }
   }
@@ -112,10 +118,9 @@ class _UsernamePromptCardState extends State<UsernamePromptCard> {
             const SizedBox(height: 4),
             Text(
               'Friends find you by it. You can change it any time in Profile.',
-              style: Ui.label(size: 11).copyWith(
-                color: UiPalette.textSoft,
-                height: 1.3,
-              ),
+              style: Ui.label(
+                size: 11,
+              ).copyWith(color: UiPalette.textSoft, height: 1.3),
             ),
             const SizedBox(height: 10),
             KitField(
@@ -147,7 +152,9 @@ class _UsernamePromptCardState extends State<UsernamePromptCard> {
                       decoration: menuButton(),
                       child: Text(
                         'Later',
-                        style: Ui.label(size: 13).copyWith(color: UiPalette.text),
+                        style: Ui.label(
+                          size: 13,
+                        ).copyWith(color: UiPalette.text),
                       ),
                     ),
                   ),
@@ -162,9 +169,9 @@ class _UsernamePromptCardState extends State<UsernamePromptCard> {
                       decoration: goldButton(active: !_busy),
                       child: Text(
                         _busy ? 'Saving…' : 'Save',
-                        style: Ui.title(size: 13).copyWith(
-                          color: goldButtonInk(active: !_busy),
-                        ),
+                        style: Ui.title(
+                          size: 13,
+                        ).copyWith(color: goldButtonInk(active: !_busy)),
                       ),
                     ),
                   ),

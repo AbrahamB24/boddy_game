@@ -224,8 +224,13 @@ class Combatant {
     final exposedTo = mainStatus == null
         ? null
         : mainStatusExposure(mainStatus!);
-    if (exposedTo == null) return own;
-    return math.max(own, attackerElement.multiplierVs(exposedTo));
+    final m = exposedTo == null
+        ? own
+        : math.max(own, attackerElement.multiplierVs(exposedTo));
+    // Typ-Effekt-Stärke (balance-systems 2026-12-09): scales the table's
+    // deviation from ×1.0, so a softer type triangle needs no new matrix.
+    final k = GameTuning.i.raw(Dials.typeEffectStrength);
+    return k == 1.0 ? m : 1 + (m - 1) * k;
   }
 
   bool get hasted => selfBuffs.containsKey(SelfBuffKind.haste);
@@ -549,12 +554,8 @@ class Combatant {
     // legendary the player OWNS, whose level is its lair's level; read through
     // [temp.statValue] it turned the Lv-20 region boss into a Lv-61 monster
     // (balance run 2026-11-29: node 20 unwinnable even for a Lv-28 team).
-    int wildStat(CreatureStat s) =>
-        species.rarity == CreatureRarity.legendary
-        ? math.max(
-            1,
-            ((base[s] ?? 10) + (slope[s] ?? 1) * (level - 1)).round(),
-          )
+    int wildStat(CreatureStat s) => species.rarity == CreatureRarity.legendary
+        ? math.max(1, ((base[s] ?? 10) + (slope[s] ?? 1) * (level - 1)).round())
         : temp.statValue(s);
     final stats = {
       for (final s in CreatureStat.values)
@@ -591,8 +592,7 @@ class Combatant {
       // always show the identical set.
       abilities: [
         kAbilityDefs['attack'] ?? _fallbackAttack,
-        for (final a in _wildMoveset(species, stage, random))
-          _capToStage(a),
+        for (final a in _wildMoveset(species, stage, random)) _capToStage(a),
       ],
     );
   }
@@ -628,7 +628,8 @@ class Combatant {
         // fielded (2026-12-05): its price needs the bigger pool, so it would
         // be a button that can never be pressed (seen live: a stage-1
         // Tidelord with a 5-AP Power Surge).
-        else if (kAbilityDefs[id] case final def? when def.unlockStage <= c.stage)
+        else if (kAbilityDefs[id] case final def?
+            when def.unlockStage <= c.stage)
           _capToStage(def),
     ];
     return moves.isEmpty ? [kAbilityDefs['attack'] ?? _fallbackAttack] : moves;
@@ -661,9 +662,9 @@ class Combatant {
     final apPool = maxActionPointsForStage(stage);
     final pool =
         learnableAbilitiesFor(species.element, stage, speciesId: species.id)
-      ..removeWhere((a) => a.resolvedApCost > apPool)
-      ..shuffle(rng)
-      ..sort((a, b) => b.totalPower.compareTo(a.totalPower));
+          ..removeWhere((a) => a.resolvedApCost > apPool)
+          ..shuffle(rng)
+          ..sort((a, b) => b.totalPower.compareTo(a.totalPower));
     // TYPE FIRST (combat-designer 2026-12-05): up to two of the species' OWN
     // element (signatures included), the rest from whatever is strongest.
     // Plain "strongest first" gave every young wild the same two neutral

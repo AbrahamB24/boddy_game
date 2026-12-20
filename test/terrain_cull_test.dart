@@ -90,8 +90,8 @@ void main() {
     await tester.runAsync(() => TerrainLayer.preload(region));
     const window = Size(900, 500);
     for (final (scale, origin) in [
-      (1.0, const Offset(1200, 2600)), // close: forest and its shadows
-      (0.6, const Offset(300, 3400)), // the coast: water and beach tiles
+      (1.0, const Offset(4700, 2350)), // close: forest and its shadows
+      (0.6, const Offset(1900, 900)), // the west coast: water and beach tiles
       (0.25, const Offset(2000, 1200)),
     ]) {
       TerrainLayer.debugCull = false;
@@ -148,7 +148,8 @@ void main() {
     final all = TerrainLayer.debugFrameLoad(region, null)!;
     // Measured 2026-12-02: 20 454 props, 13 900 shadows, 296 094 water and
     // 29 502 beach vertices — handed over on EVERY frame before culling.
-    expect(all.props, greaterThan(10000));
+    // (6 802 since the island map of 2026-12-18: the forest rim is sea now.)
+    expect(all.props, greaterThan(5000));
     // A phone at zoom 1 (932 x 430 px) over the forest and the coast.
     final load = TerrainLayer.debugFrameLoad(
       region,

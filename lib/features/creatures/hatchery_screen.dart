@@ -7,13 +7,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
 
 import '../../core/theme/ui_kit.dart';
-import '../../core/theme/kit_inputs.dart' show KitSegment;
 import '../../core/theme/ui_theme.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/pressable.dart';
 import '../../core/ui/snack.dart';
 import '../settlement/data/item_definitions.dart';
 import '../settlement/settlement_controller.dart';
+import '../common/widgets/filter_pills.dart';
 import '../common/widgets/recess_bar.dart';
 import '../social/social_actions.dart' show confirmDialog;
 import 'breeding_screen.dart';
@@ -28,11 +28,13 @@ import 'services/breeding_controller.dart';
 import 'services/creature_power.dart';
 import 'services/creatures_controller.dart';
 import 'widgets/egg_card.dart';
+import 'widgets/element_rail.dart';
 import 'widgets/gene_bar_toggle.dart';
 import 'widgets/hatch_reveal.dart';
 import '../../core/theme/voxel_icons.dart';
 import '../../core/theme/voxel_kit.dart' show vr;
 import '../../core/ui/game_text.dart';
+import '../onboarding/context_hint.dart';
 
 /// The two halves of the page (user 2026-09-20: "hatchery und breeding sollten
 /// zusammen sein wie worker und population"): making an egg, and incubating it.
@@ -40,7 +42,7 @@ enum NurseryTab { breeding, hatchery }
 
 /// BREEDING & HATCHERY — one page with two tabs, the way Work and Housing are.
 ///
-/// Both buildings open it: the Breeding Hut on its Breeding tab, the Hatchery on
+/// Both buildings open it: the Breeding Farm on its Breeding tab, the Hatchery on
 /// its own, and an egg from the Bag (with [selectedEggId]) lands on the Hatchery
 /// tab with that egg's tile highlighted.
 ///
@@ -70,73 +72,109 @@ class HatcheryScreen extends StatefulWidget {
   State<HatcheryScreen> createState() => _HatcheryScreenState();
 }
 
-class _HatcheryScreenState extends State<HatcheryScreen> {
-  final _breeding = BreedingController();
-  late NurseryTab _tab = widget.startOn;
+/// What the bag list is narrowed to (user 2026-12-06: search and filter in the
+/// header). Lives on the screen, not the pane, because its controls sit in the
+/// header while the list they narrow is in the pane.
+class EggFilter extends ChangeNotifier {
+  final TextEditingController search = TextEditingController();
+  final Set<CreatureElement> elements = {};
+  CreatureRarity? rarity;
 
-  @override
-  void initState() {
-    super.initState();
-    _breeding.load();
+  bool get active =>
+      search.text.trim().isNotEmpty || elements.isNotEmpty || rarity != null;
+
+  void setQuery(String _) => notifyListeners();
+
+  void toggleElement(CreatureElement e) {
+    if (!elements.remove(e)) elements.add(e);
+    notifyListeners();
+  }
+
+  void setRarity(CreatureRarity? r) {
+    rarity = r;
+    notifyListeners();
+  }
+
+  bool matches(BreedingJob job) {
+    final species = kSpeciesDefs[job.speciesId];
+    final q = search.text.trim().toLowerCase();
+    if (q.isNotEmpty) {
+      final name = (species?.name ?? job.speciesId).toLowerCase();
+      if (!name.contains(q)) return false;
+    }
+    if (elements.isNotEmpty && !elements.contains(species?.element)) {
+      return false;
+    }
+    if (rarity != null && species?.rarity != rarity) return false;
+    return true;
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _breeding,
-    builder: (context, _) => MenuScaffold(
-      title: 'Breeding & Hatchery',
-      // The switch used to be two small buttons squeezed into the title bar's
-      // trailing corner, each naming its OWN building in a font too small to
-      // read as the real way between two screens (user 2026-09-28: "Buttons
-      // müssen schöner und besser platziert werden … Titel hat jeweils nur das
-      // eine oder andere Gebäude als Name"). Now it is the first thing in the
-      // body: two full-width, equal segments, each its building's own name.
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+}
+
+class _HatcheryScreenState extends State<HatcheryScreen> {
+  final EggFilter _filter = EggFilter();
+
+  @override
+  void dispose() {
+    _filter.dispose();
+    super.dispose();
+  }
+
+  /// Search and the rarity filter — the same pills the other pages wear. The
+  /// types are the rail down the left edge of the page, as everywhere else.
+  Widget _headerTools() => ListenableBuilder(
+    listenable: _filter,
+    builder: (context, _) {
+      final pal = PillPalette.cream;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          _tabSwitcher(),
-          const SizedBox(height: 10),
-          Expanded(
-            child: _tab == NurseryTab.breeding
-                ? const BreedingPane()
-                : HatcheryPane(selectedEggId: widget.selectedEggId),
+          SearchPill(
+            controller: _filter.search,
+            onChanged: _filter.setQuery,
+            palette: pal,
+            hint: 'Search eggs by name',
+          ),
+          const SizedBox(width: 8),
+          MenuPill<String>(
+            icon: _filter.rarity == null
+                ? Icons.filter_alt_outlined
+                : Icons.filter_alt,
+            label: _filter.rarity == null
+                ? 'All rarities'
+                : _filter.rarity!.label,
+            engaged: _filter.rarity != null,
+            value: _filter.rarity?.name ?? '',
+            entries: [
+              const MapEntry('', 'All rarities'),
+              for (final r in CreatureRarity.values) MapEntry(r.name, r.label),
+            ],
+            onSelected: (v) => _filter.setRarity(
+              v.isEmpty ? null : CreatureRarity.values.byName(v),
+            ),
+            palette: pal,
           ),
         ],
-      ),
-    ),
+      );
+    },
   );
 
-  Widget _tabSwitcher() {
-    final ready = _breeding.hatchingJobs.where((j) => j.isHatchable).length;
-    Widget seg(NurseryTab t, String name, String sub, {int badge = 0}) =>
-        Expanded(
-          child: KitSegment(
-            title: name,
-            sub: sub,
-            badge: badge,
-            selected: _tab == t,
-            onTap: () => setState(() => _tab = t),
-          ),
-        );
-
-    return Row(
-      children: [
-        seg(
-          NurseryTab.breeding,
-          'Breeding Hut',
-          '${_breeding.matingJobs.length}/${_breeding.breedingSlots} mating',
-        ),
-        const SizedBox(width: 10),
-        seg(
-          NurseryTab.hatchery,
-          'Hatchery',
-          ready > 0
-              ? '$ready ready'
-              : '${_breeding.hatchingJobs.length}/${_breeding.hatcherySlots} incubating',
-          // "Something is done" gets the app's red count, not just a word.
-          badge: ready,
-        ),
-      ],
+  @override
+  Widget build(BuildContext context) {
+    // Breeding Farm and Hatchery are two separate screens (user 2026-12-05):
+    // each building opens its own half, there is no switch between them.
+    final breeding = widget.startOn == NurseryTab.breeding;
+    return MenuScaffold(
+      title: breeding ? 'Breeding' : 'Hatchery',
+      trailing: breeding ? null : _headerTools(),
+      child: breeding
+          ? const BreedingPane()
+          : HatcheryPane(selectedEggId: widget.selectedEggId, filter: _filter),
     );
   }
 }
@@ -145,7 +183,10 @@ class _HatcheryScreenState extends State<HatcheryScreen> {
 class HatcheryPane extends StatefulWidget {
   final String? selectedEggId;
 
-  const HatcheryPane({super.key, this.selectedEggId});
+  /// Narrows the bag list; owned by the screen, whose header holds the controls.
+  final EggFilter? filter;
+
+  const HatcheryPane({super.key, this.selectedEggId, this.filter});
 
   @override
   State<HatcheryPane> createState() => _HatcheryPaneState();
@@ -171,6 +212,17 @@ class _HatcheryPaneState extends State<HatcheryPane> {
   void initState() {
     super.initState();
     _selectedEggId = widget.selectedEggId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ContextHints.showOnce(
+        context,
+        id: 'hatchery',
+        title: 'Breeding & eggs',
+        body:
+            'Pair two monsters to breed an egg. Eggs hatch over time, and '
+            'the little one inherits traits from both parents.',
+      );
+    });
     _creatures.load();
     _breeding.load();
     // Live countdowns, and it promotes any finished mating to a collectable egg —
@@ -224,10 +276,7 @@ class _HatcheryPaneState extends State<HatcheryPane> {
       _busy = false;
       if (error == null && _selectedEggId == job.id) _selectedEggId = null;
     });
-    context.snack(
-      error ?? 'Egg placed in the Hatchery.',
-      error: error != null,
-    );
+    context.snack(error ?? 'Egg placed in the Hatchery.', error: error != null);
   }
 
   /// Hatches everything that is ready, in one go.
@@ -380,7 +429,11 @@ class _HatcheryPaneState extends State<HatcheryPane> {
 
   /// The bag, best genes first — the order you want to incubate in.
   List<BreedingJob> get _bagSorted {
-    final eggs = [..._breeding.eggs];
+    final f = widget.filter;
+    final eggs = [
+      for (final j in _breeding.eggs)
+        if (f == null || f.matches(j)) j,
+    ];
     eggs.sort(
       (a, b) => genePower(b.childBase).compareTo(genePower(a.childBase)),
     );
@@ -397,7 +450,7 @@ class _HatcheryPaneState extends State<HatcheryPane> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([_breeding, _creatures]),
+    listenable: Listenable.merge([_breeding, _creatures, ?widget.filter]),
     builder: (context, _) {
       final eggs = _bagSorted;
       final chosen = _selected(eggs);
@@ -406,12 +459,21 @@ class _HatcheryPaneState extends State<HatcheryPane> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(height: 56, child: _incubatorStrip(chosen)),
-            const SizedBox(height: 8),
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // The type filter down the left edge, as on every list page.
+                  if (widget.filter != null) ...[
+                    SizedBox(
+                      width: 46,
+                      child: ElementRail(
+                        selected: widget.filter!.elements,
+                        onToggle: widget.filter!.toggleElement,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
                   SizedBox(width: 320, child: _bagList(eggs, chosen)),
                   const SizedBox(width: 10),
                   Expanded(
@@ -434,6 +496,9 @@ class _HatcheryPaneState extends State<HatcheryPane> {
                 ],
               ),
             ),
+            const SizedBox(height: 8),
+            // The incubators stand at the foot of the screen (user 2026-12-06).
+            SizedBox(height: 74, child: _incubatorStrip(chosen)),
           ],
         ),
       );
@@ -442,33 +507,60 @@ class _HatcheryPaneState extends State<HatcheryPane> {
 
   // ── The incubator strip ───────────────────────────────────────────────
 
+  static const double _kChipWidth = 300;
+  static const double _kFreeWidth = 190;
+
   Widget _incubatorStrip(BreedingJob? chosen) {
-    final hatching = _breeding.hatchingJobs;
+    // Ready eggs first, then the one that finishes soonest.
+    final hatching = [..._breeding.hatchingJobs]
+      ..sort((a, b) {
+        if (a.isReady != b.isReady) return a.isReady ? -1 : 1;
+        return a.remaining.compareTo(b.remaining);
+      });
     final noHatchery = _breeding.hatcherySlots <= 0;
     final free = _breeding.freeHatcherySlots;
     final ready = _hatchable;
     final cells = <Widget>[
-      for (final job in hatching) _incubatorChip(job),
+      for (final job in hatching)
+        SizedBox(width: _kChipWidth, child: _incubatorChip(job)),
       if (noHatchery)
-        _freeChip('No incubator — build a Hatchery', null)
+        SizedBox(
+          width: _kFreeWidth,
+          child: _freeChip('No incubator — build a Hatchery', null),
+        )
       else
         for (var i = 0; i < free; i++)
-          _freeChip(
-            chosen == null ? 'Free incubator' : 'Free · incubate the egg →',
-            _busy
-                ? null
-                : chosen == null
-                ? (_breeding.eggs.isEmpty ? null : _pickEgg)
-                : () => _place(chosen),
+          SizedBox(
+            width: _kFreeWidth,
+            child: _freeChip(
+              chosen == null ? 'Free incubator' : 'Free · incubate the egg',
+              _busy
+                  ? null
+                  : chosen == null
+                  ? (_breeding.eggs.isEmpty ? null : _pickEgg)
+                  : () => _place(chosen),
+            ),
           ),
     ];
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < cells.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Expanded(child: cells[i]),
-        ],
+        // Cards are only as wide as they need to be, so several incubators
+        // stand side by side (user 2026-12-06); more than fit scroll sideways.
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < cells.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  cells[i],
+                ],
+              ],
+            ),
+          ),
+        ),
         // HATCH THEM ALL (user 2026-07-30) — only with more than one ready, so
         // it never doubles up with a chip's own Hatch.
         if (ready.length > 1) ...[
@@ -501,14 +593,49 @@ class _HatcheryPaneState extends State<HatcheryPane> {
         ? 1.0
         : (1 - job.remaining.inMilliseconds / totalMs).clamp(0.0, 1.0);
     final barColor = species?.element.color ?? UiPalette.accent;
+    final actions = <Widget>[
+      if (ready)
+        // A full settlement says so on the button (it used to be a bare
+        // buzz plus a silenced snack).
+        SizedBox(
+          width: 74,
+          height: 32,
+          child: _goldButton(
+            _creatures.housingFull ? 'House full' : 'Hatch',
+            _busy || _creatures.housingFull ? null : () => _hatch(job),
+            size: 14,
+          ),
+        )
+      else ...[
+        GuildHelpButton(
+          compact: true,
+          kind: GuildHelpKind.breed,
+          target: job.id,
+          label: species?.name ?? job.speciesId,
+          endsAt: job.readyAt,
+        ),
+        if (_heldSpeedItems().isNotEmpty)
+          _iconAction(
+            Icons.bolt,
+            'Speed up (item)',
+            _busy ? null : () => _useAccelerator(job),
+          ),
+        // NOT a delete — it puts the egg back in the bag. The same bare X as
+        // the Breeding page's cancel.
+        CancelGlyph(
+          label: 'Back to the bag',
+          onTap: _busy ? null : () => _returnToBag(job),
+        ),
+      ],
+    ];
     return Container(
-      padding: const EdgeInsets.fromLTRB(6, 6, 8, 6),
+      padding: const EdgeInsets.fromLTRB(6, 5, 8, 5),
       decoration: ready
           ? raisedTile(radius: 12, edge: UiPalette.better, lines: 2)
           : raisedTile(radius: 12),
       child: Row(
         children: [
-          SizedBox(width: 32, height: 42, child: EggGlyph(job: job)),
+          SizedBox(width: 30, height: 40, child: EggGlyph(job: job)),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -522,7 +649,9 @@ class _HatcheryPaneState extends State<HatcheryPane> {
                         species?.name ?? job.speciesId,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Ui.label(size: 15).copyWith(color: UiPalette.text),
+                        style: Ui.label(
+                          size: 15,
+                        ).copyWith(color: UiPalette.text),
                       ),
                     ),
                     Text(
@@ -533,45 +662,24 @@ class _HatcheryPaneState extends State<HatcheryPane> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 5),
-                VoxelBar(value: frac, height: 10, block: 8, color: barColor),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(
+                      child: VoxelBar(
+                        value: frac,
+                        height: 10,
+                        block: 8,
+                        color: barColor,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    ...actions,
+                  ],
+                ),
               ],
             ),
           ),
-          const SizedBox(width: 6),
-          if (ready)
-            // A full settlement says so on the button (it used to be a bare
-            // buzz plus a silenced snack).
-            SizedBox(
-              width: 74,
-              height: 36,
-              child: _goldButton(
-                _creatures.housingFull ? 'House full' : 'Hatch',
-                _busy || _creatures.housingFull ? null : () => _hatch(job),
-                size: 15,
-              ),
-            )
-          else ...[
-            GuildHelpButton(
-              compact: true,
-              kind: GuildHelpKind.breed,
-              target: job.id,
-              label: species?.name ?? job.speciesId,
-              endsAt: job.readyAt,
-            ),
-            if (_heldSpeedItems().isNotEmpty)
-              _iconAction(
-                Icons.bolt,
-                'Speed up (item)',
-                _busy ? null : () => _useAccelerator(job),
-              ),
-            // NOT a delete — it puts the egg back in the bag.
-            _iconAction(
-              Icons.logout,
-              'Back to the bag',
-              _busy ? null : () => _returnToBag(job),
-            ),
-          ],
         ],
       ),
     );
@@ -671,7 +779,9 @@ class _HatcheryPaneState extends State<HatcheryPane> {
           child: eggs.isEmpty
               ? Center(
                   child: Text(
-                    'No eggs in the bag.',
+                    widget.filter?.active ?? false
+                        ? 'No egg matches.'
+                        : 'No eggs in the bag.',
                     style: Ui.dim(size: 15).copyWith(color: UiPalette.textSoft),
                   ),
                 )
@@ -713,7 +823,9 @@ class _HatcheryPaneState extends State<HatcheryPane> {
             SizedBox(
               width: 58,
               child: Text(
-                job.hasChildGenes ? '$kPowerIcon ${genePower(job.childBase)}' : '$kPowerIcon ?',
+                job.hasChildGenes
+                    ? '$kPowerIcon ${genePower(job.childBase)}'
+                    : '$kPowerIcon ?',
                 style: Ui.value(size: 15).copyWith(color: UiPalette.text),
               ),
             ),
@@ -775,7 +887,9 @@ class _HatcheryPaneState extends State<HatcheryPane> {
                             species?.name ?? job.speciesId,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Ui.title(size: 18).copyWith(color: UiPalette.text),
+                            style: Ui.title(
+                              size: 18,
+                            ).copyWith(color: UiPalette.text),
                           ),
                           Text(
                             [
@@ -914,7 +1028,10 @@ class _HatcheryPaneState extends State<HatcheryPane> {
           ),
           RecessBar(
             value: (barOf(s) / maxGene).clamp(0.0, 1.0),
-            color: UiPalette.accent,
+            // The bars wear the TYPE colour of the monster inside (user
+            // 2026-12-06), the way the egg details panel already does.
+            color:
+                kSpeciesDefs[job.speciesId]?.element.color ?? UiPalette.accent,
             height: 6,
             onDark: false,
           ),

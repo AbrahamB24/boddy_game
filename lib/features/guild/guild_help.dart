@@ -252,7 +252,7 @@ class GuildHelpButton extends StatelessWidget {
           decoration: asked ? menuButton(locked: true) : goldButton(),
           child: Text(
             compact
-                ? (asked ? '{1F6E1} $helps' : '{1F6E1} Help')
+                ? (asked ? '\u{1F6E1} $helps' : '\u{1F6E1} Help')
                 : (asked ? 'Asked · $helps helped' : 'Ask guild'),
             style: TextStyle(
               fontSize: 12,

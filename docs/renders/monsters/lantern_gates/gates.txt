@@ -1,0 +1,55 @@
+== s0 ground
+BELOW GROUND 0 []
+== s0 attach
+DETACHED 0 []
+== s0 clear
+clearance calm          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance idle          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance attack        arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance hurt          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk_in       arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk_out      arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+CLEARANCE 0 []
+== s0 slide
+SLIDE calm     worst planted-foot drift 0.005 units  legf_n_2@13
+SLIDE idle     worst planted-foot drift 0.045 units  legh_n_2@16
+SLIDE attack   worst planted-foot drift 0.024 units  legf_n_2@12
+SLIDE hurt     worst planted-foot drift 0.011 units  legh_p_2@5
+== s1 ground
+BELOW GROUND 0 []
+== s1 attach
+DETACHED 3 [('attack', 12, 'wing_p', 0.032), ('attack', 12, 'wing_n', 0.032), ('attack', 14, 'wing_n', 0.03)]
+== s1 clear
+clearance calm          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance idle          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance attack        arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance hurt          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk_in       arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk_out      arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+CLEARANCE 0 []
+== s1 slide
+SLIDE calm     worst planted-foot drift 0.000 units  legf_n_2@38
+SLIDE idle     worst planted-foot drift 0.006 units  legh_n_2@17
+SLIDE attack   worst planted-foot drift 0.019 units  legf_n_2@12
+SLIDE hurt     worst planted-foot drift 0.003 units  legh_n_2@5
+== s2 ground
+BELOW GROUND 0 []
+== s2 attach
+DETACHED 0 []
+== s2 clear
+clearance calm          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance idle          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance attack        arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance hurt          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk          arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk_in       arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+clearance walk_out      arm_p_low +0.00  arm_n_low +0.00  legf_p_2 +0.00  legf_n_2 +0.00  legh_p_2 +0.00  legh_n_2 +0.00
+CLEARANCE 0 []
+== s2 slide
+SLIDE calm     worst planted-foot drift 0.000 units  legh_p_2@12
+SLIDE idle     worst planted-foot drift 0.006 units  legh_p_2@23
+SLIDE attack   worst planted-foot drift 0.019 units  legf_n_2@12
+SLIDE hurt     worst planted-foot drift 0.012 units  legh_p_2@5
+END

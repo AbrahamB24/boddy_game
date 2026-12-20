@@ -137,12 +137,18 @@ class DailyTasksState {
   /// The date the chest was last opened ('' = never).
   String lastChestKey;
 
+  /// Ids of the one-time STARTER GOALS already claimed (starter_goals.dart).
+  /// They live in this blob, not a column of their own, so no migration is
+  /// needed — and they ride across every day's roll like the streak does.
+  final Set<String> goalsClaimed;
+
   DailyTasksState({
     required this.dateKey,
     required this.tasks,
     this.streak = 0,
     this.lastChestKey = '',
-  });
+    Set<String>? goalsClaimed,
+  }) : goalsClaimed = goalsClaimed ?? <String>{};
 
   int get claimableCount =>
       tasks.where((t) => t.claimable).length + (chestReady ? 1 : 0);
@@ -172,6 +178,7 @@ class DailyTasksState {
     'tasks': tasks.map((t) => t.toJson()).toList(),
     'streak': streak,
     'last_chest': lastChestKey,
+    'goals_claimed': goalsClaimed.toList(),
   };
 
   factory DailyTasksState.fromJson(Map<String, dynamic> j) => DailyTasksState(
@@ -181,6 +188,9 @@ class DailyTasksState {
         .toList(),
     streak: (j['streak'] as num?)?.toInt() ?? 0,
     lastChestKey: j['last_chest'] as String? ?? '',
+    goalsClaimed: {
+      for (final g in (j['goals_claimed'] as List?) ?? const []) g as String,
+    },
   );
 }
 
@@ -235,7 +245,7 @@ String dateKeyFor(DateTime day) =>
 /// hauled wood all need a free expedition slot, and the base pool is 0 — the
 /// Scout Post is the only source (user 2026-07-29). Before it stands, those
 /// three were dealt anyway. Eggs need a mating first, so the Hatchery alone is
-/// not enough: it also takes the Breeding Hut.
+/// not enough: it also takes the Breeding Farm.
 Set<DailyTaskKind> impossibleDailyTaskKinds({
   required bool hatchery,
   required bool breedingHut,
@@ -282,5 +292,6 @@ DailyTasksState rollDailyTasks(
     ],
     streak: carry?.streak ?? 0,
     lastChestKey: carry?.lastChestKey ?? '',
+    goalsClaimed: {...?carry?.goalsClaimed},
   );
 }

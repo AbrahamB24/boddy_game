@@ -1,0 +1,7 @@
+pairs after1  starters=live
+kit    Lv 1 inf>tid   2%  inf>vin 100%  tid>vin   0%  | mirror inf  51% tid  49% vin  50% | vs commons inf 90%/40% tid 92%/38% vin 99%/21% 
+kit    Lv 5 inf>tid   2%  inf>vin 100%  tid>vin   0%  | mirror inf  51% tid  49% vin  50% | vs commons inf 91%/40% tid 91%/39% vin 98%/25% 
+kit    Lv10 inf>tid   2%  inf>vin 100%  tid>vin   0%  | mirror inf  51% tid  49% vin  50% | vs commons inf 77%/52% tid 84%/41% vin 90%/37% 
+attack Lv 1 inf>tid  52%  inf>vin  23%  tid>vin  25%  | mirror inf  38% tid  37% vin  76% | vs commons inf 90%/47% tid 92%/40% vin 98%/32% 
+attack Lv 5 inf>tid  42%  inf>vin  40%  tid>vin  42%  | mirror inf  41% tid  50% vin  59% | vs commons inf 91%/46% tid 91%/41% vin 98%/36% 
+attack Lv10 inf>tid  57%  inf>vin  57%  tid>vin  60%  | mirror inf  57% tid  52% vin  42% | vs commons inf 74%/62% tid 83%/44% vin 86%/53% 

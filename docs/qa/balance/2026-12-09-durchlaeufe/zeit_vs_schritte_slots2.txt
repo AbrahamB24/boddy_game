@@ -1,0 +1,10 @@
+Schritte | Profil | Energie (Arbeiter) | Jagd-Plan | Funde | Fänge | Jagd-Min | Verw. | Kampf-Min | genutzt/Wunsch | Leerlauf | Jagd liegt liegen
+3000 | Gelegenheit 3×5 min | 6 % | 3× 1000 Schritte × 2 Slots | 12 | 9.6 | 28 | 6 | 0 | 15/15 | 0 | 19
+3000 | Aktiv 4×7 min | 4 % | 3× 1000 Schritte × 2 Slots | 12 | 9.6 | 28 | 8 | 0 | 28/28 | 0 | 8
+3000 | Vielspieler 6×10+ min | 3 % | 6× 500 Schritte × 2 Slots | 12 | 9.6 | 34 | 12 | 14 | 60/60 | 0 | 0
+6000 | Gelegenheit 3×5 min | 82 % | 3× 2000 Schritte × 2 Slots | 18 | 14.4 | 39 | 6 | 0 | 15/15 | 0 | 30
+6000 | Aktiv 4×7 min | 85 % | 3× 2000 Schritte × 2 Slots | 18 | 14.4 | 39 | 8 | 0 | 28/28 | 0 | 19
+6000 | Vielspieler 6×10+ min | 86 % | 6× 1000 Schritte × 2 Slots | 24 | 14.4 | 51 | 12 | 0 | 60/60 | 0 | 3
+10000 | Gelegenheit 3×5 min | 92 % | 2× 5000 Schritte × 2 Slots | 20 | 14.4 | 39 | 6 | 0 | 15/15 | 0 | 30
+10000 | Aktiv 4×7 min | 93 % | 4× 2000 Schritte × 2 Slots | 24 | 14.4 | 47 | 8 | 0 | 28/28 | 0 | 27
+10000 | Vielspieler 6×10+ min | 93 % | 5× 2000 Schritte × 2 Slots | 30 | 14.4 | 56 | 12 | 0 | 60/60 | 0 | 8

@@ -180,7 +180,7 @@ enum CreatureStat {
   //   production   inside a production building          (build + luxury goods)
   //   construction on a building site
   //   crafting     at the workbench, making items
-  //   breeding     in the Breeding Hut / Hatchery
+  //   breeding     in the Breeding Farm / Hatchery
   //   medicine     in the Healing Hut
   //   trade        in the Trade Center
   //   logistics    inside a STORE, making room               (user 2026-07-30)
@@ -198,7 +198,7 @@ enum CreatureStat {
   // catch-all "trip amplifier" with no building of its own, and once a trip's
   // real numbers became speed (how long) and carry (how much), those three posts
   // read the stat they amplify instead. They still do: a warehouse reads `carry`,
-  // a scout post `speed`, a smokehouse `gathering` (see [kPostableStats]). This
+  // a scout post `speed` and `gathering` (see [kPostableStats]). This
   // stat is about how much the settlement can HOLD, not how much comes back.
   gathering('Gathering'),
   production('Production'),
@@ -231,17 +231,21 @@ enum CreatureStat {
     CreatureStat.hp => 'statHp',
     CreatureStat.attack => 'statAttack',
     CreatureStat.defense => 'statDefense',
-    CreatureStat.speed => 'statSpeed',
-    CreatureStat.catchRate => 'statCatch',
+    // The gold UI icons (hammer, medical, crate, backpack, statSpeed, statTrade,
+    // statCatch) stay gold elsewhere; as a STAT each has its own colour
+    // variant (user 2026-12-05), made by tool/icons/recolor_stats.js.
+    CreatureStat.speed => 'statc_speed',
+    CreatureStat.catchRate => 'statc_catch',
     CreatureStat.gathering => 'statGathering',
     CreatureStat.production => 'statProduction',
-    CreatureStat.construction => 'hammer',
+    CreatureStat.construction => 'statc_construction',
     CreatureStat.crafting => 'statCrafting',
     CreatureStat.breeding => 'egg',
-    CreatureStat.medicine => 'medical',
-    CreatureStat.trade => 'statTrade',
-    CreatureStat.logistics => 'crate',
-    CreatureStat.carry => 'backpack',
+    CreatureStat.medicine => 'statc_medicine',
+    CreatureStat.trade => 'statc_trade',
+    CreatureStat.logistics => 'statc_logistics',
+    // A leather backpack (user 2026-12-05); logistics needs its own picture.
+    CreatureStat.carry => 'statc_carry',
   };
 
   String get description => switch (this) {
@@ -258,13 +262,13 @@ enum CreatureStat {
       'Inside a production building, making build goods or luxury goods.',
     CreatureStat.construction => 'On a building site — speeds construction.',
     CreatureStat.crafting => 'At the workbench, making items.',
-    CreatureStat.breeding => 'In the Breeding Hut or the Hatchery.',
+    CreatureStat.breeding => 'In the Breeding Farm or the Hatchery.',
     CreatureStat.medicine => 'In the Hospital — cuts the heal timer.',
     CreatureStat.trade => 'In the Trade Center.',
     CreatureStat.logistics =>
       'Inside a store, making room — Storehouse and Gold Vault capacity.',
     CreatureStat.carry =>
-      'How much loot an expedition hauls back, or a trade caravan carries.',
+      'How much loot an expedition hauls back, or a trade transport carries.',
   };
 
   /// The key this stat was stored under before it was renamed, or null.
@@ -655,7 +659,7 @@ double? breedingPowerForHours(double baseHours, double targetHours) {
 //
 //   evolution        → the creature's LEVEL, nothing else ("evolution ist immer
 //                      freigeschalten sobald das level erreicht wurde")
-//   breeding         → owning a Breeding Hut, which it always needed anyway
+//   breeding         → owning a Breeding Farm, which it always needed anyway
 //   hunt length      → the Scout Post's `huntOptions` effect
 //   expedition slots → the Scout Post's `expeditionSlots` effect
 //   team size        → position on the linear path (already true since
@@ -709,7 +713,6 @@ const String kBuilderCampBuildingId = 'builder_camp';
 const String kScoutPostBuildingId = 'scout_post';
 
 /// Opens the CRAFTING screen (user 2026-07-29: "workshop. Crafting ist ein
-/// eigener screen und kann über den workshop geöffnet werden"). The id is
-/// historical — the building was the "Thinker Circle" when research still
-/// existed — and renaming it would orphan every placed one.
-const String kWorkshopBuildingId = 'thinker_circle';
+/// eigener screen und kann über den workshop geöffnet werden"). Formerly the
+/// id `thinker_circle` (research era); the Thinker Circle no longer exists.
+const String kWorkshopBuildingId = 'workshop';

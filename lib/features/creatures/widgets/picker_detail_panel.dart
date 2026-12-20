@@ -89,7 +89,9 @@ class PickerDetailPanel extends StatelessWidget {
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Ui.title(size: 13).copyWith(color: UiPalette.text),
+                          style: Ui.title(
+                            size: 13,
+                          ).copyWith(color: UiPalette.text),
                         ),
                         if (subtitle != null)
                           Text(
@@ -110,10 +112,7 @@ class PickerDetailPanel extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (action != null) ...[
-                  const SizedBox(height: 8),
-                  action!,
-                ],
+                if (action != null) ...[const SizedBox(height: 8), action!],
               ],
             ),
     ),
@@ -141,7 +140,9 @@ Widget pickerStatRow(String label, String value, {Color? valueColor}) =>
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Ui.value(size: 12).copyWith(color: valueColor ?? UiPalette.text),
+            style: Ui.value(
+              size: 12,
+            ).copyWith(color: valueColor ?? UiPalette.text),
           ),
         ],
       ),
@@ -150,18 +151,20 @@ Widget pickerStatRow(String label, String value, {Color? valueColor}) =>
 /// The one commit button every detail panel ends with — gold when [onTap] is
 /// set, the kit's own disabled grey otherwise. This is the ONLY thing that
 /// actually picks a monster now; tapping a tile just previews it.
-Widget pickerChooseButton({required String label, required VoidCallback? onTap}) =>
-    GoldButton(label, expand: true, height: null, onTap: onTap);
+Widget pickerChooseButton({
+  required String label,
+  required VoidCallback? onTap,
+}) => GoldButton(label, expand: true, height: null, onTap: onTap);
 
 /// Frames a grid tile in gold while it is the one currently PREVIEWED (not
 /// yet chosen) in the detail panel beside it.
 Widget pickerPreviewFrame({required Widget child, required bool active}) =>
     !active
-        ? child
-        : Container(
-            decoration: BoxDecoration(
-              borderRadius: vr(20),
-              border: Border.all(color: UiPalette.gold, width: 2.5),
-            ),
-            child: child,
-          );
+    ? child
+    : Container(
+        decoration: BoxDecoration(
+          borderRadius: vr(20),
+          border: Border.all(color: UiPalette.gold, width: 2.5),
+        ),
+        child: child,
+      );

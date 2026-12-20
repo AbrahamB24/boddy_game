@@ -492,7 +492,7 @@ void main() {
 
   group('the Workshop’s benches and queue', () {
     test('the Workshop authors both, and both grow with the level', () {
-      final effects = kBuildingEffects['thinker_circle']!.effects;
+      final effects = kBuildingEffects['workshop']!.effects;
       final slots = effects.firstWhere((e) => e.type == 'craftSlots');
       final queue = effects.firstWhere((e) => e.type == 'craftQueue');
       expect(slots.valueAtLevel(24), greaterThan(slots.valueAtLevel(1)));

@@ -13,11 +13,15 @@ import '../onboarding/intro_flow.dart';
 import '../onboarding/intro_spotlight.dart';
 import '../settlement/data/goods_definitions.dart';
 import '../settlement/settlement_controller.dart';
+import '../common/widgets/filter_pills.dart';
 import 'models/creature_instance.dart';
+import 'models/species_def.dart';
 import 'services/creatures_controller.dart';
 import 'services/healing_cost.dart';
 import 'widgets/creature_family.dart';
 import 'widgets/slot_kit.dart';
+import 'widgets/trading_card.dart';
+import '../common/widgets/recess_bar.dart';
 import '../../core/theme/voxel_kit.dart' show vr;
 import '../../core/ui/game_text.dart';
 
@@ -46,6 +50,11 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
   /// The action in flight, or null.
   String? _busy;
 
+  // Header search + species filter for the wounded cards (user 2026-12-06).
+  final _search = TextEditingController();
+  String _query = '';
+  String? _filterSpecies;
+
   @override
   void initState() {
     super.initState();
@@ -67,7 +76,9 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
       if (_creatures.healingCreatures.isEmpty && _creatures.healQueue.isEmpty) {
         return;
       }
-      final before = {for (final c in _creatures.healingCreatures) c.id: c.isKo};
+      final before = {
+        for (final c in _creatures.healingCreatures) c.id: c.isKo,
+      };
       _creatures.resolveFinishedHeals();
       final after = {for (final c in _creatures.healingCreatures) c.id};
       final done = before.entries.where((e) => !after.contains(e.key)).toList();
@@ -86,6 +97,7 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
   void dispose() {
     AmbienceDirector.leaveHospital();
     _ticker?.cancel();
+    _search.dispose();
     super.dispose();
   }
 
@@ -169,15 +181,19 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
     } else {
       final after = {for (final c in _creatures.healingCreatures) c.id};
       if (after.difference(before).isNotEmpty) {
-        Feel.sfx(Sfx.hospitalStart, volume: 0.9, haptic: FeelHaptic.light); // a treatment begins
+        Feel.sfx(
+          Sfx.hospitalStart,
+          volume: 0.9,
+          haptic: FeelHaptic.light,
+        ); // a treatment begins
       } else if (before.difference(after).isNotEmpty) {
-        Feel.sfx(Sfx.hospitalDone, haptic: FeelHaptic.medium); // bought out with gold
+        Feel.sfx(
+          Sfx.hospitalDone,
+          haptic: FeelHaptic.medium,
+        ); // bought out with gold
       }
     }
   }
-
-  static String _hp(CreatureInstance c) =>
-      c.isKo ? 'K.O. · HP 0/${c.maxHp}' : 'HP ${c.hp}/${c.maxHp}';
 
   /// The tutorial's own step for this screen (user 2026-09-30: "Nur Healing
   /// Button anwählbar, sonst alles ausgegraut" — only the one wounded
@@ -237,36 +253,15 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
         children: [
           MenuScaffold(
             title: 'Hospital',
-            trailing: _readout(treating.length, cap, queued.length, qCap),
-            child: SlotFamilyLayout(
-              slots: [
-                for (var i = 0; i < treating.length; i++)
-                  tutorialTreating && i == 0
-                      ? KeyedSubtree(
-                          key: IntroSpotlightAnchors.of('healinghut-skip'),
-                          child: _bedCard(treating[i]),
-                        )
-                      : _bedCard(treating[i]),
-                ..._freeBeds(cap, treating.length, waiting.isNotEmpty),
-              ],
-              line: _line(queued, qCap),
-              tilesTitle: 'Wounded · ${waiting.length}',
-              tilesTrailing: waiting.isEmpty ? null : _healAll(waiting),
-              tiles: [
-                for (var i = 0; i < waiting.length; i++)
-                  tutorialWaiting && i == 0
-                      ? KeyedSubtree(
-                          key: IntroSpotlightAnchors.of('healinghut-heal'),
-                          child: _tile(waiting[i]),
-                        )
-                      : _tile(waiting[i]),
-              ],
-              whenNoTiles: slotEmptyNote(
-                treating.isEmpty && queued.isEmpty
-                    ? 'Everyone is at full health.'
-                    : 'Everyone hurt is in the hut or in line.',
-                'Wounded monsters turn up here after a fight.',
-              ),
+            trailing: _filters(waiting),
+            child: _body(
+              treating,
+              queued,
+              waiting,
+              cap,
+              qCap,
+              tutorialWaiting,
+              tutorialTreating,
             ),
           ),
           // Sibling of MenuScaffold, not nested in its `child` (same fix as
@@ -281,34 +276,221 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
           if (tutorialWaiting)
             const IntroSpotlightOverlay(
               anchorName: 'healinghut-heal',
-              hint: 'Tap Heal — treatment always costs resources.',
+              hint: 'Tap Heal. The cost is shown on the tile.',
             ),
           if (!tutorialWaiting && tutorialTreating)
             const IntroSpotlightOverlay(
               anchorName: 'healinghut-skip',
-              hint: 'Gold speeds this up too — finish it instantly.',
+              hint: 'Same trick again: gold finishes the treatment now.',
             ),
         ],
       );
     },
   );
 
-  Widget _readout(int treating, int? cap, int queued, int? qCap) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-    decoration: BoxDecoration(
-      color: UiPalette.tan.withValues(alpha: 0.18),
-      borderRadius: vr(9),
-    ),
-    child: Text(
-      '${cap == null ? treating : '$treating/${cap < treating ? treating : cap}'}'
-      ' treating · '
-      '${qCap == null ? queued : '$queued/${qCap < queued ? queued : qCap}'}'
-      ' in line',
-      style: Ui.value(size: 11).copyWith(color: UiPalette.text),
-    ),
+  Widget _filters(List<CreatureInstance> all) {
+    final ids = <String>{for (final c in all) c.speciesId}.toList()
+      ..sort(
+        (a, b) =>
+            (kSpeciesDefs[a]?.name ?? a).compareTo(kSpeciesDefs[b]?.name ?? b),
+      );
+    final chosen = ids.contains(_filterSpecies) ? _filterSpecies : null;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 36,
+          child: SearchPill(
+            controller: _search,
+            palette: PillPalette.cream,
+            onChanged: (v) => setState(() => _query = v),
+          ),
+        ),
+        const SizedBox(width: 8),
+        SizedBox(
+          height: 36,
+          child: MenuPill<String>(
+            palette: PillPalette.cream,
+            icon: Icons.filter_alt_outlined,
+            label: chosen == null
+                ? 'All monsters'
+                : (kSpeciesDefs[chosen]?.name ?? chosen),
+            engaged: chosen != null,
+            value: chosen ?? '',
+            entries: [
+              const MapEntry('', 'All monsters'),
+              for (final id in ids) MapEntry(id, kSpeciesDefs[id]?.name ?? id),
+            ],
+            onSelected: (v) =>
+                setState(() => _filterSpecies = v.isEmpty ? null : v),
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<CreatureInstance> _shown(List<CreatureInstance> waiting) {
+    final q = _query.trim().toLowerCase();
+    return [
+      for (final c in waiting)
+        if ((_filterSpecies == null || c.speciesId == _filterSpecies) &&
+            (q.isEmpty || c.displayName.toLowerCase().contains(q)))
+          c,
+    ];
+  }
+
+  // ── The page body ─────────────────────────────────────────────────────
+  // The wounded as trading cards on top (user 2026-12-06), those in treatment
+  // as smaller trading cards below.
+
+  // Low enough that the whole page fits without scrolling on a phone.
+  static const double _kMinHeight = 330;
+  static const double _cardAspect = 0.7;
+
+  Widget _body(
+    List<CreatureInstance> treating,
+    List<CreatureInstance> queued,
+    List<CreatureInstance> waiting,
+    int? cap,
+    int? qCap,
+    bool tutorialWaiting,
+    bool tutorialTreating,
+  ) => LayoutBuilder(
+    builder: (context, box) {
+      final freeBeds = _freeBedCount(cap, treating.length, waiting.isNotEmpty);
+      final content = Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _woundedZone(waiting, tutorialWaiting, treating, queued),
+            ),
+            const SizedBox(height: 8),
+            zoneBox(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: _bedH,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < treating.length; i++) ...[
+                              if (i > 0) const SizedBox(width: 8),
+                              tutorialTreating && i == 0
+                                  ? KeyedSubtree(
+                                      key: IntroSpotlightAnchors.of(
+                                        'healinghut-skip',
+                                      ),
+                                      child: _bedCard(treating[i]),
+                                    )
+                                  : _bedCard(treating[i]),
+                            ],
+                            for (var i = 0; i < freeBeds; i++) ...[
+                              if (treating.isNotEmpty || i > 0)
+                                const SizedBox(width: 8),
+                              _freeBed(),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: _bedH,
+                    margin: const EdgeInsets.symmetric(horizontal: 12),
+                    color: UiPalette.tan.withValues(alpha: 0.4),
+                  ),
+                  SizedBox(
+                    width: 190,
+                    height: _bedH,
+                    child: _line(queued, qCap),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+      return box.maxHeight < _kMinHeight
+          ? SingleChildScrollView(
+              child: SizedBox(height: _kMinHeight, child: content),
+            )
+          : content;
+    },
+  );
+
+  Widget _woundedZone(
+    List<CreatureInstance> waiting,
+    bool tutorialWaiting,
+    List<CreatureInstance> treating,
+    List<CreatureInstance> queued,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      sectionLabel(
+        'Wounded · ${waiting.length}',
+        trailing: waiting.isEmpty ? null : _healAll(waiting),
+      ),
+      const SizedBox(height: 8),
+      Expanded(
+        child: waiting.isNotEmpty && _shown(waiting).isEmpty
+            ? Center(
+                child: slotEmptyNote(
+                  'Nobody matches.',
+                  'Clear the search or the filter.',
+                ),
+              )
+            : waiting.isEmpty
+            ? Center(
+                child: slotEmptyNote(
+                  treating.isEmpty && queued.isEmpty
+                      ? 'Everyone is at full health.'
+                      : 'Everyone hurt is in the hut or in line.',
+                  'Wounded monsters turn up here after a fight.',
+                ),
+              )
+            : LayoutBuilder(
+                builder: (context, box) {
+                  // Under the card: cost/time line, gap, button.
+                  final shown = _shown(waiting);
+                  const foot = 68.0;
+                  final cardH = (box.maxHeight - foot).clamp(90.0, 230.0);
+                  final cardW = cardH * _cardAspect;
+                  return SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var i = 0; i < shown.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 10),
+                          tutorialWaiting && i == 0
+                              ? KeyedSubtree(
+                                  key: IntroSpotlightAnchors.of(
+                                    'healinghut-heal',
+                                  ),
+                                  child: _woundedCard(shown[i], cardW, cardH),
+                                )
+                              : _woundedCard(shown[i], cardW, cardH),
+                        ],
+                      ],
+                    ),
+                  );
+                },
+              ),
+      ),
+    ],
   );
 
   // ── The beds ──────────────────────────────────────────────────────────
+
+  static const double _bedH = 66;
+  static const double _bedW = 170;
 
   Widget _bedCard(CreatureInstance c) {
     final total = _durationOf(c);
@@ -318,46 +500,89 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
         : (1 - left.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0);
     final skip = _creatures.healSkipCost(c);
     final key = 'skip_${c.id}';
-    return SlotCard(
-      avatar: CreatureAvatar.of(c, size: 44, showHp: false),
-      name: c.displayName,
-      sub: _hp(c),
-      progress: progress,
-      time: _fmt(left),
-      // Finish it now for gold — the same buy-out the build queue and the
-      // Hatchery offer, priced on the REAL time left.
-      action: Row(
-        mainAxisSize: MainAxisSize.min,
+    return SizedBox(
+      width: _bedW,
+      height: _bedH,
+      child: Row(
         children: [
-          GuildHelpButton(
-            compact: true,
-            kind: GuildHelpKind.heal,
-            target: c.id,
-            label: c.displayName,
-            endsAt: c.healingUntil ?? DateTime.now(),
+          SizedBox(
+            width: _bedH * _cardAspect,
+            height: _bedH,
+            child: TradingCard(c, showHp: false),
           ),
-          if (skip > 0) ...[
-            const SizedBox(width: 4),
-            SlotPill(
-              '🪙 $skip',
-              gold: true,
-              onTap: _busy == key || _ctrl.gold < skip
-                  ? null
-                  : () => _run(key, () => _creatures.skipHealWithGold(c)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  _fmt(left),
+                  style: TextStyle(fontSize: 13, color: UiPalette.accent),
+                ),
+                const SizedBox(height: 4),
+                RecessBar(value: progress, color: UiPalette.gold, height: 8),
+                const SizedBox(height: 6),
+                // Finish it now for gold — the same buy-out the build queue
+                // and the Hatchery offer, priced on the REAL time left.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    children: [
+                      GuildHelpButton(
+                        compact: true,
+                        kind: GuildHelpKind.heal,
+                        target: c.id,
+                        label: c.displayName,
+                        endsAt: c.healingUntil ?? DateTime.now(),
+                      ),
+                      if (skip > 0) ...[
+                        const SizedBox(width: 4),
+                        SlotPill(
+                          '🪙 $skip',
+                          gold: true,
+                          onTap: _busy == key || _ctrl.gold < skip
+                              ? null
+                              : () => _run(
+                                  key,
+                                  () => _creatures.skipHealWithGold(c),
+                                ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );
   }
 
-  List<Widget> _freeBeds(int? cap, int used, bool anyWaiting) {
-    // No cap authored = no ceiling: one open bed shows while somebody waits.
-    final free = cap == null ? (anyWaiting ? 1 : 0) : cap - used;
-    return [
-      for (var i = 0; i < free; i++) const FreeSlotCard(label: 'Free bed'),
-    ];
-  }
+  int _freeBedCount(int? cap, int used, bool anyWaiting) =>
+      // No cap authored = no ceiling: one open bed shows while somebody waits.
+      cap == null ? (anyWaiting ? 1 : 0) : (cap - used).clamp(0, 99);
+
+  Widget _freeBed() => SizedBox(
+    width: _bedW,
+    height: _bedH,
+    child: CustomPaint(
+      painter: const DashedRRectPainter(color: UiPalette.goldDeep, radius: 12),
+      child: Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: UiPalette.gold.withValues(alpha: 0.16),
+          borderRadius: vr(12),
+        ),
+        child: Text(
+          'Free',
+          style: TextStyle(fontSize: 12, color: UiPalette.goldInk),
+        ),
+      ),
+    ),
+  );
 
   Widget _line(List<CreatureInstance> queued, int? qCap) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -399,7 +624,7 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
 
   // ── Everyone hurt ─────────────────────────────────────────────────────
 
-  Widget _tile(CreatureInstance c) {
+  Widget _woundedCard(CreatureInstance c, double cardW, double cardH) {
     final key = 'heal_${c.id}';
     final cost = _costOf(c);
     final affordable = canAfford(cost, _ctrl.resources?.asMap ?? const {});
@@ -410,29 +635,51 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
     final queueing = slots != null && slots <= 0;
     final lineFull = queueing && (_freeQueue ?? 1) <= 0;
     final live = _busy == null && !lineFull && (queueing || affordable);
-    final hpFrac = c.maxHp <= 0 ? 0.0 : (c.hp / c.maxHp).clamp(0.0, 1.0);
-    return SlotTile(
-      avatar: CreatureAvatar.of(c, size: 40, showHp: false),
-      name: c.displayName,
-      sub: _hp(c),
-      bar: hpFrac,
-      barColor: hpFrac < 0.3 ? UiPalette.warn : UiPalette.better,
-      // What it costs and how long it takes, ON the tile, so a grid of them
-      // lines up into figures you can compare.
-      note: _isEmergency(c)
-          ? 'Emergency care${cost.isEmpty ? '' : ': ${_goodsLabel(cost)}'} · ⏱ ${_fmt(_durationOf(c))}'
-          : '${_goodsLabel(cost)} · ⏱ ${_fmt(_durationOf(c))}',
-      noteWarn: !affordable && !queueing,
-      // "Heal", not "Treat" (user 2026-09-30, same rename as the intro
-      // card's own CTA for this step).
-      actionLabel: lineFull
-          ? 'Full'
-          : queueing
-          ? 'Line up'
-          : 'Heal',
-      onAction: live
-          ? () => _run(key, () => _creatures.queueForHealing(c))
-          : null,
+    final width = cardW < 96 ? 96.0 : cardW;
+    // What it costs and how long it takes, under the card, so a row of them
+    // lines up into figures you can compare.
+    final note = _isEmergency(c)
+        ? 'Emergency${cost.isEmpty ? '' : ': ${_goodsLabel(cost)}'} · ⏱ ${_fmt(_durationOf(c))}'
+        : '${_goodsLabel(cost)} · ⏱ ${_fmt(_durationOf(c))}';
+    return SizedBox(
+      width: width,
+      child: Column(
+        children: [
+          SizedBox(
+            width: cardW,
+            height: cardH,
+            child: TradingCard(c, showHp: true),
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              note,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 10,
+                color: !affordable && !queueing
+                    ? UiPalette.warn
+                    : UiPalette.textSoft,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          GoldButton(
+            lineFull
+                ? 'Full'
+                : queueing
+                ? 'Line up'
+                : 'Heal',
+            height: 24,
+            fontSize: 11,
+            padding: EdgeInsets.zero,
+            onTap: live
+                ? () => _run(key, () => _creatures.queueForHealing(c))
+                : null,
+          ),
+        ],
+      ),
     );
   }
 
@@ -451,15 +698,14 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          takes <= 0
-              ? 'No room — treat somebody first'
-              : takes < waiting.length
-              ? 'only $takes fit for now'
-              : _goodsLabel(cost),
-          style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
-        ),
-        const SizedBox(width: 8),
+        // No "only n fit" note (user 2026-12-06).
+        if (takes <= 0 || takes >= waiting.length) ...[
+          Text(
+            takes <= 0 ? 'No room — treat somebody first' : _goodsLabel(cost),
+            style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft),
+          ),
+          const SizedBox(width: 8),
+        ],
         GoldButton(
           'Heal all ${waiting.length}',
           height: 28,

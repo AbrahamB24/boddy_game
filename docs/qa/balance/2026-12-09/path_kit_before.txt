@@ -1,0 +1,22 @@
+path kit_before  dials=-
+node party foes | moves | win med-act hp | per starter win
+ 1  1v1 Lv1.0 team 1 | kit    |  87% 3 39% | inf 100% tid 61% vin 100%
+ 2  1v1 Lv2.0 team 2 | kit    | 100% 4 31% | inf 100% tid 99% vin 100%
+ 3  1v1 Lv3.0 team 3 | kit    |  90% 3 37% | inf 100% tid 71% vin 100%
+ 4  1v1 Lv3.0 team 3 | kit    |  95% 7 33% | inf 100% tid 85% vin 100%
+ 5  1v1 Lv4.0 team 4 | kit    |  92% 7 41% | inf 100% tid 76% vin 100%
+ 6  2v1 Lv6.0 team 6 | kit    |  86% 12 39% | inf 100% tid 80% vin 79%
+ 7  2v1 Lv5.0 team 5 | kit    |  92% 3 30% | inf 79% tid 100% vin 98%
+ 8  2v1 Lv6.0 team 6 | kit    |  99% 4 13% | inf 97% tid 100% vin 100%
+ 9  2v1 Lv8.0 team 8 | kit    | 100% 10 10% | inf 100% tid 100% vin 100%
+10  2v1 Lv8.0 team 8 | kit    |  95% 12 29% | inf 100% tid 88% vin 97%
+11  2v1 Lv10.0 team 10 | kit    | 100% 4 9% | inf 100% tid 100% vin 100%
+12  2v1 Lv8.0 team 8 | kit    |  99% 3 20% | inf 99% tid 98% vin 100%
+13  2v1 Lv9.0 team 9 | kit    |  94% 12 29% | inf 100% tid 86% vin 96%
+14  2v1 Lv9.0 team 9 | kit    | 100% 10 16% | inf 100% tid 99% vin 100%
+15  2v2 Lv10.0 team 10 | kit    |  85% 7 37% | inf 74% tid 94% vin 86%
+16  3v2 Lv10.0 team 10 | kit    | 100% 9 10% | inf 100% tid 100% vin 100%
+17  3v2 Lv10.0 team 10 | kit    | 100% 16 17% | inf 100% tid 100% vin 100%
+18  3v2 Lv10.0 team 10 | kit    |  99% 5 18% | inf 96% tid 100% vin 100%
+19  3v2 Lv10.0 team 10 | kit    | 100% 12 11% | inf 99% tid 100% vin 100%
+20B 3v2 Lv11.0 team 10 | kit    |  65% 14 60% | inf 57% tid 78% vin 59%

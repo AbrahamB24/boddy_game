@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Bøddy – 10 Kartenformen (Mockup)</title>
+<style>
+  :root { --ground:#161B20; --sheet:#1F262C; --ink:#EDE3CB; --dim:#a7a294; --gold:#D9A93C; --rule:#37424b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ground); color:var(--ink); font:15px/1.4 system-ui,"Segoe UI",sans-serif; padding:28px; }
+  h1 { font:600 26px Georgia,serif; margin:0 0 4px; color:var(--gold); }
+  .sub { color:var(--dim); margin:0 0 22px; max-width:1100px; }
+  .grid { display:grid; grid-template-columns: repeat(2, 1000px); gap:26px 28px; }
+  .card { background:var(--sheet); border:1px solid var(--rule); border-radius:10px; overflow:hidden; }
+  .card canvas { display:block; width:1000px; height:520px; background:#10151a; }
+  .cap { padding:10px 16px 14px; }
+  .cap b { font:600 19px Georgia,serif; color:var(--gold); }
+  .cap .n { display:inline-block; width:30px; height:30px; line-height:30px; text-align:center; border-radius:50%; background:var(--gold); color:#1b1b1b; font-weight:700; margin-right:10px; }
+  .cap p { margin:4px 0 0; color:var(--ink); }
+  .cap .m { color:var(--dim); font-size:13px; margin-top:6px; }
+  body.single .grid { grid-template-columns: 1000px; }
+  body.single h1, body.single .sub { display:none; }
+</style>
+</head>
+<body>
+<h1>Bøddy – 10 Kartenformen</h1>
+<p class="sub">Alle Karten im selben Mass: 100 × 100 Zellen, Burg 10 × 10, goldener Rahmen = Startgrundstück 24 × 24,
+gestrichelt = Erweiterungs-Grundstücke (nummeriert in Freischalt-Reihenfolge). Gras, Sand, Wasser, Bäume und Gebäude sind die echten Spiel-Grafiken.
+Es geht um die Form: wo ist Land, wo Wasser, wo die Wege der Siedlung.</p>
+<div class="grid" id="grid"></div>
+
+<script>
+const ROOT = '../../../assets/images/';
+const G = 100;               // Zellen je Seite
+const TW = 10, TH = 5;       // Kachel in Pixel
+const OX = G * TW / 2;       // Ursprung x
+const OY = 24;               // oben Luft
+const CW = 1000, CH = 520;
+const FINE = 4;              // Feinraster je Zelle (Küste glatt)
+const FN = G * FINE;
+const S = 1 / FINE;
+
+// ---------- Zufall / Rauschen ----------
+function rng(seed){ let s = seed>>>0; return () => (s = (s*1664525 + 1013904223)>>>0) / 4294967296; }
+function hash(i,j,seed){ let h = (i*374761393 + j*668265263 + seed*2147483647)|0; h = (h^(h>>>13))*1274126177|0; return ((h^(h>>>16))>>>0)/4294967296; }
+function vnoise(x,y,seed){
+  const i=Math.floor(x), j=Math.floor(y), fx=x-i, fy=y-j;
+  const a=hash(i,j,seed), b=hash(i+1,j,seed), c=hash(i,j+1,seed), d=hash(i+1,j+1,seed);
+  const ux=fx*fx*(3-2*fx), uy=fy*fy*(3-2*fy);
+  return a+(b-a)*ux+(c-a)*uy+(a-b-c+d)*ux*uy;
+}
+function fbm(x,y,seed){ return vnoise(x,y,seed)*.55 + vnoise(x*2.1,y*2.1,seed+7)*.3 + vnoise(x*4.3,y*4.3,seed+13)*.15; }
+
+// ---------- Formen: f(u,v) > 0 = Land.  u = Gitter-x/G, v = Gitter-y/G ----------
+const sm = (a,b,t)=>Math.min(Math.max((t-a)/(b-a),0),1);
+function capsule(u,v,x1,y1,x2,y2,r){
+  const dx=x2-x1, dy=y2-y1, t=Math.max(0,Math.min(1,((u-x1)*dx+(v-y1)*dy)/(dx*dx+dy*dy)));
+  return r - Math.hypot(u-(x1+dx*t), v-(y1+dy*t));
+}
+const disc=(u,v,cx,cy,r)=> r - Math.hypot(u-cx,v-cy);
+const rrect=(u,v,m,p=5)=> (0.5-m) - Math.pow(Math.pow(Math.abs(u-.5),p)+Math.pow(Math.abs(v-.5),p),1/p);
+
+const MAPS = [
+ { name:'Klassische Insel', start:[.5,.5], seed:3,
+   f:(u,v)=> rrect(u,v,.06,4),
+   plots:[[.5,.2],[.8,.5],[.5,.8],[.2,.5]],
+   text:'Ein einziger, kompakter Kontinent mit sanft gerundeten Ecken. Alles ist von der Burg aus gleich weit – Erweiterung wie ein Ring in alle Richtungen.',
+   note:'Sicherste Form · wenig Überraschung · Küste nur als Rahmen' },
+ { name:'Halbinsel', start:[.33,.33], seed:11,
+   f:(u,v)=> Math.max(disc(u,v,.33,.33,.27), capsule(u,v,.33,.33,.77,.77,.075), disc(u,v,.8,.8,.15), disc(u,v,.62,.2,.10)),
+   plots:[[.56,.56],[.8,.8],[.62,.2],[.15,.62]],
+   text:'Eine dicke Heimat-Landmasse mit einer langen Zunge ins Meer; am Ende ein Außenposten. Der Weg ist ein klarer Korridor – man baut „in eine Richtung“.',
+   note:'Linearer Fortschritt · Engpass = Verteidigung/Strasse · viel Küste' },
+ { name:'Hufeisen-Bucht', start:[.3,.3], seed:21,
+   f:(u,v)=>{ const r=Math.hypot(u-.5,v-.5), a=Math.atan2(v-.5,u-.5); const ring=Math.min(r-.17,.43-r); const d=Math.abs(Math.atan2(Math.sin(a-Math.PI/4),Math.cos(a-Math.PI/4))); return Math.min(ring,(d-.42)*.3); },
+   plots:[[.7,.28],[.28,.7],[.72,.5],[.5,.72]],
+   text:'Ein Land-Ring um eine Bucht, die sich nach Südosten zum Meer öffnet. Die Burg sitzt am nördlichen Bogen, die Bucht ist der natürliche Hafen.',
+   note:'Hafen-Gefühl · Ring zwingt zum Rundweg · ruhiges Wasser in der Mitte' },
+ { name:'Archipel mit Brücken', start:[.5,.5], seed:31,
+   f:(u,v)=> Math.max(disc(u,v,.5,.5,.2), disc(u,v,.2,.2,.115), disc(u,v,.8,.2,.115), disc(u,v,.2,.8,.115), disc(u,v,.82,.8,.125)),
+   bridges:[[.5,.5,.2,.2],[.5,.5,.8,.2],[.5,.5,.2,.8],[.5,.5,.82,.8]],
+   plots:[[.2,.2],[.8,.2],[.2,.8],[.82,.8]],
+   text:'Eine Haupt-Insel in der Mitte und vier kleine Inseln, die man per Brücke freischaltet. Jede Insel hat ein Thema (Holz, Stein, Fisch, Zucht).',
+   note:'Jede Brücke = Meilenstein · Inseln thematisch · wenig zusammenhängendes Bauland' },
+ { name:'Flusstal', start:[.5,.2], seed:41,
+   f:(u,v)=>{ const river=Math.abs(v-(.52+.1*Math.sin(u*Math.PI*2.2+.6)))-.05; return Math.min(rrect(u,v,.05,5), river); },
+   bridges:[[.46,.40,.46,.64],[.78,.44,.78,.68]],
+   plots:[[.2,.3],[.8,.28],[.25,.78],[.72,.8]],
+   text:'Ein breiter Landstreifen mit Fluss in Wellenform. Zwei Ufer, zwei Brücken: der Fluss teilt die Karte in „Stadt“ und „Hinterland“.',
+   note:'Fluss als Grenze · Brücken als Wegpunkte · Wasser auch im Inland' },
+ { name:'Ringinsel mit Binnensee', start:[.5,.2], seed:51,
+   f:(u,v)=> Math.min(rrect(u,v,.05,4), Math.hypot((u-.5)*1.0,(v-.55)*1.15)-.19),
+   plots:[[.82,.5],[.5,.85],[.18,.5],[.7,.22]],
+   text:'Kompakte Insel mit einem grossen See in der Mitte. Gebaut wird am Ring entlang, der See ist Zierde (Fischer, Ente, Boote).',
+   note:'See = Landmarke · Bauland ringförmig · Wege müssen drumherum' },
+ { name:'Kreuz', start:[.5,.5], seed:61,
+   f:(u,v)=>{ const x=u*G,y=v*G; const a=.095-Math.abs(u-v)/Math.SQRT2, b=.095-Math.abs(u+v-1)/Math.SQRT2; const arms=Math.max(a,b);
+              return Math.min(Math.max(arms,.2-Math.hypot(u-.5,v-.5)), .47-Math.hypot(u-.5,v-.5)); },
+   plots:[[.5,.21],[.79,.5],[.5,.79],[.21,.5]],
+   text:'Vier Arme führen vom Burghof in die Himmelsrichtungen (auf dem Bildschirm oben, unten, links, rechts). Jeder Arm ist ein eigener Bezirk mit Meer ringsum.',
+   note:'Vier Bezirke · viel Küste · schmale Arme begrenzen den Platz' },
+ { name:'Küstenstreifen mit Inselchen', start:[.36,.36], seed:71,
+   f:(u,v)=>{ const coast=.98-(u+v)+.07*Math.sin(u*14)+.06*Math.cos(v*11); return Math.max(coast*0.5, disc(u,v,.66,.62,.07), disc(u,v,.82,.5,.05), disc(u,v,.5,.85,.05)); },
+   plots:[[.15,.15],[.58,.2],[.2,.58],[.45,.45]],
+   text:'Eine lange Küste: oben Land, unten offenes Meer mit ein paar Inselchen. Auf dem Bildschirm die obere Hälfte als Festland, der Strand läuft quer durch.',
+   note:'Offene Weite · lange Strandlinie · Inselchen als Ziele' },
+ { name:'Sanduhr: zwei Landmassen', start:[.28,.28], seed:81,
+   f:(u,v)=> Math.max(disc(u,v,.28,.28,.23), disc(u,v,.72,.72,.23), capsule(u,v,.28,.28,.72,.72,.055)),
+   plots:[[.5,.5],[.72,.72],[.12,.45],[.45,.12]],
+   text:'Zwei Länder, durch einen schmalen Landstreg verbunden. Land 1 ist die Heimat, Land 2 wird später erschlossen – ein „Akt 2“ der Karte.',
+   note:'Klare Akte · Engpass als Spielmoment · Land 2 lockt' },
+ { name:'Fingerbuchten', start:[.5,.2], seed:91,
+   f:(u,v)=>{ const base=.30-Math.abs(v-.17); const fingers=Math.max(...[.14,.38,.62,.86].map(c=> Math.min(.07-Math.abs(u-c), .84-v))); return Math.min(Math.max(base,fingers), rrect(u,v,.04,6)); },
+   plots:[[.14,.5],[.38,.65],[.62,.5],[.86,.65]],
+   text:'Ein Rücken oben mit vier Fingern, die ins Meer ragen. Zwischen den Fingern liegen Buchten – jeder Finger trägt eine Produktion, die Buchten sind Fischgründe.',
+   note:'Viele Küstenmeter · Finger = Spezialzonen · wenig Querverbindung' },
+];
+
+// ---------- Bilder laden ----------
+const IMG = {};
+const files = {
+  grass:'terrain/grass_tile.webp', sand:'terrain/sand_tile.webp', water:'terrain/water_tile.webp',
+  c1:'terrain/prop_conifer_s.webp', c2:'terrain/prop_conifer_m.webp', c3:'terrain/prop_conifer_l.webp',
+  b1:'terrain/prop_broadleaf_s.webp', b2:'terrain/prop_broadleaf_m.webp', b3:'terrain/prop_broadleaf_l.webp',
+  bush1:'terrain/prop_bush_a.webp', bush2:'terrain/prop_bush_b.webp', bush3:'terrain/prop_bush_c.webp',
+  st1:'terrain/prop_stone_a.webp', st2:'terrain/prop_stone_c.webp', st3:'terrain/prop_stone_e.webp',
+  fl1:'terrain/prop_flowers_a.webp', fl2:'terrain/prop_flowers_c.webp',
+  dw:'terrain/prop_driftwood_a.webp', sh:'terrain/prop_shell_a.webp', reeds:'terrain/prop_reeds.webp',
+  well:'terrain/life_well.webp', whale:'terrain/life_whale_ribs.webp', wreck:'terrain/life_boat_wreck.webp', ruin:'terrain/life_ruin_tower.webp',
+  castle:'buildings/castle.webp', storehouse:'buildings/storehouse.webp', builder:'buildings/builder_camp.webp',
+  hut:'buildings/healing_hut.webp', hatch:'buildings/hatchery.webp', vault:'buildings/gold_vault.webp',
+  trade:'buildings/trading_post.webp', house:'buildings/small_house.webp', wood:'buildings/small_wood_camp.webp',
+  quarry:'buildings/small_quarry.webp', fish:'buildings/fish_shop.webp', guild:'buildings/guild_hall.webp',
+};
+function load(){
+  return Promise.all(Object.entries(files).map(([k,p])=> new Promise(res=>{
+    const im = new Image(); im.onload=()=>{IMG[k]=im;res()}; im.onerror=()=>{console.warn('fehlt',p);res()}; im.src = ROOT+p;
+  })));
+}
+
+// ---------- Hilfen ----------
+const sx = (x,y)=> (x-y)*TW/2 + OX;
+const sy = (x,y)=> (x+y)*TH/2 + OY;
+
+function diamondPath(ctx,x,y,w,h,pad=0){
+  ctx.moveTo(sx(x-pad,y-pad), sy(x-pad,y-pad));
+  ctx.lineTo(sx(x+w+pad,y-pad), sy(x+w+pad,y-pad));
+  ctx.lineTo(sx(x+w+pad,y+h+pad), sy(x+w+pad,y+h+pad));
+  ctx.lineTo(sx(x-pad,y+h+pad), sy(x-pad,y+h+pad));
+  ctx.closePath();
+}
+function chamfer(mask, fn, target){ // Abstand (in Feinzellen) zu nächster Zelle mit mask==target
+  const d = new Float32Array(fn*fn).fill(1e4);
+  for(let j=0;j<fn;j++)for(let i=0;i<fn;i++) if(mask[j*fn+i]===target) d[j*fn+i]=0;
+  const at=(i,j)=> (i<0||j<0||i>=fn||j>=fn) ? (target===0?0:1e4) : d[j*fn+i];
+  for(let j=0;j<fn;j++)for(let i=0;i<fn;i++){
+    let v=d[j*fn+i];
+    v=Math.min(v,at(i-1,j)+1,at(i,j-1)+1,at(i-1,j-1)+1.4,at(i+1,j-1)+1.4);
+    d[j*fn+i]=v;
+  }
+  for(let j=fn-1;j>=0;j--)for(let i=fn-1;i>=0;i--){
+    let v=d[j*fn+i];
+    v=Math.min(v,at(i+1,j)+1,at(i,j+1)+1,at(i+1,j+1)+1.4,at(i-1,j+1)+1.4);
+    d[j*fn+i]=v;
+  }
+  return d;
+}
+
+function render(canvas, M, idx){
+  const ctx = canvas.getContext('2d');
+  canvas.width = CW*2; canvas.height = CH*2; ctx.scale(2,2);
+  ctx.imageSmoothingQuality='high';
+  const rnd = rng(M.seed*977);
+
+  // Landmaske
+  const mask = new Uint8Array(FN*FN);
+  let landCells=0;
+  for(let j=0;j<FN;j++)for(let i=0;i<FN;i++){
+    const u=(i+.5)/FN, v=(j+.5)/FN;
+    let f=M.f(u,v);
+    f += (fbm(u*7,v*7,M.seed)-.5)*.075;          // Küste ausfransen
+    // äusserer Rand der Karte bleibt Wasser (Meer-Saum)
+    const edge=Math.min(u,v,1-u,1-v);
+    if(edge<.018) f=-1;
+    if(f>0){ mask[j*FN+i]=1; landCells++; }
+  }
+  const dWater = chamfer(mask,FN,0);              // Abstand zu Wasser (für Land)
+  const dLand  = chamfer(mask,FN,1);              // Abstand zu Land (für Wasser)
+  const sandW = 7, grassOK = 9;                   // Feinzellen
+  const at=(i,j)=> (i<0||j<0||i>=FN||j>=FN)?0:mask[j*FN+i];
+
+  // Hintergrund: Void
+  ctx.fillStyle='#0d1216'; ctx.fillRect(0,0,CW,CH);
+
+  // Wasser (Raute)
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(sx(0,0),sy(0,0)); ctx.lineTo(sx(G,0),sy(G,0)); ctx.lineTo(sx(G,G),sy(G,G)); ctx.lineTo(sx(0,G),sy(0,G)); ctx.closePath(); ctx.clip();
+  const wp = ctx.createPattern(IMG.water,'repeat'); const m1=new DOMMatrix().scale(.5); wp.setTransform(m1);
+  ctx.fillStyle=wp; ctx.fillRect(0,0,CW,CH);
+
+  const cellPath = (pred, pad)=>{
+    ctx.beginPath();
+    for(let j=0;j<FN;j++)for(let i=0;i<FN;i++){ if(pred(i,j)) diamondPath(ctx,i*S,j*S,S,S,pad); }
+  };
+  // flaches Wasser: hellere Ringe um das Land
+  const rings=[[10,.10],[6,.12],[3,.16]];
+  for(const [r,a] of rings){
+    ctx.fillStyle=`rgba(150,235,230,${a})`;
+    cellPath((i,j)=> !mask[j*FN+i] && dLand[j*FN+i]<=r, .02); ctx.fill();
+  }
+  // Schaum
+  ctx.fillStyle='rgba(255,255,255,.35)';
+  cellPath((i,j)=> !mask[j*FN+i] && dLand[j*FN+i]<=1.5, .02); ctx.fill();
+
+  // Land: Sand unten, Gras darüber (mit Rauschen am Übergang)
+  ctx.save();
+  cellPath((i,j)=> mask[j*FN+i], .06); ctx.clip();
+  const sp = ctx.createPattern(IMG.sand,'repeat'); sp.setTransform(new DOMMatrix().scale(.5));
+  ctx.fillStyle=sp; ctx.fillRect(0,0,CW,CH);
+  ctx.restore();
+  ctx.save();
+  cellPath((i,j)=> mask[j*FN+i] && dWater[j*FN+i] + (vnoise(i*.18,j*.18,M.seed+5)-.5)*5 > sandW, .06); ctx.clip();
+  const gp = ctx.createPattern(IMG.grass,'repeat'); gp.setTransform(new DOMMatrix().scale(.5));
+  ctx.fillStyle=gp; ctx.fillRect(0,0,CW,CH);
+  // sanftes Hell/Dunkel für Grasfelder
+  ctx.restore();
+  ctx.restore(); // Raute-Clip
+
+  // Spielfeld-Rand
+  ctx.strokeStyle='rgba(217,169,60,.5)'; ctx.lineWidth=1.5; ctx.setLineDash([8,6]);
+  ctx.beginPath(); ctx.moveTo(sx(0,0),sy(0,0)); ctx.lineTo(sx(G,0),sy(G,0)); ctx.lineTo(sx(G,G),sy(G,G)); ctx.lineTo(sx(0,G),sy(0,G)); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+
+  // ---- Grundstücke ----
+  const px=Math.round(M.start[0]*G), py=Math.round(M.start[1]*G);
+  const plot0={x:px-12,y:py-12,w:24,h:24};
+  const frac=(x,y,w,h)=>{let n=0,t=0;for(let a=0;a<=8;a++)for(let b=0;b<=8;b++){const i=Math.floor((x+w*a/8)*FINE),j=Math.floor((y+h*b/8)*FINE);t++;if(i>=0&&j>=0&&i<FN&&j<FN&&mask[j*FN+i]&&dWater[j*FN+i]>3)n++;}return n/t;};
+  const plots=[];
+  (M.plots||[]).forEach(([u,v],k)=>{
+    let best=null;
+    for(let dx=-12;dx<=12;dx++)for(let dy=-12;dy<=12;dy++){
+      const x=Math.round(u*G)-8+dx,y=Math.round(v*G)-8+dy;
+      if(x<2||y<2||x+16>G-2||y+16>G-2)continue;
+      if(!(x+16<plot0.x||x>plot0.x+plot0.w||y+16<plot0.y||y>plot0.y+plot0.h))continue;
+      if(plots.some(p=>!(x+16<p.x||x>p.x+p.w||y+16<p.y||y>p.y+p.h)))continue;
+      const sc=frac(x,y,16,16)*100-Math.hypot(dx,dy)*.35;
+      if(!best||sc>best.sc)best={x,y,sc};
+    }
+    if(best)plots.push({x:best.x,y:best.y,w:16,h:16,n:plots.length+2});
+  });
+  const inPlot=(x,y,p,pad=0)=> x>=p.x-pad&&x<=p.x+p.w+pad&&y>=p.y-pad&&y<=p.y+p.h+pad;
+
+  // Props: Gruppen (Haine / Blumen / Steine)
+  const sprites=[];   // {img,x,y,w,(bottom-anchored)}
+  const grassAt=(x,y)=>{ const i=Math.floor(x*FINE), j=Math.floor(y*FINE); if(i<0||j<0||i>=FN||j>=FN) return false;
+    return mask[j*FN+i] && dWater[j*FN+i]>grassOK; };
+  const landAt =(x,y)=>{ const i=Math.floor(x*FINE), j=Math.floor(y*FINE); if(i<0||j<0||i>=FN||j>=FN) return false; return mask[j*FN+i]&&dWater[j*FN+i]>2; };
+  const pick=a=>a[Math.floor(rnd()*a.length)];
+  const blocked=(x,y)=>{
+    if(inPlot(x,y,plot0,1)) return true;
+    for(const p of plots) if(inPlot(x,y,p,0.5)) return true;
+    return false;
+  };
+  const roads=[];  // Strassen-Segmente (Gitterkoordinaten)
+  const cx0=px, cy0=py;
+  // Strasse vom Burgtor zur nächsten Küste + Ring
+  roads.push([cx0+0,cy0+5,cx0+0,cy0+14,2]);
+  roads.push([cx0-14,cy0+10,cx0+14,cy0+10,1.6]);
+  roads.push([cx0-8,cy0+10,cx0-8,cy0-2,1.6]);
+
+  // Bäume
+  for(let n=0;n<14000;n++){
+    const x=rnd()*G, y=rnd()*G;
+    if(!grassAt(x,y)||blocked(x,y)) continue;
+    const grove=fbm(x*.07,y*.07,M.seed+21);
+    if(grove < .52 + rnd()*.12) continue;
+    // Mindestabstand
+    let ok=true; for(const s of sprites){ if(s.tree && Math.abs(s.x-x)<2.0 && Math.abs(s.y-y)<2.0){ok=false;break;} }
+    if(!ok) continue;
+    const conifer = fbm(x*.05+9,y*.05,M.seed+3) > .5;
+    const k = rnd(); const size = k<.4?1:k<.8?2:3;
+    const img = IMG[(conifer?'c':'b')+size];
+    sprites.push({tree:true,img,x,y,w:[0,15,20,26][size]*(conifer?.9:1)*.95+rnd()*3});
+  }
+  // Büsche, Blumen, Steine
+  for(let n=0;n<4000;n++){
+    const x=rnd()*G, y=rnd()*G;
+    if(!grassAt(x,y)||blocked(x,y)) continue;
+    const r=rnd();
+    const patch=vnoise(x*.12,y*.12,M.seed+31);
+    if(r<.35 && patch>.55) sprites.push({img:IMG[pick(['fl1','fl2'])],x,y,w:8});
+    else if(r<.55 && patch>.4) sprites.push({img:IMG[pick(['bush1','bush2','bush3'])],x,y,w:10});
+    else if(r<.62 && vnoise(x*.09,y*.09,M.seed+41)>.6) sprites.push({img:IMG[pick(['st1','st2','st3'])],x,y,w:9});
+  }
+  // Strand: Treibholz, Muscheln, Schilf
+  for(let n=0;n<2200;n++){
+    const x=rnd()*G, y=rnd()*G;
+    const i=Math.floor(x*FINE), j=Math.floor(y*FINE);
+    if(i<0||j<0||i>=FN||j>=FN||!mask[j*FN+i]) continue;
+    const dw=dWater[j*FN+i];
+    if(dw<3||dw>sandW-1) continue;
+    const r=rnd();
+    if(r<.05) sprites.push({img:IMG.dw,x,y,w:12});
+    else if(r<.16) sprites.push({img:IMG.sh,x,y,w:6});
+    else if(r<.2 && dw<5) sprites.push({img:IMG.reeds,x,y,w:10});
+  }
+  // Landmarken am Rand
+  const mark=(img,w,minD)=>{ for(let t=0;t<400;t++){ const x=rnd()*G,y=rnd()*G; if(grassAt(x,y)&&!blocked(x,y)&&dWater[Math.floor(y*FINE)*FN+Math.floor(x*FINE)]>minD && !plots.some(p=>inPlot(x,y,p,3)) && Math.hypot(x-px,y-py)>20){ sprites.push({img,x,y,w}); return; } } };
+  mark(IMG.ruin,34,12); mark(IMG.well,18,12);
+
+  // Gebäude im Startgrundstück
+  const B=(img,gx,gy,w,h)=>({img,x:gx+w,y:gy+h,w:(w+h)*TW/2,build:true,gx,gy,gw:w,gh:h});
+  const bl=[
+    B(IMG.castle,px-5,py-9,10,10),
+    B(IMG.storehouse,px-12+1,py-3,5,5),
+    B(IMG.builder,px+7,py-5,5,5),
+    B(IMG.hatch,px-12+1,py+5,6,5),
+    B(IMG.vault,px+6,py+3,4,5),
+    B(IMG.trade,px+2,py+8,6,6),
+  ];
+  for(const b of bl) sprites.push(b);
+  // Ausserhalb: ein paar Bauten in den Erweiterungs-Grundstücken wären Spoiler – nur Markierung.
+
+  // ---- Boden-Ebene: Strassen, Rahmen ----
+  // Platte unter dem Startgrundstück (heller Boden)
+  ctx.save();
+  ctx.beginPath(); diamondPath(ctx,plot0.x,plot0.y,plot0.w,plot0.h); ctx.fillStyle='rgba(120,160,70,.22)'; ctx.fill();
+  ctx.restore();
+
+  const drawRoad=(x1,y1,x2,y2,w)=>{
+    const dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy); const nx=-dy/L*w/2, ny=dx/L*w/2;
+    ctx.beginPath();
+    ctx.moveTo(sx(x1+nx,y1+ny),sy(x1+nx,y1+ny)); ctx.lineTo(sx(x2+nx,y2+ny),sy(x2+nx,y2+ny));
+    ctx.lineTo(sx(x2-nx,y2-ny),sy(x2-nx,y2-ny)); ctx.lineTo(sx(x1-nx,y1-ny),sy(x1-nx,y1-ny)); ctx.closePath();
+    ctx.fillStyle='#b79b6a'; ctx.fill(); ctx.strokeStyle='#8c7248'; ctx.lineWidth=.8; ctx.stroke();
+  };
+  for(const r of roads) drawRoad(...r);
+
+  // Brücken
+  const bridges=(M.bridges||[]);
+  const drawBridge=(a)=>{
+    let [u1,v1,u2,v2]=a; let x1=u1*G,y1=v1*G,x2=u2*G,y2=v2*G;
+    // Brücke nur über Wasser: von Ufer zu Ufer (Land am Anfang/Ende abschneiden)
+    const L=Math.hypot(x2-x1,y2-y1); const N=Math.ceil(L*2);
+    let s0=null,s1=null;
+    for(let t=0;t<=N;t++){ const x=x1+(x2-x1)*t/N, y=y1+(y2-y1)*t/N; const i=Math.floor(x*FINE), j=Math.floor(y*FINE);
+      const water = !(i>=0&&j>=0&&i<FN&&j<FN&&mask[j*FN+i]); if(water){ if(s0===null) s0=t; s1=t; } }
+    if(s0===null) return;
+    const e=2.0/L*N;  // je 2 Zellen aufs Ufer
+    const a0=Math.max(0,s0-e), a1=Math.min(N,s1+e);
+    const ax=x1+(x2-x1)*a0/N, ay=y1+(y2-y1)*a0/N, bx=x1+(x2-x1)*a1/N, by=y1+(y2-y1)*a1/N;
+    const w=2.6, dx=bx-ax, dy=by-ay, LL=Math.hypot(dx,dy), nx=-dy/LL*w/2, ny=dx/LL*w/2;
+    // Schatten
+    ctx.beginPath(); ctx.moveTo(sx(ax+nx,ay+ny)+1,sy(ax+nx,ay+ny)+4); ctx.lineTo(sx(bx+nx,by+ny)+1,sy(bx+nx,by+ny)+4); ctx.lineTo(sx(bx-nx,by-ny)+1,sy(bx-nx,by-ny)+4); ctx.lineTo(sx(ax-nx,ay-ny)+1,sy(ax-nx,ay-ny)+4); ctx.closePath(); ctx.fillStyle='rgba(0,30,40,.35)'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(sx(ax+nx,ay+ny),sy(ax+nx,ay+ny)); ctx.lineTo(sx(bx+nx,by+ny),sy(bx+nx,by+ny)); ctx.lineTo(sx(bx-nx,by-ny),sy(bx-nx,by-ny)); ctx.lineTo(sx(ax-nx,ay-ny),sy(ax-nx,ay-ny)); ctx.closePath();
+    ctx.fillStyle='#9c6b3a'; ctx.fill(); ctx.strokeStyle='#5b3b1d'; ctx.lineWidth=1; ctx.stroke();
+    ctx.strokeStyle='rgba(60,35,15,.7)'; ctx.lineWidth=.8;
+    for(let t=1;t<LL;t+=1){ const px_=ax+dx*t/LL, py_=ay+dy*t/LL; ctx.beginPath(); ctx.moveTo(sx(px_+nx,py_+ny),sy(px_+nx,py_+ny)); ctx.lineTo(sx(px_-nx,py_-ny),sy(px_-nx,py_-ny)); ctx.stroke(); }
+    // Geländer
+    ctx.strokeStyle='#d8b47a'; ctx.lineWidth=1.6;
+    for(const sgn of [1,-1]){ ctx.beginPath(); ctx.moveTo(sx(ax+sgn*nx,ay+sgn*ny),sy(ax+sgn*nx,ay+sgn*ny)-3); ctx.lineTo(sx(bx+sgn*nx,by+sgn*ny),sy(bx+sgn*nx,by+sgn*ny)-3); ctx.stroke(); }
+  };
+  for(const b of bridges) drawBridge(b);
+
+  // Erweiterungs-Grundstücke (gestrichelt) mit Nummer
+  ctx.setLineDash([5,4]); ctx.lineWidth=1.6;
+  for(const p of plots){
+    ctx.beginPath(); diamondPath(ctx,p.x,p.y,p.w,p.h);
+    ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fill();
+    ctx.strokeStyle='rgba(255,236,170,.9)'; ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // Startgrundstück
+  ctx.lineWidth=2.4; ctx.strokeStyle='#F2C14E';
+  ctx.beginPath(); diamondPath(ctx,plot0.x,plot0.y,plot0.w,plot0.h); ctx.stroke();
+
+  // ---- Sprites (nach Tiefe) ----
+  const drawables = sprites.map(s=>({s, z: s.build ? (s.gx+s.gw/2)+(s.gy+s.gh/2)+0.0 : (s.x+s.y)}));
+  drawables.sort((a,b)=>a.z-b.z);
+  for(const {s} of drawables){
+    if(!s.img) continue;
+    const w=s.w, h=w*s.img.height/s.img.width;
+    const X=sx(s.x,s.y), Y=sy(s.x,s.y);
+    if(!s.build){ // Schatten
+      ctx.fillStyle='rgba(10,30,10,.22)'; ctx.beginPath(); ctx.ellipse(X+w*.1,Y-1,w*.32,w*.11,0,0,6.3); ctx.fill();
+    }
+    ctx.drawImage(s.img, X-w/2, Y-h, w, h);
+  }
+
+  // Zahlen der Erweiterungs-Grundstücke
+  for(const p of plots){
+    const X=sx(p.x+p.w/2,p.y+p.h/2), Y=sy(p.x+p.w/2,p.y+p.h/2);
+    ctx.fillStyle='rgba(20,24,28,.85)'; ctx.beginPath(); ctx.arc(X,Y,11,0,6.3); ctx.fill();
+    ctx.strokeStyle='#F2C14E'; ctx.lineWidth=1.6; ctx.stroke();
+    ctx.fillStyle='#F2C14E'; ctx.font='700 13px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(p.n,X,Y+.5);
+  }
+  // Beschriftung Start
+  ctx.font='600 12px system-ui'; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  const LX=sx(plot0.x+plot0.w, plot0.y+plot0.h), LY=sy(plot0.x+plot0.w, plot0.y+plot0.h)+16;
+  ctx.fillStyle='rgba(20,24,28,.8)'; ctx.fillRect(LX-62,LY-13,124,18);
+  ctx.fillStyle='#F2C14E'; ctx.fillText('Startgrundstück 24×24',LX,LY);
+
+  return { land: Math.round(100*landCells/(FN*FN)), plots: plots.length };
+}
+
+// ---------- Seite ----------
+const params = new URLSearchParams(location.search);
+const only = params.get('m');
+if(only!==null) document.body.classList.add('single');
+load().then(()=>{
+  const grid=document.getElementById('grid');
+  MAPS.forEach((M,i)=>{
+    if(only!==null && +only!==i+1) return;
+    const card=document.createElement('div'); card.className='card';
+    const cv=document.createElement('canvas'); card.appendChild(cv);
+    const cap=document.createElement('div'); cap.className='cap'; card.appendChild(cap);
+    grid.appendChild(card);
+    const info=render(cv,M,i);
+    cap.innerHTML=`<b><span class="n">${i+1}</span>${M.name}</b><p>${M.text}</p><div class="m">Land ≈ ${info.land} % der Fläche · ${info.plots} Erweiterungs-Grundstücke gezeigt · ${M.note}</div>`;
+  });
+  document.title += ' ✓';
+  document.body.dataset.ready='1';
+});
+</script>
+</body>
+</html>

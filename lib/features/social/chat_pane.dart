@@ -29,7 +29,16 @@ class ChatPane extends StatefulWidget {
   final SocialController ctrl;
   final SocialFriend friend;
 
-  const ChatPane({super.key, required this.ctrl, required this.friend});
+  /// Only tests pass one: the thread, so a page can be drawn without a database.
+  @visibleForTesting
+  final List<ChatMessage>? seed;
+
+  const ChatPane({
+    super.key,
+    required this.ctrl,
+    required this.friend,
+    this.seed,
+  });
 
   @override
   State<ChatPane> createState() => _ChatPaneState();
@@ -67,6 +76,13 @@ class _ChatPaneState extends State<ChatPane> {
   }
 
   Future<void> _load({bool spinner = true}) async {
+    if (widget.seed != null) {
+      setState(() {
+        _messages = widget.seed!;
+        _loading = false;
+      });
+      return;
+    }
     if (spinner) setState(() => _loading = true);
     try {
       final msgs = await _svc.loadThread(_friendId);
@@ -139,7 +155,7 @@ class _ChatPaneState extends State<ChatPane> {
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       child: Row(
         children: [
-          SocialAvatar(widget.friend.name, size: 36),
+          SocialAvatar(widget.friend.name, size: 44),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -150,7 +166,7 @@ class _ChatPaneState extends State<ChatPane> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Ui.label(
-                    size: 14,
+                    size: 16,
                   ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
                 ),
                 if (stats != null)
@@ -164,14 +180,16 @@ class _ChatPaneState extends State<ChatPane> {
             ),
           ),
           TileButton(
-            'Visit',
+            'Visit city',
             icon: Icons.home_outlined,
+            height: 36,
             onTap: () => visitCity(context, _ctrl, widget.friend),
           ),
           const SizedBox(width: 8),
-          TileButton(
+          GoldButton(
             'Challenge',
             icon: Icons.sports_martial_arts,
+            height: 36,
             onTap: () => challengeFriend(context, _ctrl, widget.friend),
           ),
         ],
@@ -226,14 +244,14 @@ class _ChatPaneState extends State<ChatPane> {
           actions: [
             GoldButton(
               'Accept',
-              height: 28,
+              height: 34,
               fontSize: 12,
               onTap: () => acceptChallenge(context, _ctrl, m),
             ),
             const SizedBox(width: 8),
             TileButton(
               'Decline',
-              height: 28,
+              height: 34,
               fontSize: 12,
               onTap: () => _ctrl.declineChallenge(m),
             ),
@@ -260,7 +278,7 @@ class _ChatPaneState extends State<ChatPane> {
               : pending
               ? 'Enter lobby'
               : 'Enter',
-          height: 28,
+          height: 34,
           fontSize: 12,
           onTap: () => openMatch(context, _ctrl, m),
         ),
@@ -268,7 +286,7 @@ class _ChatPaneState extends State<ChatPane> {
           const SizedBox(width: 8),
           TileButton(
             pending ? 'Withdraw' : 'Leave',
-            height: 28,
+            height: 34,
             fontSize: 12,
             onTap: () async {
               if (await leaveMatchFlow(context, m, widget.friend.name)) {
@@ -285,32 +303,30 @@ class _ChatPaneState extends State<ChatPane> {
     String text, {
     Widget? chip,
     required List<Widget> actions,
-  }) => Center(
-    child: Container(
-      margin: const EdgeInsets.only(top: 6, bottom: 6),
-      padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
-      decoration: BoxDecoration(
-        borderRadius: vr(12),
-        color: UiPalette.gold.withValues(alpha: 0.34),
-        border: Border.all(color: UiPalette.goldDeep),
-      ),
+  }) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: socialRow(
+      warm: true,
+      height: 56,
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          const PixelIcon(
-            Icons.sports_martial_arts,
-            size: 16,
-            color: UiPalette.accent,
+          const GameIcon('swords', size: 24),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Ui.label(size: 13).copyWith(color: UiPalette.text),
+                ),
+                if (chip != null) ...[const SizedBox(height: 2), Align(alignment: Alignment.centerLeft, child: chip)],
+              ],
+            ),
           ),
-          const SizedBox(width: 8),
-          Text(
-            text,
-            style: Ui.label(
-              size: 12,
-            ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
-          ),
-          if (chip != null) ...[const SizedBox(width: 8), chip],
-          const SizedBox(width: 12),
           ...actions,
         ],
       ),
@@ -342,28 +358,13 @@ class _ChatPaneState extends State<ChatPane> {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.fromLTRB(12, 7, 12, 5),
         constraints: const BoxConstraints(maxWidth: 320),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(3),
-            topRight: const Radius.circular(3),
-            bottomLeft: Radius.circular(mine ? 3 : 1),
-            bottomRight: Radius.circular(mine ? 1 : 3),
-          ),
-          color: mine ? UiPalette.gold : null,
-          gradient: mine
-              ? null
-              : const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [UiPalette.tileTop, UiPalette.tileBottom],
-                ),
-          boxShadow: [
-            BoxShadow(
-              color: mine ? UiPalette.goldDeep : UiPalette.tanShadow,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
+        decoration: mine
+            ? BoxDecoration(
+                color: UiPalette.gold.withValues(alpha: 0.24),
+                borderRadius: vr(10),
+                border: Border.all(color: UiPalette.goldDeep),
+              )
+            : raisedTile(radius: 9),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,

@@ -1,0 +1,42 @@
+01:22.782  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_v31\lantern_s0_front.png'
+01:28.657  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_v31\lantern_s0_q.png'
+01:33.735  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_v31\lantern_s0_side.png'
+01:38.907  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_v31\lantern_s0_back.png'
+04:24.297  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_v31\lantern_s1_front.png'
+04:29.594  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_v31\lantern_s1_q.png'
+04:33.594  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_v31\lantern_s1_side.png'
+04:37.860  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_v31\lantern_s1_back.png'
+26:18.157  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_v31\lantern_s2_front.png'
+26:24.047  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_v31\lantern_s2_q.png'
+26:28.578  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_v31\lantern_s2_side.png'
+26:34.516  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_v31\lantern_s2_back.png'
+register front: IoU 0.740 scale 1.216
+register back: IoU 0.760 scale 1.047
+register side: IoU 0.796 scale 1.175
+paint mats: {'bronze': 5197, 'bronze2': 1045, 'bronzedark': 514, 'brow': 42, 'dark': 98, 'dark2': 551, 'eyewhite': 37, 'glow': 1609, 'glow2': 153, 'glow3': 40, 'teal': 677, 'teal2': 174, 'white': 23}
+painted faces 9960 of 10160 (hidden 3406, glow-like rejected 1236)
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/lantern_v31\lantern_s0_front.png 600 x 600
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/lantern_v31\lantern_s0_q.png 600 x 600
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/lantern_v31\lantern_s0_side.png 600 x 600
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/lantern_v31\lantern_s0_back.png 600 x 600
+register front: IoU 0.688 scale 0.857
+register back: IoU 0.646 scale 0.875
+register side: IoU 0.645 scale 1.227
+paint mats: {'bronze': 5757, 'bronze2': 3271, 'bronzedark': 1508, 'brow': 22, 'dark': 124, 'dark2': 92, 'eyewhite': 37, 'glow': 2212, 'glow2': 125, 'glow3': 26, 'rust': 18, 'teal': 791, 'teal2': 528, 'teal3': 341, 'white': 27, 'wing': 136, 'wing2': 445, 'wing3': 522}
+painted faces 15772 of 15982 (hidden 6038, glow-like rejected 1644)
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/lantern_v31\lantern_s1_front.png 600 x 600
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/lantern_v31\lantern_s1_q.png 600 x 600
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/lantern_v31\lantern_s1_side.png 600 x 600
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/lantern_v31\lantern_s1_back.png 600 x 600
+register front: IoU 0.618 scale 0.800
+register back: IoU 0.614 scale 0.769
+register side: IoU 0.659 scale 1.071
+paint mats: {'bronze': 8989, 'bronze2': 6928, 'bronzedark': 3968, 'dark': 129, 'dark2': 26, 'eyewhite': 52, 'glow': 1487, 'glow2': 150, 'glow3': 81, 'glowmid': 420, 'rust': 33, 'teal': 1509, 'teal2': 335, 'teal3': 953, 'white': 31, 'wing': 888, 'wing2': 2551, 'wing3': 2640}
+painted faces 30958 of 31170 (hidden 12826, glow-like rejected 2776)
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/lantern_v31\lantern_s2_front.png 600 x 600
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/lantern_v31\lantern_s2_q.png 600 x 600
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/lantern_v31\lantern_s2_side.png 600 x 600
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/lantern_v31\lantern_s2_back.png 600 x 600
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

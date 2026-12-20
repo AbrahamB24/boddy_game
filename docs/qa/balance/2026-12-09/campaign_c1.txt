@@ -1,0 +1,23 @@
+campaign c1  pathovr=3=pebblet:3;4=zappuppy:4;5=snowmote:5;6=vineguard:7;7=prismalynx:7;8=voltglider:8;9=waveshark:9;10=vineguard:10;11=monolith:10;12=tidewhisker:10;13=permafrost:10;14=thunderwake:10;15=infernoclaw:10+voltglider:10;16=monolith:10+tidelord:10;17=tidelord:10+nightblade:10;18=prismalynx:10+permafrost:10;19=thunderwake:10+vineguard:10
+node party foes(avg lv) | ONLY: lv, first-try win, attempts | SIDE(+2): lv, win, hp
+ 1  1 umbros:1                           (1.0) | ONLY Lv1.0  88% 1.4x | SIDE Lv3.0  91% 41%
+ 2  1 droplet:2                          (2.0) | ONLY Lv2.0 100% 1.0x | SIDE Lv4.0 100% 19%
+ 3  1 pebblet:3                          (3.0) | ONLY Lv2.0  98% 1.0x | SIDE Lv4.0  98% 31%
+ 4  1 zappuppy:4                         (4.0) | ONLY Lv3.0  84% 1.2x | SIDE Lv5.0  93% 27%
+ 5  1 snowmote:5                         (5.0) | ONLY Lv4.0  95% 1.1x | SIDE Lv6.0 100% 30%
+ 6  2 vineguard:7                        (7.0) | ONLY Lv4.0  80% 1.7x | SIDE Lv6.0  90% 41%
+ 7  2 prismalynx:7                       (7.0) | ONLY Lv5.0  98% 1.0x | SIDE Lv7.0  99% 21%
+ 8  2 voltglider:8                       (8.0) | ONLY Lv5.0  99% 1.0x | SIDE Lv7.0 100% 17%
+ 9  2 waveshark:9                        (9.0) | ONLY Lv6.0 100% 1.0x | SIDE Lv8.0 100% 14%
+10  2 vineguard:10                       (10.0) | ONLY Lv6.0  73% 1.9x | SIDE Lv8.0  93% 32%
+11  2 monolith:10                        (10.0) | ONLY Lv6.0  90% 1.2x | SIDE Lv8.0  93% 35%
+12  2 tidewhisker:10                     (10.0) | ONLY Lv7.0 100% 1.0x | SIDE Lv9.0 100% 18%
+13  2 permafrost:10                      (10.0) | ONLY Lv7.0  91% 1.2x | SIDE Lv9.0  96% 38%
+14  2 thunderwake:10                     (10.0) | ONLY Lv7.0  98% 1.0x | SIDE Lv9.0  99% 17%
+15  2 infernoclaw:10+voltglider:10       (10.0) | ONLY Lv8.0  35% 5.7x | SIDE Lv10.0  75% 55%
+16  3 monolith:10+tidelord:10            (10.0) | ONLY Lv8.0  35% 4.8x | SIDE Lv10.0  98% 26%
+17  3 tidelord:10+nightblade:10          (10.0) | ONLY Lv8.0  60% 3.1x | SIDE Lv10.0 100% 20%
+18  3 prismalynx:10+permafrost:10        (10.0) | ONLY Lv8.6  46% 4.2x | SIDE Lv10.0  98% 23%
+19  3 thunderwake:10+vineguard:10        (10.0) | ONLY Lv8.8  45% 4.5x | SIDE Lv10.0  93% 33%
+20B 3 solarion:12+vineguard:10           (11.0) | ONLY Lv8.9   9% 10.0x | SIDE Lv10.0  68% 61%
+only-player stuck (12 tries lost) events: 209 over 120 campaigns

@@ -1,0 +1,28 @@
+FLICKER back:calm                    worst 0.0000 
+FLICKER back:idle                    worst 0.0043 
+FLICKER back:attack                  worst 0.0062 
+FLICKER back:hurt                    worst 0.0049 
+FLICKER front:calm                   worst 0.0006 
+FLICKER front:idle                   worst 0.0057 
+FLICKER front:attack                 worst 0.0070 
+FLICKER front:hurt                   worst 0.0075 
+FLICKER map:se_walk                  worst 0.0111 
+FLICKER map:se_calm                  worst 0.0012 
+FLICKER map:se_walk_in               worst 0.0000 
+FLICKER map:se_walk_out              worst 0.0000 
+FLICKER map:ne_walk                  worst 0.0138   <-- FLICKER
+FLICKER map:ne_calm                  worst 0.0000 
+FLICKER map:ne_walk_in               worst 0.0000 
+FLICKER map:ne_walk_out              worst 0.0000 
+FLICKER map:nw_walk                  worst 0.0112 
+FLICKER map:nw_calm                  worst 0.0001 
+FLICKER map:nw_walk_in               worst 0.0000 
+FLICKER map:nw_walk_out              worst 0.0000 
+FLICKER map:sw_walk                  worst 0.0113 
+FLICKER map:sw_calm                  worst 0.0013 
+FLICKER map:sw_walk_in               worst 0.0001 
+FLICKER map:sw_walk_out              worst 0.0001 
+FLICKER CLIPS FAILED 1
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

@@ -123,7 +123,10 @@ class CreatureSprite extends StatelessWidget {
             if (c.maxHeight.isFinite) c.maxHeight,
           ];
           final side = box.isEmpty ? null : box.reduce((a, b) => a > b ? a : b);
-          return _network(context, side == null ? null : decodeWidthFor(context, side));
+          return _network(
+            context,
+            side == null ? null : decodeWidthFor(context, side),
+          );
         },
       );
     }

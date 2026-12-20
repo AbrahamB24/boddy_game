@@ -3,6 +3,7 @@ import '../../../core/theme/ui_kit.dart';
 import '../../../core/theme/ui_theme.dart';
 import '../../../core/theme/voxel_kit.dart' show Voxel;
 import '../../../core/ui/game_text.dart';
+import '../../../core/ui/motion.dart';
 import '../../../core/ui/pressable.dart';
 
 /// The one compact tile for a building or a resource (user 2026-12-05, mock-up
@@ -22,14 +23,23 @@ class PopTile extends StatelessWidget {
   final String line;
   final Color lineColor;
 
+  /// Replaces [line] with any widget (e.g. two figures side by side).
+  final Widget? lineWidget;
+
   /// Shown as a gold badge in the top-right corner of the plate; null = none.
   final String? badge;
 
   /// Greys the badge (a building that is building or paused).
   final bool badgeOff;
   final Widget? footer;
+
+  /// The chosen one wears a gold rim (the Bag's drawers).
+  final bool selected;
   final double? width;
   final VoidCallback? onTap;
+
+  /// Font size of the name (the compact default suits dense grids).
+  final double nameSize;
 
   const PopTile({
     super.key,
@@ -38,11 +48,14 @@ class PopTile extends StatelessWidget {
     required this.line,
     this.artSize = 56,
     this.lineColor = UiPalette.textSoft,
+    this.lineWidget,
     this.badge,
     this.badgeOff = false,
     this.footer,
+    this.selected = false,
     this.width,
     this.onTap,
+    this.nameSize = 11,
   });
 
   @override
@@ -59,7 +72,11 @@ class PopTile extends StatelessWidget {
             child: Container(
               width: double.infinity,
               padding: EdgeInsets.fromLTRB(4, over + 3, 4, 5),
-              decoration: raisedTile(radius: 10),
+              decoration: raisedTile(
+                radius: 10,
+                edge: selected ? UiPalette.gold : null,
+                lines: selected ? 2 : 1,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -68,15 +85,16 @@ class PopTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Ui.label(
-                      size: 11,
+                      size: nameSize,
                     ).copyWith(color: UiPalette.text, fontWeight: FontWeight.w400),
                   ),
-                  Text(
-                    line,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Ui.value(size: 12).copyWith(color: lineColor),
-                  ),
+                  lineWidget ??
+                      Text(
+                        line,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Ui.value(size: 12).copyWith(color: lineColor),
+                      ),
                   if (footer != null) ...[const SizedBox(height: 3), footer!],
                 ],
               ),
@@ -109,11 +127,14 @@ class PopTile extends StatelessWidget {
         ],
       ),
     );
-    if (onTap == null) return body;
-    return Pressable(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: body,
+    // Fades in and rises a little when it first appears (motion kit).
+    if (onTap == null) return FxAppear(child: body);
+    return FxAppear(
+      child: Pressable(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: body,
+      ),
     );
   }
 }

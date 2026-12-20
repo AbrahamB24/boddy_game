@@ -16,7 +16,10 @@ class LairService {
     final ids = lairs.map((r) => r['id'] as String).toList();
     final trainerRows = ids.isEmpty
         ? const []
-        : await supabase.from('lair_trainers').select().inFilter('lair_id', ids);
+        : await supabase
+              .from('lair_trainers')
+              .select()
+              .inFilter('lair_id', ids);
     final byLair = <String, List<LairTrainer>>{};
     for (final t in trainerRows) {
       final m = (t as Map).cast<String, dynamic>();

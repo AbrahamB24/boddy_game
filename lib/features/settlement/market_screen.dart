@@ -631,13 +631,13 @@ class _MarketScreenState extends State<MarketScreen> {
       amount: n,
       actionLabel: 'Buy  🪙 $cost',
       blocked: _caravan.isEmpty
-          ? 'Prepare a caravan'
+          ? 'Prepare a transport'
           : _exp.caravansFull
-          ? 'Every caravan is out'
+          ? 'Every transport is out'
           : affordable < 1
           ? 'Not enough gold'
           : cap < 1 || payable < 1
-          ? 'Caravan cannot haul this'
+          ? 'Transport cannot haul this'
           : n < 1
           ? 'Nothing to buy'
           : null,
@@ -657,11 +657,11 @@ class _MarketScreenState extends State<MarketScreen> {
   /// is live — a greyed button that repeats its own label says it is off but
   /// not WHY.
   String? _blockedReason(double amount, bool pays, String tooLittle) {
-    if (_caravan.isEmpty) return 'Prepare a caravan';
+    if (_caravan.isEmpty) return 'Prepare a transport';
     // The caravan pool, checked HERE rather than at send: a full pool is a
     // state you can see coming, and learning about it from a bounced trade
     // after picking a load is the thing this file keeps trying not to do.
-    if (_exp.caravansFull) return 'Every caravan is out';
+    if (_exp.caravansFull) return 'Every transport is out';
     if (amount <= 0) return 'Nothing to send';
     if (!pays) return tooLittle;
     return null;
@@ -1240,7 +1240,7 @@ class _MarketScreenState extends State<MarketScreen> {
 
   // ── On the road ───────────────────────────────────────────────────────
 
-  /// The caravan pool (the market's own — the Caravanserai fills it) and the
+  /// The caravan pool (the market's own — the Trade Center fills it) and the
   /// caravans out, each with its cargo, countdown and progress bar. A trade pays
   /// itself out the moment it lands (the ticker collects it), so there is no
   /// button on them.
@@ -1275,7 +1275,7 @@ class _MarketScreenState extends State<MarketScreen> {
         Expanded(
           child: trips.isEmpty
               ? Text(
-                  'No caravan out.',
+                  'No transport out.',
                   style: Ui.dim(size: 11).copyWith(color: _inkFaint),
                 )
               : ListView.separated(
@@ -1382,7 +1382,7 @@ class _MarketScreenState extends State<MarketScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'Saved caravans',
+                    'Saved transports',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 15,
@@ -1450,7 +1450,7 @@ class _MarketScreenState extends State<MarketScreen> {
                     children: [
                       Expanded(
                         child: GoldButton(
-                          'Save this caravan',
+                          'Save this transport',
                           height: 36,
                           onTap: canSave
                               ? () {
@@ -1506,7 +1506,7 @@ class _MarketScreenState extends State<MarketScreen> {
       context: context,
       barrierColor: UiPalette.dim,
       builder: (_) =>
-          _NameDialog(initial: 'Caravan ${_creatures.caravans.length + 1}'),
+          _NameDialog(initial: 'Transport ${_creatures.caravans.length + 1}'),
     );
     if (name == null || !mounted) return;
     final err = await _creatures.saveCaravan(name, [
@@ -1634,7 +1634,7 @@ class _AmountDialogState extends State<_AmountDialog> {
                 const SizedBox(height: 6),
                 Text(
                   over
-                      ? 'The caravan takes at most ${widget.max} — that is what '
+                      ? 'The transport takes at most ${widget.max} — that is what '
                             'will be set.'
                       : 'Up to ${widget.max} per trip.',
                   textAlign: TextAlign.center,
@@ -1743,7 +1743,7 @@ class _NameDialogState extends State<_NameDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Save this caravan',
+                'Save this transport',
                 textAlign: TextAlign.center,
                 style: Ui.title(size: 15).copyWith(color: UiPalette.text),
               ),

@@ -1,0 +1,41 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Tiger Stufe 3 – Player</title>
+<style>body{margin:0;background:#1a1410;color:#eee;font:14px system-ui;text-align:center}
+canvas{background:radial-gradient(#3a2c22,#1a1410);margin-top:12px;border-radius:8px}
+button{background:#3a2c22;color:#eee;border:1px solid #6a4a30;border-radius:6px;padding:8px 14px;margin:4px;cursor:pointer}
+button.on{background:#b85a1c}#st{opacity:.7;margin:6px}</style></head><body>
+<div id="st">lädt…</div><canvas id="c" width="840" height="672"></canvas>
+<div><button id="bf" class="on">Vorne</button><button id="bb">Hinten</button>
+<button id="ba">Angriff</button><button id="bh">Treffer</button><button id="bs">Spezial jetzt</button></div>
+<script>
+const FW=560,FH=448,COLS=8,A={calm:[40,12,1],idle:[40,12,0],attack:[26,16,0],hurt:[10,14,0]};
+const img={};let view='front',loaded=0;
+function load(v){for(const k in A){const i=new Image();i.onload=()=>{loaded++;};i.src=v+'_'+k+'.webp';img[v+k]=i;}}
+load('front');load('back');
+const c=document.getElementById('c'),g=c.getContext('2d'),st=document.getElementById('st');
+let mode='calm',t0=performance.now(),next=0,forced=null;
+const gap=n=>n+2500+Math.random()*5500;
+function set(m,n){mode=m;t0=n;}
+function tick(now){
+  if(loaded>=8){
+    if(!next)next=gap(now);
+    const a=A[mode],n=Math.floor((now-t0)*a[1]/1000);
+    let f;
+    if(mode==='calm'){
+      f=n%a[0];
+      if((forced||now>=next)&&f===0&&n>0){set(forced||'idle',now);forced=null;f=0;}
+    }else if(n>=a[0]){set('calm',now);next=gap(now);f=0;}
+    else f=n;
+    const im=img[view+mode];
+    g.clearRect(0,0,c.width,c.height);
+    g.drawImage(im,(f%COLS)*FW,Math.floor(f/COLS)*FH,FW,FH,0,0,840,672);
+    st.textContent=(mode==='calm'?'Grundbewegung (calm)':mode==='idle'?'Spezial (idle)':mode)+' · Bild '+f;
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+function v(x){view=x;bf.className=x==='front'?'on':'';bb.className=x==='back'?'on':'';}
+bf.onclick=()=>v('front');bb.onclick=()=>v('back');
+ba.onclick=()=>{set('attack',performance.now());};
+bh.onclick=()=>{set('hurt',performance.now());};
+bs.onclick=()=>{forced='idle';};
+</script></body></html>

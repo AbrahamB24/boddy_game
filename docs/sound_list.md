@@ -1,5 +1,10 @@
 # Soundliste: was es gibt und was das Spiel brauchen könnte
 
+> **Historisch (Stand 2026-09-28).** Seit 2026-11-30 erzeugt `tool/audio` fast alles hier
+> Vorgeschlagene selbst (≈100 Cues, 7 Musikstücke, Ambiente). Was es heute gibt und wo es
+> spielt: `docs/audio.md` und das generierte `lib/core/ui/sfx.g.dart`. Diese Liste bleibt nur
+> als Wunschzettel für eine lizenzierte/professionelle Ablösung.
+
 Stand 2026-09-28. **Vorhanden = liegt in `assets/sfx` bzw. `assets/music` und wird abgespielt.**
 Alles andere ist ein Vorschlag, den du liefern kannst. Nichts davon ist im Code
 eingehängt, ausser die vorhandenen. Du lieferst die Datei, ich hänge sie an den

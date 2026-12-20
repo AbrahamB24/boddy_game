@@ -1,3 +1,4 @@
+import '../../core/analytics/game_analytics.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/snack.dart';
 import '../../core/ui/friendly_error.dart';
@@ -24,6 +25,7 @@ import '../settlement/data/item_definitions.dart';
 import '../settlement/services/crafting.dart';
 import '../settlement/services/daily_tasks.dart' show DailyTaskKind;
 import '../settlement/settlement_controller.dart';
+import 'guided_fight.dart';
 import 'models/ability_def.dart';
 import 'models/area.dart' show AreaDef;
 import 'models/combatant.dart';
@@ -59,8 +61,10 @@ import 'widgets/type_chart_screen.dart';
 import 'widgets/wild_preview.dart';
 import '../common/widgets/recess_bar.dart';
 import '../common/widgets/kit_page.dart';
+import '../common/widgets/pop_tile.dart';
 import '../common/widgets/monster_tile_grid.dart';
 import '../settlement/widgets/building_icon.dart';
+import '../../core/ui/motion.dart' show FxNudge;
 import '../../core/ui/pressable.dart';
 import '../../core/theme/voxel_kit.dart' show vr, VoxelBackdrop, VoxelShape;
 import '../../core/theme/voxel_icons.dart';
@@ -202,27 +206,6 @@ class BattleScreen extends StatefulWidget {
 
   @override
   State<BattleScreen> createState() => _BattleScreenState();
-}
-
-/// Beats of the tutorial's fully scripted first fight — see the doc comment
-/// on `_BattleScreenState._scriptBeat`.
-enum _ScriptBeat {
-  tackle,
-  enemyBigHit,
-  healItem,
-  missedAttack,
-  enemyDebuffHit,
-  powerAttack,
-  // Between powerAttack's "Not very effective" and banking the turn (user
-  // 2026-09-30: "nach not very effective soll der User oben auf den type
-  // chart klicken... Dann muss der User das Menü wieder schliessen und das
-  // Tutorial geht weiter") — the type-chart key is the one lit control;
-  // closing the chart (however that happens) advances straight to
-  // bankEndTurn.
-  typeChartPrompt,
-  bankEndTurn,
-  enemyAlmostKill,
-  finisher,
 }
 
 class _BattleScreenState extends State<BattleScreen>
@@ -383,6 +366,11 @@ class _BattleScreenState extends State<BattleScreen>
   /// The ability the deck's info box describes — set by a long press on its tile
   /// (which used to open a sheet) or by using it. See [_infoAbilityFor].
   String? _infoAbilityId;
+
+  /// The ability tile last tapped without enough AP, and a counter that makes
+  /// its [FxNudge] shake again on every such tap.
+  String? _apDenyId;
+  int _apDenyN = 0;
 
   // ── Idle bob (user request) ────────────────────────────────
   // A slow, small up-down breathing motion so the field never looks frozen
@@ -650,10 +638,10 @@ class _BattleScreenState extends State<BattleScreen>
   /// 2026-09-03: "Ap erklären, um wieviel sie sich regenerieren"), since it
   /// depends on the acting monster's evolution stage.
   static const _battleCalloutHintTemplates = [
-    'Turn order — whoever is next lights up here.',
+    'Turn order: the card on the left acts next. Faster monsters come up more often.',
     null,
-    'Attack and abilities — spend AP here to act.',
-    'HP — the ring around your monster. It never heals on its own.',
+    'Your moves. Each shows its AP price, and its badge shows its element.',
+    'HP: the bar on a monster\'s name plate. It does not refill during a fight.',
   ];
 
   List<String> get _battleCalloutHints {
@@ -666,8 +654,8 @@ class _BattleScreenState extends State<BattleScreen>
             // Also explains WHY the number grows (user 2026-09-30: "erklären,
             // dass mehr AP regeneriert werden, wenn die Monster im Level
             // steigen"), not just what it is right now.
-            'AP — every move spends Action Points; you regain $regen per '
-                'turn, up to $cap. Level your monsters up for more.',
+            'AP: every move spends Action Points. You regain $regen at the '
+                'start of each turn, up to $cap, and more as your monsters level up.',
     ];
   }
 
@@ -677,345 +665,51 @@ class _BattleScreenState extends State<BattleScreen>
     final done = i + 1 >= _battleCalloutAnchors.length;
     setState(() {
       _battleCallout = done ? null : i + 1;
-      // The scripted fight itself starts the instant the explanatory
-      // callouts finish (user 2026-09-03). No _ensureApFor here (user
-      // 2026-09-05: "ich starte mit 3 AP, sollte aber nur mit 2 starten") —
-      // tackle's own cost is scripted down to what the opener actually
-      // holds instead, see [_effectiveApCost] and [_useAbility]'s
-      // scriptedApCost, so the AP counter never jumps ahead of the tap.
-      if (done && _isFirstBattleTutorial) {
-        _scriptBeat = _ScriptBeat.tackle;
-      }
     });
+    // The foe may be first in the real order: it waited for the callouts.
+    if (done) _scheduleAutoIfNeeded();
   }
 
-  // ── Guided intro, part 2: the scripted fight itself (user 2026-09-03) ──
-  // Once the four explanatory callouts above are done, the tutorial's first
-  // fight runs a fully authored beat sequence — not "these three things
-  // happen eventually" but an EXACT script (user: "mache die Angriffe und
-  // HP Verlust unabhängig von den tatsächlichen Werten. Daher ist dieser
-  // Kampf fake, dass es aufgeht"): every HP change is forced to its named
-  // percentage regardless of what the real damage formula would have
-  // produced, and the enemy's two attacks + one debuff are DRIVEN here
-  // rather than left to CombatEngine's own AI, so they land in the exact
-  // order and with the exact effect the script names. At every PLAYER beat,
-  // exactly one control is enabled — everything else greyed out, the same
-  // "one lit thing" rule the rest of the tutorial follows. Enemy beats have
-  // no anchor at all: there is nothing for the player to press while it
-  // isn't their turn, same as any other fight.
-  //
-  //   tackle          — player: plain Attack — enemy −25% (75% left)
-  //   enemyBigHit     — enemy: effective hit — player down to 33% of max HP
-  //   healItem        — player: Items — costs a flat kItemApCost AP (see
-  //                     [_openItems]), not the whole turn, so the AP left
-  //                     over still buys the same turn's second action
-  //   missedAttack    — player: ability (NOT plain Attack), same turn as
-  //                     healItem — a scripted Miss, so the enemy's HP stays
-  //                     exactly where tackle left it (user 2026-09-05:
-  //                     turned from an earlier scripted "Resisted" 0 into a
-  //                     scripted Miss — same reason, teaches a different
-  //                     concept). Priced at position 1's own tile cost, not
-  //                     plain Attack's (user 2026-09-05: "soll eine Attacke
-  //                     sein, welche 3 AP braucht... nicht Standardattacke").
-  //   enemyDebuffHit  — enemy: Defense down + a real hit — player down to
-  //                     75% of max HP
-  //   powerAttack     — player: ability — resisted ("not very effective") —
-  //                     enemy down to 33% of its max HP
-  //   bankEndTurn     — player: End Turn, same turn as powerAttack, banking
-  //                     the leftover AP
-  //   enemyAlmostKill — enemy: player forced to 1 HP (survives)
-  //   finisher        — player: the bottom-left element move (NOT plain
-  //                     Attack, user 2026-09-05), a scripted critical —
-  //                     enemy to 0, fight over
-  //
-  // Several of these beats also carry a one-line concept explainer in
-  // [_scriptInfoHint] (effectiveness, resistance, buffs, "not very
-  // effective", crit) — a SEPARATE blocking overlay layered above the
-  // beat's own spotlight, dismissed by tap, so the player reads it before
-  // whatever control lights up next (user 2026-09-04's turn-by-turn
-  // script).
-  _ScriptBeat? _scriptBeat;
+  // ── Guided intro, part 2: the scripted fight (2026-12-12) ──
+  // Once the four explanatory callouts above are done, the fight follows the
+  // script in guided_fight.dart move by move: the player is shown ONE control
+  // at a time and can press nothing else, the foe plays its own beat. Both
+  // sides wear the same fixed kit and the engine does the arithmetic without
+  // chance, so every run shows the same numbers. What the engine just did is
+  // explained the first time it happens, in [_scriptInfoHint].
+  final GuidedFightCoach _coach = GuidedFightCoach();
 
-  /// The scripted fight's one lit control right now, or null outside the
-  /// tutorial, while the four explanatory callouts (or a [_scriptInfoHint])
-  /// are still running, on an enemy beat (nothing to press), or once the
-  /// sequence is done.
-  String? get _scriptedBattleAnchor {
+  /// The control the script asks for right now, or null: callouts still
+  /// running, an explainer on screen, not the player's turn, or script done.
+  GuidedStep? get _coachStep {
     if (!_isFirstBattleTutorial || _battleCallout != null) return null;
-    return switch (_scriptBeat) {
-      _ScriptBeat.tackle => 'battle-attack-btn',
-      // The Items TAB first; once it is open, the first item's Use button.
-      _ScriptBeat.healItem =>
-        _deckTab == _DeckTab.items ? 'battle-item-use' : 'battle-items-btn',
-      _ScriptBeat.missedAttack ||
-      _ScriptBeat.powerAttack => 'battle-first-ability',
-      _ScriptBeat.typeChartPrompt => 'battle-typechart-btn',
-      _ScriptBeat.bankEndTurn => 'battle-endturn-btn',
-      // Bottom-left, the pricier element move (user 2026-09-05: "hier immer
-      // die Attacke unten links (4 AP) wählen lassen") — not plain Attack.
-      _ScriptBeat.finisher => 'battle-second-ability',
-      _ => null,
-    };
-  }
-
-  String? get _scriptedBattleHint => switch (_scriptBeat) {
-    // Fuller line (user 2026-09-30, was the bare "Attack!"): "Attack: Now
-    // it's time to attack your opponent."
-    _ScriptBeat.tackle => "Now it's time to attack your opponent.",
-    _ScriptBeat.healItem => 'That hurt — use your potion to heal up.',
-    _ScriptBeat.missedAttack => 'Follow up with your ability.',
-    _ScriptBeat.powerAttack => 'Follow up with your ability.',
-    _ScriptBeat.typeChartPrompt =>
-      "Tap the type chart to see what's effective against what.",
-    // Names WHY ending early is sometimes the right call (user 2026-09-30:
-    // "erklären... es manchmal sinnvoll ist, einen Zug frühzeitig zu
-    // beenden, da die verbleibenden AP in die nächste Runde übernommen
-    // werden können und so mächtige Angriffe möglich werden").
-    _ScriptBeat.bankEndTurn =>
-      'Sometimes it pays to end a turn early — the AP you save carries '
-          'into the next one, enough for a bigger attack.',
-    // Names the stakes, not just the command (user 2026-09-30: "der Kampf
-    // ist auf des Messers Schneide und du musst nun alles riskieren").
-    _ScriptBeat.finisher =>
-      "Finish it! The fight is on a knife's edge — risk everything now.",
-    _ => null,
-  };
-
-  /// Fixed AP cost for the tutorial's four ability tiles, BY POSITION —
-  /// index 0..3 in the 2-column grid (top-left, top-right, bottom-left,
-  /// bottom-right) — the same for all three starters throughout the whole
-  /// fight (user 2026-09-05: "oben links attack 2 ap / oben rechts
-  /// Elementattacke 2 ap / unten links Elementattacke 4 ap / unten rechts
-  /// Buff 2 ap. Das ist bei allen Startermonster über das gesamte Tutorial
-  /// genau so."). Supersedes the earlier beat-by-beat overrides (a
-  /// dedicated tackle cost, a dedicated finisher cost, and so on) with one
-  /// table that doesn't care which beat is live or which specific move a
-  /// starter happens to have in that slot — Attack sits at index 0 on every
-  /// combatant (user 2026-09-03), and the tutorial's backfilled starting
-  /// kit (see CreatureInstance.backfillAbilities) fills 1..3 the same way
-  /// for every starter.
-  static const List<int> _kTutorialTileApCost = [2, 2, 4, 2];
-
-  /// [_kTutorialTileApCost] for whichever position [a] occupies in [me]'s
-  /// own ability list, or null outside the tutorial / past the fourth tile
-  /// (a species with a 5th+ equipped move keeps its real price there).
-  int? _tutorialTileApCost(Combatant me, AbilityDef a) {
-    if (!_isFirstBattleTutorial) return null;
-    final i = me.abilities.indexOf(a);
-    return i >= 0 && i < _kTutorialTileApCost.length
-        ? _kTutorialTileApCost[i]
-        : null;
-  }
-
-  /// What [a] will actually cost RIGHT NOW — [CombatEngine.abilityApCost]
-  /// normally, [_tutorialTileApCost] during the tutorial. Drives both the
-  /// tile's displayed cost and its enabled check, so the two never
-  /// disagree.
-  int _effectiveApCost(AbilityDef a) {
+    if (_scriptInfoHint != null || _engine.outcome != null || !_myTurn) {
+      return null;
+    }
     final me = _engine.activePlayer;
-    if (me != null) {
-      final fixed = _tutorialTileApCost(me, a);
-      if (fixed != null) return fixed;
-    }
-    return CombatEngine.abilityApCost(a);
+    if (me == null) return null;
+    return _coach.step(
+      actor: me,
+      foe: _engine.activeEnemy,
+      itemsTabOpen: _deckTab == _DeckTab.items,
+    );
   }
 
-  /// The script is a fixed cutscene, not a stat check — an actor whose AP
-  /// happens to fall short of what the next beat needs (regen didn't line
-  /// up, the item beat's own 1-AP spend) must never be able to block it
-  /// (user 2026-09-03: "unabhängig von den tatsächlichen Werten").
-  void _ensureApFor(_ScriptBeat beat) {
-    final me = _engine.activePlayer;
-    if (me == null) return;
-    final need = switch (beat) {
-      // Position 0 (top-left: Attack) — see _kTutorialTileApCost.
-      _ScriptBeat.tackle => _kTutorialTileApCost[0],
-      // Position 2 (bottom-left: the pricier element move — user
-      // 2026-09-05: "hier immer die Attacke unten links (4 AP) wählen
-      // lassen"), not Attack any more.
-      _ScriptBeat.finisher => _kTutorialTileApCost[2],
-      // Enough that the item's own kItemApCost spend actually shows as a
-      // real deduction, leaving exactly position 1's own cost afterward
-      // (user 2026-09-05: "es bleiben noch 2 AP übrig für eine Attacke").
-      _ScriptBeat.healItem => kItemApCost + _kTutorialTileApCost[1],
-      // Position 1 (top-right: the follow-up element move).
-      _ScriptBeat.missedAttack => _kTutorialTileApCost[1],
-      // Position 1 again, PLUS a small surplus: bankEndTurn right after is
-      // scripted as "End Turn WITHOUT acting, banking the leftover AP",
-      // which needs something left to actually bank.
-      _ScriptBeat.powerAttack => _kTutorialTileApCost[1] + _kBankedApSurplus,
-      _ => 0,
-    };
-    // FORCED to exactly `need`, not just floored up to it (user 2026-09-06:
-    // "hier sind die AP von 0 auf 3 gesprungen") — the real engine keeps
-    // accruing AP off the actor's own Speed throughout this fight same as
-    // any other, since only damage/miss/crit are scripted (deterministicCombat
-    // never touches AP). A floor left whatever that real accrual happened to
-    // produce sitting on top of `need`, so the number shown after the next
-    // scripted spend no longer matched the fixed "leaves exactly N AP" this
-    // whole beat sequence promises — same reasoning as every forced HP
-    // number in this fight.
-    me.ap = need;
-  }
+  /// What [a] costs — the engine's own price, everywhere.
+  int _effectiveApCost(AbilityDef a) => CombatEngine.abilityApCost(a);
 
-  /// How much AP [_ScriptBeat.bankEndTurn] visibly banks — see
-  /// [_ensureApFor]'s own `powerAttack` case.
-  static const int _kBankedApSurplus = 1;
-
-  /// [c]'s first ability that ISN'T the universal Attack — i.e. the actual
-  /// species-authored move the script means by "your ability" (powerAttack,
-  /// 'battle-first-ability'). Attack sits at abilities[0] on every combatant
-  /// now (user 2026-09-03: "attack soll eine normale Fähigkeit sein"), so
-  /// plain `.first` would grab the wrong one.
-  AbilityDef? _firstRealAbility(Combatant c) {
-    for (final a in c.abilities) {
-      if (a.id != 'attack') return a;
-    }
-    return null;
-  }
-
-  /// [c]'s ability at tile position 2 (bottom-left) — the second, pricier
-  /// element move the finisher beat uses (user 2026-09-05: "hier immer die
-  /// Attacke unten links (4 AP) wählen lassen. Diese ist eine
-  /// Elementattacke."). Same position-based reasoning as
-  /// [_kTutorialTileApCost]: whichever move a starter has equipped there,
-  /// not a specific move id.
-  AbilityDef? _secondRealAbility(Combatant c) =>
-      c.abilities.length > 2 ? c.abilities[2] : null;
-
-  /// Runs one of the enemy's three scripted beats directly — CombatEngine's
-  /// own AI (performAutoAction) picks whatever it judges best, which is
-  /// exactly what the script can't allow: it needs THIS move, on THIS turn,
-  /// landing for THIS exact amount. Falls back to the real AI outside the
-  /// three enemy beats (and once the sequence is done) so the rest of the
-  /// fight — the intro callouts' own turns, anything after the finisher —
-  /// still plays normally.
-  Future<void> _runScriptedEnemyBeat() async {
-    final beat = _scriptBeat;
-    final foe = _engine.currentActor;
-    final me = _engine.activePlayer;
-    if (me == null ||
-        beat != _ScriptBeat.enemyBigHit &&
-            beat != _ScriptBeat.enemyDebuffHit &&
-            beat != _ScriptBeat.enemyAlmostKill) {
-      if (_isFirstBattleTutorial) {
-        // A turn outside the three named beats — the enemy (battle 1's own
-        // doc: picked "at its natural stats", not scaled down) getting to
-        // act for real during the intro callouts, before [_scriptBeat] is
-        // even set, or on any other unscripted turn — must never be able to
-        // end the tutorial for real. Both fighters are forced to exactly 12
-        // HP for the script's own numbers (see initState); a genuine hit
-        // against that is a coin-flip KO. Restores the blanket protection
-        // _armAgainstOverkill used to give every real action here, lost
-        // when it was replaced by the beat-specific scriptedNextHit, which
-        // only covers the three named beats.
-        final before = {
-          for (final c in _engine.playerField)
-            if (c != null) c: c.hp,
-        };
-        for (final c in before.keys) {
-          c.hp = 999999;
-        }
-        _engine.performAutoAction();
-        for (final entry in before.entries) {
-          entry.key.hp = entry.value;
-        }
-      } else {
-        _engine.performAutoAction();
-      }
-      return;
-    }
-    // Same reasoning as _ensureApFor: an attack beat's presentation (lunge,
-    // floating number, log line) still needs basicAttack to actually FIRE,
-    // which needs AP — the enemy's carried pool is real gameplay state, not
-    // scripted, so top it up rather than let a low roll silently skip the
-    // animation ([_engine.scriptedNextHit] still lands the exact scripted
-    // number either way).
-    if ((beat == _ScriptBeat.enemyBigHit ||
-            beat == _ScriptBeat.enemyDebuffHit ||
-            beat == _ScriptBeat.enemyAlmostKill) &&
-        foe.ap < kBasicAttackApCost) {
-      foe.ap = kBasicAttackApCost;
-    }
-    switch (beat!) {
-      case _ScriptBeat.enemyBigHit:
-        // Document's own figures (user 2026-09-04): both fighters open the
-        // fight on exactly 12 HP (forced in initState), so every beat's flat
-        // number below reproduces the document's HP column exactly.
-        _engine.scriptedNextHit = (damage: 8, miss: false);
-        _engine.basicAttack(foe, me);
-        // Hands the turn straight back — with only two combatants, a
-        // genuinely faster foe otherwise wins the real CTB race for a
-        // second (and third) turn before the player's own comes up again
-        // (user 2026-09-05: "infernoclaw attackiert weiterhin 3x
-        // nacheinander"/"greift weiterhin einfach an"). MUST run BEFORE the
-        // await below, in the same synchronous stretch as basicAttack:
-        // basicAttack's own notifyListeners already queued
-        // _consumeCombatEvents().then(_scheduleAutoIfNeeded) as a
-        // microtask, and that callback reads currentActor/_scriptBeat
-        // whenever it happens to run — which, polling _presenting on a
-        // 30ms timer, is not guaranteed to lose the race against
-        // _waitForPresentation below. Only code that runs before Dart ever
-        // yields to the microtask queue is guaranteed to land first.
-        _engine.forceActing(me);
-        // Ensures the item's own 1-AP spend actually SHOWS (user
-        // 2026-09-05: "Item Verbrauchen, verbraucht immer 1 AP... es
-        // bleiben noch 2 AP übrig für eine Attacke") — at 0 AP the subtract
-        // just clamped back to 0, so the cost never visibly landed.
-        _ensureApFor(_ScriptBeat.healItem);
-        await _waitForPresentation(); // see _useAbility's own doc
-        setState(() {
-          _scriptBeat = _ScriptBeat.healItem;
-          _scriptInfoHint =
-              'Super effective! A type advantage deals extra '
-              'damage.';
-        });
-      case _ScriptBeat.enemyDebuffHit:
-        // A real attack for the "+ att" half, THEN the status — same order
-        // the beat is named in (user 2026-09-04's script: "Buff auf
-        // Verteidigung + att").
-        _engine.scriptedNextHit = (damage: 3, miss: false);
-        _engine.basicAttack(foe, me);
-        me.secondaryDebuffs[SecondaryDebuffKind.defenseDown] = ActiveEffect(
-          turnsRemaining: kSecondaryDebuffDuration,
-          value: 0.30,
-        );
-        _flashMessage('${foe.name} lowers your Defense!');
-        // NOT _engine.endTurn() — that refuses on principle while it's the
-        // ENEMY's turn (see its own doc comment). basicAttack can leave AP
-        // behind that the real AI would keep spending; this beat is only
-        // authored for ONE hit, so the turn is forced closed right after.
-        _engine.forceEndTurn();
-        _engine.forceActing(me); // see enemyBigHit's own doc — same race
-        await _waitForPresentation(); // the "AP recharging" bank visual
-        _ensureApFor(_ScriptBeat.powerAttack);
-        setState(() {
-          _scriptBeat = _ScriptBeat.powerAttack;
-          _scriptInfoHint =
-              'Debuff — that weakens a stat for a few turns. '
-              'Watch for the icon on the status row.';
-        });
-      case _ScriptBeat.enemyAlmostKill:
-        _engine.scriptedNextHit = (damage: 8, miss: false);
-        _engine.basicAttack(foe, me);
-        _engine.forceActing(me); // see enemyBigHit's own doc — same race
-        await _waitForPresentation();
-        _ensureApFor(_ScriptBeat.finisher);
-        setState(() => _scriptBeat = _ScriptBeat.finisher);
-      default:
-        _engine.performAutoAction();
-    }
-  }
-
-  /// Snaps the acting combatant to the tutorial's one enemy — the mirror of
-  /// the `forceActing(me)` calls in [_runScriptedEnemyBeat], used after every
-  /// PLAYER beat that the script expects an enemy reply to follow
-  /// immediately. See the tackle case in [_useAbility] for why this is
-  /// needed at all: real speed otherwise still decides who the CTB queue
-  /// hands the next turn to, and the script does not tolerate that.
-  void _forceHandoffToEnemy() {
-    final foe = _engine.activeEnemy;
-    if (foe != null) _engine.forceActing(foe);
+  /// After an action has finished PLAYING: say something about what it did, if
+  /// it was the first time the player has seen that.
+  void _coachExplain() {
+    if (!_isFirstBattleTutorial || !mounted) return;
+    _coach.resync(playersTurn: _engine.isPlayerTurn);
+    if (_scriptInfoHint != null) return;
+    final e = _coach.explain(_engine.lastEvents, _engine.players.toSet());
+    if (e == null) return;
+    setState(() {
+      _scriptInfoHint = e.text;
+      _scriptInfoNoRing = !e.ring;
+    });
   }
 
   /// A one-line concept explainer sitting ON TOP of whatever beat is live —
@@ -1048,13 +742,8 @@ class _BattleScreenState extends State<BattleScreen>
     _scheduleAutoIfNeeded();
   }
 
-  /// The tutorial's own scripted first fight — gates the intro callouts, the
-  /// free starting potion, and the fully authored beat sequence in
-  /// [_scriptBeat]. Every HP/status change in that sequence is forced
-  /// directly rather than tuned through real stats (user 2026-09-03:
-  /// "mache die Angriffe und HP Verlust unabhängig von den tatsächlichen
-  /// Werten. Daher ist dieser Kampf fake, dass es aufgeht") — so, unlike an
-  /// ordinary jumpstart fight, nothing here needs a stat handicap at all.
+  /// The tutorial's own first fight — gates the intro callouts, the free
+  /// starting potion and the [_coach] script.
   bool _isFirstBattleTutorial = false;
 
   @override
@@ -1067,39 +756,26 @@ class _BattleScreenState extends State<BattleScreen>
     _engine = CombatEngine(
       players: widget.team.map(Combatant.fromInstance).toList(),
       enemies: widget.enemies,
-      // Cosmetic, not load-bearing (the scripted beats override HP either
-      // way) — turns off miss AND crit for both sides, so the log/floating
-      // text (user 2026-09-03: "Effekte wie 'miss oder Crit' ausgeschaltet")
-      // always shows a plain successful hit that matches the guaranteed
-      // percentage, instead of a "misses!"/"Critical!" that contradicts it.
-      deterministicCombat: _isFirstBattleTutorial,
       // PvP: BOTH sides are a human, so the "enemy" field needs the same
       // bounded-bench/voluntary-switch rights [players] already has — see
       // CombatEngine's own `isPvp` doc. The shared seed is what makes two
       // independently-built engines (one per device) stay in lockstep; see
       // test/pvp_determinism_test.dart.
+      deterministicCombat: _isFirstBattleTutorial,
       isPvp: widget.isPvp,
       rng: widget.isPvp ? math.Random(widget.pvpSeed!) : null,
     );
     if (_isFirstBattleTutorial) {
-      // "Beide Monster starten mit genau 12HP" (user 2026-09-04) — the
-      // script's whole HP column assumes this, and every flat number in the
-      // beats below is a subtraction from it. `stats` is a regular mutable
-      // map, so overriding the HP entry in place needs no parallel
-      // "scripted maxHp" field, and the HP ring reads it exactly like any
-      // other stat.
-      for (final c in [..._engine.players, ..._engine.enemies]) {
-        c.stats[CreatureStat.hp] = 12;
-        c.hp = 12;
+      // The scripted kit (see guided_fight.dart): same moves, same numbers,
+      // no chance — the engine still does the arithmetic, the fight is the
+      // same every time, and it cannot be lost.
+      final mine = _engine.players.first.element;
+      final theirs = _engine.enemies.first.element;
+      for (final c in _engine.players) {
+        applyGuidedKit(c, player: true, against: theirs);
       }
-      // "tackle" is scripted as the player's OPENING move — but the enemy is
-      // picked purely for type effectiveness and fights at its own natural
-      // speed (see _launchBattle), so it can easily win the real coin flip
-      // against a slower starter (user: "wenn ich vineguard als starter
-      // nehme, dann greift mich infernoclaw direkt an"). Force the player's
-      // own combatant to open instead of leaving it to real stats.
-      if (_engine.players.isNotEmpty) {
-        _engine.forceOpeningActor(_engine.players.first);
+      for (final c in _engine.enemies) {
+        applyGuidedKit(c, player: false, against: mine);
       }
     }
     _prevPlayerField = List.of(_engine.playerField);
@@ -1630,6 +1306,7 @@ class _BattleScreenState extends State<BattleScreen>
       // Whatever the presentation did or did not manage to show, the bars
       // end on the truth.
       _releaseHp();
+      _coachExplain();
       if (mounted) _scheduleAutoIfNeeded();
     });
   }
@@ -1686,8 +1363,11 @@ class _BattleScreenState extends State<BattleScreen>
     check(_prevEnemyField, _engine.enemyField, true);
     _prevPlayerField = List.of(_engine.playerField);
     _prevEnemyField = List.of(_engine.enemyField);
-    // The fall, just after the blow that caused it.
-    if (foundNew)
+    // The fall, just after the blow that caused it. Not when that fall ended
+    // the fight: the victory/defeat cue is already playing, and the thud
+    // landed ~0.9 s into it as a second gesture (play log of the live web
+    // build, sound pass 2026-12-11).
+    if (foundNew && _engine.outcome == null)
       Feel.sfxLater(Sfx.faint, const Duration(milliseconds: 320), volume: 0.8);
     if (foundNew && !_fxKo.isAnimating) {
       _fxKo.forward(from: 0).whenComplete(() {
@@ -1718,7 +1398,14 @@ class _BattleScreenState extends State<BattleScreen>
       if (la.startsWith('🔄')) {
         Feel.sfx(Sfx.switchIn, volume: 0.9);
       } else if (la.startsWith('🎒')) {
-        Feel.sfx(Sfx.itemUse, volume: 0.9);
+        // An item that did something already sounded its effect (heal,
+        // buff, cleanse) in [_applyItemEffect]: one gesture, one sound.
+        final cued = _itemCueAt;
+        if (cued == null ||
+            DateTime.now().difference(cued) >
+                const Duration(milliseconds: 600)) {
+          Feel.sfx(Sfx.itemUse, volume: 0.9);
+        }
       } else if (la.contains('skips its turn')) {
         Feel.sfx(Sfx.skipTurn, volume: 0.9);
       }
@@ -1726,7 +1413,19 @@ class _BattleScreenState extends State<BattleScreen>
     }
     if (_engine.outcome != null) {
       // The fight is over: no lunge to wait for, but the last blow still
-      // shows its number and its burst.
+      // shows its number and its burst — and is HEARD (sound-pass 2026-12-10:
+      // the deciding blow was the one silent hit of the fight; its thud now
+      // sits under the victory/defeat cue that starts right after).
+      final last = events.where(
+        (e) =>
+            !e.heal && !e.miss && e.amount > 0 && !identical(e.actor, e.target),
+      );
+      if (last.isNotEmpty) {
+        final e = last.first;
+        Feel.sfx(e.crit ? Sfx.hitCrit : Sfx.hitHeavy, volume: 0.85);
+        final flavour = e.element.impactSfx;
+        if (flavour != null) Feel.sfx(flavour, volume: 0.7);
+      }
       for (final e in events) {
         _spawnFloat(e);
         _impactFx(e);
@@ -1761,7 +1460,7 @@ class _BattleScreenState extends State<BattleScreen>
     final s = struck ?? first;
     if (s == null) return;
     final isHit = struck != null;
-    _actionSounds(
+    final landingSounds = _actionSounds(
       events,
       isHit,
       sawBuff: sawBuff,
@@ -1800,9 +1499,6 @@ class _BattleScreenState extends State<BattleScreen>
           ? 1.6
           : 3;
       _punchHard = !s.miss && s.crit;
-      if (!s.miss) {
-        s.crit ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact();
-      }
       _launchFlights(events);
     }
     // s.actor, not _engine.currentActor read later inside _playHit — the
@@ -1827,6 +1523,11 @@ class _BattleScreenState extends State<BattleScreen>
           ? Duration(milliseconds: s.crit ? 120 : (s.typeMult > 1.0 ? 80 : 45))
           : Duration.zero,
       onImpact: () {
+        // The thud and the buzz land WITH the numbers and the flinch.
+        landingSounds?.call();
+        if (isHit && !s.miss) {
+          s.crit ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact();
+        }
         for (final e in atImpact) {
           _spawnFloat(e);
           _impactFx(e);
@@ -1952,7 +1653,16 @@ class _BattleScreenState extends State<BattleScreen>
   ///
   /// A turn that is not an ability (poison ticking, a confused self-hit) gets a
   /// quiet tick instead of an attack clip; that used to play the neutral attack.
-  void _actionSounds(
+  ///
+  /// The LANDING layers (weight, element impact, sting, riders, drain, recoil)
+  /// are returned as a callback for [_playHit]'s onImpact (sound-pass
+  /// 2026-12-10): since the battle-FX pass holds the bars, numbers and flinch
+  /// until the lunge has finished plus its hit-stop (~500-580 ms), the old fixed
+  /// 156 ms landing time put the thud a third of a second BEFORE the blow was
+  /// seen. Played from the impact itself, sound and picture land together.
+  /// When the impact comes at once (a debuff sweep, no lunge), the landing still
+  /// waits for the swing so the thud never precedes the attack clip.
+  VoidCallback? _actionSounds(
     List<CombatEvent> events,
     bool isHit, {
     required bool sawBuff,
@@ -1963,8 +1673,11 @@ class _BattleScreenState extends State<BattleScreen>
     final span = _fx.duration!;
     final swing = span * _kLungeWindupFraction;
     final land = span * (_kLungeWindupFraction + 0.14);
-    void later(Sfx cue, Duration d, {double volume = 1.0}) =>
-        Feel.sfxLater(cue, d, volume: volume);
+    void later(Sfx cue, Duration d, {double volume = 1.0}) => d <= Duration.zero
+        ? Feel.sfx(cue, volume: volume)
+        : Feel.sfxLater(cue, d, volume: volume);
+    final started = DateTime.now();
+    final landingCues = <void Function(Duration base)>[];
 
     // Auto-battle fires an action every moment: keep only what carries information
     // (swing, weight, status), drop the flavour layers so it stays readable.
@@ -1991,37 +1704,41 @@ class _BattleScreenState extends State<BattleScreen>
               ability.target == AbilityTarget.allAllies)) {
         later(Sfx.attackWide, swing, volume: 0.8);
       }
-      for (var i = 0; i < hits.length; i++) {
-        final e = hits[i];
-        final at = land + const Duration(milliseconds: 130) * i;
-        if (e.miss) {
-          later(Sfx.miss, at, volume: 0.9);
-          continue;
-        }
-        later(
-          e.crit
-              ? Sfx.hitCrit
-              : (e.amount >= e.target.maxHp * 0.2 || e.typeMult > 1.0)
-              ? Sfx.hitHeavy
-              : Sfx.hitLight,
-          at,
-          volume: 0.9,
-        );
-        final flavour = e.element.impactSfx;
-        if (!lean && flavour != null) later(flavour, at, volume: 0.8);
-        if (!lean && i == 0 && e.typeMult != 1.0) {
+      landingCues.add((base) {
+        for (var i = 0; i < hits.length; i++) {
+          final e = hits[i];
+          final at = base + const Duration(milliseconds: 130) * i;
+          if (e.miss) {
+            later(Sfx.miss, at, volume: 0.9);
+            continue;
+          }
           later(
-            e.typeMult > 1.0 ? Sfx.effective : Sfx.resisted,
-            at + const Duration(milliseconds: 140),
-            volume: 0.8,
+            e.crit
+                ? Sfx.hitCrit
+                : (e.amount >= e.target.maxHp * 0.2 || e.typeMult > 1.0)
+                ? Sfx.hitHeavy
+                : Sfx.hitLight,
+            at,
+            volume: 0.9,
           );
+          final flavour = e.element.impactSfx;
+          if (!lean && flavour != null) later(flavour, at, volume: 0.8);
+          if (!lean && i == 0 && e.typeMult != 1.0) {
+            later(
+              e.typeMult > 1.0 ? Sfx.effective : Sfx.resisted,
+              at + const Duration(milliseconds: 140),
+              volume: 0.8,
+            );
+          }
         }
-      }
-      final after = land + const Duration(milliseconds: 130) * hits.length;
-      for (final e in events) {
-        if (e.status != null) later(e.status!.sfx, after, volume: 0.85);
-        if (e.debuffKind != null) later(e.debuffKind!.sfx, after, volume: 0.85);
-      }
+        final after = base + const Duration(milliseconds: 130) * hits.length;
+        for (final e in events) {
+          if (e.status != null) later(e.status!.sfx, after, volume: 0.85);
+          if (e.debuffKind != null) {
+            later(e.debuffKind!.sfx, after, volume: 0.85);
+          }
+        }
+      });
     } else if (sawDebuff) {
       // A debuff with no hit of its own (a power-0 status move).
       later(Sfx.debuff, const Duration(milliseconds: 120), volume: 0.9);
@@ -2034,13 +1751,17 @@ class _BattleScreenState extends State<BattleScreen>
     if (events.any((e) => e.heal)) {
       final drained =
           ability != null && ability.lifestealPct > 0 && hits.isNotEmpty;
-      later(
-        drained ? Sfx.drain : Sfx.heal,
-        drained
-            ? land + const Duration(milliseconds: 160)
-            : const Duration(milliseconds: 120),
-        volume: 0.9,
-      );
+      if (drained) {
+        landingCues.add(
+          (base) => later(
+            Sfx.drain,
+            base + const Duration(milliseconds: 160),
+            volume: 0.9,
+          ),
+        );
+      } else {
+        later(Sfx.heal, const Duration(milliseconds: 120), volume: 0.9);
+      }
     }
     if (sawBuff && ability != null) {
       later(
@@ -2052,10 +1773,12 @@ class _BattleScreenState extends State<BattleScreen>
     }
     if (selfHurt.isNotEmpty) {
       if (ability != null && ability.recoilValue > 0) {
-        later(
-          Sfx.recoil,
-          land + const Duration(milliseconds: 160),
-          volume: 0.9,
+        landingCues.add(
+          (base) => later(
+            Sfx.recoil,
+            base + const Duration(milliseconds: 160),
+            volume: 0.9,
+          ),
         );
       } else if (ability == null) {
         final status = selfHurt.first.target.mainStatus;
@@ -2072,6 +1795,18 @@ class _BattleScreenState extends State<BattleScreen>
     }
     if (!lean && sawCharging)
       later(Sfx.apCharge, const Duration(milliseconds: 100), volume: 0.8);
+    if (landingCues.isEmpty) return null;
+    var landed = false;
+    return () {
+      if (landed || !mounted) return;
+      landed = true;
+      // Never before the swing's own landing point (an instant impact).
+      final waited = DateTime.now().difference(started);
+      final base = waited >= land ? Duration.zero : land - waited;
+      for (final cue in landingCues) {
+        cue(base);
+      }
+    };
   }
 
   /// Which slot a combatant stands in, as a −1..1 alignment across its half —
@@ -2291,7 +2026,7 @@ class _BattleScreenState extends State<BattleScreen>
     // [_scriptInfoHint] is still racing it (see [_useAbility]'s own doc on
     // that race). Re-armed by [_dismissScriptInfo] the instant the player
     // taps it away.
-    if (_scriptInfoHint != null) return;
+    if (_scriptInfoHint != null || _battleCallout != null) return;
     // An empty player slot pauses everything — the deck shows "Send in a
     // reserve" and nobody acts until one is. With AUTO on, that pick is one the
     // player already handed over, so it fills itself.
@@ -2331,8 +2066,8 @@ class _BattleScreenState extends State<BattleScreen>
           _scheduleAutoIfNeeded();
           return;
         }
-        if (_isFirstBattleTutorial) {
-          _runScriptedEnemyBeat();
+        if (_isFirstBattleTutorial && !_autoBattle && !_engine.isPlayerTurn) {
+          guidedFoeTurn(_engine, _coach);
         } else {
           _engine.performAutoAction();
         }
@@ -2370,6 +2105,10 @@ class _BattleScreenState extends State<BattleScreen>
   Future<void> _applyOutcome() async {
     if (_outcomeApplied) return;
     _outcomeApplied = true;
+    GameAnalytics.log(
+      _engine.outcome == CombatOutcome.victory ? 'battle_won' : 'battle_lost',
+      {'pvp': widget.isPvp, 'node': widget.battleNumber},
+    );
     // The verdict is heard the moment it falls (a win: the fanfare; a loss:
     // the refusal buzz) — the fight's own music stops with the screen.
     if (_engine.outcome == CombatOutcome.victory) {
@@ -2439,10 +2178,7 @@ class _BattleScreenState extends State<BattleScreen>
   //
   // ONE entry point for every tile now, Attack included (user 2026-09-03:
   // "attack soll eine normale Fähigkeit sein") — there is no separate
-  // _attack() any more; the tutorial's own "tackle" beat is just another
-  // case in the switch below, guarded on which ability actually fired
-  // (though in practice only Attack's tile is ever enabled while that beat
-  // is live — see [_scriptedBattleAnchor]).
+  // _attack() any more.
   Future<void> _useAbility(AbilityDef ability) async {
     final actor = _engine.currentActor;
     final target = switch (ability.target) {
@@ -2450,140 +2186,33 @@ class _BattleScreenState extends State<BattleScreen>
       AbilityTarget.ally => _engine.neediestAlly(actor),
       _ => actor,
     };
-    // Document's own figures (user 2026-09-04), set BEFORE the real engine
-    // call so [CombatEngine.scriptedNextHit] lands them as the actual hit —
-    // floating number and log line included — not just a value patched into
-    // HP after the fact. Both fighters open the fight on exactly 12 HP
-    // (forced in initState), so every flat number below reproduces the
-    // document's HP column exactly.
-    if (_scriptBeat == _ScriptBeat.tackle && ability.id == 'attack') {
-      _engine.scriptedNextHit = (damage: 3, miss: false);
-    } else if (_scriptBeat == _ScriptBeat.missedAttack) {
-      // Forced Miss (user 2026-09-05: was a scripted "Resisted" 0, now a
-      // scripted Miss) — same reason the 0 was flat rather than real in the
-      // first place: the enemy's HP has to stay exactly where tackle left
-      // it, same as every other player hit here, and a miss does that for
-      // free instead of needing a tagged 0-damage hit.
-      _engine.scriptedNextHit = (damage: 0, miss: true);
-    } else if (_scriptBeat == _ScriptBeat.powerAttack) {
-      _engine.scriptedNextHit = (damage: 5, miss: false);
-    } else if (_scriptBeat == _ScriptBeat.finisher &&
-        actor.abilities.indexOf(ability) == 2) {
-      _engine.scriptedNextHit = (damage: 4, miss: false);
-    }
-    // Fixed by TILE POSITION, not by beat or by this starter's own real
-    // price (user 2026-09-05: "oben links attack 2 ap / oben rechts
-    // Elementattacke 2 ap / unten links Elementattacke 4 ap / unten rechts
-    // Buff 2 ap. Das ist bei allen Startermonster über das gesamte
-    // Tutorial genau so.") — see _effectiveApCost's own doc for the table.
-    final fixedCost = _tutorialTileApCost(actor, ability);
-    if (fixedCost != null) _engine.scriptedApCost = fixedCost;
     final error = _engine.useAbility(actor, ability, target);
     if (error != null) {
       _showError(error);
       return;
     }
-    // Real speed decides turn order everywhere else, but the tutorial's
-    // script assumes strict alternation (user 2026-09-30: "Die
-    // Geschwindigkeit darf keine Rolle spielen... Vineguard hat nun zwei
-    // Züge bevor Infernoclaw am Zug ist"). A starter faster than its
-    // counter-picked opponent otherwise wins the real CTB race for a second
-    // turn before the enemy's scripted reply ever fires — the mirror image
-    // of [_runScriptedEnemyBeat]'s own `forceActing(me)` calls, which guard
-    // the same race in the other direction. MUST run in this same
-    // synchronous stretch, right after the action that just fired
-    // notifyListeners — see `_runScriptedEnemyBeat`'s enemyBigHit case for
-    // why: a later microtask reads `currentActor` before an awaited
-    // continuation would ever get the chance to.
-    if ((_scriptBeat == _ScriptBeat.tackle && ability.id == 'attack') ||
-        _scriptBeat == _ScriptBeat.missedAttack) {
-      _forceHandoffToEnemy();
-    }
+    if (_isFirstBattleTutorial) setState(() => _coach.playerUsed(ability));
     _relayPvpAction(
       kind: ability.id == 'attack' ? 'attack' : 'ability',
       actor: actor,
       abilityId: ability.id == 'attack' ? null : ability.id,
       target: target,
     );
-    // Let the hit actually PLAY (lunge, reaction, floating number) before
-    // the next scripted prompt appears (user 2026-09-03: "bitte alle
-    // Animationen abwarten, bevor der nächste Tutorialinput kommt, sonst
-    // kann ich nicht verfolgen, was passiert") — without this, _scriptBeat
-    // (and the spotlight/hint it drives) jumped to the next beat the
-    // instant the engine call returned, well before _onEngineChanged's own
-    // async _consumeCombatEvents had finished presenting THIS one.
-    if (_scriptBeat != null) await _waitForPresentation();
-    switch (_scriptBeat) {
-      case _ScriptBeat.tackle when ability.id == 'attack':
-        setState(() => _scriptBeat = _ScriptBeat.enemyBigHit);
-      case _ScriptBeat.missedAttack:
-        setState(() {
-          _scriptBeat = _ScriptBeat.enemyDebuffHit;
-          _scriptInfoHint =
-              'Miss — every attack has a small chance to '
-              'miss entirely, no matter how strong it is.';
-          _scriptInfoNoRing = true;
-        });
-      case _ScriptBeat.powerAttack:
-        setState(() {
-          // typeChartPrompt, not bankEndTurn directly (user 2026-09-30) —
-          // see the type detour documented on that beat's own declaration.
-          _scriptBeat = _ScriptBeat.typeChartPrompt;
-          _scriptInfoHint =
-              'Not very effective — the wrong type deals '
-              'less damage.';
-        });
-      case _ScriptBeat.finisher when actor.abilities.indexOf(ability) == 2:
-        _flashMessage('Critical Hit!');
-        // The real engine has already detected victory (enemy HP hit 0) by
-        // this point — [_endOverlay] just waits for [_scriptInfoHint] to
-        // clear before it shows (see build()).
-        setState(() {
-          _scriptBeat = null;
-          _scriptInfoHint =
-              'Critical hit! Every attack has a small chance '
-              'to land extra hard.';
-        });
-      default:
-        break;
-    }
   }
 
-  /// Waits until the CURRENT action's presentation (lunge, hit reaction,
-  /// floating number) has actually finished playing — see [_presenting]'s
-  /// own doc for why the engine's turn/notify state flips well before that.
-  /// A frame's grace up front lets the engine's own notifyListeners →
-  /// _onEngineChanged → _consumeCombatEvents chain (synchronous up to its
-  /// first real suspension point) actually SET [_presenting], so checking
-  /// immediately here can't race a "hasn't started yet" false negative.
-  Future<void> _waitForPresentation() async {
-    await Future<void>.delayed(Duration.zero);
-    while (mounted && _presenting) {
-      await Future<void>.delayed(const Duration(milliseconds: 30));
-    }
-  }
-
-  /// Wraps [ability]'s tile in the scripted fight's own anchor — Attack
-  /// always gets 'battle-attack-btn' (user 2026-09-03: now just its own
-  /// entry in the same list, not a separate hardcoded tile), whichever
-  /// ability [firstReal] names (see [_firstRealAbility]) gets
-  /// 'battle-first-ability', and [secondReal] (see [_secondRealAbility])
-  /// gets 'battle-second-ability'. None of these anchors do anything
-  /// outside the tutorial's first fight — [_scriptedBattleAnchor] is what
-  /// actually decides which one is lit.
+  /// Wraps [ability]'s tile in the anchor the coach may light: Attack always
+  /// gets 'battle-attack-btn', and the tile the current lesson points at
+  /// gets 'battle-coach-tile'. The anchors do nothing unless the coach asks.
   Widget _maybeAnchoredAbilityTile(
     AbilityDef ability,
-    AbilityDef? firstReal,
-    AbilityDef? secondReal,
+    String? coachAbilityId,
     Widget tile,
   ) {
     final anchor = ability.id == 'attack'
         ? 'battle-attack-btn'
-        : (firstReal != null && ability.id == firstReal.id
-              ? 'battle-first-ability'
-              : (secondReal != null && ability.id == secondReal.id
-                    ? 'battle-second-ability'
-                    : null));
+        : (coachAbilityId != null && ability.id == coachAbilityId
+              ? 'battle-coach-tile'
+              : null);
     return anchor == null
         ? tile
         : KeyedSubtree(key: IntroSpotlightAnchors.of(anchor), child: tile);
@@ -2707,25 +2336,14 @@ class _BattleScreenState extends State<BattleScreen>
             anchorName: _battleCalloutAnchors[_battleCallout!],
             hint: _battleCalloutHints[_battleCallout!],
             onScrimTap: _advanceBattleCallout,
-            // The HP ring is round, so its own glow frame should be too
-            // (user 2026-09-04: a facet border around the podium's own
-            // circle read as boxing in far more than just the ring).
-            circular: _battleCalloutAnchors[_battleCallout!] == 'battle-hp',
           ),
-        // No onScrimTap — unlike the four explanatory callouts above,
-        // each of these three is a real action the player has to actually
-        // perform (user 2026-09-03's "gescriptet"), not a fact to
-        // dismiss. Held back while a [_scriptInfoHint] is showing (the
-        // beat underneath has usually already advanced by then) so the
-        // two don't glow two different controls at once.
-        if (_scriptInfoHint == null && _scriptedBattleAnchor != null)
+        // The coach's one lit control. No onScrimTap: it is a real action the
+        // player has to perform, not a fact to dismiss.
+        if (_coachStep case final step?)
           IntroSpotlightOverlay(
-            anchorName: _scriptedBattleAnchor!,
-            hint: _scriptedBattleHint,
-            // The type-chart key is round, like the HP ring the four
-            // opening callouts already special-case — a facet border
-            // would box in far more than just the key.
-            circular: _scriptBeat == _ScriptBeat.typeChartPrompt,
+            key: ValueKey('coach-${_coach.cursor}-${step.anchor}'),
+            anchorName: step.anchor,
+            hint: step.hint,
           ),
         // The tutorial's catch fight (pro pass 2026-11-25): it had no guidance
         // at all — the Catch button just sat greyed out until the wild was
@@ -2737,22 +2355,8 @@ class _BattleScreenState extends State<BattleScreen>
             hint: step.$2,
             hintBeside: step.$1 == 'battle-bait-practice',
           ),
-        // A window with NOTHING to press — the enemy's own scripted turn
-        // (user 2026-09-30: "während den Attacken soll der ganze Screen
-        // frei sein (nicht abgedunkelt) aber ich kann nichts anwählen,
-        // bis der nächste Tutorialschritt kommt"): left undimmed so the
-        // hit actually plays out on a clear screen, but still fully dead
-        // — nothing here is a control this beat authored.
-        if (_isFirstBattleTutorial &&
-            _battleCallout == null &&
-            _scriptBeat != null &&
-            _scriptInfoHint == null &&
-            _scriptedBattleAnchor == null)
-          const IntroBlockOverlay(),
-        // The scripted fight's own concept explainers — effectiveness,
-        // miss, buffs, "not very effective", crit (user 2026-09-04) — one
-        // beat's worth of narration, dismissed by tap like the four
-        // opening callouts. Anchored to the HP ring for lack of a more
+        // What the engine just did, explained the first time it happens —
+        // dismissed by tap like the four opening callouts. Anchored to the HP ring for lack of a more
         // specific target; what matters is the text, not the hole.
         if (_scriptInfoHint != null)
           IntroSpotlightOverlay(
@@ -3232,8 +2836,7 @@ class _BattleScreenState extends State<BattleScreen>
             _battleCalloutAnchors[_battleCallout!] == 'battle-actions',
         child: Builder(
           builder: (context) {
-            final firstReal = _firstRealAbility(actor);
-            final secondReal = _secondRealAbility(actor);
+            final coachAbilityId = _coachStep?.abilityId;
             // Cheapest on the left, the dearest on the right (user 2026-12-05).
             final sorted = [...actor.abilities]
               ..sort(
@@ -3246,8 +2849,7 @@ class _BattleScreenState extends State<BattleScreen>
                   Expanded(
                     child: _maybeAnchoredAbilityTile(
                       sorted[i],
-                      firstReal,
-                      secondReal,
+                      coachAbilityId,
                       _abilityBtn(
                         sorted[i].name,
                         _effectiveApCost(sorted[i]),
@@ -3257,6 +2859,17 @@ class _BattleScreenState extends State<BattleScreen>
                         onTap: () {
                           _useAbility(sorted[i]);
                         },
+                        // Your turn, but the AP do not reach: the tile says
+                        // "no" (it used to swallow the tap in silence).
+                        onDenied: myTurn && !_autoBattle
+                            ? () {
+                                Feel.deny();
+                                setState(() {
+                                  _apDenyId = sorted[i].id;
+                                  _apDenyN++;
+                                });
+                              }
+                            : null,
                         ability: sorted[i],
                       ),
                     ),
@@ -3278,7 +2891,7 @@ class _BattleScreenState extends State<BattleScreen>
   // the actor row (portrait, name, level, HP, AP), the ability tiles, an info box
   // for the picked ability — which replaces the long-press sheet — and End turn.
   //
-  // The tutorial's anchors all live here; see [_scriptedBattleAnchor].
+  // The tutorial's anchors all live here; see [_coachStep].
 
   static const double _kTabH = 40;
   static const double _kTileH = 46;
@@ -3302,11 +2915,6 @@ class _BattleScreenState extends State<BattleScreen>
   /// stray tap on another tab during an enemy beat can't hide the lit control.
   _DeckTab get _shownTab {
     if (_engine.needsPlayerSwitch) return _DeckTab.change;
-    if (_isFirstBattleTutorial &&
-        _scriptBeat != null &&
-        _scriptBeat != _ScriptBeat.healItem) {
-      return _DeckTab.attack;
-    }
     return _deckTab;
   }
 
@@ -3325,9 +2933,7 @@ class _BattleScreenState extends State<BattleScreen>
     // Tabs are always browsable — the pages grey their own actions when it is
     // not your turn — except in a forced switch (only Change makes sense) and in
     // the scripted fight, where only the potion beat opens anything.
-    final canTap =
-        !forced &&
-        (!_isFirstBattleTutorial || _scriptBeat == _ScriptBeat.healItem);
+    final canTap = !forced;
     Widget tab(_DeckTab t, IconData icon, String label, {String? anchor}) {
       final on = shown == t;
       Widget button = Pressable(
@@ -3698,19 +3304,12 @@ class _BattleScreenState extends State<BattleScreen>
   /// programmatic `_engine.endTurn()` calls elsewhere (the catch flow, the
   /// scripted debuff beat), which don't advance the script.
   void _endTurn() {
-    final wasBankEndTurn = _scriptBeat == _ScriptBeat.bankEndTurn;
-    if (wasBankEndTurn) {
-      setState(() => _scriptBeat = _ScriptBeat.enemyAlmostKill);
-    }
+    if (_isFirstBattleTutorial) setState(_coach.playerEndedTurn);
     // Captured BEFORE endTurn() advances the queue — by the time it
     // returns, currentActor is already whoever's turn came next.
     final actor = _engine.currentActor;
     _engine.endTurn();
     _relayPvpAction(kind: 'endTurn', actor: actor);
-    // Same reasoning as the tackle/missedAttack cases in [_useAbility]: a
-    // player faster than the enemy can otherwise win the real CTB race for
-    // ITS OWN next turn before the scripted enemyAlmostKill beat ever fires.
-    if (wasBankEndTurn) _forceHandoffToEnemy();
   }
 
   /// Turns the command deck into the bait list (user 2026-10-04: "soll im
@@ -3755,6 +3354,9 @@ class _BattleScreenState extends State<BattleScreen>
     }
   }
 
+  /// When [_applyItemEffect] last played an item's own effect sound.
+  DateTime? _itemCueAt;
+
   void _applyItemEffect(ItemDef chosen, Combatant actor) {
     switch (chosen.kind) {
       case ItemKind.buff:
@@ -3765,6 +3367,11 @@ class _BattleScreenState extends State<BattleScreen>
         // did nothing. A 0 still means "the standard strength" — applySelfBuff
         // resolves it the same way an ability's does.
         actor.applySelfBuff(buff, value: chosen.magnitude);
+        // Same glow and sound as the ability that grants this buff (an item
+        // used to change the bars in silence).
+        Feel.sfx(buff.sfx, volume: 0.9);
+        _itemCueAt = DateTime.now();
+        _addSpriteFx(actor, BattleFxKind.buff, color: const Color(0xFFFFE08A));
         _flashMessage('${chosen.emoji} ${actor.name} — ${buff.name}!');
       case ItemKind.cureStatus:
         // The item's own magnitude IS its reliability (user 2026-09-15's
@@ -3775,6 +3382,7 @@ class _BattleScreenState extends State<BattleScreen>
             _engine.deterministicCombat ||
             _engine.rng.nextDouble() < chosen.magnitude;
         final cured = worked && actor.cureMainStatus(chosen.cureMainStatus);
+        if (cured) _itemCleansed(actor);
         _flashMessage(
           cured
               ? '${chosen.emoji} ${actor.name} is cured!'
@@ -3785,6 +3393,7 @@ class _BattleScreenState extends State<BattleScreen>
             _engine.deterministicCombat ||
             _engine.rng.nextDouble() < chosen.magnitude;
         final cleansed = worked && actor.clearSecondaryDebuffs();
+        if (cleansed) _itemCleansed(actor);
         _flashMessage(
           cleansed
               ? '${chosen.emoji} ${actor.name} is cleansed!'
@@ -3796,36 +3405,29 @@ class _BattleScreenState extends State<BattleScreen>
           (actor.maxHp - actor.hp).toDouble(),
         ).round();
         actor.hp = (actor.hp + heal).clamp(0, actor.maxHp).toInt();
+        // The healing ability's own sound and rising glow (was silent).
+        Feel.sfx(Sfx.heal, volume: 0.9);
+        _itemCueAt = DateTime.now();
+        _addSpriteFx(actor, BattleFxKind.heal);
         _flashMessage('${chosen.emoji} ${actor.name} +$heal HP');
     }
-    if (_scriptBeat == _ScriptBeat.healItem) {
-      // Scripted for THIS fight only: the cutscene sets AP directly rather
-      // than going through _engine.useItem, so a low roll can never block
-      // the next authored beat (user 2026-09-03: "unabhängig von den
-      // tatsächlichen Werten") — it happens to spend the exact same
-      // [kItemApCost] the real rule below now also charges (user
-      // 2026-09-05), so the two no longer diverge, they just take different
-      // paths to it.
-      actor.ap = math.max(0, actor.ap - kItemApCost);
-      // "9 regeneriert" (user 2026-09-04) tops the starter right back up to
-      // full regardless of the real potion's own formula — same fakery as
-      // every other forced HP number in this fight.
-      actor.hp = actor.maxHp;
-      _ensureApFor(_ScriptBeat.missedAttack);
-      setState(() {
-        _deckTab = _DeckTab.attack;
-        _scriptBeat = _ScriptBeat.missedAttack;
-        _scriptInfoHint =
-            'Items cost AP too — always 1, no matter which '
-            'one you use.';
-      });
-    } else {
+    {
       // Using an item always costs a flat kItemApCost AP (user 2026-09-05) —
       // the turn stays open for whatever's left, exactly like an ability.
       _engine.useItem(actor);
+      if (_isFirstBattleTutorial) _coach.playerUsedItem();
       // Back to the moves: the potion is the setup, the attack is the point.
       setState(() => _deckTab = _DeckTab.attack);
     }
+  }
+
+  /// A remedy that worked: the cleanse sweep plus the soft buff chime. Marks
+  /// the status as already gone so [_detectStatusEnds] does not sweep twice.
+  void _itemCleansed(Combatant actor) {
+    _statusLast[actor.id] = actor.mainStatus;
+    Feel.sfx(Sfx.buff, volume: 0.8);
+    _itemCueAt = DateTime.now();
+    _addSpriteFx(actor, BattleFxKind.cleanse);
   }
 
   /// Maps an item's buff stat onto the engine's self-buff (rage=attack,
@@ -3938,9 +3540,7 @@ class _BattleScreenState extends State<BattleScreen>
     final held = _usableItems();
     // Every item costs a flat [kItemApCost] (user 2026-09-05); the scripted
     // potion beat is paid for by the script itself.
-    final canPay =
-        _myTurn &&
-        (actor.ap >= kItemApCost || _scriptBeat == _ScriptBeat.healItem);
+    final canPay = _myTurn && actor.ap >= kItemApCost;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -4622,12 +4222,8 @@ class _BattleScreenState extends State<BattleScreen>
                 _typeChartButton(),
                 const SizedBox(width: 6),
                 // Same tint as the other deck buttons (user request); the ✔ marks
-                // it on. Disabled for the tutorial's scripted first fight (user:
-                // "der auto button funktioniert während des tutorials, was alles
-                // zerstört") — AUTO hands the PLAYER's own turns to
-                // performAutoAction(), the real, un-scripted AI, which the whole
-                // authored beat sequence (and its HP=12/scriptedNextHit numbers)
-                // assumes never runs here.
+                // it on. Off in the tutorial's first fight: AUTO would play the
+                // very turns the coach is teaching.
                 _autoButton(
                   // Off in PvP (user 2026-09-15): AUTO hands the player's own
                   // turns to performAutoAction(), the local PvE AI — meaningless
@@ -4656,50 +4252,17 @@ class _BattleScreenState extends State<BattleScreen>
   // MOVED to the top bar as a round key (user 2026-09-21: "Typecharte woanders
   // platzieren, so dass die Beschreibung der Fähigkeiten mehr Platz hat") — the
   // strip under the deck took a row of height the ability text needs.
-  Widget _typeChartButton() {
-    final tutorial = _scriptBeat == _ScriptBeat.typeChartPrompt;
-    final key = _glassKey(
-      Icons.hexagon_outlined,
-      'Type chart',
-      tutorial ? _openTypeChartFromTutorial : _openTypeChart,
-    );
-    // Tagged only while it is actually the lit control — see
-    // [_ScriptBeat.typeChartPrompt]'s own doc comment.
-    return tutorial
-        ? KeyedSubtree(
-            key: IntroSpotlightAnchors.of('battle-typechart-btn'),
-            child: key,
-          )
-        : key;
-  }
+  Widget _typeChartButton() =>
+      _glassKey(Icons.hexagon_outlined, 'Type chart', _openTypeChart);
 
-  /// Outside the scripted first fight's own [typeChartPrompt] beat (which
-  /// goes through [_openTypeChartFromTutorial] instead), this is still the
-  /// ONLY way into the chart during any other battle fought while the guided
-  /// intro hasn't finished yet (the second node, say) — [IntroStep.secondNode]
-  /// is `introStep.isActive` same as every earlier step. The banner there
-  /// too (user 2026-10-01: "wenn der type chart geöffnet wird während des
-  /// tutorials, bitte ein Text einblenden, welcher erklärt..."), with no
-  /// script beat to advance afterwards — closing it is simply closing it.
+  /// The chart, with the tutorial's own banner while the guided intro still
+  /// runs (user 2026-10-01: "wenn der type chart geöffnet wird während des
+  /// tutorials, bitte ein Text einblenden, welcher erklärt...").
   void _openTypeChart() => showTypeChart(
     context,
     initial: _target?.element,
     tutorialBanner: SettlementController().introStep.isActive,
   );
-
-  /// Closing the chart (however that happens — there is no separate
-  /// dismiss to wait for) is what carries the tutorial on to bankEndTurn
-  /// (user 2026-09-30: "Dann muss der User das Menü wieder schliessen und
-  /// das Tutorial geht weiter").
-  Future<void> _openTypeChartFromTutorial() async {
-    await showTypeChart(
-      context,
-      initial: _target?.element,
-      tutorialBanner: true,
-    );
-    if (!mounted || _scriptBeat != _ScriptBeat.typeChartPrompt) return;
-    setState(() => _scriptBeat = _ScriptBeat.bankEndTurn);
-  }
 
   /// A round key on the arena itself: dark glass with a white glyph, so it reads
   /// on grass, stone or a region's own art alike. Null [onTap] = dead.
@@ -4722,24 +4285,6 @@ class _BattleScreenState extends State<BattleScreen>
           ),
         ),
       );
-
-  /// The initiative bar's own order during the scripted first fight — strict
-  /// alternation, matching what the script actually forces turn to turn
-  /// (user 2026-10-01: "die Zugreihenfolge während des tutorials an die
-  /// Fakereihenfolge anpassen"). [CombatEngine.forecast] predicts off real
-  /// speed, which the script overrides every turn via [_forceHandoffToEnemy]
-  /// / `forceActing` (see [_useAbility] and [_runScriptedEnemyBeat]) — the
-  /// bar showed that real prediction regardless, so a starter faster than
-  /// its counter-picked opponent could show itself two turns running right
-  /// before the engine forced the alternation the script actually plays out.
-  List<Combatant> _tutorialForecast(int count) {
-    final me = _engine.activePlayer;
-    final foe = _engine.activeEnemy;
-    if (me == null || foe == null) return _engine.forecast(count);
-    final first = _engine.currentActor;
-    final second = first == me ? foe : me;
-    return [for (var i = 0; i < count; i++) i.isEven ? first : second];
-  }
 
   // ── Turn order (CTB queue) ────────────────────────────────
   /// Who acts next, as faceted cards between Flee and AUTO (redesign
@@ -4777,9 +4322,7 @@ class _BattleScreenState extends State<BattleScreen>
       // strip before its predecessor's animation was actually done, which is
       // the same premature reveal the acting-glow fix addressed for the
       // sprites themselves, just on this bar instead.
-      List<Combatant> computeOrder() => _isFirstBattleTutorial
-          ? _tutorialForecast(fit)
-          : _engine.forecast(fit);
+      List<Combatant> computeOrder() => _engine.forecast(fit);
       final order = _presenting
           ? (_lastSettledOrder ??= computeOrder())
           : (_lastSettledOrder = computeOrder());
@@ -5186,6 +4729,8 @@ class _BattleScreenState extends State<BattleScreen>
       // (battle FX pass 2026-12-06) — and shows the health as of the moment
       // the blow LANDS, not the instant the engine resolved it.
       BattleHpBar(
+        // A monster that merely changes slot keeps its bar still.
+        identity: c.id,
         hp: _shownHp(c),
         maxHp: c.maxHp,
         colorOf: _hpColor,
@@ -5649,7 +5194,10 @@ class _BattleScreenState extends State<BattleScreen>
                 Positioned(
                   left: 0,
                   right: 0,
-                  top: -22 + math.sin(_idle.value * 2 * math.pi * 2) * 3,
+                  // The enemy rank sits right under the top bar, which hid
+                  // the arrow's upper half — it hovers lower there (user
+                  // 2026-12-10).
+                  top: -6.0 + math.sin(_idle.value * 2 * math.pi * 2) * 3,
                   child: IgnorePointer(
                     child: Center(
                       child: CustomPaint(
@@ -5942,82 +5490,55 @@ class _BattleScreenState extends State<BattleScreen>
   /// itself, and truncates each to one line besides).
   Future<void> _openFullLog() async {
     // A cream sheet in the kit's paper, like every other sheet in the app.
-    await showModalBottomSheet<void>(
+    // The kit's framed dialog (user 2026-12-10: the log was still in the old
+    // style) — the same wall under a roof as every other popup.
+    await showDialog<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (sheetCtx) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(sheetCtx).size.height * 0.88,
-          ),
-          child: uiSurface(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Battle log',
-                    style: Ui.title(size: 15).copyWith(color: UiPalette.text),
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    height: 1,
-                    color: UiPalette.tan.withValues(alpha: 0.55),
-                  ),
-                  const SizedBox(height: 6),
-                  Flexible(
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: _log.length,
-                      itemBuilder: (_, i) {
-                        final idx = _log.length - 1 - i; // newest first
-                        final line = _log[idx];
-                        final newest = i == 0;
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (line.iconUrl != null) ...[
-                                ClipRRect(
-                                  borderRadius: vr(3),
-                                  child: Image.network(
-                                    line.iconUrl!,
-                                    width: 16,
-                                    height: 16,
-                                    fit: BoxFit.cover,
-                                    cacheWidth: decodeWidthFor(context, 16),
-                                    errorBuilder: (_, _, _) =>
-                                        const SizedBox(width: 16, height: 16),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                              ],
-                              Expanded(
-                                child: Text(
-                                  line.text,
-                                  style: Ui.label(size: 12).copyWith(
-                                    color: newest
-                                        ? UiPalette.text
-                                        : UiPalette.textSoft,
-                                    fontWeight: newest
-                                        ? FontWeight.w400
-                                        : FontWeight.w400,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+      builder: (dlgCtx) => KitDialog(
+        title: 'Battle log',
+        maxWidth: 560,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: _log.length,
+            itemBuilder: (_, i) {
+              final idx = _log.length - 1 - i; // newest first
+              final line = _log[idx];
+              final newest = i == 0;
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (line.iconUrl != null) ...[
+                      ClipRRect(
+                        borderRadius: vr(3),
+                        child: Image.network(
+                          line.iconUrl!,
+                          width: 16,
+                          height: 16,
+                          fit: BoxFit.cover,
+                          cacheWidth: decodeWidthFor(context, 16),
+                          errorBuilder: (_, _, _) =>
+                              const SizedBox(width: 16, height: 16),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Expanded(
+                      child: Text(
+                        line.text,
+                        style: Ui.label(size: 12).copyWith(
+                          color: newest ? kInk : kInkSoft,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
+                  ],
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -6054,6 +5575,7 @@ class _BattleScreenState extends State<BattleScreen>
     required CreatureElement element,
     required bool enabled,
     required VoidCallback onTap,
+    VoidCallback? onDenied,
     AbilityDef? ability,
     bool selected = false,
   }) {
@@ -6135,69 +5657,74 @@ class _BattleScreenState extends State<BattleScreen>
 
     return SizedBox(
       height: _kTileH,
-      child: Pressable(
-        onTap: enabled ? onTap : null,
-        // Long press PICKS the tile for the deck's info box (it used to open a
-        // sheet over the fight).
-        // Off in the tutorial's scripted fight (user 2026-11-30).
-        onLongPress: ability == null || _isFirstBattleTutorial
-            ? null
-            : () => setState(() => _infoAbilityId = ability.id),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned.fill(child: tile),
-            // The picked tile wears an ink frame — the one the info box speaks
-            // about.
-            if (selected)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: vr(10),
-                      border: Border.all(color: UiPalette.gold, width: 2),
+      child: FxNudge(
+        trigger: ability != null && ability.id == _apDenyId ? _apDenyN : 0,
+        child: Pressable(
+          onTap: enabled ? onTap : onDenied,
+          // Long press PICKS the tile for the deck's info box (it used to open a
+          // sheet over the fight).
+          onLongPress: ability == null
+              ? null
+              : () => setState(() => _infoAbilityId = ability.id),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(child: tile),
+              // The picked tile wears an ink frame — the one the info box speaks
+              // about.
+              if (selected)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: vr(10),
+                        border: Border.all(color: UiPalette.gold, width: 2),
+                      ),
+                    ),
+                  ),
+                ),
+              // THE COST, in the corner it is cut from. Yellow, and a bit
+              // bigger (user 2026-08-29: "Die Ecke, welche anzeigt, wieviel AP
+              // eine Aktion kostet, soll gelb sein und ein bisschen grösser")
+              // — AP is the one number every move choice hinges on, so it gets
+              // the app's own "important number" colour instead of a low-
+              // contrast dark chip.
+              Positioned(
+                top: 0,
+                right: 0,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(8, 3, 7, 4),
+                  decoration: ShapeDecoration(
+                    color: enabled
+                        ? UiPalette.gold
+                        : UiPalette.tan.withValues(alpha: 0.28),
+                    shape: const VoxelShape(notch: 1),
+                  ),
+                  child: Text(
+                    '$ap',
+                    style: Ui.value(size: 13).copyWith(
+                      color: enabled
+                          ? const Color(0xFF1A1300)
+                          : UiPalette.textFaint,
+                      fontWeight: FontWeight.w400,
                     ),
                   ),
                 ),
               ),
-            // THE COST, in the corner it is cut from. Yellow, and a bit
-            // bigger (user 2026-08-29: "Die Ecke, welche anzeigt, wieviel AP
-            // eine Aktion kostet, soll gelb sein und ein bisschen grösser")
-            // — AP is the one number every move choice hinges on, so it gets
-            // the app's own "important number" colour instead of a low-
-            // contrast dark chip.
-            Positioned(
-              top: 0,
-              right: 0,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(8, 3, 7, 4),
-                decoration: ShapeDecoration(
-                  color: enabled
-                      ? UiPalette.gold
-                      : UiPalette.tan.withValues(alpha: 0.28),
-                  shape: const VoxelShape(notch: 1),
-                ),
-                child: Text(
-                  '$ap',
-                  style: Ui.value(size: 13).copyWith(
-                    color: enabled
-                        ? const Color(0xFF1A1300)
-                        : UiPalette.textFaint,
-                    fontWeight: FontWeight.w400,
+              if (effColor != null)
+                Positioned(
+                  bottom: 3,
+                  right: 3,
+                  child: CustomPaint(
+                    size: const Size(14, 14),
+                    painter: _EffectivenessArrow(
+                      color: effColor,
+                      up: mult > 1.0,
+                    ),
                   ),
                 ),
-              ),
-            ),
-            if (effColor != null)
-              Positioned(
-                bottom: 3,
-                right: 3,
-                child: CustomPaint(
-                  size: const Size(14, 14),
-                  painter: _EffectivenessArrow(color: effColor, up: mult > 1.0),
-                ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -6393,157 +5920,151 @@ class _BattleScreenState extends State<BattleScreen>
   Widget _victoryPage(BattleStars? stars) {
     final foes = _engine.enemies.length;
     Widget heading(String t) => UiHeading(title: t);
-    return Container(
-      color: Colors.black.withValues(alpha: 0.6),
-      padding: const EdgeInsets.all(10),
-      alignment: Alignment.center,
-      child: uiCard(
-        padding: const EdgeInsets.all(14),
+    // A SCREEN of its own, not a popup over the fight (user 2026-12-10): the
+    // kit's menu frame, opaque, with the verdict and the spoils in cards.
+    return MenuScaffold(
+      title: 'Victory!',
+      showClose: false,
+      child: Center(
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: SizedBox(
             width: 860,
-            height: 372,
+            height: 340,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // ── The verdict ──
                 SizedBox(
                   width: 260,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Text(
-                        'Victory!',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w400,
-                          color: UiPalette.text,
+                  child: uiCard(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (stars != null)
+                          Expanded(child: _starsPanel(stars))
+                        else
+                          Expanded(
+                            child: Center(
+                              child: Text(
+                                'Defeated $foes ${foes == 1 ? 'foe' : 'foes'}',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w400,
+                                  color: UiPalette.textSoft,
+                                ),
+                              ),
+                            ),
+                          ),
+                        GoldButton(
+                          'Continue',
+                          height: 44,
+                          fontSize: 15,
+                          onTap: _continueTap(CombatOutcome.victory),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      if (stars != null)
-                        Expanded(child: _starsPanel(stars))
-                      else
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                // ── The team, the level-ups, the unlocks ──
+                Expanded(
+                  child: uiCard(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        heading(
+                          stars != null
+                              ? 'Your team · $foes ${foes == 1 ? 'foe' : 'foes'} defeated'
+                              : 'Your team',
+                        ),
+                        const SizedBox(height: 8),
+                        // The tiles keep their size and the row shrinks as a whole
+                        // for a big party, instead of wrapping onto a second line.
+                        SizedBox(
+                          height: monsterTileHeight(context) + 22,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (final p in _engine.players) ...[
+                                  _victoryCreatureTile(p),
+                                  const SizedBox(width: 10),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0, end: 1),
+                          duration: const Duration(milliseconds: 900),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, v, _) => RecessBar(
+                            value: v,
+                            color: UiPalette.gold,
+                            height: 10,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        // Whatever is left: level-ups, then unlocks — scaled down
+                        // to fit rather than scrolled.
                         Expanded(
-                          child: Center(
-                            child: Text(
-                              'Defeated $foes ${foes == 1 ? 'foe' : 'foes'}',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w400,
-                                color: UiPalette.textSoft,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.topLeft,
+                            child: SizedBox(
+                              width: 560,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (_levelUps.isNotEmpty) ...[
+                                    heading('Level up'),
+                                    const SizedBox(height: 6),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 6,
+                                      children: [
+                                        for (
+                                          var i = 0;
+                                          i < _levelUps.length;
+                                          i++
+                                        )
+                                          SizedBox(
+                                            width: 272,
+                                            child: _levelUpCard(
+                                              _levelUps[i],
+                                              i,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                  ],
+                                  if (widget.victoryRewards.isNotEmpty) ...[
+                                    heading('Unlocked'),
+                                    // The resource tiles of the other screens.
+                                    const SizedBox(height: 4),
+                                    Wrap(
+                                      spacing: 10,
+                                      runSpacing: 6,
+                                      children: [
+                                        for (final r in widget.victoryRewards)
+                                          _victoryRewardTile(r),
+                                      ],
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
                           ),
                         ),
-                      GoldButton(
-                        'Continue',
-                        height: 44,
-                        fontSize: 15,
-                        onTap: _continueTap(CombatOutcome.victory),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 20),
-                // ── The team, the level-ups, the unlocks ──
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      heading(
-                        stars != null
-                            ? 'Your team · $foes ${foes == 1 ? 'foe' : 'foes'} defeated'
-                            : 'Your team',
-                      ),
-                      const SizedBox(height: 8),
-                      // The tiles keep their size and the row shrinks as a whole
-                      // for a big party, instead of wrapping onto a second line.
-                      SizedBox(
-                        height: monsterTileHeight(context) + 22,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              for (final p in _engine.players) ...[
-                                _victoryCreatureTile(p),
-                                const SizedBox(width: 10),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0, end: 1),
-                        duration: const Duration(milliseconds: 900),
-                        curve: Curves.easeOutCubic,
-                        builder: (context, v, _) => RecessBar(
-                          value: v,
-                          color: UiPalette.gold,
-                          height: 10,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      // Whatever is left: level-ups, then unlocks — scaled down
-                      // to fit rather than scrolled.
-                      Expanded(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.topLeft,
-                          child: SizedBox(
-                            width: 560,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (_levelUps.isNotEmpty) ...[
-                                  heading('Level up'),
-                                  const SizedBox(height: 6),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 6,
-                                    children: [
-                                      for (var i = 0; i < _levelUps.length; i++)
-                                        SizedBox(
-                                          width: 272,
-                                          child: _levelUpCard(_levelUps[i], i),
-                                        ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 8),
-                                ],
-                                if (widget.victoryRewards.isNotEmpty) ...[
-                                  heading('Unlocked'),
-                                  const SizedBox(height: 4),
-                                  Wrap(
-                                    spacing: 16,
-                                    runSpacing: 2,
-                                    children: [
-                                      for (final r in widget.victoryRewards)
-                                        SizedBox(
-                                          width: 272,
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              vertical: 3,
-                                            ),
-                                            child: r.buildingId != null
-                                                ? _victoryBuildingRow(r)
-                                                : _victoryPlainRow(r),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -7010,6 +6531,24 @@ class _BattleScreenState extends State<BattleScreen>
   // says it mirrors battle_prep_screen.dart's _buildingRewardRow/
   // _plainRewardRow; the glyph size had drifted by 1px from what it claims
   // to copy.
+  /// One unlock as the same [PopTile] the resource screens use: the picture
+  /// (the building's own, or the glyph), the name, and the count.
+  Widget _victoryRewardTile(RewardLine r) {
+    final m = RegExp(r'^(\d+)× (.*)$').firstMatch(r.text);
+    final count = m == null ? '' : '×${m.group(1)}';
+    final name = (m?.group(2) ?? r.text).replaceFirst('New building: ', '');
+    return PopTile(
+      width: 170,
+      artSize: 88,
+      nameSize: 14,
+      art: r.buildingId != null
+          ? BuildingIcon(defId: r.buildingId, emoji: r.emoji, size: 88)
+          : Center(child: Text(r.emoji, style: const TextStyle(fontSize: 52))),
+      name: name,
+      line: count,
+    );
+  }
+
   Widget _victoryPlainRow(RewardLine r) =>
       _unlockRow(Text(r.emoji, style: const TextStyle(fontSize: 16)), r.text);
 

@@ -1,0 +1,7 @@
+catch after1  dials=-
+hunter lv | P(one Attack from a full-HP hunter kills a full-HP find) | P(lands in band without kill) | by rarity kill
+Lv 1 | 3% | 23% | common 4% rare 3% uncommon 1% epic 3%
+Lv 3 | 5% | 24% | rare 5% common 6% uncommon 1% epic 5%
+Lv 5 | 7% | 27% | common 9% uncommon 1% rare 6% epic 2%
+Lv 8 | 9% | 29% | common 11% uncommon 2% rare 10% epic 7%
+Lv10 | 13% | 32% | common 16% uncommon 5% rare 13% epic 8%

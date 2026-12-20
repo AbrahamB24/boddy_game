@@ -297,7 +297,7 @@ from building_mockups_townhouse import register as _register_town  # noqa: E402
 _register_town(CONCEPTS, SIZES, sys.modules[__name__])
 from building_mockups_townhouse2 import register as _register_town2  # noqa: E402
 _register_town2(CONCEPTS, SIZES, sys.modules[__name__])
-for _m in ('building_mockups_era1_a', 'building_mockups_era1_b', 'building_mockups_era1_c', 'building_mockups_era1_d', 'building_mockups_crates', 'building_mockups_crates2'):
+for _m in ('building_mockups_era1_a', 'building_mockups_era1_b', 'building_mockups_era1_c', 'building_mockups_era1_d', 'building_mockups_townhouse3', 'building_mockups_crates', 'building_mockups_crates2', 'building_mockups_statues'):
     try:
         __import__(_m).register(CONCEPTS, SIZES, sys.modules[__name__])
     except ImportError as _e:

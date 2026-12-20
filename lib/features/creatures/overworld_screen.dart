@@ -182,15 +182,15 @@ class _OverworldScreenState extends State<OverworldScreen> {
               const IntroSpotlightOverlay(
                 anchorName: 'overworld-node-1',
                 hint:
-                    'This is your path of battles — tap the first one to '
-                    'begin.',
+                    'Battles run along this path, one after another. '
+                    'Start with the first.',
               ),
             // The last guided battle used to open on an undimmed, unguided
             // map (pro pass 2026-11-25) — same one-lit-control rule as battle 1.
             if (_settlement.introStep == IntroStep.secondNode)
               const IntroSpotlightOverlay(
                 anchorName: 'overworld-fight',
-                hint: 'Tap Fight to start battle 2.',
+                hint: 'Tap Fight to begin battle 2.',
                 hintBeside: true,
               ),
           ],
@@ -500,7 +500,11 @@ class _OverworldScreenState extends State<OverworldScreen> {
     return spawnPathBattle(
       area,
       node.battleNumber,
-      statScale: guaranteedWin ? kJumpstartEnemyStatMult : 1.0,
+      statScale: !guaranteedWin
+          ? 1.0
+          : (node.battleNumber == 2
+                ? kJumpstartSecondNodeStatMult
+                : kJumpstartEnemyStatMult),
     );
   }
 

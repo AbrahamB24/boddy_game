@@ -75,6 +75,7 @@ final Map<int, String> _iconKeys = {
   Icons.bolt.codePoint: 'bolt',
   Icons.flash_on.codePoint: 'bolt',
   Icons.shield.codePoint: 'shield',
+  Icons.fitness_center.codePoint: 'statTrainer', // Training (the gold whistle, as in the stats)
   Icons.schedule.codePoint: 'clock',
   Icons.hourglass_bottom.codePoint: 'hourglass',
   Icons.hourglass_top.codePoint: 'hourglass',
@@ -163,7 +164,13 @@ final Map<int, String> _iconKeys = {
 
 
 /// Asset path of the icon for [key].
-String gameIconAsset(String key) => 'assets/images/icons/$key.webp';
+String gameIconAsset(String key) =>
+    'assets/images/icons/${key == 'egg' ? kVoxelEggIcon : key}.webp';
+
+/// The generic egg icon (🥚, Icons.egg) is the voxel egg of the hatchery, not
+/// the old 24 px pixel egg (user 2026-12-05). It is a 320 px render, so it is
+/// scaled smoothly and decoded small, unlike the 24 px pixel icons.
+const String kVoxelEggIcon = 'egg_base';
 
 /// How much larger than its layout box a picture is painted. The sprites keep
 /// a little margin (outline, shadow, extrusion), and at 16-24 dp they read
@@ -197,7 +204,8 @@ class GameIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final box = boxSize(size);
-    final crisp = size >= 20;
+    final isEgg = name == 'egg';
+    final crisp = size >= 20 && !isEgg;
     return SizedBox(
       width: box,
       height: box,
@@ -205,6 +213,8 @@ class GameIcon extends StatelessWidget {
         gameIconAsset(name),
         width: box,
         height: box,
+        // 320 px source: decode near display size (x3 for sharp scaling).
+        cacheWidth: isEgg ? (box * 3).round() : null,
         filterQuality: crisp ? FilterQuality.none : FilterQuality.medium,
         isAntiAlias: !crisp,
         semanticLabel: semanticLabel,

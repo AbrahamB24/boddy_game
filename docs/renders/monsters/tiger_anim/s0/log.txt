@@ -1,0 +1,20 @@
+C:\Users\hirschi\Documents\GitHub\boddy_game\tool\blender\tiger_anim.py:68: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  if not m.use_nodes:
+00:10.047  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:18.485  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\s0\c_idle_0.1500.png'
+00:26.172  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\s0\c_idle_0.3500.png'
+00:33.516  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\s0\c_idle_0.5400.png'
+00:41.125  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\s0\c_idle_0.7000.png'
+00:48.516  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\s0\c_attack_0.4200.png'
+00:55.797  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\tiger_anim\s0\c_walk_0.1250.png'
+painted: faces 3792, stripe 1004, cream 892
+painted: faces 5682, stripe 949, cream 1576
+painted: faces 728, stripe 235, cream 244
+painted: faces 1062, stripe 221, cream 95
+painted: faces 1388, stripe 327, cream 88
+painted: faces 1064, stripe 204, cream 229
+painted: faces 1394, stripe 288, cream 169
+PARTS [('vox_body', 3794), ('vox_head', 5682), ('vox_jaw', 910), ('vox_tail', 730), ('vox_eye_p', 298), ('vox_ear_p', 736), ('vox_legf_p', 1064), ('vox_legh_p', 1389), ('vox_eye_n', 294), ('vox_ear_n', 738), ('vox_legf_n', 1066), ('vox_legh_n', 1394)]
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

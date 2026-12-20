@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:boddygame/features/common/widgets/empty_monster_slot.dart';
 import 'package:boddygame/features/creatures/breeding_screen.dart';
 import 'package:boddygame/features/creatures/hatchery_screen.dart';
 import 'package:boddygame/features/creatures/models/creature_enums.dart';
@@ -16,7 +17,7 @@ import 'package:boddygame/features/common/widgets/recess_bar.dart';
 // 1 "Breite Waage") the tiles stand at the left and right edge with the
 // 14-row table between them — this pins that it renders at a legible
 // size, not shrunk, and every row still fits (no horizontal overflow either).
-void main() {
+void main() {
   final def = SpeciesDef(
     id: 'pair_layout_test',
     name: 'Pairling',
@@ -60,7 +61,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 200));
 
     // Fill slot A, then slot B.
-    await t.tap(find.text('Choose').first);
+    await t.tap(find.byType(EmptyMonsterSlot).first);
     await t.pumpAndSettle();
     await t.tap(find.text('ParentA'));
     await t.pumpAndSettle();
@@ -68,7 +69,7 @@ void main() {
     await t.tap(find.text('Choose this parent'));
     await t.pumpAndSettle();
 
-    await t.tap(find.text('Choose').first);
+    await t.tap(find.byType(EmptyMonsterSlot).first);
     await t.pumpAndSettle();
     await t.tap(find.text('ParentB'));
     await t.pumpAndSettle();
@@ -112,14 +113,14 @@ void main() {
       );
       await t.pump(const Duration(milliseconds: 200));
 
-      await t.tap(find.text('Choose').first);
+      await t.tap(find.byType(EmptyMonsterSlot).first);
       await t.pumpAndSettle();
       await t.tap(find.text('ParentA'));
       await t.pumpAndSettle();
       // Preview-then-confirm (2026-10-05 picker unification).
       await t.tap(find.text('Choose this parent'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Choose').first);
+      await t.tap(find.byType(EmptyMonsterSlot).first);
       await t.pumpAndSettle();
       await t.tap(find.text('ParentB'));
       await t.pumpAndSettle();
@@ -134,8 +135,9 @@ void main() {
       // and nothing is scaled at the app's own landscape size — the old
       // panel rendered them at 12 px or less.
       expect(t.getSize(geneValue.first).height, greaterThanOrEqualTo(15));
-      // The matings live in a chip in the foot row now, not a column.
-      expect(find.text('No pair mating'), findsOneWidget);
+      // The matings live in a chip in the foot row, and only while something
+      // is mating — an empty "No pair mating" chip said nothing and is gone.
+      expect(find.text('No pair mating'), findsNothing);
       expect(
         find.ancestor(of: geneValue.first, matching: find.byType(FittedBox)),
         findsNothing,

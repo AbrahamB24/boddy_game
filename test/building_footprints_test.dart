@@ -28,16 +28,7 @@ void main() {
       // 3x3 = 9 rather than beating it.
       expect(_cells('small_house'), lessThanOrEqualTo(_cells('small_wood_camp')));
       expect(_cells('small_house'), lessThan(_cells('small_quarry')));
-      expect(_cells('large_house'), lessThan(_cells('large_stone_camp')));
       expect(_cells('large_house'), lessThan(_cells('castle')));
-    });
-
-    test('the upgrade of a worksite is bigger than the worksite', () {
-      expect(_cells('large_wood_camp'), greaterThan(_cells('small_wood_camp')));
-      // The stone pair too, since the rebuilt models (user 2026-11-03): the
-      // small quarry is 3 x 3 = 9, the large stone camp 5 x 4 = 20. (From
-      // 2026-08-23 until then the small quarry was the wider 5 x 4.)
-      expect(_cells('large_stone_camp'), greaterThan(_cells('small_quarry')));
     });
 
     test('only buildings that need no YARD take no more ground than a '
@@ -73,7 +64,7 @@ void main() {
           .map((d) => d.id)
           .toSet();
       expect(smaller, {'road'});
-      for (final id in ['scout_post', 'warehouse', 'smokehouse']) {
+      for (final id in ['scout_post']) {
         expect(_cells(id), equals(_cells('small_house')), reason: id);
       }
       expect(_cells('road'), lessThan(_cells('small_house')));
@@ -89,9 +80,10 @@ void main() {
       expect(bigger, isEmpty);
     });
 
-    test('the longhouse is long, not just large', () {
+    test('the Large House (3 x 3 townhouse, 2026-12-20) is bigger than the Small House', () {
       final d = kFallbackBuildingDefs['large_house']!;
-      expect(d.gridH, greaterThanOrEqualTo(d.gridW * 2));
+      final s = kFallbackBuildingDefs['small_house']!;
+      expect(d.gridW * d.gridH, greaterThan(s.gridW * s.gridH));
     });
   });
 

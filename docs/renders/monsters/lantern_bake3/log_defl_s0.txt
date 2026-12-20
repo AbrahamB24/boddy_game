@@ -1,0 +1,5 @@
+DEFLICKER back:idle                pixels changed 105071
+DEFLICKER front:idle               pixels changed 103770
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

@@ -158,12 +158,7 @@ class ResourceShelves extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          sectionLabel(
-            era == null
-                ? 'Gold'
-                : 'Era ${romanNumeral(era)}${era == current ? ' · now' : ''}',
-          ),
-          const SizedBox(height: 8),
+          // No "Gold" / "Era N" captions (user 2026-12-06).
           LayoutBuilder(
             builder: (context, c) {
               const gap = 5.0;
@@ -314,17 +309,35 @@ class ResourceBoxTile extends StatelessWidget {
           ),
           name: resourceName(id),
           line: shortNumber(amount),
-          footer: Column(
-            mainAxisSize: MainAxisSize.min,
+          // Stock and hourly rate side by side (user 2026-12-06).
+          lineWidget: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             children: [
+              Flexible(
+                child: Text(
+                  shortNumber(amount),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Ui.value(size: 12).copyWith(color: UiPalette.textSoft),
+                ),
+              ),
+              const SizedBox(width: 6),
               Text(
                 ResourceTile._rateText(rate) == '–'
                     ? '–'
                     : '${ResourceTile._rateText(rate)}/h',
+                maxLines: 1,
                 style: Ui.dim(
                   size: 10,
                 ).copyWith(color: rateColor, fontWeight: FontWeight.w400),
               ),
+            ],
+          ),
+          footer: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               if (cap > 0) ...[
                 const SizedBox(height: 3),
                 RecessBar(

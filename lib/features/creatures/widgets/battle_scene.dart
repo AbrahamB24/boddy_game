@@ -111,7 +111,10 @@ class BattleScene extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: RadialGradient(
                   radius: 1.1,
-                  colors: [Colors.transparent, UiPalette.well.withValues(alpha: 0.55)],
+                  colors: [
+                    Colors.transparent,
+                    UiPalette.well.withValues(alpha: 0.55),
+                  ],
                   stops: const [0.55, 1.0],
                 ),
               ),
@@ -157,10 +160,7 @@ class _ArenaGroundState extends State<_ArenaGround> {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-    child: CustomPaint(
-      painter: _ArenaGroundPainter(_art),
-      size: Size.infinite,
-    ),
+    child: CustomPaint(painter: _ArenaGroundPainter(_art), size: Size.infinite),
   );
 }
 
@@ -332,7 +332,12 @@ class _ArenaGroundPainter extends CustomPainter {
 
     // The ground: the map's own swatch, tiled. Mirrored at the seams so the
     // repeat leaves no line, at about the zoom the map is usually seen at.
-    final k = 0.5 * (h / 360).clamp(0.7, 1.4); // tile density = the original 256 px per cell
+    final k =
+        0.5 *
+        (h / 360).clamp(
+          0.7,
+          1.4,
+        ); // tile density = the original 256 px per cell
     final shader = ImageShader(
       a.grass,
       TileMode.mirror,

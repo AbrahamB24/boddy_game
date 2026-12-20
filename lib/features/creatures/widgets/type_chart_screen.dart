@@ -4,9 +4,12 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../../../core/theme/ui_kit.dart';
 import '../../../core/theme/ui_theme.dart';
+import '../../../core/ui/motion.dart' show FxSwap;
 import '../../../core/ui/pressable.dart';
 import '../models/creature_enums.dart';
 import '../../../core/theme/voxel_kit.dart' show vr;
+import '../../../core/theme/game_icon_data.dart' show kEmojiToIcon;
+import '../../../core/theme/voxel_icons.dart' show GameIcon;
 import '../../../core/ui/game_text.dart';
 
 /// THE TYPE CHART — "Ring, auswählbar" (user 2026-09-22, replacing the German
@@ -55,10 +58,9 @@ List<CreatureElement> _sorted(
   Iterable<CreatureElement> types,
   double Function(CreatureElement) by,
 ) => types.toList()
-  ..sort((a, b) {
-    final c = by(b).compareTo(by(a));
-    return c != 0 ? c : a.index.compareTo(b.index);
-  });
+  // One fixed element order for every list, so "Weak against" and "Beaten by"
+  // line up (user 2026-12-05); [by] is kept for call-site readability only.
+  ..sort((a, b) => a.index.compareTo(b.index));
 
 class TypeChartScreen extends StatefulWidget {
   /// The type selected when the page opens — in a fight, the enemy's own.
@@ -87,10 +89,6 @@ class _TypeChartScreenState extends State<TypeChartScreen> {
   @override
   Widget build(BuildContext context) => MenuScaffold(
     title: 'Type chart',
-    trailing: Text(
-      'tap a type',
-      style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
-    ),
     // The ring is a different Gebiet from the words explaining the type it
     // has selected (user 2026-09-29, "Trennlinien und Zonen gemischt",
     // app-wide), so it gets a [zoneBox] of its own. (MenuScaffold is the
@@ -125,7 +123,13 @@ class _TypeChartScreenState extends State<TypeChartScreen> {
                 ),
               ),
               const SizedBox(width: 14),
-              Expanded(child: _InfoCard(type: _sel)),
+              // Cross-fades to the newly picked type instead of snapping.
+              Expanded(
+                child: FxSwap(
+                  id: _sel,
+                  child: _InfoCard(type: _sel),
+                ),
+              ),
             ],
           ),
         ),
@@ -148,25 +152,23 @@ const Color _kRed = Color(0xFFC0432B);
 
 String _mult(double v) => '×${v % 1 == 0 ? v.toInt() : v}';
 
-/// What the game calls a multiplier.
-String _word(double v) => switch (v) {
-  >= 1.5 => 'Super effective',
-  > 1 => 'Effective',
-  >= 1 => 'Normal',
-  >= 0.75 => 'Resisted',
-  _ => 'Very resisted',
-};
-
 /// The element's round badge — its colour, the same dark rim the type icon and
 /// the monster shadows use, and the emoji.
 // Just the icon, no coloured plate behind it (user 2026-11-30).
 Widget _badge(CreatureElement e, double size) => SizedBox(
   width: size,
   height: size,
-  child: Center(
-    child: Text(e.emoji, style: TextStyle(fontSize: size * 0.8, height: 1)),
-  ),
+  child: Center(child: _icon(e, size * 0.8)),
 );
+
+/// The type's icon as a plain picture, centred in its box (no text line).
+Widget _icon(CreatureElement e, double size) {
+  final name = kEmojiToIcon[e.emoji];
+  if (name == null) {
+    return Text(e.emoji, style: TextStyle(fontSize: size, height: 1));
+  }
+  return GameIcon(name, size: size);
+}
 
 // ── The ring ─────────────────────────────────────────────────────────────────
 /// Design space of the diagram; a [FittedBox] scales it into its card.
@@ -187,7 +189,7 @@ Offset _nodePos(CreatureElement e) {
   return _kCentre + Offset(i == 6 ? -_kHubOffset : _kHubOffset, 0);
 }
 
-double _nodeRadius(CreatureElement e) => kChartTypes.indexOf(e) < 6 ? 22 : 19;
+double _nodeRadius(CreatureElement e) => 22;
 
 class _Ring extends StatelessWidget {
   final CreatureElement selected;
@@ -202,7 +204,9 @@ class _Ring extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            child: CustomPaint(painter: _ArrowPainter(selected, UiPalette.text)),
+            child: CustomPaint(
+              painter: _ArrowPainter(selected, UiPalette.text),
+            ),
           ),
           for (final e in kChartTypes) _node(e),
         ],
@@ -243,9 +247,11 @@ class _Ring extends StatelessWidget {
             width: r * 2,
             height: r * 2,
             alignment: Alignment.center,
-            child: Text(
-              e.emoji,
-              style: TextStyle(fontSize: r < 20 ? 24 : 28, height: 1),
+            // Same size for all; Light/Shadow art is sparser, so it gets a
+            // small boost to carry the same visual weight.
+            child: Transform.scale(
+              scale: kChartTypes.indexOf(e) < 6 ? 1.5 : 1.2,
+              child: _icon(e, 28),
             ),
           ),
         ),
@@ -256,7 +262,7 @@ class _Ring extends StatelessWidget {
 
 /// The arrows. For the selected type: green out to everything it hits harder
 /// than ×1, red in from everything that hits it harder than ×1. Every other
-/// advantage is a barely-there line, so the ring's structure still shows.
+/// Only the active arrows are drawn.
 /// Each arrow bows a little to its right, so the two arrows of a pair that beat
 /// each other (Light and Shadow) do not lie on top of one another.
 class _ArrowPainter extends CustomPainter {
@@ -264,71 +270,87 @@ class _ArrowPainter extends CustomPainter {
   final Color ink;
   const _ArrowPainter(this.selected, this.ink);
 
+  /// One arrow-pixel in design units: fine, so the line stays slender.
+  static const double _u = 2;
+
   @override
   void paint(Canvas canvas, Size size) {
-    void arrow(
-      CreatureElement a,
-      CreatureElement b,
-      Color color,
-      double width, {
-      bool head = true,
-    }) {
-      final p1 = _nodePos(a), p2 = _nodePos(b);
-      final d = p2 - p1;
-      final len = d.distance;
-      final u = d / len;
-      final n = Offset(-u.dy, u.dx);
-      final start = p1 + u * (_nodeRadius(a) + 2);
-      final end = p2 - u * (_nodeRadius(b) + 5);
-      final ctrl = (start + end) / 2 + n * 14;
-      final paint = Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = width
-        ..strokeCap = StrokeCap.round;
-      canvas.drawPath(
-        Path()
-          ..moveTo(start.dx, start.dy)
-          ..quadraticBezierTo(ctrl.dx, ctrl.dy, end.dx, end.dy),
-        paint,
-      );
-      if (!head) return;
-      final t = end - ctrl;
-      final tu = t / t.distance;
-      final tn = Offset(-tu.dy, tu.dx);
-      canvas.drawPath(
-        Path()
-          ..moveTo(end.dx + tu.dx * 4, end.dy + tu.dy * 4)
-          ..lineTo(
-            end.dx - tu.dx * 9 + tn.dx * 6,
-            end.dy - tu.dy * 9 + tn.dy * 6,
-          )
-          ..lineTo(
-            end.dx - tu.dx * 9 - tn.dx * 6,
-            end.dy - tu.dy * 9 - tn.dy * 6,
-          )
-          ..close(),
-        Paint()..color = color,
-      );
-    }
+    final fill = Paint()..isAntiAlias = false;
+    final rim = Paint()..isAntiAlias = false;
 
-    // The web first, then the selected type's arrows over it.
-    final web = ink.withValues(alpha: 0.09);
-    for (final a in kChartTypes) {
-      for (final b in kChartTypes) {
-        if (a == b || a.multiplierVs(b) <= 1) continue;
-        if (a == selected || b == selected) continue;
-        arrow(a, b, web, 1, head: false);
+    void cell(int x, int y, int s, Paint p) =>
+        canvas.drawRect(Rect.fromLTWH(x * _u, y * _u, s * _u, s * _u), p);
+
+    // Connected grid line from [a] to [b] (Bresenham), [s] cells thick.
+    void line((int, int) a, (int, int) b, int s, Paint p, int pad) {
+      var (x0, y0) = a;
+      final (x1, y1) = b;
+      final dx = (x1 - x0).abs(), dy = -(y1 - y0).abs();
+      final sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+      var e = dx + dy;
+      while (true) {
+        cell(x0 - pad, y0 - pad, s + 2 * pad, p);
+        if (x0 == x1 && y0 == y1) break;
+        final e2 = 2 * e;
+        if (e2 >= dy) {
+          e += dy;
+          x0 += sx;
+        }
+        if (e2 <= dx) {
+          e += dx;
+          y0 += sy;
+        }
       }
     }
+
+    void head(Offset tip, Offset u, Paint p, double len, double wid) {
+      final n = Offset(-u.dy, u.dx);
+      final back = tip - u * len;
+      final a = tip, b = back + n * wid, c = back - n * wid;
+      double sg(Offset p1, Offset p2, Offset p3) =>
+          (p1.dx - p3.dx) * (p2.dy - p3.dy) - (p2.dx - p3.dx) * (p1.dy - p3.dy);
+      final minX = [a.dx, b.dx, c.dx].reduce(math.min).floor();
+      final maxX = [a.dx, b.dx, c.dx].reduce(math.max).ceil();
+      final minY = [a.dy, b.dy, c.dy].reduce(math.min).floor();
+      final maxY = [a.dy, b.dy, c.dy].reduce(math.max).ceil();
+      for (var x = minX; x <= maxX; x++) {
+        for (var y = minY; y <= maxY; y++) {
+          final q = Offset(x + .5, y + .5);
+          final d1 = sg(q, a, b), d2 = sg(q, b, c), d3 = sg(q, c, a);
+          final neg = d1 < 0 || d2 < 0 || d3 < 0;
+          final pos = d1 > 0 || d2 > 0 || d3 > 0;
+          if (!(neg && pos)) cell(x, y, 1, p);
+        }
+      }
+    }
+
+    void arrow(CreatureElement a, CreatureElement b, Color color, int w) {
+      final p1 = _nodePos(a), p2 = _nodePos(b);
+      final d = p2 - p1;
+      final dir = d / d.distance;
+      final s = (p1 + dir * (_nodeRadius(a) + 4)) / _u;
+      final e = (p2 - dir * (_nodeRadius(b) + 6)) / _u;
+      fill.color = color;
+      rim.color = Color.lerp(color, Colors.black, 0.5)!;
+      // A straight line in clean pixel steps, ending where the head begins.
+      final tu = (e - s) / (e - s).distance;
+      final from = (s.dx.round(), s.dy.round());
+      final bodyEnd = e - tu * 5;
+      final to = (bodyEnd.dx.round(), bodyEnd.dy.round());
+      line(from, to, w, rim, 1);
+      line(from, to, w, fill, 0);
+      head(e + tu * 0.8, tu, rim, 8.4, 3.8);
+      head(e, tu, fill, 7, 2.8);
+    }
+
     for (final b in kChartTypes) {
       final out = selected.multiplierVs(b);
       if (b != selected && out > 1) {
-        arrow(selected, b, _kGreen, out >= 1.5 ? 3.6 : 2);
+        arrow(selected, b, _kGreen, 1);
       }
       final into = b.multiplierVs(selected);
       if (b != selected && into > 1) {
-        arrow(b, selected, _kRed, into >= 1.5 ? 3.6 : 2);
+        arrow(b, selected, _kRed, 1);
       }
     }
   }
@@ -386,14 +408,6 @@ class _InfoCard extends StatelessWidget {
             typesHittingHard(type),
             (o) => o.multiplierVs(type),
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 12,
-            runSpacing: 5,
-            children: [
-              for (final v in const [1.5, 1.25, 0.75, 0.5]) _legend(v),
-            ],
-          ),
         ],
       ),
     ),
@@ -416,10 +430,7 @@ class _InfoCard extends StatelessWidget {
               Container(
                 width: 10,
                 height: 10,
-                decoration: BoxDecoration(
-                  color: dot,
-                  borderRadius: vr(3),
-                ),
+                decoration: BoxDecoration(color: dot, borderRadius: vr(3)),
               ),
               const SizedBox(width: 6),
               Text(
@@ -454,14 +465,14 @@ class _InfoCard extends StatelessWidget {
         children: [
           _badge(e, 24),
           const SizedBox(width: 6),
-          Text(e.label, style: Ui.label(size: 13).copyWith(color: UiPalette.text)),
+          Text(
+            e.label,
+            style: Ui.label(size: 13).copyWith(color: UiPalette.text),
+          ),
           const SizedBox(width: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: vr(9),
-            ),
+            decoration: BoxDecoration(color: bg, borderRadius: vr(9)),
             child: Text(
               _mult(v),
               style: Ui.value(size: 11).copyWith(color: fg),
@@ -469,25 +480,6 @@ class _InfoCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _legend(double v) {
-    final (bg, fg) = _multColors(v);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: vr(5),
-          ),
-          child: Text(_mult(v), style: Ui.value(size: 10).copyWith(color: fg)),
-        ),
-        const SizedBox(width: 5),
-        Text(_word(v), style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft)),
-      ],
     );
   }
 }

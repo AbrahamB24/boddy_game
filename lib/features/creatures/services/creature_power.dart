@@ -36,10 +36,20 @@ int civilPower(CreatureInstance c) => CreatureStat.values
 
 /// The icon that stands for a monster's POWER everywhere in the UI. It was ⚡, which is now the Lightning element's emoji (user 2026-11-15:
 /// "wir brauchen ein neues icon für die Monsterpower, da es Blitzmonster gibt"), so power is now a crown (user 2026-11-16).
-const String kPowerIcon = '👑'; // drawn as assets/images/icons/crown.webp wherever the text goes through core/ui/game_text.dart
+const String kPowerIcon =
+    '👑'; // drawn as assets/images/icons/crown.webp wherever the text goes through core/ui/game_text.dart
 
-/// The headline number: combat + civil.
-int totalPower(CreatureInstance c) => combatPower(c) + civilPower(c);
+/// A legendary's TRAINER stat, as a whole number like every other stat (the
+/// species' multiplier x100; 0.5 -> 50). A third category on top of combat and
+/// civil, 0 for everything that is not a legendary (user 2026-12-05).
+int trainerStat(CreatureInstance c) =>
+    c.species?.rarity == CreatureRarity.legendary
+    ? (c.species!.trainerPower * 100).round()
+    : 0;
+
+/// The headline number: combat + civil + (legendaries only) trainer.
+int totalPower(CreatureInstance c) =>
+    combatPower(c) + civilPower(c) + trainerStat(c);
 
 /// The same sum read at LEVEL 1 — the monster's GENES, before any levelling.
 ///
@@ -51,7 +61,7 @@ int totalPower(CreatureInstance c) => combatPower(c) + civilPower(c);
 /// Mirrors [CreatureInstance.statValue] at level 1 — same missing-stat default
 /// (10) and same floor (1) — so it is comparable with [totalPower] rather than
 /// being a second, subtly different sum.
-int levelOnePower(CreatureInstance c) => genePower(c.statBase);
+int levelOnePower(CreatureInstance c) => genePower(c.statBase) + trainerStat(c);
 
 /// [levelOnePower] over RAW genes, for something that is not a creature yet —
 /// an egg's frozen child stats (user 2026-07-27, the Hatchery's egg tile).
@@ -131,7 +141,5 @@ List<CreatureStat> topStats(
 /// at level 1 or at the maximum, without touching [CreatureInstance.level]
 /// (user 2026-09-28: the Breeding tiles switch between "Lv 1" and "Max", like the
 /// detail screen). At the monster's own level it equals [totalPower].
-int powerAtLevel(CreatureInstance c, int level) => CreatureStat.values.fold(
-  0,
-  (sum, s) => sum + c.statValueAtLevel(s, level),
-);
+int powerAtLevel(CreatureInstance c, int level) =>
+    CreatureStat.values.fold(0, (sum, s) => sum + c.statValueAtLevel(s, level));

@@ -91,11 +91,13 @@ double get kBuildingCostGrowth => GameTuning.i.raw(Dials.buildingCostGrowth);
 /// THE build-time curve, same rule: ×[kBuildingTimeGrowth] per level.
 double get kBuildingTimeGrowth => GameTuning.i.raw(Dials.buildingTimeGrowth);
 
-/// Build-progress seconds a first build may take at most (÷0.4 → 60 s real).
-const double kFirstBuildCapSeconds = 24;
+/// Build-progress seconds a first build may take at most. The engine credits
+/// 3600 build-seconds per real hour, so this is real time: 60 s (2026-12-16,
+/// docs/balancing.md §13 — was 24 s, which read as "done at once").
+const double kFirstBuildCapSeconds = 60;
 
-/// Same for the level-1 → 2 upgrade (≈ 4 min real).
-const double kSecondLevelCapSeconds = 96;
+/// Same for the level-1 → 2 upgrade: 4 min real (was 96 s).
+const double kSecondLevelCapSeconds = 240;
 
 /// The stat value an EMPTY production building works with per level-1 seat
 /// (BuildingDef.idleProductionAt). 0 switches the idle base off.
@@ -309,7 +311,7 @@ class WorkshopRole {
     return switch (resource) {
       kExpTravel => CreatureStat.speed, // the scout post shortens the trip
       kExpCarry => CreatureStat.carry, // the warehouse raises the load
-      kExpGoods => CreatureStat.gathering, // the smokehouse raises the yield
+      kExpGoods => CreatureStat.gathering, // how much the expedition finds
       _ => CreatureStat.logistics, // a real stat again — the stores' own
     };
   }
@@ -370,8 +372,7 @@ class WorkshopRole {
   ///   kHealSpeed  → fraction off healing time (Healing Hut, `medicine`)
   ///   kTradeRate  → fraction off the trade spread (Trade Center, `trade`)
   ///   kExpCarry / kExpTravel / kExpGoods → expedition amplifiers
-  ///                (warehouse `carry` / scout post `speed` / smokehouse
-  ///                `gathering`) — each reads the stat it amplifies since the
+  ///                (warehouse `carry` / scout post `speed` / `gathering`) — each reads the stat it amplifies since the
   ///                `logistics` stat was deleted (user 2026-07-26)
   /// They replace the hardcoded tables deleted the same day: a building boosts
   /// these systems only if someone is actually posted there.
@@ -383,7 +384,8 @@ class WorkshopRole {
 
   /// The CARAVAN amplifiers (user 2026-07-29: "unterscheide expeditions und
   /// karawanen für den Markt"). Same shape as the expedition three, aimed at
-  /// the trade run instead — the Caravanserai's two posts:
+  /// the trade run instead — the Trade Center's two TRANSPORT parts (the
+  /// Caravanserai is gone, 2026-12-20; the code keeps the old key names):
   ///   kCarCarry  → how much cargo a caravan holds   (`carry`)
   ///   kCarTravel → how long the market road takes   (`speed`)
   ///
@@ -411,7 +413,7 @@ class WorkshopRole {
   /// once, each with its own dial in authoring.
   ///
   /// The single-purpose roles above stay exactly as they are: a warehouse still
-  /// only widens the load and a smokehouse still only raises the yield. These
+  /// only widens the load. These
   /// two are for the buildings whose whole job IS the trip, where splitting one
   /// scout or one drover across several seats only ever meant hiring the same
   /// monster twice over.
@@ -480,7 +482,7 @@ class WorkshopRole {
     };
   }
 
-  /// A BREEDER post (user 2026-07-24): a monster stationed in the Breeding Hut
+  /// A BREEDER post (user 2026-07-24): a monster stationed in the Breeding Farm
   /// uses its `breeding` stat to speed the MATINGS running there and earns XP;
   /// it produces no stockpile resource. [slots] caps how many can staff it.
   static const String kBreeding = 'breeding';
@@ -1463,7 +1465,8 @@ class BuildingDef {
   ///
   /// Start-friendly ramp (user 2026-11-30: "ein Gebäude zum ersten Mal bauen
   /// sollte fast sofort sein, max. 1 Min; die zweite Stufe auch noch nicht so
-  /// lange"). Progress is credited at 2.5 real seconds per second, so L1 is
+  /// lange"; 2026-12-16: "nicht zu lang, nicht sofort fertig"). Progress is
+  /// credited 1:1 in real time, so L1 is
   /// capped at [kFirstBuildCapSeconds] (= 60 s real) and L2 at
   /// [kSecondLevelCapSeconds] (= 4 min real); from L3 on the old curve
   /// applies shifted one level (L3 = base × factor).
@@ -1745,7 +1748,7 @@ class BuildingDef {
 // 1 element refinery, 2 monster-pens and 1 producer per luxury. (The legendary
 // Grand Works / Treasury pairs were removed 2026-11-04; something new replaces
 // them.) Civic buildings (Builder Camp,
-// Healing/Breeding Hut, Workshop, Scout, Training, Warehouse, Smokehouse) plus
+// Healing/Breeding Farm, Workshop, Scout, Training, Warehouse, Smokehouse) plus
 // the always-available castle/road/building_plot. All numbers tune in authoring.
 // ═══════════════════════════════════════════════════════════════════════════
 // ── Era I carries none (user 2026-08-12) ──
@@ -1847,9 +1850,17 @@ Map<String, double> _rosterCost(int era, double k) {
 // lifetime ceiling: intro era → 3, next → 6, then 9, then 10. This is what makes
 // their per-level effects (housing/heal/breeding/…) actually reachable in the
 // era they're new, instead of the old "stuck at level 1 until you ascend".
+//
+// EXCEPTION, ERA I (user 2026-12-16: "gebäudelevel ist bei allen gebäuden bei
+// level 10 in ära 1 max, so wie die monsterlevel"): a building that exists in
+// era I climbs the full lifetime ceiling right away, matching the monster cap
+// (Lv 10 in era I). The +3 staging below only applies to successors introduced
+// from era II on.
 Map<int, int> _rosterCapCivic(int intro) => {
   for (var e = intro; e <= 8; e++)
-    e: math.min(3 * (e - intro + 1), kMaxBuildingLevel),
+    e: intro == 1
+        ? kMaxBuildingLevel
+        : math.min(3 * (e - intro + 1), kMaxBuildingLevel),
 };
 // Material extractors cap at the lifetime ceiling (user 2026-07-25: don't let an
 // era-1 camp inflate to L24 in era 8 — that broke the "successor building, not a
@@ -1923,8 +1934,8 @@ List<BuildingDef> _buildRoster() {
       id: kGuildHallBuildingId,
       name: 'Guild Hall',
       color: Color(0xFF8E5BB5),
-      gridW: 4,
-      gridH: 4,
+      gridW: 5,
+      gridH: 5,
       constructionHours: 0,
       maxCount: 1,
       category: BuildingCategory.civic,
@@ -1955,7 +1966,9 @@ List<BuildingDef> _buildRoster() {
     ),
   );
 
-  for (var era = 1; era <= 8; era++) {
+  // Eras III and up are deleted (user 2026-12-20: "alles in Ära III und weiter
+  // kann gelöscht werden") — the roster stops at era II.
+  for (var era = 1; era <= 2; era++) {
     final matCap = _rosterCapMaterial(era);
     final civCap = _rosterCapCivic(era);
     final element = elementForRegion(era);
@@ -1965,7 +1978,10 @@ List<BuildingDef> _buildRoster() {
       final g = kGoodsDefs[res];
       final baseName =
           g?.name ?? const {'wood': 'Wood', 'stone': 'Stone'}[res] ?? res;
-      for (final large in const [false, true]) {
+      // Era I has ONE camp per raw (user 2026-12-14: "ab jetzt gibt es nur noch
+      // einen kleinen Holzfäller, das grosse Camp bei Holz und Stein löschen").
+      // large_wood_camp / large_stone_camp are gone; later eras keep theirs.
+      for (final large in era == 1 ? const [false] : const [false, true]) {
         final k = large ? 1.6 : 1.0;
         // Renamed 2026-08-23: era 1's small stone camp only — the user's own
         // file is now small_quarry.blend, a noticeably wider quarry face.
@@ -1979,7 +1995,6 @@ List<BuildingDef> _buildRoster() {
         // camp the loop produces. See PRESETS['small_wood_camp'] in
         // render_building.py for the matching render-side change.
         final isSmallWoodCamp = era == 1 && res == 'wood' && !large;
-        final isLargeStoneCamp = era == 1 && res == 'stone' && large;
         defs.add(
           BuildingDef(
             id: isSmallQuarry
@@ -2009,8 +2024,8 @@ List<BuildingDef> _buildRoster() {
             // quarry was 5 x 4, measured against
             // the hand-edited .blend, 2026-08-23). small_wood_camp is 3 x 3
             // (user 2026-08-23).
-            gridW: isLargeStoneCamp ? 5 : ((isSmallQuarry || isSmallWoodCamp) ? 3 : 4),
-            gridH: large ? 4 : 3,
+            gridW: 4, // small_wood_camp and small_quarry are 4 x 4 yards (user 2026-12-14)
+            gridH: (large || isSmallWoodCamp || isSmallQuarry) ? 4 : 3,
             resourceCost: _rosterCost(era, k),
             constructionHours: _eraBuildHours(large ? 600 : 360, era),
             eraIds: ['era_$era'],
@@ -2022,7 +2037,9 @@ List<BuildingDef> _buildRoster() {
       }
     }
 
-    if (element != null) {
+    // The Clay Refinery (era II) is deleted for now (user 2026-12-20: "kann
+    // aktuell gelöscht werden"); the later eras keep theirs.
+    if (element != null && era != 2) {
       defs.add(
         BuildingDef(
           id: 'refinery_e$era',
@@ -2051,7 +2068,7 @@ List<BuildingDef> _buildRoster() {
             // fit, along with its door, so it no longer needs the extra
             // cell to read.
             ('small_house', _named(era, habitat.$1), 2, 2, 0.7, cap),
-            ('large_house', _named(era, habitat.$2), 2, 5, 1.1, cap + 5),
+            ('large_house', _named(era, habitat.$2), 3, 3, 1.1, cap + 5),
           ]
         : [
             ('pen_a_e$era', _named(era, habitat.$1), 3, 4, 0.9, cap),
@@ -2099,8 +2116,9 @@ List<BuildingDef> _buildRoster() {
           // A luxury has to SHOW what it trades, and the showing is what needs
           // the ground: a dock with a boat in it, a tanning vat and a drying
           // frame. Three deep rather than two (2026-08-09).
-          gridW: 3,
-          gridH: 3,
+          // The Fisher's Hut is a 4 x 4 dock house (user 2026-12-17).
+          gridW: lux.id == 'fish' ? 4 : 3,
+          gridH: lux.id == 'fish' ? 4 : 3,
           resourceCost: _rosterCost(era, 0.9),
           constructionHours: _eraBuildHours(360, era),
           eraIds: ['era_$era'],
@@ -2115,12 +2133,12 @@ List<BuildingDef> _buildRoster() {
       defs.add(
         BuildingDef(
           id: 'builder_camp',
-          name: 'Builder Camp',
+          name: 'Builders Hall',
           color: const Color(0xFF546E7A),
-          // 5 x 5, not 6 x 6 (user 2026-08-23) — shrunk in their own
-          // builder_camp.blend edit; the measured model no longer fills 6 x 6.
+          // 5 x 7 (2026-12-16): the hall with its crane tower plus the plan shed and
+          // barn yard, built 1:1 after the user's picture (tool/blender/buildings/builder_camp.py).
           gridW: 5,
-          gridH: 5,
+          gridH: 7,
           resourceCost: _rosterCost(1, 1.2),
           constructionHours: _eraBuildHours(480, 1),
           eraIds: const ['era_1'],
@@ -2150,66 +2168,17 @@ List<BuildingDef> _buildRoster() {
           costPerEra: _rosterCostPerEra(civCap, 0.6),
         ),
       );
-      // Combat School (user 2026-09-05) — evolution no longer grants a move
-      // by itself; this is where a creature actually learns one (every
-      // neutral move + every move of its own type, gated by that move's own
-      // stage — see ability_def.dart's learnableAbilitiesFor). Era 1, same as
-      // every other core-loop building since the "no feature unlocks" pass —
-      // move variety matters from the very first fights, not partway through
-      // the game. No bundled art yet (a Blender pass is a separate,
-      // hands-on follow-up — see [[blender-render-kit]]); sized/costed off
-      // the Healing Hut as the closest analog until real numbers are tuned.
-      defs.add(
-        BuildingDef(
-          id: 'combat_school',
-          name: 'Combat School',
-          color: const Color(0xFFB5442E),
-          gridW: 5,
-          gridH: 4,
-          resourceCost: _rosterCost(1, 0.6),
-          constructionHours: _eraBuildHours(120, 1),
-          eraIds: const ['era_1'],
-          maxLevelPerEra: civCap,
-          costPerEra: _rosterCostPerEra(civCap, 0.6),
-        ),
-      );
-      // Trade Center (user 2026-07-25, item Phase 3) — the market's home and
-      // gold's only real sink. The id stays `trading_post`
-      // (kTradingPostBuildingId, which the map's Market action already keys on):
-      // the constant and the sheet existed long before the building did, so the
-      // market was unreachable until this def appeared.
-      defs.add(
-        BuildingDef(
-          id: 'trading_post',
-          name: 'Trade Center',
-          color: const Color(0xFFC9A227),
-          // 6 x 6 (user 2026-12-13): the walled market compound — a half-timbered
-          // house, a cross wing, a stone arcade with a wall walk and a crane, a
-          // corner tower, a shop and a gate round a courtyard the monsters may
-          // walk (entrance: the arched passage in the west).
-          gridW: 6,
-          gridH: 6,
-          resourceCost: _rosterCost(1, 1.0),
-          constructionHours: _eraBuildHours(300, 1),
-          eraIds: const ['era_1'],
-          maxCount: 1, // one market per settlement — a second adds nothing
-          maxLevelPerEra: civCap,
-          costPerEra: _rosterCostPerEra(civCap, 1.0),
-        ),
-      );
       defs.add(
         BuildingDef(
           id: 'breeding_hut',
-          name: 'Breeding Hut',
+          name: 'Breeding Farm',
           color: const Color(0xFFE91E63),
-          // 4x4, not 3x4 (user 2026-08-04). The art was rebuilt as two wings
-          // round a court, and a SQUARE footprint is what makes that read: the
-          // plan projects to a true rhombus with its near corner at the bottom
-          // of the picture, so a court left open at that corner is looked INTO
-          // rather than past. The plot has to agree with the picture — the map
-          // scales art to the footprint's width, so a 3x4 def would squash it.
-          gridW: 4,
-          gridH: 4,
+          // Rebuilt 2026-12-16 from the user's picture: L-shaped farmhouse, egg stall, fountain, fenced
+          // yard - 5x5. The art is two wings round a court, and a SQUARE footprint is what makes that
+          // read (a court left open at the near corner is looked INTO rather than past). The plot has
+          // to agree with the picture: the map scales art to the footprint's width.
+          gridW: 5,
+          gridH: 5,
           resourceCost: _rosterCost(1, 0.9),
           constructionHours: _eraBuildHours(300, 1),
           eraIds: const ['era_1'],
@@ -2217,7 +2186,7 @@ List<BuildingDef> _buildRoster() {
           costPerEra: _rosterCostPerEra(civCap, 0.9),
         ),
       );
-      // Hatchery — hatches the eggs the Breeding Hut lays; unlocked together
+      // Hatchery — hatches the eggs the Breeding Farm lays; unlocked together
       // with it (user 2026-07-24). Built the SAME WAY as the hut but on its own
       // keys (user 2026-07-26): a `hatching` post and a `hatching` job cap, so
       // the two buildings are staffed, capped and tuned independently.
@@ -2226,9 +2195,9 @@ List<BuildingDef> _buildRoster() {
           id: 'hatchery',
           name: 'Hatchery',
           color: const Color(0xFFF06292),
-          // The clutches are the label, and they have to lie in front of the chamber rather than under its eaves.
-          gridW: 4,
-          gridH: 3,
+          // Two half-timbered houses joined by a gallery, a glasshouse full of eggs in front (user 2026-12-15).
+          gridW: 6,
+          gridH: 5,
           resourceCost: _rosterCost(1, 0.9),
           constructionHours: _eraBuildHours(300, 1),
           eraIds: const ['era_1'],
@@ -2258,33 +2227,6 @@ List<BuildingDef> _buildRoster() {
           costPerEra: _rosterCostPerEra(civCap, 0.7),
         ),
       );
-      // ── Caravanserai (user 2026-07-29) ──
-      // The Scout Post's twin, on the other road. Trade caravans used to be
-      // expeditions in every respect — same seats, same amplifiers — so a load
-      // of wood going to market cost you a hunt, and a warehouse full of ore
-      // somehow made the trade run faster. This is the building that knows the
-      // MARKET road: it grants the caravan seats and staffs the two things a
-      // trade run is made of.
-      //
-      // Era I, beside the Trade Center: the Market exists from the first era,
-      // so its road has to as well — kBaseCaravanSlots alone would mean one
-      // caravan forever until era II.
-      defs.add(
-        BuildingDef(
-          id: 'caravanserai',
-          name: 'Caravanserai',
-          color: const Color(0xFFB07D3A),
-          // Wider AND deeper (2026-08-09): the yard is the building. Camels and a wagon need floor, and at 3 x 2 twenty props ended up off the tile.
-          gridW: 4,
-          gridH: 3,
-          resourceCost: _rosterCost(1, 0.8),
-          constructionHours: _eraBuildHours(300, 1),
-          eraIds: const ['era_1'],
-          maxCount: 2,
-          maxLevelPerEra: civCap,
-          costPerEra: _rosterCostPerEra(civCap, 0.8),
-        ),
-      );
       // ── The two STORES (user 2026-07-30) ──
       // "Ein Lager für die Ära 1 einfügen, welches alle Produktion und
       // Luxusressourcen lagern kann. Zusätzlich ein Goldlager."
@@ -2302,9 +2244,9 @@ List<BuildingDef> _buildRoster() {
           id: 'storehouse',
           name: 'Storehouse',
           color: const Color(0xFF9A7B4F),
-          // Raised on staddle stones, so the ground floor is all shadow — the sacks, casks and the cart at the door need their own strip of yard.
-          gridW: 4,
-          gridH: 3,
+          // Four half-timbered halls with barn doors front and back, a loading deck with ramp and a gallows crane (5x5).
+          gridW: 5,
+          gridH: 5,
           resourceCost: _rosterCost(1, 0.9),
           constructionHours: _eraBuildHours(300, 1),
           eraIds: const ['era_1'],
@@ -2320,11 +2262,10 @@ List<BuildingDef> _buildRoster() {
           id: 'gold_vault',
           name: 'Gold Vault',
           color: const Color(0xFFC9A227),
-          // 4 x 4, not 3 x 3 (user 2026-08-23, rebuilt to a reference photo):
-          // a keep with a tower, a rampart and one long exterior stair needs
-          // real room to stand in.
+          // 4 x 5 (user 2026-12-17, rebuilt again to a new picture): a walled
+          // court with three towers, a stone hall and the gold caravan.
           gridW: 4,
-          gridH: 4,
+          gridH: 5,
           resourceCost: _rosterCost(1, 0.7),
           constructionHours: _eraBuildHours(300, 1),
           eraIds: const ['era_1'],
@@ -2334,9 +2275,36 @@ List<BuildingDef> _buildRoster() {
         ),
       );
     } else if (era == 2) {
+      // Trade Center (user 2026-07-25, item Phase 3) — the market's home and
+      // ERA II since 2026-12-16 (user: "Handelsposten erst in Ära 2"): era I has
+      // no market, so gold's only sink there is the skip, and the Gold Vault
+      // (see the Castle's small gold room) is what the player spends it on.
+      // gold's only real sink. The id stays `trading_post`
+      // (kTradingPostBuildingId, which the map's Market action already keys on):
+      // the constant and the sheet existed long before the building did, so the
+      // market was unreachable until this def appeared.
       defs.add(
         BuildingDef(
-          id: 'thinker_circle',
+          id: 'trading_post',
+          name: 'Trade Center',
+          color: const Color(0xFFC9A227),
+          // 6 x 6 (user 2026-12-13): the walled market compound — a half-timbered
+          // house, a cross wing, a stone arcade with a wall walk and a crane, a
+          // corner tower, a shop and a gate round a courtyard the monsters may
+          // walk (entrance: the arched passage in the west).
+          gridW: 6,
+          gridH: 6,
+          resourceCost: _rosterCost(2, 1.0),
+          constructionHours: _eraBuildHours(300, 2),
+          eraIds: const ['era_2'],
+          maxCount: 1, // one market per settlement — a second adds nothing
+          maxLevelPerEra: civCap,
+          costPerEra: _rosterCostPerEra(civCap, 1.0),
+        ),
+      );
+      defs.add(
+        BuildingDef(
+          id: 'workshop',
           name: 'Workshop',
           color: const Color(0xFF5C6BC0),
           gridW: 3,
@@ -2347,6 +2315,26 @@ List<BuildingDef> _buildRoster() {
           maxCount: 0,
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 1.2),
+        ),
+      );
+      // Combat School (user 2026-09-05) — evolution no longer grants a move
+      // by itself; this is where a creature actually learns one (every
+      // neutral move + every move of its own type, gated by that move's own
+      // stage — see ability_def.dart's learnableAbilitiesFor). ERA II since
+      // 2026-12-20 (user: "Butcher Shop und Combat School kommen erst in
+      // Ära II"); it was era I before. Sized/costed off the Healing Hut.
+      defs.add(
+        BuildingDef(
+          id: 'combat_school',
+          name: 'Combat School',
+          color: const Color(0xFFB5442E),
+          gridW: 5,
+          gridH: 4,
+          resourceCost: _rosterCost(2, 0.6),
+          constructionHours: _eraBuildHours(120, 2),
+          eraIds: const ['era_2'],
+          maxLevelPerEra: civCap,
+          costPerEra: _rosterCostPerEra(civCap, 0.6),
         ),
       );
       // Era II (user 2026-12-10): a day-1 Training Grounds (250 XP/h x 4
@@ -2364,37 +2352,6 @@ List<BuildingDef> _buildRoster() {
           maxCount: 1,
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 1.0),
-        ),
-      );
-    } else if (era == 3) {
-      defs.add(
-        BuildingDef(
-          id: 'warehouse',
-          name: 'Warehouse',
-          color: const Color(0xFF8D6E63),
-          gridW: 2,
-          gridH: 2,
-          resourceCost: _rosterCost(3, 0.8),
-          constructionHours: _eraBuildHours(300, 3),
-          eraIds: const ['era_3'],
-          maxCount: 3,
-          maxLevelPerEra: civCap,
-          costPerEra: _rosterCostPerEra(civCap, 0.8),
-        ),
-      );
-      defs.add(
-        BuildingDef(
-          id: 'smokehouse',
-          name: 'Smokehouse',
-          color: const Color(0xFFB55E36),
-          gridW: 2,
-          gridH: 2,
-          resourceCost: _rosterCost(3, 0.9),
-          constructionHours: _eraBuildHours(300, 3),
-          eraIds: const ['era_3'],
-          maxCount: 2,
-          maxLevelPerEra: civCap,
-          costPerEra: _rosterCostPerEra(civCap, 0.9),
         ),
       );
     }
@@ -2498,22 +2455,6 @@ const Map<String, (double, double)> kChimneyAnchor = {
   // anchorY — correct, not a bug: Clip.none all the way up this Stack lets
   // the smoke paint above the box exactly where the beacon really is.
   'refinery_e2': (0.231, 0.732),
-  'hatchery': (0.548, 0.371),
-  'hatchery_r1': (0.657, 0.452),
-  'hatchery_r2': (0.452, 0.496),
-  'hatchery_r3': (0.343, 0.414),
-  'small_wood_camp': (0.538, 0.468),
-  'small_wood_camp_r1': (0.715, 0.569),
-  'small_wood_camp_r2': (0.462, 0.640),
-  'small_wood_camp_r3': (0.285, 0.539),
-  'large_wood_camp': (0.203, 0.591),
-  'large_wood_camp_r1': (0.548, 0.491),
-  'large_wood_camp_r2': (0.797, 0.630),
-  'large_wood_camp_r3': (0.452, 0.729),
-  'fish_shop': (0.549, 0.440),
-  'fish_shop_r1': (0.735, 0.553),
-  'fish_shop_r2': (0.451, 0.628),
-  'fish_shop_r3': (0.265, 0.514),
   'butcher_shop': (0.464, 0.458),
   'butcher_shop_r1': (0.734, 0.537),
   'butcher_shop_r2': (0.536, 0.645),
@@ -2522,22 +2463,6 @@ const Map<String, (double, double)> kChimneyAnchor = {
   'scout_post_r1': (0.446, 0.481),
   'scout_post_r2': (0.276, 0.369),
   'scout_post_r3': (0.554, 0.301),
-  'large_house': (0.648, 0.472),
-  'large_house_r1': (0.765, 0.637),
-  'large_house_r2': (0.352, 0.684),
-  'large_house_r3': (0.235, 0.519),
-  'breeding_hut': (0.489, 0.491),
-  'breeding_hut_r1': (0.756, 0.589),
-  'breeding_hut_r2': (0.511, 0.696),
-  'breeding_hut_r3': (0.244, 0.598),
-  'healing_hut': (0.460, 0.523),
-  'healing_hut_r1': (0.771, 0.597),
-  'healing_hut_r2': (0.540, 0.733),
-  'healing_hut_r3': (0.229, 0.627),
-  'small_house': (0.475, 0.244),
-  'small_house_r1': (0.637, 0.265),
-  'small_house_r2': (0.525, 0.353),
-  'small_house_r3': (0.363, 0.282),
   'castle': (0.530, 0.501),
   'castle_r1': (0.741, 0.609),
   'castle_r2': (0.470, 0.693),
@@ -2546,33 +2471,67 @@ const Map<String, (double, double)> kChimneyAnchor = {
   'trading_post_r1': (0.831, 0.617),
   'trading_post_r2': (0.504, 0.752),
   'trading_post_r3': (0.169, 0.621),
+  'healing_hut': (0.337, 0.582),
+  'healing_hut_r1': (0.635, 0.572),
+  'healing_hut_r2': (0.663, 0.688),
+  'healing_hut_r3': (0.365, 0.702),
+  'small_wood_camp': (0.577, 0.305),
+  'small_wood_camp_r1': (0.800, 0.456),
+  'small_wood_camp_r2': (0.423, 0.545),
+  'small_wood_camp_r3': (0.200, 0.394),
+  'small_quarry': (0.644, 0.448),
+  'small_quarry_r1': (0.686, 0.580),
+  'small_quarry_r2': (0.356, 0.597),
+  'small_quarry_r3': (0.314, 0.465),
+  'hatchery': (0.414, 0.467),
+  'hatchery_r1': (0.819, 0.459),
+  'hatchery_r2': (0.586, 0.687),
+  'hatchery_r3': (0.181, 0.534),
+  'breeding_hut': (0.647, 0.447),
+  'breeding_hut_r1': (0.661, 0.570),
+  'breeding_hut_r2': (0.353, 0.576),
+  'breeding_hut_r3': (0.339, 0.453),
+  'builder_camp': (0.472, 0.453),
+  'builder_camp_r1': (0.757, 0.545),
+  'builder_camp_r2': (0.528, 0.659),
+  'builder_camp_r3': (0.243, 0.567),
+  'gold_vault': (0.694, 0.386),
+  'gold_vault_r1': (0.739, 0.561),
+  'gold_vault_r2': (0.306, 0.580),
+  'gold_vault_r3': (0.261, 0.406),
+  'fish_shop': (0.631, 0.361),
+  'fish_shop_r1': (0.693, 0.492),
+  'fish_shop_r2': (0.369, 0.513),
+  'fish_shop_r3': (0.307, 0.389),
+  'storehouse': (0.579, 0.541),
+  'storehouse_r1': (0.604, 0.614),
+  'storehouse_r2': (0.421, 0.624),
+  'storehouse_r3': (0.396, 0.551),
+  'guild_hall': (0.808, 0.553),
+  'guild_hall_r1': (0.575, 0.706),
+  'guild_hall_r2': (0.192, 0.613),
+  'guild_hall_r3': (0.425, 0.460),
+  'small_house': (0.561, 0.225),
+  'large_house': (0.528, 0.219),
+  'small_house_r1': (0.667, 0.287),
+  'small_house_r2': (0.439, 0.358),
+  'large_house_r1': (0.528, 0.243),
+  'small_house_r3': (0.333, 0.233),
+  'large_house_r2': (0.472, 0.243),
+  'large_house_r3': (0.472, 0.219),
 };
 
 const Map<String, int> kBuildingUnlockBattle = {
   'healing_hut': 1, // "Nach dem 1. Kampf" — heal up right after the first win.
   'large_house': 3, // more housing than the starting Small House
   'fish_shop': 4,
-  'butcher_shop': 6,
   'building_plot': 7, // expansion ground (still capped by expansionsUnlocked)
-  'large_wood_camp': 9, // the bigger production buildings come mid-era
-  'large_stone_camp': 10,
-  // The market + item shop, once there IS a surplus worth trading (user
-  // 2026-07-25). Gold has no other sink than skipping timers before this.
-  'trading_post': 11,
+  // (The Trade Center is no longer here: era II, user 2026-12-16.)
   'breeding_hut': 12,
-  'hatchery': 12, // unlocks together with the Breeding Hut (user 2026-07-24)
+  'hatchery': 12, // unlocks together with the Breeding Farm (user 2026-07-24)
   'builder_camp': 14,
-  // THE REFINERY IS THE SECOND-TO-LAST NODE OF AN ERA (user 2026-07-31: "die
-  // rafinery wird jeweils beim zweitletzten Knotenpunkt freigeschalten"), i.e.
-  // 18 with the boss at 19.
-  //
-  // It is era II's, not era I's: era I has no element (elementForRegion(1) is
-  // null), so no `refinery_e1` def is ever generated — the entry that stood here
-  // named a building that does not exist and unlocked nothing at all. What the
-  // node really grants is the right to the CLAY REFINERY, built once you ascend,
-  // which is why its output starts showing in the header strip from this battle
-  // on (see _previewedGoods in settlement_screen).
-  'refinery_e2': 18,
+  // No refinery node: the Clay Refinery (refinery_e2, was node 18) is deleted
+  // since 2026-12-20. Butcher Shop (was 6) and Combat School (was 6) are era II.
 };
 
 /// True when [def] makes [goodId] — from a worker-free `production` effect or
@@ -2623,6 +2582,17 @@ int buildingUnlockBattle(String buildingId) =>
 bool buildingHasPathReward(String buildingId) =>
     buildingUnlockBattle(buildingId) > 0;
 
+/// ERAS IN RESERVE (user 2026-12-20: "alles was in Ära II ist, in die Reserve
+/// für später tun. Ära II wird erst später ausgearbeitet"). Their buildings stay
+/// in the roster (defs, art, effects, tests) but [availableBuildings] hides
+/// them, so nothing of era II can be built. Empty this set to switch era II on.
+const Set<int> kReservedEras = {2};
+
+bool _inReserve(BuildingDef b) {
+  if (b.eraIds.isEmpty) return false;
+  return b.eraIds.every((id) => kReservedEras.contains(_regionOrderOfId(id)));
+}
+
 /// [currentRegion] is `SettlementController.dungeonMaxStage` — the region
 /// reached automatically on the last boss clear (user 2026-09-05: no more
 /// paid Castle ascension standing between "boss beaten" and "buildings
@@ -2648,6 +2618,8 @@ List<BuildingDef> availableBuildings(
   return kBuildingDefs.values
       .where(
         (b) =>
+            // Eras in reserve: defined, but not buildable yet.
+            !_inReserve(b) &&
             // The Guild Hall is not a campaign reward: a guild member can
             // build it, nobody else can see it.
             (b.id == kGuildHallBuildingId

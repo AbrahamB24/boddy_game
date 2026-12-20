@@ -1,0 +1,116 @@
+C:\Users\hirschi\Documents\GitHub\boddy_game\tool\blender\lantern_anim.py:51: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  if not m.use_nodes:
+03:43.281  cycles           | WARNING CUEW initialization failed: Error opening the library
+03:49.016  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_anim\s2prev\p_front_calm_0.png'
+03:55.172  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_anim\s2prev\p_front_walk_0.25.png'
+04:01.516  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_anim\s2prev\p_front_idle_0.5.png'
+04:07.953  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_anim\s2prev\p_front_attack_0.12.png'
+04:13.938  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_anim\s2prev\p_front_attack_0.5.png'
+04:20.766  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_anim\s2prev\p_front_hurt_0.2.png'
+NO GRP ell
+NO GRP ell.001
+paint mats: {'bronze': 3583, 'bronze2': 4052, 'bronzedark': 1886, 'eyering': 170, 'nolight': 1512, 'nolight2': 634, 'nolight3': 173, 'teal': 807, 'teal2': 83, 'teal3': 192}
+painted faces 12922 of 13092 (hidden 5092, glow-like rejected 1750)
+paint mats: {'bronze': 336}
+painted faces 336 of 336 (hidden 70, glow-like rejected 14)
+paint mats: {'bronze': 252, 'bronze2': 104, 'bronzedark': 850}
+painted faces 1206 of 1206 (hidden 24, glow-like rejected 123)
+paint mats: {'bronze': 155, 'bronze2': 72, 'bronzedark': 119}
+painted faces 346 of 346 (hidden 0, glow-like rejected 32)
+paint mats: {'bronze': 140, 'bronze2': 931, 'dark2': 52, 'teal2': 128, 'teal3': 41}
+painted faces 1292 of 1292 (hidden 26, glow-like rejected 219)
+paint mats: {'bronze': 145, 'bronze2': 388, 'bronzedark': 378, 'teal': 144, 'teal3': 349}
+painted faces 1404 of 1404 (hidden 176, glow-like rejected 132)
+paint mats: {'bronzedark': 238}
+painted faces 238 of 238 (hidden 0, glow-like rejected 17)
+paint mats: {'bronze': 17, 'bronzedark': 229, 'rust': 4}
+painted faces 250 of 250 (hidden 0, glow-like rejected 0)
+paint mats: {'bronze': 253, 'teal': 119}
+painted faces 372 of 372 (hidden 0, glow-like rejected 0)
+paint mats: {'bronzedark': 412}
+painted faces 412 of 412 (hidden 0, glow-like rejected 31)
+paint mats: {'bronze': 195, 'bronze2': 181, 'rust': 18}
+painted faces 394 of 394 (hidden 0, glow-like rejected 3)
+paint mats: {'bronze': 248, 'teal': 114}
+painted faces 362 of 362 (hidden 0, glow-like rejected 0)
+paint mats: {'bronze': 1684, 'bronze2': 74, 'bronzedark': 329, 'teal3': 16, 'wing': 439, 'wing2': 1310, 'wing3': 1294}
+painted faces 5146 of 5146 (hidden 582, glow-like rejected 198)
+paint mats: {'bronze': 132, 'bronze2': 944, 'dark2': 52, 'teal2': 128, 'teal3': 16}
+painted faces 1272 of 1272 (hidden 16, glow-like rejected 217)
+paint mats: {'bronze': 169, 'bronze2': 395, 'bronzedark': 379, 'teal': 146, 'teal3': 335}
+painted faces 1424 of 1424 (hidden 180, glow-like rejected 148)
+paint mats: {'bronzedark': 238}
+painted faces 238 of 238 (hidden 0, glow-like rejected 21)
+paint mats: {'bronze': 18, 'bronzedark': 232}
+painted faces 250 of 250 (hidden 0, glow-like rejected 1)
+paint mats: {'bronze': 261, 'teal': 123}
+painted faces 384 of 384 (hidden 0, glow-like rejected 1)
+paint mats: {'bronzedark': 414}
+painted faces 414 of 414 (hidden 0, glow-like rejected 35)
+paint mats: {'bronze': 189, 'bronze2': 178, 'rust': 15}
+painted faces 382 of 382 (hidden 0, glow-like rejected 10)
+paint mats: {'bronze': 258, 'teal': 118}
+painted faces 376 of 376 (hidden 0, glow-like rejected 1)
+paint mats: {'bronze': 1686, 'bronze2': 70, 'bronzedark': 311, 'teal3': 14, 'wing': 456, 'wing2': 1255, 'wing3': 1320}
+painted faces 5112 of 5112 (hidden 550, glow-like rejected 272)
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit
+C:\Users\hirschi\Documents\GitHub\boddy_game\tool\blender\lantern_anim.py:51: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  if not m.use_nodes:
+05:11.172  cycles           | WARNING CUEW initialization failed: Error opening the library
+05:17.156  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_anim\s2prev\p_back_calm_0.png'
+05:23.437  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_anim\s2prev\p_back_walk_0.25.png'
+05:30.047  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_anim\s2prev\p_back_idle_0.5.png'
+05:36.531  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_anim\s2prev\p_back_attack_0.12.png'
+05:43.187  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_anim\s2prev\p_back_attack_0.5.png'
+05:49.422  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\lantern_anim\s2prev\p_back_hurt_0.2.png'
+NO GRP ell
+NO GRP ell.001
+paint mats: {'bronze': 3582, 'bronze2': 4060, 'bronzedark': 1886, 'eyering': 170, 'nolight': 1515, 'nolight2': 629, 'nolight3': 174, 'teal': 801, 'teal2': 83, 'teal3': 192}
+painted faces 12922 of 13092 (hidden 5092, glow-like rejected 1750)
+paint mats: {'bronze': 336}
+painted faces 336 of 336 (hidden 70, glow-like rejected 14)
+paint mats: {'bronze': 252, 'bronze2': 104, 'bronzedark': 850}
+painted faces 1206 of 1206 (hidden 24, glow-like rejected 123)
+paint mats: {'bronze': 156, 'bronze2': 70, 'bronzedark': 120}
+painted faces 346 of 346 (hidden 0, glow-like rejected 32)
+paint mats: {'bronze': 140, 'bronze2': 930, 'dark2': 52, 'teal2': 128, 'teal3': 42}
+painted faces 1292 of 1292 (hidden 26, glow-like rejected 219)
+paint mats: {'bronze': 144, 'bronze2': 389, 'bronzedark': 378, 'teal': 144, 'teal3': 349}
+painted faces 1404 of 1404 (hidden 176, glow-like rejected 132)
+paint mats: {'bronzedark': 238}
+painted faces 238 of 238 (hidden 0, glow-like rejected 17)
+paint mats: {'bronze': 17, 'bronzedark': 229, 'rust': 4}
+painted faces 250 of 250 (hidden 0, glow-like rejected 0)
+paint mats: {'bronze': 254, 'teal': 118}
+painted faces 372 of 372 (hidden 0, glow-like rejected 0)
+paint mats: {'bronzedark': 412}
+painted faces 412 of 412 (hidden 0, glow-like rejected 31)
+paint mats: {'bronze': 195, 'bronze2': 181, 'rust': 18}
+painted faces 394 of 394 (hidden 0, glow-like rejected 3)
+paint mats: {'bronze': 249, 'teal': 113}
+painted faces 362 of 362 (hidden 0, glow-like rejected 0)
+paint mats: {'bronze': 1685, 'bronze2': 74, 'bronzedark': 329, 'teal3': 16, 'wing': 440, 'wing2': 1289, 'wing3': 1313}
+painted faces 5146 of 5146 (hidden 582, glow-like rejected 198)
+paint mats: {'bronze': 132, 'bronze2': 947, 'dark2': 52, 'teal2': 125, 'teal3': 16}
+painted faces 1272 of 1272 (hidden 16, glow-like rejected 217)
+paint mats: {'bronze': 170, 'bronze2': 395, 'bronzedark': 378, 'teal': 146, 'teal3': 335}
+painted faces 1424 of 1424 (hidden 180, glow-like rejected 148)
+paint mats: {'bronzedark': 238}
+painted faces 238 of 238 (hidden 0, glow-like rejected 21)
+paint mats: {'bronze': 18, 'bronzedark': 232}
+painted faces 250 of 250 (hidden 0, glow-like rejected 1)
+paint mats: {'bronze': 261, 'teal': 123}
+painted faces 384 of 384 (hidden 0, glow-like rejected 1)
+paint mats: {'bronzedark': 414}
+painted faces 414 of 414 (hidden 0, glow-like rejected 35)
+paint mats: {'bronze': 189, 'bronze2': 178, 'rust': 15}
+painted faces 382 of 382 (hidden 0, glow-like rejected 10)
+paint mats: {'bronze': 258, 'teal': 118}
+painted faces 376 of 376 (hidden 0, glow-like rejected 1)
+paint mats: {'bronze': 1685, 'bronze2': 70, 'bronzedark': 320, 'teal3': 15, 'wing': 446, 'wing2': 1264, 'wing3': 1312}
+painted faces 5112 of 5112 (hidden 550, glow-like rejected 272)
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

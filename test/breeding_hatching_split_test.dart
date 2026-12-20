@@ -5,7 +5,7 @@ import 'package:boddygame/features/creatures/models/creature_enums.dart';
 import 'package:boddygame/features/settlement/data/building_definitions.dart';
 import 'package:boddygame/features/settlement/data/workshop_role_effects.dart';
 
-// The Breeding Hut and the Hatchery are two buildings, built the same way but
+// The Breeding Farm and the Hatchery are two buildings, built the same way but
 // staffed and capped apart (user 2026-07-26: "breeding und hatching muss
 // getrennt werden bei den gebäuden … allerdings gleich aufgebaut").
 //
@@ -92,7 +92,7 @@ void main() {
   });
 
   group('the bundled roster uses one key per building', () {
-    test('the Breeding Hut works in breeding, the Hatchery in hatching', () {
+    test('the Breeding Farm works in breeding, the Hatchery in hatching', () {
       final hut = kFallbackBuildingDefs['breeding_hut']!;
       final hatchery = kFallbackBuildingDefs['hatchery']!;
 

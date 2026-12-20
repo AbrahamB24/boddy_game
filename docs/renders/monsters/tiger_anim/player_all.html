@@ -1,0 +1,45 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Tiger – alle Stufen</title>
+<style>body{margin:0;background:#1a1410;color:#eee;font:14px system-ui;text-align:center}
+canvas{background:radial-gradient(#3a2c22,#1a1410);margin-top:8px;border-radius:8px}
+button{background:#3a2c22;color:#eee;border:1px solid #6a4a30;border-radius:6px;padding:7px 12px;margin:3px;cursor:pointer}
+button.on{background:#b85a1c}#st{opacity:.7;margin:6px}</style></head><body>
+<div id="st"></div><canvas id="c" width="840" height="672"></canvas>
+<div id="r1"></div><div id="r2"></div><div id="r3"></div>
+<script>
+const DIR={1:'bake_s0',2:'bake_s1',3:'bake_s2'};
+const FA={calm:[40,12,1],idle:[40,12,0],attack:[26,16,0],hurt:[10,14,0]};
+const MA={calm:[40,12,1],walk:[8,10,1]};
+let stage=3,view='front',mode='calm',t0=0,next=0,forced=null,head='se',cache={};
+const c=document.getElementById('c'),g=c.getContext('2d'),st=document.getElementById('st');
+const img=(d,f)=>{const k=d+f;if(!cache[k]){cache[k]=new Image();cache[k].src=d+'/'+f+'.webp';}return cache[k];};
+const gap=n=>n+2500+Math.random()*5500;
+function cur(){
+  if(view==='map'){return {im:img(DIR[stage],head+'_'+mode),a:MA[mode]||MA.calm,fw:544,fh:435};}
+  return {im:img(DIR[stage],view+'_'+mode),a:FA[mode],fw:560,fh:448};
+}
+function set(m){mode=m;t0=performance.now();}
+function tick(now){
+  const o=cur(),a=o.a;
+  if(o.im.complete&&o.im.naturalWidth){
+    if(!next)next=gap(now);
+    const n=Math.floor((now-t0)*a[1]/1000);let f=n%a[0];
+    if(view!=='map'){
+      if(mode==='calm'){if((forced||now>=next)&&f===0&&n>0){set(forced||'idle');forced=null;f=0;}}
+      else if(n>=a[0]){set('calm');next=gap(now);f=0;}else f=n;
+    }
+    const o2=cur();
+    g.clearRect(0,0,840,672);
+    g.drawImage(o2.im,(f%8)*o2.fw,Math.floor(f/8)*o2.fh,o2.fw,o2.fh,0,0,840,672);
+    st.textContent='Stufe '+stage+' · '+view+' · '+mode+' · Bild '+f;
+  }
+  requestAnimationFrame(tick);
+}
+function row(id,items){const d=document.getElementById(id);d.innerHTML='';items.forEach(([l,fn,on])=>{const b=document.createElement('button');b.textContent=l;b.className=on?'on':'';b.onclick=()=>{fn();ui();};d.appendChild(b);});}
+function ui(){
+  row('r1',[1,2,3].map(s=>['Stufe '+s,()=>{stage=s;set('calm');},stage===s]));
+  row('r2',[['Vorne',()=>{view='front';set('calm');},view==='front'],['Hinten',()=>{view='back';set('calm');},view==='back'],['Karte',()=>{view='map';set('walk');},view==='map']]);
+  if(view==='map')row('r3',[['Gehen',()=>set('walk'),mode==='walk'],['Ruhe',()=>set('calm'),mode==='calm']].concat(['se','ne','nw','sw'].map(h=>['Blick '+h,()=>{head=h;},head===h])));
+  else row('r3',[['Angriff',()=>set('attack'),0],['Treffer',()=>set('hurt'),0],['Spezial jetzt',()=>{forced='idle';},0]]);
+}
+ui();set('calm');requestAnimationFrame(tick);
+</script></body></html>

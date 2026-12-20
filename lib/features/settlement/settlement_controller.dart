@@ -19,9 +19,11 @@ import '../creatures/services/battle_stars.dart';
 import '../creatures/services/overworld_path.dart';
 import '../creatures/services/survival_run.dart' show goldRewardForFloors;
 import '../common/events/game_events.dart';
+import '../../core/analytics/game_analytics.dart';
 import '../onboarding/intro_flow.dart';
 import 'data/building_definitions.dart';
-import 'data/building_model.dart' show walkwaysFor;
+import 'data/building_model.dart'
+    show entranceRoadCell, entrancesFor, walkwaysFor;
 import 'data/goods_definitions.dart';
 import 'data/item_definitions.dart';
 import 'data/road_tiles.dart';
@@ -32,6 +34,7 @@ import 'models/resource_model.dart';
 import 'models/settlement.dart';
 import 'services/crafting.dart';
 import 'services/daily_tasks.dart';
+import 'services/starter_goals.dart';
 import 'services/game_defs_controller.dart';
 import 'services/game_engine.dart';
 import 'services/gold_economy.dart';
@@ -158,6 +161,15 @@ class SettlementController extends ChangeNotifier {
   /// settlement screen has shown its closing card — see
   /// SettlementScreen._maybeShowGraduation.
   bool introGraduationPending = false;
+
+  /// The chapter the player has just finished, until the settlement screen has
+  /// shown its "chapter complete" banner and cleared it (redesign 2026-12-11).
+  /// Set when a step change crosses a chapter boundary; never for the last
+  /// chapter (the graduation card is that one's finish).
+  IntroChapter? introChapterJustDone;
+
+  /// When the current step began, for the per-step time in the analytics log.
+  DateTime _introStepSince = DateTime.now();
 
   /// The jumpstart window is exactly the intro chain — progress-based, never
   /// wall-clock, so quitting after ten minutes costs the player nothing.
@@ -350,6 +362,59 @@ class SettlementController extends ChangeNotifier {
     if (!t.claimable) return t.claimed ? 'Already claimed' : 'Not done yet';
     t.claimed = true;
     await grantResources(t.reward);
+    _saveDailyTasks();
+    notifyListeners();
+    return null;
+  }
+
+  // ── Starter goals (user 2026-12-06) ───────────────────────
+  // One-time goals that refill a new player's wood and stone — see
+  // services/starter_goals.dart. Progress is read from live state; only the
+  // claimed ids are stored (in the daily-tasks blob).
+
+  /// What the starter goals measure, as the settlement stands right now.
+  StarterProgress get starterProgress {
+    final byType = <String, int>{};
+    final levels = <int>[];
+    var maxLevel = 1;
+    for (final b in buildings) {
+      if (!b.isComplete) continue;
+      final t = b.buildingTypeId;
+      if (t == 'castle' || t == 'road' || t == 'building_plot') continue;
+      byType[t] = (byType[t] ?? 0) + 1;
+      levels.add(b.level);
+      if (b.level > maxLevel) maxLevel = b.level;
+    }
+    return StarterProgress(
+      builtByType: byType,
+      maxBuildingLevel: maxLevel,
+      battlesCleared: battlesCleared,
+      monsters: CreaturesController().creatures.length,
+      buildingLevels: levels,
+    );
+  }
+
+  Set<String> get starterGoalsClaimed => dailyTasks.goalsClaimed;
+
+  /// Goals done and waiting to be claimed (the badge on the goals button).
+  int get starterGoalsClaimable =>
+      claimableStarterGoals(starterProgress, starterGoalsClaimed);
+
+  /// Claims a finished starter goal: its wood/stone/gold, and its items for the
+  /// bag. Granted past the storage ceiling on purpose (like a resource pack), so a
+  /// reward is never lost to a full store. Returns a user-facing error or null.
+  Future<String?> claimStarterGoal(String id) async {
+    final goal = kStarterGoals.where((g) => g.id == id).firstOrNull;
+    if (goal == null) return 'No such goal';
+    if (starterGoalsClaimed.contains(id)) return 'Already claimed';
+    if (!goal.doneFor(starterProgress)) return 'Not done yet';
+    // Marked first, so a double tap can never pay twice.
+    starterGoalsClaimed.add(id);
+    if (goal.reward.isNotEmpty) await grantResources(goal.reward, refund: true);
+    if (goal.items.isNotEmpty) {
+      _grantItems(goal.items);
+      await _persist();
+    }
     _saveDailyTasks();
     notifyListeners();
     return null;
@@ -883,7 +948,7 @@ class SettlementController extends ChangeNotifier {
   /// `expeditionSlots` effects — on top of [kBaseExpeditionSlots].
   int get buildingExpeditionSlots => _countEffectTotal('expeditionSlots');
 
-  /// Extra concurrent CARAVAN slots — the Caravanserai's `caravanSlots`
+  /// Extra concurrent CARAVAN slots — the Trade Center's `caravanSlots`
   /// effect, on top of [kBaseCaravanSlots]. Its own count, so a Scout Post
   /// cannot put more traders on the road (user 2026-07-29).
   int get buildingCaravanSlots => _countEffectTotal('caravanSlots');
@@ -896,7 +961,7 @@ class SettlementController extends ChangeNotifier {
   /// timer, but nothing that helps one has any business helping the other: a
   /// warehouse full of gathered ore does not make a trade run faster, and a
   /// scout who knows the forest paths does not know the market road. The
-  /// Caravanserai is the building that knows the market road — see
+  /// Trade Center is the building that knows the market road — see
   /// [WorkshopRole.kCarCarry] / [WorkshopRole.kCarTravel].
   ///
   /// There is no `goods` counterpart: a caravan's return is PRICED at send (see
@@ -1129,7 +1194,7 @@ class SettlementController extends ChangeNotifier {
 
   /// Combined `breeding`-stat power of the creatures stationed in the MATING
   /// posts of the (complete, road-connected) building(s) of [buildingTypeId] —
-  /// the Breeding Hut (user 2026-07-24). This is the magnitude that shortens a
+  /// the Breeding Farm (user 2026-07-24). This is the magnitude that shortens a
   /// mating (fed to breedingHours): each stationed breeder contributes its
   /// breeding stat, scaled by the role's mult and the building's level. 0 when
   /// the building is missing or empty, so a job runs at the rarity base.
@@ -2018,7 +2083,7 @@ class SettlementController extends ChangeNotifier {
   /// ceiling, none of it is produced (ResourceModel.withProductionCapped).
   ///
   /// Returns null on success, else a user-facing reason.
-  Future<String?> redeemPack(String itemId) async {
+  Future<String?> redeemPack(String itemId, {int count = 1}) async {
     final s = settlement;
     final res = resources;
     if (s == null || res == null) return 'Not loaded';
@@ -2031,11 +2096,23 @@ class SettlementController extends ChangeNotifier {
     if (resourceId == null || def.magnitude <= 0) {
       return '${def.name} is empty — check its authoring definition.';
     }
-    final next = removeItem(s.items, itemId);
-    if (next == null) return 'You have none left';
+    if (count < 1) return 'Nothing to open';
+    // Open [count] at once (user 2026-12-06: "öffnen oder x öffnen").
+    var next = s.items;
+    for (var i = 0; i < count; i++) {
+      final n = removeItem(next, itemId);
+      if (n == null) return 'You have none left';
+      next = n;
+    }
     settlement = s.copyWith(items: next);
+    // A steps package (the tutorial's Trail Boots) is no store: it goes
+    // through the pedometer's own path — Energy plus every running hunt.
+    if (resourceId == kStepsResourceId) {
+      await addSteps((def.magnitude * count).round(), walked: false);
+      return null;
+    }
     // grant WITHOUT capped(): see above.
-    resources = res.grant({resourceId: def.magnitude});
+    resources = res.grant({resourceId: def.magnitude * count});
     notifyListeners();
     await _persist();
     return null;
@@ -2191,12 +2268,16 @@ class SettlementController extends ChangeNotifier {
 
   // ── Actions ───────────────────────────────────────────────
 
-  Future<void> addSteps(int steps) async {
+  /// [walked] false = a gift (the tutorial's steps package): same Energy and
+  /// hunt credit, but it does not count towards the daily "walk" task.
+  Future<void> addSteps(int steps, {bool walked = true}) async {
     if (energy == null) return;
     _applyTick(DateTime.now().toUtc());
     energy = GameEngine.addSteps(energy!, steps, DateTime.now());
     // Daily goal: the steps walked count, whether or not the pool had room.
-    if (steps > 0) reportDailyProgress(DailyTaskKind.walkSteps, steps);
+    if (steps > 0 && walked) {
+      reportDailyProgress(DailyTaskKind.walkSteps, steps);
+    }
     // NB: step logging removed — the `step_logs` table was append-only and
     // never read anywhere, so it only ever grew and ate Supabase storage.
     // Hunts run on real steps too (user 2026-10-02) — crediting them HERE,
@@ -2297,7 +2378,7 @@ class SettlementController extends ChangeNotifier {
   // Research as a player activity is GONE (user 2026-07-24), and the
   // feature-unlock flags that outlived it are gone too (user 2026-07-26).
   // Nothing is "unlocked" by an invisible id any more: evolution needs a level,
-  // breeding a Breeding Hut, hunts and expedition slots a Scout Post, and party
+  // breeding a Breeding Farm, hunts and expedition slots a Scout Post, and party
   // size is a position on the path. The `research_unlocks` table is dead.
 
   /// A free, legal cell for [typeId] — where the game puts a building you just
@@ -2344,10 +2425,43 @@ class SettlementController extends ChangeNotifier {
       cells.add((x, y, dx * dx + dy * dy));
     }
     cells.sort((a, b) => a.$3.compareTo(b.$3));
-    for (final (x, y, _) in cells) {
-      if (isPlacementValid(typeId, x, y)) return (x, y);
+    // The nearest cell is often against the Castle wall or the moat, with the
+    // DOOR facing it: the building lands, is never road-connected, produces
+    // nothing and grants no slots — and no road can ever reach that door
+    // (balance run 2026-12-09: a new player's Fish Shop and Scout Post both
+    // landed like that, 0 fish and 0 expedition slots after a lost fight).
+    // So prefer, nearest first: a door that already opens onto a road, then a
+    // door whose cell can still take a road, then anything legal (old rule).
+    final entrances = entrancesFor(def.artId, def.gridW, def.gridH);
+    final roadAt = <int>{
+      for (final b in buildings)
+        if ((placedDefOf(b)?.isRoad ?? false) && !b.isStored)
+          b.gridY * kGridCols + b.gridX,
+    };
+    int doorTier(int x, int y) {
+      if (entrances == null || entrances.isEmpty) return 1;
+      var best = 2;
+      for (final e in entrances) {
+        final (rx, ry) = entranceRoadCell(e, x, y);
+        if (rx < 0 || ry < 0 || rx >= kGridCols || ry >= kGridRows) continue;
+        if (roadAt.contains(ry * kGridCols + rx)) return 0;
+        if (isPlacementValid('road', rx, ry)) best = 1;
+      }
+      return best;
     }
-    return null;
+    (int, int)? fallback, roadable;
+    var sinceRoadable = 0;
+    for (final (x, y, _) in cells) {
+      // Once a roadable door is found, look a little further for one that is
+      // already connected, then stop — no full-region scan per purchase.
+      if (roadable != null && ++sinceRoadable > 250) break;
+      if (!isPlacementValid(typeId, x, y)) continue;
+      final tier = doorTier(x, y);
+      if (tier == 0) return (x, y);
+      if (tier == 1) roadable ??= (x, y);
+      fallback ??= (x, y);
+    }
+    return roadable ?? fallback;
   }
 
   Future<String?> placeBuilding(
@@ -3025,6 +3139,20 @@ class SettlementController extends ChangeNotifier {
     return out;
   }
 
+  /// The tech/guild multiplier [hourlyRates] puts on what the monsters make of
+  /// [resourceId] — so a per-monster figure can show what is REALLY produced.
+  double outputBonusFor(String resourceId) {
+    final eb = _noEraBonus;
+    final all = eb.all + GuildMembership.instance.bonus;
+    return switch (resourceId) {
+      'wood' => 1 + eb.wood + all,
+      'stone' => 1 + eb.stone + all,
+      'gold' => 1.0,
+      _ when kGoodsDefs.containsKey(resourceId) => 1 + eb.food,
+      _ => 1.0,
+    };
+  }
+
   // ── Resource-tap breakdown ("where does this come from") ──
   // Groups the creature-driven output for [resourceId] by workshop building
   // type, applying the same tech bonuses as hourlyRates so the rows add
@@ -3487,7 +3615,21 @@ class SettlementController extends ChangeNotifier {
       next = next.next;
     }
     if (next == IntroStep.healStarter) await ensureTutorialHealGoods();
+    // The Hunt chapter's prize (user 2026-12-16): 500 steps in the bag for a
+    // flying start on the first real hunts. The guard above makes this fire
+    // once per run of the tutorial.
+    if (from == IntroStep.firstCapture && settlement != null) {
+      _grantItems(kIntroHuntRewardItems);
+      await _persist();
+    }
+    final fromChapter = IntroChapter.of(from);
     await _setIntroStep(next);
+    if (fromChapter != null &&
+        next != IntroStep.done &&
+        IntroChapter.of(next) != fromChapter) {
+      introChapterJustDone = fromChapter;
+      notifyListeners();
+    }
     if (introStep == IntroStep.done && from == IntroStep.secondNode) {
       introGraduationPending = true;
       notifyListeners();
@@ -3537,6 +3679,16 @@ class SettlementController extends ChangeNotifier {
   Future<void> _setIntroStep(IntroStep step) async {
     if (introStep == step) return;
     final wasActive = introStep.isActive;
+    // Funnel log: how long the player spent on the step they just left. A
+    // step with a big median here is where the tutorial loses people.
+    if (wasActive) {
+      GameAnalytics.log('tutorial_step', {
+        'step': introStep.name,
+        'next': step.name,
+        'seconds': DateTime.now().difference(_introStepSince).inSeconds,
+      });
+    }
+    _introStepSince = DateTime.now();
     introStep = step;
     // The tutorial answers "is it connected?" with "everything is", and that
     // answer is cached alongside the real one — so crossing into or out of

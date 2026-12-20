@@ -217,9 +217,34 @@ class ItemDef {
 // era-1 items use fish/meat (the only era-1 luxuries), later ones the later
 // goods. craftSeconds are aimed at the Workshop's ~1200 power/h (one crafting-30
 // monster) so an item is a steady trickle, not a spam.
+/// The pseudo-resource a steps package holds: not a store, but steps credited
+/// through SettlementController.addSteps (Energy + running hunts).
+const String kStepsResourceId = 'steps';
+
+/// The tutorial's 500-steps gift (granted when the guided hunt's catch ends
+/// the "The Hunt" chapter, SettlementController.advanceIntro).
+const String kTutorialStepsItemId = 'pack_steps_500';
+
 /// The hand-written items. Kept apart from [kFallbackItemDefs] only because the
 /// packages below are COMPUTED and a const map cannot hold them.
 const _kHandWrittenItems = <String, ItemDef>{
+  // Tutorial gift (user 2026-12-16): 500 steps at once, credited through the
+  // SAME path the pedometer uses (SettlementController.addSteps) — the Energy
+  // pool fills and every running hunt moves on, as if walked. A package by
+  // shape (Open in the bag), so it needs no new item kind; redeemPack routes
+  // [kStepsResourceId] to addSteps instead of the stores.
+  kTutorialStepsItemId: ItemDef(
+    id: kTutorialStepsItemId,
+    name: 'Trail Boots',
+    emoji: '👣',
+    description:
+        'Adds 500 steps at once: your Energy fills up and every running hunt '
+        'moves on, as if you had walked them. Best opened while hunts are out.',
+    kind: ItemKind.resourcePack,
+    magnitude: 500,
+    resourceId: kStepsResourceId,
+    craftSeconds: 0,
+  ),
   'minor_potion': ItemDef(
     id: 'minor_potion',
     name: 'Minor Potion',
@@ -283,8 +308,15 @@ const _kHandWrittenItems = <String, ItemDef>{
     description: 'Fish-scented lure (Region I). Starting catch chance: 5%.',
     kind: ItemKind.catchBoost,
     magnitude: 0.05,
-    ingredients: {'fish': 2},
-    craftSeconds: 900,
+    // 2 fish / 900 s -> 1 fish / 450 s (balance-systems 2026-12-09,
+    // docs/balancing.md §4f): every throw costs one bait, a Fish-Bait round
+    // lands ~45 %, so the 5-8 catches/day anchor needs ~11-18 baits a day.
+    // At 2 fish and 1.5 h of a crafting-15 bench each that was 22-36 fish
+    // (a whole L1 Fish Shop day, nothing left for healing) and 16-27 bench
+    // hours — more than a day. Now 11-18 fish and 8-14 bench hours. Not a
+    // gold loop: crafted items sell for 0 (itemSellValue).
+    ingredients: {'fish': 1},
+    craftSeconds: 450,
     buyPrice: 20,
     sellPrice: 6,
   ),

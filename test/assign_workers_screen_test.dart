@@ -99,7 +99,7 @@ BuildingDef _def(String id, String name) => BuildingDef(
   workshops: const [_role],
 );
 
-Future<void> _pump(WidgetTester tester) async {
+Future<void> _pump(WidgetTester tester, {String? swapId}) async {
   tester.view.physicalSize = const Size(932, 430);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -112,6 +112,7 @@ Future<void> _pump(WidgetTester tester) async {
         ctrl: SettlementController(),
         building: camp,
         role: _role,
+        swapTargetId: swapId,
       ),
     ),
   );
@@ -153,165 +154,99 @@ void main() {
       ..remove(_mill);
   });
 
-  group('the seats show only who works here', () {
-    testWidgets('the seat count is the headline', (tester) async {
-      await _pump(tester);
-      expect(find.text('1 / 3'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+  // ── Since 2026-12-05 there is no seats column: the roster takes the whole
+  // width, the monster already working here is just a card marked "Posted
+  // here", and a tap only PREVIEWS — the plate's button posts, swaps or removes.
+  Finder tile(String id) => find.text(id);
 
-    testWidgets('an empty post says what that costs', (tester) async {
-      CreaturesController().creatures.removeWhere((c) => c.id == 'worker');
-      await _pump(tester);
-      expect(find.textContaining('produces nothing'), findsOneWidget);
-    });
-
-    testWidgets('a full post offers no free seat', (tester) async {
-      CreaturesController().creatures
-        ..clear()
-        ..addAll([
-          for (var i = 0; i < 3; i++)
-            _mob('w$i', production: 10, postedTo: 'b_camp'),
-        ]);
-      await _pump(tester);
-      expect(find.byType(EmptySeat), findsNothing);
-      expect(find.text('3 / 3'), findsOneWidget);
-    });
-
-    // User 2026-08-30: one seat per place, not one button for however many are
-    // free.
-    testWidgets('there is one free seat per FREE seat', (tester) async {
-      await _pump(tester);
-      expect(find.byType(EmptySeat), findsNWidgets(2));
-    });
-
-    testWidgets('a filled seat is named and says what it makes here', (
+  group('the roster is the whole page', () {
+    testWidgets('every monster is a card, with where it stands', (
       tester,
     ) async {
       await _pump(tester);
-      expect(find.text('worker'), findsOneWidget);
-      // The post's total and the seat's own figure are per-hour, wood.
-      expect(find.text('TOTAL HERE'), findsOneWidget);
-      expect(find.textContaining('/h 🪵'), findsWidgets);
-      expect(tester.takeException(), isNull);
-    });
-  });
-
-  group('the roster (everyone else) is always visible', () {
-    testWidgets('it lists every other monster without any tap', (tester) async {
-      await _pump(tester);
-      for (final id in ['ace', 'rookie', 'busy']) {
+      for (final id in ['ace', 'rookie', 'busy', 'worker']) {
         expect(find.text(id), findsOneWidget, reason: id);
       }
-      // The seat's own monster is unaffected — still on screen too.
-      expect(find.text('worker'), findsOneWidget);
+      expect(find.text('Posted here'), findsOneWidget);
+      expect(find.text('At Saw Mill'), findsOneWidget);
+      expect(find.text('Free'), findsNWidgets(2));
+      // The seats card and its "n / n" count are gone.
+      expect(find.byType(EmptySeat), findsNothing);
+      expect(find.text('1 / 3'), findsNothing);
+      expect(find.text('TOTAL HERE'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
-    testWidgets('it is ranked by THIS post\'s stat, best first', (
+    testWidgets('it is ranked by the stat of THIS post, best first', (
       tester,
     ) async {
       await _pump(tester);
-      // The roster is a strip of cards now (2026-11-11), best first from the
-      // left: 40 > 25 > 5.
-      double x(String id) => tester.getTopLeft(find.text(id)).dx;
+      double x(String id) => tester.getTopLeft(tile(id)).dx;
       expect(x('ace'), lessThan(x('busy')));
       expect(x('busy'), lessThan(x('rookie')));
     });
-  });
 
-  group('a filled seat opens the roster to swap', () {
-    testWidgets('tapping the posted monster starts a swap, named', (
-      tester,
-    ) async {
+    testWidgets('a card says what it yields, per hour', (tester) async {
       await _pump(tester);
-      await tester.tap(find.text('worker'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Swapping worker'), findsOneWidget);
-      // The roster lists every available monster, including the one just
-      // tapped off the seat (user 2026-08-30: "inkl. dem abgewählten") — so
-      // "worker" shows TWICE: the still-filled seat and its own roster row.
-      // …and the stage names it a third time, as the card being swapped out.
-      expect(find.text('worker'), findsNWidgets(3));
-      expect(find.text('ace'), findsOneWidget);
+      expect(find.textContaining('/h'), findsWidgets);
     });
 
-    testWidgets('picking a candidate replaces the seat, not adds to it', (
-      tester,
-    ) async {
+    testWidgets('a hint tells you to tap a card', (tester) async {
       await _pump(tester);
-      await tester.tap(find.text('worker'));
-      await tester.pumpAndSettle();
-      await _tapVisible(tester, find.text('ace'));
-      // Preview-then-confirm (2026-10-05): the row tap only previews ace in
-      // the detail panel; its gold button is what performs the swap.
-      await _tapVisible(tester, find.text('Swap in'));
-      // One seat filled, now by ace — and worker is back to being a plain
-      // roster row (unposted, so exactly once, not the seat any more).
-      expect(find.text('1 / 3'), findsOneWidget);
-      expect(find.text('ace'), findsWidgets); // the seat + the stage's preview
-      expect(find.text('worker'), findsOneWidget);
-    });
-
-    testWidgets('the seat\'s ✕ vacates it with no replacement', (tester) async {
-      await _pump(tester);
-      await tester.tap(find.byKey(const ValueKey('remove-worker')));
-      await tester.pumpAndSettle();
-      expect(find.text('0 / 3'), findsOneWidget);
-      // Unposted now, so it is a plain roster row — present once, not a seat.
-      expect(find.text('worker'), findsOneWidget);
-    });
-
-    testWidgets('tapping an empty seat clears a pending swap instead', (
-      tester,
-    ) async {
-      await _pump(tester);
-      await tester.tap(find.text('worker'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Swapping worker'), findsOneWidget);
-      await tester.tap(find.byType(EmptySeat).first);
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Swapping'), findsNothing);
+      expect(find.textContaining('Tap a card'), findsOneWidget);
     });
   });
 
-  group('a monster working elsewhere is marked', () {
-    testWidgets('by NAME, on a pill — taking it costs that building', (
-      tester,
-    ) async {
+  group('tap previews, the button commits', () {
+    testWidgets('a free monster is previewed, then posted', (tester) async {
       await _pump(tester);
-      expect(find.text('At Saw Mill'), findsOneWidget);
-      // …and a free monster says so.
-      expect(find.text('Free'), findsWidgets);
+      await _tapVisible(tester, tile('ace'));
+      // Nothing changed yet.
+      final ace = CreaturesController().creatures.firstWhere(
+        (c) => c.id == 'ace',
+      );
+      expect(ace.assignedBuildingId, isNull);
+      await _tapVisible(tester, find.text('Post here'));
+      expect(ace.assignedBuildingId, 'b_camp');
     });
 
-    testWidgets('the action says TRANSFER, not add', (tester) async {
-      // A plain plus would promise a free hire. Taking this monster empties a
-      // post somewhere else, and the icon has to say so.
+    testWidgets('the posted monster offers Remove from here', (tester) async {
       await _pump(tester);
-      // The cards carry no action icon any more (2026-11-11); the transfer is
-      // named under the card, and the stage's button reads Swap in / Post here.
-      expect(find.text('At Saw Mill'), findsOneWidget);
-      // Only the two free SEATS draw an empty seat: the stage hides its own
-      // while nobody is being swapped out.
-      expect(find.byType(EmptySeat), findsNWidgets(2));
+      await _tapVisible(tester, tile('worker'));
+      await _tapVisible(tester, find.text('Remove from here'));
+      final worker = CreaturesController().creatures.firstWhere(
+        (c) => c.id == 'worker',
+      );
+      expect(worker.assignedBuildingId, isNull);
+      expect(find.text('Posted here'), findsNothing);
     });
 
-    testWidgets('being AWAY outranks the posting — it cannot work at all', (
+    testWidgets('a swap replaces the monster, not adds to it', (
       tester,
     ) async {
+      await _pump(tester, swapId: 'worker');
+      await _tapVisible(tester, tile('ace'));
+      await _tapVisible(tester, find.text('Change'));
+      final byId = {for (final c in CreaturesController().creatures) c.id: c};
+      expect(byId['ace']!.assignedBuildingId, 'b_camp');
+      expect(byId['worker']!.assignedBuildingId, isNull);
+    });
+  });
+
+  group('a monster that cannot work says why', () {
+    testWidgets('being AWAY outranks the posting', (tester) async {
       CreaturesController().expeditionIds.add('busy');
       await _pump(tester);
       expect(find.text('Away'), findsOneWidget);
       expect(find.text('At Saw Mill'), findsNothing);
     });
 
-    testWidgets('a posted monster that is away is flagged on its SEAT too', (
-      tester,
-    ) async {
+    testWidgets('a posted monster that is away is flagged', (tester) async {
       // The failure this catches: the post looks staffed and yields nothing.
       CreaturesController().expeditionIds.add('worker');
       await _pump(tester);
-      expect(find.textContaining('no output'), findsOneWidget);
+      expect(find.text('Away'), findsOneWidget);
+      expect(find.text('Posted here'), findsNothing);
     });
   });
 }

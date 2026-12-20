@@ -79,6 +79,7 @@ abstract final class Dials {
   static const critMax = 'critMax';
   static const critMultiplier = 'critMultiplier';
   static const maxHitHpFraction = 'maxHitHpFraction';
+  static const typeEffectStrength = 'typeEffectStrength';
   static const wildStatMult = 'wildStatMult';
   static const bossStatMult = 'bossStatMult';
   static const trainSecondsPerPower = 'trainSecondsPerPower';
@@ -172,7 +173,10 @@ final List<Dial> kDials = [
     section: 'Slots ohne Gebäude',
     label: 'Baustellen',
     help: 'Wie viele Gebäude gleichzeitig gebaut werden können.',
-    def: 1,
+    // 1 → 2 (2026-12-16, docs/balancing.md §13): "mehrere Dinge parallel" from
+    // the first minute; with one slot an active player had only 1–3 buildings on
+    // level 5 after a week (sim_aera1.js).
+    def: 2,
     kind: DialKind.count,
   ),
   Dial(
@@ -216,7 +220,11 @@ final List<Dial> kDials = [
     help:
         'Um welchen Faktor die Bau-/Upgradekosten je Level wachsen — für jedes '
         'Gebäude ohne eigenen Kostenfaktor.',
-    def: 1.5,
+    // 1.5 → 1.35 (2026-12-16, §13): with the era-I cap at level 10 a ×1.5 curve
+    // made L10 cost 38× L1 — out of reach in 7 days. ×1.35: L10 ≈ 15× L1. Not
+    // 1.3: cost must still outgrow the idle base (×1.3/level), see
+    // idle_production_test "upgrading is a choice".
+    def: 1.35,
     min: 1,
     felt: (v) =>
         'L2 ×${_n(v)} · L5 ×${_n(math.pow(v, 4).toDouble())} · '
@@ -230,7 +238,8 @@ final List<Dial> kDials = [
     help:
         'Um welchen Faktor die Bauzeit je Level wächst — für jedes Gebäude '
         'ohne eigenen Zeitfaktor.',
-    def: 2.0,
+    // 2.0 → 1.8 (2026-12-16, §13): L10 ≈ 11 h instead of 26 h for a 6-min building.
+    def: 1.8,
     min: 1,
     felt: (v) =>
         '6 min auf L1 → L3 ${_n(6 * v * v)} min · '
@@ -297,7 +306,7 @@ final List<Dial> kDials = [
     // 1, so power IS the stat — a single strong breeder was already two
     // thirds of the way to a free mating, and ten of them left almost
     // nothing of the timer. 260 puts one stat-114 breeder at ≈30 % and ten of
-    // them at ≈81 %: a full Breeding Hut is dramatic, not instant.
+    // them at ≈81 %: a full Breeding Farm is dramatic, not instant.
     def: 35000, // was 260; 2026-11-30: see buildPointsForHalfTime
     min: 1,
     felt: _halfAtK,
@@ -439,7 +448,7 @@ final List<Dial> kDials = [
     section: 'Lager',
     label: 'Ohne Goldlager',
     help: 'Wie viel Gold die Siedlung ohne Goldlager halten kann.',
-    def: 2000,
+    def: 400, // = the Castle's gold room; a Gold Vault adds 2 000 on top
     min: 1,
   ),
   Dial(
@@ -532,7 +541,12 @@ final List<Dial> kDials = [
         '(der erste Lauf bis Etage N also die Dreieckszahl 1+2+…+N). '
         'Etagen, die schon ein früherer Lauf geschafft hat, zahlen nur 1 '
         'Gold (seit 2026-11-02, sonst war Survival eine endlose Goldquelle).',
-    def: 15,
+    // 15 → 3 (balance-tester 2026-12-16, docs/balancing.md §9b): the gold cap
+    // is the Castle's 2 000, not 100, so record gold is never trimmed, and
+    // Survival fields 6 monsters whatever the campaign party is — an Era-I
+    // 6 × Lv 10 team's first run paid 3 150, more than every other Era-I
+    // source together. 3 → 630 for that run.
+    def: 3,
     kind: DialKind.decimal,
     min: 0,
   ),
@@ -924,6 +938,21 @@ final List<Dial> kDials = [
     def: 0.0,
     kind: DialKind.percent,
     felt: (v) => v <= 0 ? '—' : 'Mindestens ${_n(1 / v)} Treffer bis zum K.O.',
+  ),
+  Dial(
+    id: Dials.typeEffectStrength,
+    group: TuningGroup.monster,
+    section: 'Kampf',
+    label: 'Typ-Effekt-Stärke',
+    help: 'Wie stark die Typ-Tabelle wirkt: Multiplikator m wird zu '
+        '1 + (m − 1) · Stärke. 1 = Tabelle wie gezeichnet (×1,5 / ×0,5), '
+        '0 = Typen egal.',
+    // balance-systems 2026-12-09: siehe docs/balancing.md §4f (Typ-Dreieck).
+    def: 1.0,
+    kind: DialKind.percent,
+    felt: (v) =>
+        'Vorteil ×${(1 + 0.5 * v).toStringAsFixed(2)}, '
+        'Nachteil ×${(1 - 0.5 * v).toStringAsFixed(2)}.',
   ),
   Dial(
     id: Dials.wildStatMult,

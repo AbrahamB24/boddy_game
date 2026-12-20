@@ -166,7 +166,6 @@ void main() {
     // are separate Text widgets there, same as every other Effects row.
     expect(find.text('EFFECTS'), findsOneWidget);
     expect(find.text('Production'), findsOneWidget);
-    expect(find.text('Wood Production'), findsOneWidget);
     expect(find.text('0.2 per Statpoint'), findsOneWidget);
     expect(t.takeException(), isNull);
   });

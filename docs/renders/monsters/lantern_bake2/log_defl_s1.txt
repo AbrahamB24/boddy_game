@@ -1,0 +1,27 @@
+DEFLICKER back:calm                pixels changed 2507
+DEFLICKER back:idle                pixels changed 84524
+DEFLICKER back:attack              pixels changed 77833
+DEFLICKER back:hurt                pixels changed 30503
+DEFLICKER front:calm               pixels changed 1618
+DEFLICKER front:idle               pixels changed 68234
+DEFLICKER front:attack             pixels changed 73227
+DEFLICKER front:hurt               pixels changed 22171
+DEFLICKER map:se_walk              pixels changed 12428
+DEFLICKER map:se_calm              pixels changed 224
+DEFLICKER map:se_walk_in           pixels changed 3
+DEFLICKER map:se_walk_out          pixels changed 2
+DEFLICKER map:ne_walk              pixels changed 17292
+DEFLICKER map:ne_calm              pixels changed 314
+DEFLICKER map:ne_walk_in           pixels changed 14
+DEFLICKER map:ne_walk_out          pixels changed 13
+DEFLICKER map:nw_walk              pixels changed 17715
+DEFLICKER map:nw_calm              pixels changed 376
+DEFLICKER map:nw_walk_in           pixels changed 4
+DEFLICKER map:nw_walk_out          pixels changed 2
+DEFLICKER map:sw_walk              pixels changed 12339
+DEFLICKER map:sw_calm              pixels changed 229
+DEFLICKER map:sw_walk_in           pixels changed 4
+DEFLICKER map:sw_walk_out          pixels changed 5
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

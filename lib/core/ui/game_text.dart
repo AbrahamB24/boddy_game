@@ -73,10 +73,10 @@ List<InlineSpan>? emojiSpans(String s, double fontSize) {
         // Nudged UP: moving it down made it worse (user 2026-11-17). "Middle"
         // centres the box on the line; the glyphs sit differently from that.
         // Tune this factor if the icons still sit off the text line.
-        child: Transform.translate(
-          offset: Offset(0, -fontSize * 0.1),
-          child: GameIcon(key, size: fontSize * 1.2),
-        ),
+        // Measured against Jersey15 (2026-12-05): the old lift of
+        // -0.1*fontSize put the icon 0.5-2.5 px ABOVE the centre of the
+        // letters. Without it the centres agree within about half a pixel.
+        child: GameIcon(key, size: fontSize * 1.2),
       ),
     ));
   }

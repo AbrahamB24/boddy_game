@@ -14,13 +14,11 @@ import 'package:boddygame/features/settlement/data/goods_definitions.dart';
 // naming a building nobody generates unlocks NOTHING, and looks identical to a
 // node reward that works.
 void main() {
-  test('the Clay Refinery is what the era-I path really unlocks', () {
-    // refinery_e1 cannot exist — era I has no element to refine.
+  test('the Clay Refinery is deleted (2026-12-20), era I has none either', () {
     expect(kBuildingDefs.containsKey('refinery_e1'), isFalse);
     expect(elementForRegion(1), isNull);
-    expect(kBuildingDefs.containsKey('refinery_e2'), isTrue);
-    expect(kBuildingUnlockBattle['refinery_e2'], isNotNull,
-        reason: 'the seed must grant a building that exists');
+    expect(kBuildingDefs.containsKey('refinery_e2'), isFalse);
+    expect(kBuildingUnlockBattle.containsKey('refinery_e2'), isFalse);
   });
 
   test('every seeded unlock names a building that exists', () {
@@ -31,9 +29,7 @@ void main() {
     }
   });
 
-  test('the refinery is the second-to-last node of the era', () {
-    // 18 regular fights, boss at 19 — so the refinery sits at 18.
-    expect(kBuildingUnlockBattle['refinery_e2'], 18);
+  test('no seeded unlock lands on or past the boss', () {
     for (final entry in kBuildingUnlockBattle.entries) {
       expect(entry.value, lessThanOrEqualTo(18),
           reason: '${entry.key} would land on or past the boss');
@@ -41,9 +37,9 @@ void main() {
   });
 
   test('a good is traced to the building that makes it', () {
-    expect(buildingProduces(kBuildingDefs['refinery_e2']!, 'frame'), isTrue);
-    expect(buildingProduces(kBuildingDefs['refinery_e2']!, 'wood'), isFalse,
-        reason: 'wood is what it EATS, not what it makes');
+    expect(buildingProduces(kBuildingDefs['refinery_e3']!, 'wood'), isFalse,
+        reason: 'wood is what a refinery EATS, not what it makes');
+    expect(buildingProduces(kBuildingDefs['small_wood_camp']!, 'wood'), isTrue);
   });
 
   test('the unlock battle of a material is its producer\'s', () {
@@ -64,13 +60,12 @@ void main() {
       ..clear()
       ..addAll(seeded);
 
-    // Era II's grand works ALSO makes Timber Frame and needs no node — the
-    // gated producer is the one that answers, or nothing would ever preview.
-    expect(producerUnlockBattle('frame'), 18,
-        reason: 'the Clay Refinery is what the path hands you');
+    // With the Clay Refinery gone nothing gates Timber Frame on the path.
+    expect(producerUnlockBattle('frame'), isNull);
     // Only ELEMENTS ever preview (see _previewedGoods), but the lookup itself
     // answers for anything a node gates — wood's bigger works is won at 9.
-    expect(producerUnlockBattle('wood'), 9);
+    // (Wood's large camp is gone since 2026-12-14; the small camp is free from the start.)
+    expect(producerUnlockBattle('wood'), isNull);
     // Nothing makes it, so no battle can hand it to you.
     expect(producerUnlockBattle('not_a_good'), isNull);
   });

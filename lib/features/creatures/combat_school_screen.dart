@@ -6,6 +6,7 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_theme.dart';
+import '../../core/ui/feel.dart';
 import '../../core/ui/pressable.dart';
 import '../../core/ui/snack.dart';
 import '../settlement/settlement_controller.dart';
@@ -17,6 +18,7 @@ import 'widgets/creature_family.dart';
 import 'widgets/slot_kit.dart';
 import '../../core/theme/voxel_kit.dart' show vr;
 import '../../core/ui/game_text.dart';
+import '../onboarding/context_hint.dart';
 
 /// The Combat School (user 2026-09-05; laid out like the Healing Hut since
 /// 2026-09-20, "Variante 2, Slot-Karten") — where a creature actually learns a
@@ -43,6 +45,17 @@ class _CombatSchoolScreenState extends State<CombatSchoolScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ContextHints.showOnce(
+        context,
+        id: 'combat_school',
+        title: 'Combat School',
+        body:
+            'Train a monster here to level it up while you do other things. '
+            'Training takes time, so queue a few and come back later.',
+      );
+    });
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       if (_creatures.trainingCreatures.isEmpty &&
@@ -96,7 +109,11 @@ class _CombatSchoolScreenState extends State<CombatSchoolScreen> {
     final err = await action();
     if (!mounted) return;
     setState(() => _busy = null);
-    if (err != null) context.snack(err, error: true);
+    if (err != null) {
+      context.snack(err, error: true);
+    } else {
+      Feel.success();
+    }
   }
 
   // ── The page ──────────────────────────────────────────────────────────
@@ -279,28 +296,83 @@ class _MovePickerScreen extends StatelessWidget {
               child: zoneBox(
                 padding: const EdgeInsets.all(8),
                 child: Column(
-                    children: [
-                      CreatureAvatar.of(creature, size: 76, showHp: false),
-                      const SizedBox(height: 8),
-                      Text(
-                        creature.displayName,
-                        style: const TextStyle(
-                          fontSize: 16,
+                  children: [
+                    CreatureAvatar.of(creature, size: 76, showHp: false),
+                    const SizedBox(height: 8),
+                    Text(
+                      creature.displayName,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w400,
+                        color: UiPalette.text,
+                      ),
+                    ),
+                    Text(
+                      'Lv ${creature.level} · '
+                      '${creature.equippedAbilityIds.length}/'
+                      '$kMaxAbilitiesTotal moves equipped',
+                      style: Ui.dim(
+                        size: 11,
+                      ).copyWith(color: UiPalette.textSoft),
+                    ),
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: const Text(
+                        'KNOWS',
+                        style: TextStyle(
+                          fontSize: 10,
                           fontWeight: FontWeight.w400,
-                          color: UiPalette.text,
+                          letterSpacing: 0.9,
+                          color: UiPalette.accent,
                         ),
                       ),
-                      Text(
-                        'Lv ${creature.level} · '
-                        '${creature.equippedAbilityIds.length}/'
-                        '$kMaxAbilitiesTotal moves equipped',
-                        style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
+                    ),
+                    const SizedBox(height: 6),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final k in known)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: raisedTile(radius: 9),
+                                  child: Text(
+                                    k,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w400,
+                                      color: UiPalette.text,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
-                      const SizedBox(height: 12),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: const Text(
-                          'KNOWS',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+                    child: Row(
+                      children: [
+                        const Text(
+                          'MOVES IT CAN LEARN',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w400,
@@ -308,85 +380,32 @@ class _MovePickerScreen extends StatelessWidget {
                             color: UiPalette.accent,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          child: Align(
-                            alignment: Alignment.topLeft,
-                            child: Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                for (final k in known)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: raisedTile(radius: 9),
-                                    child: Text(
-                                      k,
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w400,
-                                        color: UiPalette.text,
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
+                        const Spacer(),
+                        Text(
+                          "time grows with the move's Power",
+                          style: Ui.dim(
+                            size: 10.5,
+                          ).copyWith(color: UiPalette.textSoft),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-                      child: Row(
-                        children: [
-                          const Text(
-                            'MOVES IT CAN LEARN',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w400,
-                              letterSpacing: 0.9,
-                              color: UiPalette.accent,
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            "time grows with the move's Power",
-                            style: Ui.dim(
-                              size: 10.5,
-                            ).copyWith(color: UiPalette.textSoft),
-                          ),
-                        ],
-                      ),
+                  Expanded(
+                    child: ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
+                      itemCount: options.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 6),
+                      itemBuilder: (context, i) =>
+                          _moveRow(context, options[i]),
                     ),
-                    Expanded(
-                      child: ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
-                        itemCount: options.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 6),
-                        itemBuilder: (context, i) =>
-                            _moveRow(context, options[i]),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-      );
+      ),
+    );
   }
 
   Widget _moveRow(BuildContext context, AbilityDef a) => Pressable(

@@ -1,0 +1,5 @@
+"/c/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P tool/blender/deflicker.py -- C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/tiger_anim/bake3_s2 --thr 0.10 --passes 1 > /dev/null 2>&1
+"/c/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P tool/blender/crop_sheet.py -- C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/tiger_anim/bake3_s2/back_attack.webp 26 3 200 235 110 110 3 C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/tiger_anim/bake3_s2/_b3.png > /dev/null 2>&1
+"/c/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P tool/blender/crop_sheet.py -- C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/tiger_anim/bake3_s2/front_calm.webp 40 20 240 230 100 110 3 C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/tiger_anim/bake3_s2/_c20.png > /dev/null 2>&1
+"/c/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P tool/blender/flicker_check.py -- C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/tiger_anim/bake3_s2 2>&1 | grep FLICKER > tool/_dfx.log
+echo DFXDONE >> tool/_dfx.log

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Eis-Qualle Animationen</title>
+<style>
+body{margin:0;background:#2b2f3a;color:#e8eefc;font:14px system-ui,sans-serif;padding:16px}
+h1{font-size:18px;margin:0 0 12px}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.card{background:#363b49;border-radius:10px;padding:10px;width:300px}
+canvas{background:#f4f4f2;border-radius:6px;width:280px;height:224px;display:block}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+button{background:#4a5166;color:#fff;border:0;border-radius:6px;padding:5px 9px;cursor:pointer}
+button.on{background:#5aa0ff}
+small{opacity:.7}
+</style></head><body>
+<h1>Eis-Qualle – Animationen (Vorderansicht, echte Sheets)</h1>
+<div class="row" id="row"></div>
+<script>
+const CLIPS={idle:[60,12,true],attack:[20,16,false],hurt:[10,14,false],walk_in:[6,10,false],walk_out:[6,10,false]};
+const NAMES=['Stufe 1','Stufe 2','Stufe 3'];
+const COLS=8,FW=560,FH=448;
+document.getElementById('row').innerHTML='';
+[0,1,2].forEach(s=>{
+  const card=document.createElement('div');card.className='card';
+  card.innerHTML='<b>'+NAMES[s]+'</b> <small id="l'+s+'"></small><canvas width="560" height="448"></canvas><div class="btns"></div>';
+  document.getElementById('row').appendChild(card);
+  const cv=card.querySelector('canvas'),cx=cv.getContext('2d'),btns=card.querySelector('.btns');
+  const imgs={};let cur='idle',t0=performance.now(),idleAfter=false;
+  const set=(c)=>{cur=c;t0=performance.now();[...btns.children].forEach(b=>b.classList.toggle('on',b.dataset.c===c))};
+  Object.keys(CLIPS).filter(k=>k!=='walk_in'&&k!=='walk_out').forEach(c=>{
+    const im=new Image();im.src='s'+s+'/front_'+c+'.webp';imgs[c]=im;
+    const b=document.createElement('button');b.textContent={idle:'Idle',attack:'Angriff',hurt:'Treffer'}[c];b.dataset.c=c;b.onclick=()=>set(c);btns.appendChild(b);
+  });
+  set('idle');
+  (function loop(now){
+    const [n,fps,loopit]=CLIPS[cur];const im=imgs[cur];
+    let f=Math.floor((now-t0)/1000*fps);
+    if(!loopit&&f>=n){ if(f>=n+fps*0.4){set('idle');}else f=n-1; }
+    else f=f%n;
+    if(im.complete&&im.naturalWidth){
+      const k=im.naturalWidth/(COLS*FW),w=FW*k,h=FH*k,r=Math.floor(f/COLS),c=f%COLS;
+      cx.clearRect(0,0,FW,FH);cx.drawImage(im,c*w,r*h,w,h,0,0,FW,FH);
+    }
+    document.getElementById('l'+s).textContent=cur+' '+(f+1)+'/'+n;
+    requestAnimationFrame(loop);
+  })(performance.now());
+});
+</script></body></html>

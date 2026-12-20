@@ -1,0 +1,188 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Tiger Stufe 3 – Live-Feuer Mockup</title>
+<style>
+body{margin:0;background:#17110e;color:#e9d9c4;font:14px system-ui,sans-serif;text-align:center}
+h1{font-size:16px;margin:12px 0 2px}p{margin:2px 0 10px;opacity:.7}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.box{background:radial-gradient(ellipse at 50% 85%,#3a2a22,#1a120f 70%);border-radius:10px;padding:6px}
+canvas{display:block;image-rendering:pixelated;width:640px;height:511px}
+.cap{margin:4px 0 2px;font-weight:600}
+button{background:#3a2a22;color:#e9d9c4;border:1px solid #6b4d3c;border-radius:6px;padding:6px 12px;margin:8px 4px;cursor:pointer}
+button.on{background:#b4561e}
+</style></head><body>
+<h1>Tiger Stufe 3 – Flammen als Live-Effekt statt Voxel</h1>
+<p>Körper ohne Feuer, darüber Live-Feuer (Glut), das den Ankerpunkten folgt. Mockup, Echtzeit.</p>
+<div class="row">
+ <div class="box"><div class="cap">Jetzt: Voxel-Flammen</div><canvas id="a" width="784" height="626"></canvas></div>
+ <div class="box"><div class="cap">Neu: Live-Feuer</div><canvas id="b" width="784" height="626"></canvas></div>
+</div>
+<div><button id="bc">Grundbewegung</button><button id="bi">Spezial (Idle)</button><button id="ba">Angriff</button><button id="bl" class="on">Wie im Spiel</button>
+<button id="bf" class="on">Feuer an</button><button id="bw">Wind</button><br><span id="styles"></span></div>
+<script>
+const D=__DATA__;
+const SC=2, FW=D.w, FH=D.h;
+function load(list){return Promise.all(list.map(s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=s;})));}
+Promise.all([load(D.old),load(D.nofire)]).then(([old,nof])=>start(old,nof));
+function start(old,nof){
+document.querySelector('h1').textContent=D.title;document.querySelectorAll('.cap')[0].textContent=D.left;
+const ca=document.getElementById('a').getContext('2d'),cb=document.getElementById('b').getContext('2d');
+const names=D.names; let mode='loop', wind=false, fireOn=true;
+const sel=(id,fn)=>document.getElementById(id).onclick=fn;
+const MB={calm:'bc',idle:'bi',attack:'ba',loop:'bl'};
+function setm(m){mode=m;for(const k in MB)document.getElementById(MB[k]).classList.remove('on');document.getElementById(MB[m]).classList.add('on');}
+sel('bc',()=>setm('calm'));sel('bi',()=>setm('idle'));sel('ba',()=>setm('attack'));sel('bl',()=>setm('loop'));
+sel('bf',e=>{fireOn=!fireOn;e.target.classList.toggle('on',fireOn)});sel('bw',e=>{wind=!wind;e.target.classList.toggle('on',wind)});
+// clips: [frames, ms per frame, first global index]. calm = constant soft base loop, idle = the special that plays now and then
+const CLIPS={calm:[32,104,0],idle:[16,140,32],attack:[12,83,48]};
+let clip='calm', cs=0, nCalm=2, lastMode='';
+function seq(t){
+ if(lastMode!==mode){lastMode=mode;cs=t;clip=mode==='loop'?'calm':mode;nCalm=2+Math.floor(Math.random()*2);}
+ let [n,ms,off]=CLIPS[clip]; let f=(t-cs)/ms;
+ if(f>=n){cs+=n*ms;f-=n;
+  if(mode==='loop'){if(clip==='calm'){if(--nCalm<=0)clip='idle';}else{clip='calm';nCalm=2+Math.floor(Math.random()*2);}}
+  [n,ms,off]=CLIPS[clip];if(f>=n)f=0;}
+ const i=Math.floor(f),m=f-i;
+ return [i+off,(i+1<n?i+1:0)+off,m,clip,i];}
+function anc(fi,k){return D.anch[fi][k];}
+function pt(a,b,m,k){const p=D.anch[a][k],q=D.anch[b][k];return [p[0]+(q[0]-p[0])*m,p[1]+(q[1]-p[1])*m];}
+// emitters: [anchor key, layer(0 behind,1 front), rate, size(units), life, power]
+const EM=[['tail',0,1.3,.14,.9,1.0]];
+const CK=['c0','c1','c2','c3','c4','c5','c6'];
+const parts=[]; let last=0, boost=0;
+const R=Math.random;
+function emit(dt,t,a,b,m){
+ for(const [k,layer,rate,size,life,pw] of EM){
+  const p=pt(a,b,m,k+'_p'),u=pt(a,b,m,k+'_u');
+  let ux=u[0]-p[0],uy=u[1]-p[1]; const pxu=Math.hypot(ux,uy)/.1; // px per unit
+  const L=Math.hypot(ux,uy)||1; ux/=L;uy/=L;
+  const heavy=1+boost*.8; let n=rate*dt*60*heavy*.7*(k==='tail'?ST.tailRate:1)*(D.fire||1); n=Math.floor(n)+(R()<n%1?1:0);
+  for(let i=0;i<n;i++){
+   parts.push({x:p[0]+(R()-.5)*size*pxu*.5,y:p[1]+(R()-.5)*size*pxu*.3,ux:ux,uy:uy,
+    vy:(.42+R()*.34)*pw*pxu*(1+boost*.5),r:size*pxu*.85*(.45+R()*.45),age:0,life:life*(.7+R()*.6)*(1+boost*.25),
+    ph:R()*6.28,fq:3+R()*4,sw:(.04+R()*.07)*pxu,layer:layer,ember:R()<.07});
+  }}}
+function draw(c,layer,t){
+ c.globalCompositeOperation='lighter';
+ for(const p of parts){ if(p.layer!==layer)continue;
+  const a=p.age/p.life; if(a>=1)continue;
+  const rise=p.vy*p.age;
+  const sway=Math.sin(p.age*p.fq+p.ph)*p.sw*Math.min(1,a*2.5)+(wind?a*a*40:0);
+  const x=(p.x+p.ux*rise+(-p.uy)*sway+ (p.ux===0?0:0))*SC, y=(p.y+p.uy*rise)*SC + 0;
+  if(p.ember){ const s=1.5+R(); c.fillStyle='rgba(255,'+(150+80*(1-a)|0)+',60,'+(1-a)+')'; c.fillRect(x+Math.sin(p.age*9+p.ph)*5,y-p.age*18*SC,s*SC,s*SC); continue;}
+  const r=p.r*SC*(1.05-.85*a)*(.75+.25*Math.sin(p.age*17+p.ph));
+  // colour ramp: white-yellow core -> orange -> red -> dark
+  let col; if(a<.25){col=PAL.pc[0]}else if(a<.55){col=PAL.pc[1]}else{col=[PAL.pc[2][0],PAL.pc[2][1],PAL.pc[2][2],.4*(1-a)*2.2]}
+  const g=c.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,'rgba('+col[0]+','+col[1]+','+col[2]+','+col[3]+')');
+  g.addColorStop(.5,'rgba('+col[0]+','+(col[1]*.7|0)+','+(col[2]*.6|0)+','+col[3]*.45+')');
+  g.addColorStop(1,'rgba(120,20,0,0)');
+  c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,6.283);c.fill();}
+ c.globalCompositeOperation='source-over';
+}
+
+function crestLine(a,b,m){ // sampled spine curve: position + up vector (px) + px-per-unit
+ const P=[],U=[],S=[];
+ for(const k of CK){const p=pt(a,b,m,k+'_p'),u=pt(a,b,m,k+'_u');const ux=u[0]-p[0],uy=u[1]-p[1];P.push(p);U.push([ux,uy]);}
+ const N=70,out=[];
+ for(let i=0;i<=N;i++){const f=i/N*(P.length-1),j=Math.min(P.length-2,Math.floor(f)),q=f-j;
+  const s=q*q*(3-2*q); // smooth
+  out.push({x:P[j][0]+(P[j+1][0]-P[j][0])*q,y:P[j][1]+(P[j+1][1]-P[j][1])*q,ux:U[j][0]+(U[j+1][0]-U[j][0])*q,uy:U[j][1]+(U[j+1][1]-U[j][1])*q,s:i/N});}
+ return out;}
+function tongue(s,k,ph,sharp){const v=((s*k+ph)%1+1)%1;return Math.pow(1-Math.abs(2*v-1),sharp);}
+let SOFT=true,SHEETH=.36;
+const STYLES={
+ mix:{n:'Mischung',sheetA:.7,sheetH:.36,soft:true,rate:1,psize:1,rise:1,tailA:.75,tailRate:1,glow:.38,pal:0},
+ glut:{n:'Glut',sheetA:0,sheetH:.3,soft:true,rate:2.4,psize:.62,rise:.6,tailA:0,tailRate:1.8,glow:.62,pal:2},
+ lod:{n:'Lodernd',sheetA:.95,sheetH:.62,soft:true,rate:.45,psize:1,rise:1,tailA:1,tailRate:.4,glow:.3,pal:0},
+ zung:{n:'Zungen',sheetA:.9,sheetH:.52,soft:false,rate:.5,psize:.8,rise:1,tailA:.9,tailRate:.5,glow:.3,pal:0},
+ blau:{n:'Blaues Feuer',sheetA:.7,sheetH:.36,soft:true,rate:1,psize:1,rise:1,tailA:.75,tailRate:1,glow:.38,pal:1},
+ spur:{n:'Funkenregen',sheetA:.35,sheetH:.22,soft:true,rate:1.3,psize:.45,rise:1.5,tailA:.35,tailRate:1.6,glow:.45,pal:0}};
+const PALS=[{"pc":[[255,225,130,0.55],[255,140,35,0.5],[190,45,12]],"sc":["rgba(240,60,10,.5)","rgba(255,135,30,.62)","rgba(255,215,110,.66)","rgba(255,248,205,.5)"],"tc":["rgba(240,60,10,.5)","rgba(255,140,30,.62)","rgba(255,225,130,.7)"],"gc":["rgba(255,170,60,","rgba(255,80,10,0)"]},{"pc":[[215,240,255,0.6],[80,160,255,0.5],[30,55,200]],"sc":["rgba(30,60,220,.5)","rgba(70,140,255,.62)","rgba(160,215,255,.66)","rgba(235,248,255,.5)"],"tc":["rgba(30,60,220,.5)","rgba(80,150,255,.62)","rgba(200,235,255,.7)"],"gc":["rgba(110,170,255,","rgba(30,60,200,0)"]},{"pc":[[255,205,100,0.6],[255,95,25,0.55],[140,20,5]],"sc":["rgba(240,60,10,.5)","rgba(255,135,30,.62)","rgba(255,215,110,.66)","rgba(255,248,205,.5)"],"tc":["rgba(240,60,10,.5)","rgba(255,140,30,.62)","rgba(255,225,130,.7)"],"gc":["rgba(255,110,30,","rgba(200,30,5,0)"]}];
+let ST=STYLES.glut, PAL=PALS[2];
+
+function drawCrest(c,line,t){
+ // continuous flame sheet that rises from inside the body: root sunk below the fur line, tongues travel from nape to hip
+ if(ST.sheetA<=0)return;SOFT=ST.soft;SHEETH=ST.sheetH;
+ const lay=SOFT?[[1.0,PAL.sc[0],4.2,.55,.75,0],[.78,PAL.sc[1],5.6,.8,.7,.3],[.52,PAL.sc[2],7.0,1.1,.65,.6],[.28,PAL.sc[3],8.5,1.4,.6,.15]]:[[1.0,'rgba(255,70,15,.55)',9.0,.9,1.4,0],[.74,'rgba(255,150,35,.65)',12.5,1.6,1.2,.3],[.46,'rgba(255,235,150,.7)',16,2.4,1.1,.6]];
+ c.save(); c.globalCompositeOperation='lighter'; c.globalAlpha=ST.sheetA; c.filter='blur(2.6px)';
+ for(const [hs,col,K,spd,sharp,off] of lay){
+  c.beginPath();
+  const top=[],bot=[];
+  for(const p of line){
+   const L=Math.hypot(p.ux,p.uy)||1,pxu=L/.1,nx=p.ux/L,ny=p.uy/L;
+   const env=SOFT?(.82+.18*Math.sin(p.s*3.2+t*.0012))*Math.min(1,p.s*5+.35)*Math.min(1,(1-p.s)*4+.6):(.35+.65*Math.min(1,(1-p.s)*1.6+.25))*Math.min(1,p.s*6+.25)*Math.min(1,(1-p.s)*5+.45);
+   const tg=tongue(p.s,K,t*.001*spd+off+p.s*.7,sharp), tg2=tongue(p.s,K*.58,-t*.001*spd*.7+off*2,1.3);
+   const h=SHEETH*hs*env*(.30+.70*(tg*.65+tg2*.35))*(1+boost*.55)*(1+.12*Math.sin(t*.011+p.s*23));
+   const lean=-.20*h+Math.sin(t*.004+p.s*11)*.05; // tips trail backwards
+   const bx=p.x-nx*.05*pxu, by=p.y-ny*.05*pxu;      // root sits inside the body
+   bot.push([bx*SC,by*SC]);
+   const sw=SOFT?Math.sin(t*.0035*spd+p.s*9+off*5)*.07*h*hs*3:0;
+   top.push([(p.x+nx*h*pxu+(-ny)*sw*pxu+(-1)*lean*pxu)*SC,(p.y+ny*h*pxu)*SC]);
+  }
+  c.moveTo(bot[0][0],bot[0][1]);
+  if(SOFT){for(let i=1;i<top.length-1;i++){const mx=(top[i][0]+top[i+1][0])/2,my=(top[i][1]+top[i+1][1])/2;c.quadraticCurveTo(top[i][0],top[i][1],mx,my);}c.lineTo(top[top.length-1][0],top[top.length-1][1]);}
+  else for(const q of top)c.lineTo(q[0],q[1]);
+  for(let i=bot.length-1;i>=0;i--)c.lineTo(bot[i][0],bot[i][1]);
+  c.closePath(); c.fillStyle=col; c.fill();
+ }
+ c.restore();
+}
+function crestGlow(c,line,t,hd){ // hot light spilling out of the fur along the spine (after the body is drawn)
+ c.save(); c.globalCompositeOperation='lighter';
+ for(let i=0;i<line.length;i+=4){const p=line[i],L=Math.hypot(p.ux,p.uy)||1,pxu=L/.1;
+  const r=.13*pxu*SC*(1+boost*.4)*(.93+.07*Math.sin(t*.003+i));
+  let f=1;if(hd){const d=Math.hypot(p.x-hd.x,p.y-hd.y)/hd.r;f=Math.max(0,Math.min(1,(d-1.0)/.8));f=f*f*(3-2*f);}
+  if(f<.02)continue;
+  const g=c.createRadialGradient(p.x*SC,p.y*SC,0,p.x*SC,p.y*SC,r);
+  g.addColorStop(0,PAL.gc[0]+(ST.glow*f)+')');g.addColorStop(1,PAL.gc[1]);c.fillStyle=g;c.beginPath();c.arc(p.x*SC,p.y*SC,r,0,6.283);c.fill();}
+ c.restore();}
+function drawTail(c,a,b,m,t){
+ const p=pt(a,b,m,'tail_p'),u=pt(a,b,m,'tail_u');let ux=u[0]-p[0],uy=u[1]-p[1];const L=Math.hypot(ux,uy)||1,pxu=L/.1;ux/=L;uy/=L;
+ c.save();c.globalCompositeOperation='lighter';if(ST.tailA<=0)return;c.globalAlpha=ST.tailA;c.filter='blur(2px)';
+ const lay=[[1,1,PAL.tc[0],0],[.76,.7,PAL.tc[1],.4],[.5,.45,PAL.tc[2],.9]];
+ for(const [hs,ws,col,ph] of lay){
+  const H=.5*hs*(1+boost*.35),W=.095*ws,N=26,Lp=[],Rp=[];
+  for(let i=0;i<=N;i++){const s=i/N,sway=Math.sin(t*.006+s*5+ph*4)*.06*s*(1+boost),w=W*Math.pow(1-s,.85)*(1+.22*Math.sin(s*9-t*.011+ph));
+   const cx=p.x_||0; const bx=p[0]+ux*H*s*pxu+(-uy)*sway*pxu*1-0.1*H*s*s*pxu, by=p[1]+uy*H*s*pxu+(ux)*sway*pxu;
+   Lp.push([(bx+(-uy)*w*pxu)*SC,(by+ux*w*pxu)*SC]);Rp.push([(bx-(-uy)*w*pxu)*SC,(by-ux*w*pxu)*SC]);}
+  c.beginPath();c.moveTo(Lp[0][0],Lp[0][1]);for(const q of Lp)c.lineTo(q[0],q[1]);for(let i=N;i>=0;i--)c.lineTo(Rp[i][0],Rp[i][1]);c.closePath();c.fillStyle=col;c.fill();}
+ c.restore();}
+function crestParticles(dt,line,t,boostv){
+ // the crest is pure particles now: born inside the fur line along the whole spine, rising with a travelling swell
+ let n=dt*60*7.5*ST.rate*(D.fire||1)*(1+boostv*.9);let k=Math.floor(n)+(R()<n%1?1:0);
+ for(let i=0;i<k;i++){
+  const s=R(),p=line[Math.min(line.length-1,Math.floor(s*line.length))];
+  const swell=.55+.45*Math.sin(s*13-t*.005)+.2*Math.sin(s*29+t*.009);
+  if(R()>Math.max(.15,swell))continue;
+  const L=Math.hypot(p.ux,p.uy)||1,pxu=L/.1,ux=p.ux/L,uy=p.uy/L;
+  const life=(.55+R()*.5)*(1+boostv*.3);
+  parts.push({x:p.x-ux*.05*pxu+(R()-.5)*.03*pxu,y:p.y-uy*.05*pxu,ux:ux,uy:uy,vy:(.38+R()*.55)*(.8+.4*swell)*pxu*ST.rise*(1+boostv*.5),r:(.045+R()*.05)*pxu*ST.psize,age:0,life:life,ph:R()*6.28,fq:4+R()*5,sw:(.05+R()*.09)*pxu,layer:0,ember:false});
+ }}
+function crestEmbers(dt,line,boostv){
+ const n=(dt*60*.5*(1+boostv))*1;let k=Math.floor(n)+(R()<n%1?1:0);
+ for(let i=0;i<k;i++){const p=line[Math.floor(R()*line.length)],L=Math.hypot(p.ux,p.uy)||1,pxu=L/.1;
+  parts.push({x:p.x,y:p.y,ux:p.ux/L,uy:p.uy/L,vy:(.5+R()*.6)*pxu,r:1,age:0,life:.9+R()*.8,ph:R()*6.28,fq:4,sw:.05*pxu,layer:0,ember:true});}}
+let tprev=performance.now(), t=0;
+function frame(now){try{frame2(now)}catch(e){console.log("ERR "+e.message+" "+JSON.stringify(seq(t)))}requestAnimationFrame(frame)}
+let CL='calm',CI=0;
+function frame2(now){
+ const dt=Math.min(.05,(now-tprev)/1000); tprev=now; t+=dt*1000;
+ const [a,b,m,cl,ci]=seq(t);CL=cl;CI=ci;
+ // roar / attack boost: from clip-specific frames (idle 5-9 = roar, attack 4-8 = pounce)
+ const ra=(cl==='idle'&&D.stage===2&&ci>=4&&ci<=10)||(cl==='attack'&&ci>=3&&ci<=8)?1:0;
+ boost+=(ra-boost)*Math.min(1,dt*8);
+ ca.clearRect(0,0,784,626); cb.clearRect(0,0,784,626);
+ ca.drawImage(old[a],0,0,784,626);
+ if(fireOn){
+  for(const p of parts)p.age+=dt;
+  emit(dt,t,a,b,m);
+  for(let i=parts.length-1;i>=0;i--)if(parts[i].age>=parts[i].life)parts.splice(i,1);
+  const cl=crestLine(a,b,m);crestParticles(dt,cl,t,boost);drawCrest(cb,cl,t);drawTail(cb,a,b,m,t);draw(cb,0,t);
+ }
+ cb.drawImage(nof[a],0,0,784,626);
+ if(fireOn){const ln=crestLine(a,b,m);const hp=pt(a,b,m,'head_p'),hu=pt(a,b,m,'head_u'),hpx=Math.hypot(hu[0]-hp[0],hu[1]-hp[1])/.1;crestGlow(cb,ln,t,{x:hp[0],y:hp[1],r:(D.headR||.25)*hpx});crestEmbers(dt,ln,boost);draw(cb,1,t);}
+ }
+{const box=document.getElementById('styles');for(const k of Object.keys(STYLES)){const b=document.createElement('button');b.textContent=STYLES[k].n;if(k==='glut')b.className='on';b.onclick=()=>{ST=STYLES[k];PAL=PALS[ST.pal];parts.length=0;for(const x of box.children)x.classList.remove('on');b.classList.add('on');};box.appendChild(b);}}
+
+requestAnimationFrame(frame);
+}
+</script></body></html>

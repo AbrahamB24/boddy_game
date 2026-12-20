@@ -1,0 +1,2 @@
+s3 front IoU 0.780 (shift 0,0)  sheetAR 1.19 renderAR 1.18
+s3 q     IoU 0.695 (shift 0,0)  sheetAR 1.22 renderAR 1.12

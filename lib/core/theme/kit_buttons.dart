@@ -260,3 +260,40 @@ class GlyphButton extends StatelessWidget {
     return button;
   }
 }
+
+/// THE CANCEL MARK of a running job (a mating, an incubation): a bare X with no
+/// plate behind it, the same on every page (user 2026-12-06). It stands for
+/// "stop this", not for "close a window", so it is quiet until it is needed.
+class CancelGlyph extends StatelessWidget {
+  final VoidCallback? onTap;
+  final String label;
+  final double size;
+
+  const CancelGlyph({
+    super.key,
+    required this.onTap,
+    this.label = 'Cancel',
+    this.size = 28,
+  });
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: label,
+    button: true,
+    child: Pressable(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Center(
+          child: PixelIcon(
+            Icons.close,
+            size: size * 0.62,
+            color: onTap == null ? UiPalette.textFaint : UiPalette.textSoft,
+          ),
+        ),
+      ),
+    ),
+  );
+}

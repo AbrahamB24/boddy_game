@@ -257,6 +257,17 @@ class Feel {
   static void deny() => of(FeelEvent.deny);
   static void alert() => of(FeelEvent.alert);
 
+  /// The refusal for an error toast: played unless the call site already
+  /// answered the moment (a [deny] or any richer cue in the last 300 ms), so a
+  /// toast never doubles a sound and never stays silent either.
+  static void denyUnlessAnswered() {
+    if (DateTime.now().difference(_lastRichAt) <
+        const Duration(milliseconds: 300)) {
+      return;
+    }
+    deny();
+  }
+
   /// The lightest click there is, with NO sound: a building crossing into the
   /// next grid cell while it is dragged (user 2026-11-05, "Bauen soll sich gut
   /// anfühlen"). Haptic only — a clip per cell would be a machine gun.
@@ -357,7 +368,7 @@ class Feel {
     if (kIsWeb == false && _muteForTests) return;
     final clips = <String>{
       for (final e in FeelEvent.values) ..._takes(e),
-      for (final el in CreatureElement.values) 'sfx/${el.name}_attack.mp3',
+      for (final el in CreatureElement.values) ..._attackTakes(el),
       for (final c in Sfx.values) ...c.assets,
       // Only what plays at launch (the rotation always opens with the village
       // piece); the other themes stream when their turn comes (about 2 MB each
@@ -376,6 +387,17 @@ class Feel {
     await AudioPlayerPool.warm(_kMaxVoicePlayers + 6, _takes(FeelEvent.tap).first);
   }
 
+  /// Which of [count] takes of the cue [group] plays next: random, but never
+  /// the one that played last. Pure apart from that memory; tested.
+  @visibleForTesting
+  static int nextTake(String group, int count) {
+    if (count <= 1) return 0;
+    var i = _rng.nextInt(count);
+    if (i == (_lastTake[group] ?? -1)) i = (i + 1) % count;
+    _lastTake[group] = i;
+    return i;
+  }
+
   /// THE one place a clip is started. Picks a take (never the same one twice in a
   /// row), asks the [SfxGate] whether the moment has room for it, and plays it on
   /// the clip's own low-latency player. Never throws.
@@ -392,13 +414,7 @@ class Feel {
     // there logs a wall of noise for no benefit.
     if (kIsWeb == false && _muteForTests) return;
     final group = takes.first;
-    var i = 0;
-    if (takes.length > 1) {
-      i = _rng.nextInt(takes.length);
-      if (i == (_lastTake[group] ?? -1)) i = (i + 1) % takes.length;
-      _lastTake[group] = i;
-    }
-    final asset = takes[i];
+    final asset = takes[nextTake(group, takes.length)];
     final decision = _gate.request(
       group: group,
       handle: asset,
@@ -476,10 +492,15 @@ class Feel {
   /// missing asset on every single hit.
   static final Set<CreatureElement> _missingAttackClip = {};
 
-  static String _attackAsset(CreatureElement element) =>
-      'sfx/'
-      '${(_missingAttackClip.contains(element) ? CreatureElement.neutral : element).name}'
-      '_attack.mp3';
+  /// The takes of an element's swing (original, -4.5 %, +4.5 %; generated
+  /// [kAttackTakes], user decision 2026-12-11): the most frequent fight sound
+  /// no longer repeats the identical clip.
+  static List<String> _attackTakes(CreatureElement element) {
+    final el = _missingAttackClip.contains(element)
+        ? CreatureElement.neutral
+        : element;
+    return kAttackTakes[el.name] ?? ['sfx/${el.name}_attack.mp3'];
+  }
 
   /// Plays the element's attack clip. Called from battle_screen at the
   /// moment a struck event lands (hit or miss — the clip is the attack being
@@ -487,7 +508,7 @@ class Feel {
   static void attackSound(CreatureElement element, {double volume = 1.0}) {
     _lastRichAt = DateTime.now();
     _playCue(
-      [_attackAsset(element)],
+      _attackTakes(element),
       priority: 3,
       lengthMs: 900,
       volume: volume,

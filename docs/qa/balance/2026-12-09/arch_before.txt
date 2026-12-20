@@ -1,0 +1,38 @@
+arch before  dials=-
+-- Lv3 (200 runs/pair, vs all 10 incl. mirror)
+  duelist      61%
+  sprinter     61%
+  berserker    59%
+  allrounder   59%
+  skirmisher   59%
+  tank         59%
+  glassCannon  54%
+  bruiser      51%
+  bulwark      47%
+  guardian     46%
+-- Lv10 (200 runs/pair, vs all 10 incl. mirror)
+  glassCannon  65%
+  tank         61%
+  bulwark      58%
+  skirmisher   58%
+  guardian     54%
+  allrounder   54%
+  sprinter     53%
+  duelist      53%
+  bruiser      50%
+  berserker    46%
+-- Lv20 (200 runs/pair, vs all 10 incl. mirror)
+  glassCannon  68%
+  guardian     62%
+  berserker    59%
+  skirmisher   57%
+  allrounder   55%
+  tank         55%
+  bruiser      55%
+  sprinter     51%
+  bulwark      50%
+  duelist      43%
+anchor 3v1 T5 W5: 100% 6.0 act 11% hp
+anchor 3v1 T5 W13: 100% 9.0 act 16% hp
+anchor 3v1 T10 W10: 100% 6.0 act 11% hp
+anchor 3v1 T11 W11 boss: 100% 9.0 act 17% hp

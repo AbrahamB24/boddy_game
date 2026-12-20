@@ -1,0 +1,12 @@
+s1 front IoU 0.840 (shift 0,0)  sheetAR 0.79 renderAR 0.75
+s1 q     IoU 0.802 (shift 0,0)  sheetAR 0.75 renderAR 0.73
+s1 side  IoU 0.776 (shift 0,0)  sheetAR 0.75 renderAR 0.77
+s1 back  IoU 0.830 (shift 0,0)  sheetAR 0.80 renderAR 0.74
+s2 front IoU 0.791 (shift 0,0)  sheetAR 1.02 renderAR 1.04
+s2 q     IoU 0.699 (shift 0,0)  sheetAR 0.98 renderAR 1.06
+s2 side  IoU 0.712 (shift 0,0)  sheetAR 0.87 renderAR 0.87
+s2 back  IoU 0.770 (shift 0,0)  sheetAR 1.02 renderAR 1.03
+s3 front IoU 0.769 (shift 0,0)  sheetAR 1.19 renderAR 1.19
+s3 q     IoU 0.710 (shift 0,0)  sheetAR 1.22 renderAR 1.14
+s3 side  IoU 0.723 (shift 0,0)  sheetAR 0.83 renderAR 0.82
+s3 back  IoU 0.750 (shift 0,0)  sheetAR 1.19 renderAR 1.19

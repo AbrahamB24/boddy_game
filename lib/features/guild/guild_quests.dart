@@ -69,9 +69,59 @@ class GuildQuests {
           'guild_quest_progress',
           params: {'p_kind': kind, 'p_n': n},
         );
+        // A won battle also moves MY daily quest (marks for the guild tower).
+        if (kind == 'wins') {
+          await supabase.rpc(
+            'guild_daily_progress',
+            params: {'p_kind': 'wins', 'p_n': n},
+          );
+        }
       } catch (e) {
         debugPrint('[GuildQuests] report failed: $e');
       }
     }());
+  }
+}
+
+/// One of the player's three DAILY guild quests (migration 0075). Each pays
+/// guild marks the moment its goal is reached; they start again every day.
+class GuildDailyQuest {
+  final String kind; // 'wins' | 'helps' | 'tower'
+  final int goal;
+  final int progress;
+  final int reward; // marks
+  final bool paid;
+
+  const GuildDailyQuest({
+    required this.kind,
+    required this.goal,
+    required this.progress,
+    required this.reward,
+    required this.paid,
+  });
+
+  String get title => switch (kind) {
+    'wins' => 'Win battles',
+    'helps' => 'Help guild mates',
+    _ => 'Climb the guild tower',
+  };
+
+  static Future<List<GuildDailyQuest>> current() async {
+    try {
+      final rows = await supabase.rpc('guild_daily_current') as List;
+      return [
+        for (final r in rows.cast<Map<String, dynamic>>())
+          GuildDailyQuest(
+            kind: r['kind'] as String,
+            goal: (r['goal'] as num).toInt(),
+            progress: (r['progress'] as num).toInt(),
+            reward: (r['reward'] as num).toInt(),
+            paid: r['paid'] as bool,
+          ),
+      ];
+    } catch (e) {
+      debugPrint('[GuildDailyQuest] load failed: $e');
+      return const [];
+    }
   }
 }

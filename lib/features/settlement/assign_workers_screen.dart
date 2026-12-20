@@ -93,6 +93,8 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
   final _search = TextEditingController();
   String _query = '';
 
+  /// The type buttons stand in the header, on the title's line.
+
   /// Tapping a roster row only PREVIEWS it here (user 2026-10-05, "Konzept
   /// 4") — the detail panel's own button is what actually posts or swaps it.
   CreatureInstance? _preview;
@@ -204,7 +206,8 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
             (e.key == WorkshopRole.kConstruction ||
                     workshopRoleFeedsSystem(e.key)
                 ? 1.0
-                : energy),
+                // What the header counts: energy AND the tech/guild bonus.
+                : energy * widget.ctrl.outputBonusFor(e.key)),
     };
   }
 
@@ -289,8 +292,6 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: Listenable.merge([widget.ctrl, CreaturesController()]),
     builder: (context, _) {
-      final posted = _posted;
-      final free = _slots - posted.length;
       return Stack(
         children: [
           MenuScaffold(
@@ -300,17 +301,11 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  _training ? 'Training' : _role.stat.label,
-                  style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  '${posted.length} / $_slots',
-                  style: Ui.value(size: 13).copyWith(
-                    color: free <= 0 ? UiPalette.accent : UiPalette.text,
-                  ),
-                ),
+                // Search and sort live in the header (user 2026-12-05); the
+                // "Production n / n" count is gone.
+                SizedBox(height: 36, child: _searchPill()),
+                const SizedBox(width: 8),
+                SizedBox(height: 36, child: _sortPill()),
               ],
             ),
             // TWO COLUMNS (user 2026-09-28: "Die Liste der Monster ist zu
@@ -526,37 +521,13 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
   // ── The roster ────────────────────────────────────────────
   Widget _rosterCard() {
     final candidates = _candidates;
-    final swapping = _swapTarget;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+      // No left inset: the type rail starts on the title's own line (user
+      // 2026-12-05).
+      padding: const EdgeInsets.fromLTRB(0, 4, 0, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Only while a filled seat is being swapped.
-          if (swapping != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Swapping ${swapping.displayName} — pick the replacement',
-                      style: Ui.dim(
-                        size: 11,
-                      ).copyWith(color: UiPalette.textSoft),
-                    ),
-                  ),
-                  Pressable(
-                    onTap: () => setState(() => _swapTargetId = null),
-                    child: PixelIcon(
-                      Icons.close,
-                      size: 16,
-                      color: UiPalette.textSoft,
-                    ),
-                  ),
-                ],
-              ),
-            ),
           Expanded(child: _stage(candidates)),
         ],
       ),
@@ -590,7 +561,7 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
           : taken
           ? ('At $elsewhere', UiPalette.warn)
           : ('Free', UiPalette.better);
-      final gain = (away || idle) ? null : _figureOf(_power(c));
+      final gain = _liveFigure(c);
       rows = [
         pickerCompareRow(
           _training ? 'Level' : _role.stat.label,
@@ -609,24 +580,22 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
               },
             )
           : pickerChooseButton(
-              label: _swapTargetId != null ? 'Swap in' : 'Post here',
+              label: _swapTargetId != null ? 'Change' : 'Post here',
               onTap: () => _swapTargetId == null ? _set(c, true) : _swapWith(c),
             );
     }
     return PickerStage(
+      // 4 px padding + the header hairline's 8 px gap, less a hair so the
+      // cards stop AT the line, not over it.
+      gridTopBleed: 10,
       showCurrent: swapping != null,
-      railOnTop: true,
       tileWidth: 112,
-      controls: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [_searchPill(), const SizedBox(width: 8), _sortPill()],
-      ),
       tileExtra: 14,
-      currentLabel: 'SWAPPING OUT',
-      current: swapping == null
-          ? null
-          : CreatureCard(creature: swapping, showHp: false),
-      preview: c == null ? null : CreatureCard(creature: c, showHp: false),
+      currentLabel: '',
+      cardAspect: CreatureCrewCard.width / CreatureCrewCard.height,
+      // The same card the strip and the building screen show.
+      current: swapping == null ? null : _crewCard(swapping),
+      preview: c == null ? null : _crewCard(c),
       currentCreature: swapping,
       previewCreature: c,
       plateTitle: c?.displayName,
@@ -638,6 +607,33 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
           _stageTile(candidates[i], i),
       ],
       tileElements: [for (final m in candidates) m.species?.element],
+    );
+  }
+
+  /// What [c] REALLY adds here right now (user 2026-12-05): energy and tech
+  /// bonus applied, and nothing at all while it is away, K.O. or breeding.
+  String? _liveFigure(CreatureInstance c) {
+    final creatures = CreaturesController();
+    final out = creatures.isOnExpedition(c.id) ||
+        c.isKo ||
+        creatures.isBreeding(c.id);
+    final power = _power(c);
+    return _figureOf(out ? {for (final k in power.keys) k: 0.0} : power);
+  }
+
+  Widget _crewCard(CreatureInstance c) {
+    final stat = _training ? c.level : c.statValue(_role.stat);
+    return FittedBox(
+      child: CreatureCrewCard(
+        face: CreatureFace.of(c),
+        name: c.displayName,
+        figure: _training
+            ? 'Lv ${c.level}'
+            : (_liveFigure(c) ?? 'Lv ${c.level}'),
+        stat: stat / 120,
+        statLabel: '$stat',
+        statIcon: _training ? null : _role.stat.iconKey,
+      ),
     );
   }
 
@@ -679,7 +675,7 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
                   name: c.displayName,
                   figure: _training
                       ? 'Lv ${c.level}'
-                      : (_figureOf(_power(c)) ?? 'Lv ${c.level}'),
+                      : (_liveFigure(c) ?? 'Lv ${c.level}'),
                   stat: stat / 120,
                   statLabel: '$stat',
                   statIcon: _training ? null : _role.stat.iconKey,

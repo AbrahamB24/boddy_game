@@ -360,9 +360,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ],
         ),
+        const SizedBox(height: 10),
+        _accountTile(
+          icon: Icons.delete_forever,
+          label: 'Delete account',
+          danger: true,
+          onTap: _confirmDeleteAccount,
+        ),
       ],
     ),
   );
+
+  /// Store rule: a player can delete the account and all its data in the app.
+  /// Server side: `delete_my_account()` (migration 0076).
+  Future<void> _confirmDeleteAccount() async {
+    final ok = await confirmDialog(
+      context,
+      title: 'Delete account?',
+      body:
+          'Your account and ALL its data (settlement, monsters, guild '
+          'membership) are deleted permanently. This cannot be undone.',
+      confirmLabel: 'Delete forever',
+    );
+    if (!ok || !mounted) return;
+    try {
+      await supabase.rpc('delete_my_account');
+      await supabase.auth.signOut();
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } catch (e) {
+      if (!mounted) return;
+      context.snack('Could not delete the account: $e', error: true);
+    }
+  }
 
   /// A 0..1 volume slider in the same row frame as the switches.
   Widget _volumeRow({

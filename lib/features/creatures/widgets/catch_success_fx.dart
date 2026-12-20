@@ -48,7 +48,9 @@ class _CatchSuccessFxState extends State<CatchSuccessFx> {
   @override
   void initState() {
     super.initState();
-    loadMonsterPalette(widget.wild.imageUrl, widget.wild.element.color).then((p) {
+    loadMonsterPalette(widget.wild.imageUrl, widget.wild.element.color).then((
+      p,
+    ) {
       if (mounted) setState(() => _pal = p);
     });
   }
@@ -118,9 +120,7 @@ class _DotsPainter extends CustomPainter {
       canvas.drawRect(
         Rect.fromCenter(center: p, width: sz * 2, height: sz * 2),
         Paint()
-          ..color = pal[i % pal.length].withValues(
-            alpha: math.min(1.0, k * 3),
-          ),
+          ..color = pal[i % pal.length].withValues(alpha: math.min(1.0, k * 3)),
       );
     }
   }
@@ -175,7 +175,9 @@ class _CatchScene extends StatelessWidget {
       children: [
         const Positioned.fill(child: ColoredBox(color: Color(0xA6000000))),
         Positioned.fill(
-          child: IgnorePointer(child: CustomPaint(painter: _DotsPainter(t, palette))),
+          child: IgnorePointer(
+            child: CustomPaint(painter: _DotsPainter(t, palette)),
+          ),
         ),
         // the empty card, BEHIND the monster
         if (cardOpacity > 0)

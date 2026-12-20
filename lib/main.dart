@@ -3,6 +3,7 @@ import 'core/theme/voxel_kit.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/analytics/game_analytics.dart';
 import 'core/diagnostics/crash_reporting.dart';
 import 'core/ui/ambience_director.dart';
 import 'core/ui/audio_route_observer.dart';
@@ -76,7 +77,20 @@ Future<void> main() async {
   // Music pauses when the app goes to the background and resumes on return.
   MusicDirector.attachLifecycle();
   AmbienceDirector.attachLifecycle();
+  GameAnalytics.log('app_open');
   runApp(const BoddyGameApp());
+}
+
+/// The default behaviour minus the (desktop/web) scrollbar.
+class _NoScrollbarBehavior extends MaterialScrollBehavior {
+  const _NoScrollbarBehavior();
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
 }
 
 class BoddyGameApp extends StatelessWidget {
@@ -88,6 +102,8 @@ class BoddyGameApp extends StatelessWidget {
     navigatorObservers: [AudioRouteObserver()],
     title: 'Bøddy Game',
     debugShowCheckedModeBanner: false,
+    // No scrollbars anywhere (user 2026-12-05).
+    scrollBehavior: const _NoScrollbarBehavior(),
     // ONE theme for the whole app (user 2026-07-27) — see app_theme.dart
     // for why a theme rather than a sweep of call sites.
     theme: buildParchmentTheme(),

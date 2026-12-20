@@ -146,7 +146,9 @@ MonsterVoxels _blob() {
     for (var x = 0; x < g; x++) {
       final dx = (x + .5) / g - .5, dy = (y + .5) / g - .5;
       if (dx * dx + dy * dy < .2) {
-        cubes.add(MonsterVoxel((x + .5) / g, (y + .5) / g, shades[(x + y) % 3]));
+        cubes.add(
+          MonsterVoxel((x + .5) / g, (y + .5) / g, shades[(x + y) % 3]),
+        );
       }
     }
   }
@@ -313,7 +315,9 @@ class _EvoScene extends StatelessWidget {
             ),
           Positioned.fill(
             child: IgnorePointer(
-              child: CustomPaint(painter: _EvoPainter(t, kit.cubes, kit.oldPal)),
+              child: CustomPaint(
+                painter: _EvoPainter(t, kit.cubes, kit.oldPal),
+              ),
             ),
           ),
           if (newP > 0 && toUrl != null)

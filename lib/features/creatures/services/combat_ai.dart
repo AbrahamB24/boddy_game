@@ -126,7 +126,9 @@ class TacticalAi {
     switch (a.target) {
       case AbilityTarget.enemy:
         for (final t in c.foes) {
-          out.add(_Option(a, t, cost, _valueOnEnemies(c, a, [t], single: true)));
+          out.add(
+            _Option(a, t, cost, _valueOnEnemies(c, a, [t], single: true)),
+          );
         }
       case AbilityTarget.allEnemies:
         out.add(_Option(a, c.foes.first, cost, _valueOnEnemies(c, a, c.foes)));
@@ -153,7 +155,9 @@ class TacticalAi {
     var v = 0.0;
     var dealtTotal = 0.0;
     for (final t in targets) {
-      final hit = a.power <= 0 ? 0.0 : c.expectedHit(actor, t, a.power, a.element);
+      final hit = a.power <= 0
+          ? 0.0
+          : c.expectedHit(actor, t, a.power, a.element);
       var dealt = math.min(hit, t.hp.toDouble());
       // Extra hits — same target again, or a fresh one (cleave).
       if (single && a.extraHitChance > 0 && a.power > 0) {
@@ -183,7 +187,10 @@ class TacticalAi {
       }
     }
     if (a.lifestealPct > 0) {
-      v += math.min(dealtTotal * a.lifestealPct, (actor.maxHp - actor.hp) * 1.0);
+      v += math.min(
+        dealtTotal * a.lifestealPct,
+        (actor.maxHp - actor.hp) * 1.0,
+      );
     }
     if (a.recoilValue > 0) {
       final back = dealtTotal * a.recoilValue;
@@ -231,7 +238,16 @@ class TacticalAi {
         case MainStatusKind.dazzled:
           sv = val * dpt * turns;
         case MainStatusKind.confusion:
-          sv = val * turns * (dpt + c.expectedHit(t, t, kBasicAttackPower, CreatureElement.neutral));
+          sv =
+              val *
+              turns *
+              (dpt +
+                  c.expectedHit(
+                    t,
+                    t,
+                    kBasicAttackPower,
+                    CreatureElement.neutral,
+                  ));
         case MainStatusKind.fear:
         case MainStatusKind.sleep:
         case MainStatusKind.freeze:
@@ -291,7 +307,9 @@ class TacticalAi {
       }
       if (a.regenValue > 0) {
         final turns = math.min(
-          (a.regenTurns > 0 ? a.regenTurns : AbilityEffectKind.regen.defaultTurns)
+          (a.regenTurns > 0
+                  ? a.regenTurns
+                  : AbilityEffectKind.regen.defaultTurns)
               .toDouble(),
           life,
         );
@@ -401,7 +419,8 @@ class _Ctx {
     final cap = maxActionPointsForStage(c.stage);
     var total = 0.0;
     for (final t in opp) {
-      var best = expectedHit(c, t, kBasicAttackPower, CreatureElement.neutral) /
+      var best =
+          expectedHit(c, t, kBasicAttackPower, CreatureElement.neutral) /
           kBasicAttackApCost;
       for (final a in c.abilities) {
         if (a.kind != AbilityKind.damage || a.power <= 0) continue;

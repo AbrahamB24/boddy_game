@@ -220,11 +220,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
 
   Widget _content() => Column(
     children: [
-            Expanded(
+      Expanded(
         child: _ctrl.isLoading && _ctrl.creatures.isEmpty
-            ? Center(
-                child: KitSpinner(),
-              )
+            ? Center(child: KitSpinner())
             : _ctrl.creatures.isEmpty
             ? _starterPicker()
             : _collectionGrid(),
@@ -630,7 +628,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
-                          color: mode == _sort ? UiPalette.warn : UiPalette.text,
+                          color: mode == _sort
+                              ? UiPalette.warn
+                              : UiPalette.text,
                         ),
                       ),
                     ),
@@ -858,9 +858,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
     );
   }
 
-  Widget _tradingCard(CreatureInstance c) => _HoverLift(
-    child: TradingCard(c, onTap: () => _openCreature(c)),
-  );
+  Widget _tradingCard(CreatureInstance c) =>
+      _HoverLift(child: TradingCard(c, onTap: () => _openCreature(c)));
 }
 
 /// Clips to the child's box, but [up] pixels taller at the top.

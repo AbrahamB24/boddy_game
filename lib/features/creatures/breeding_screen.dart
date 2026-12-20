@@ -34,7 +34,7 @@ import '../../core/theme/voxel_kit.dart' show vr;
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
-// The Breeding Hut: MATING, and nothing after it (user 2026-07-26 — "Eggs
+// The Breeding Farm: MATING, and nothing after it (user 2026-07-26 — "Eggs
 // müssen nicht angezeigt werden … und die Hatchery auch nicht, da dies ein
 // eigenes Gebäude ist"). Top: the matings running, with live countdowns.
 // Bottom: pick the two parents and start the timer.

@@ -6,7 +6,7 @@
 //
 // This used to reimplement the whole roster (cost/cap/era formulas) a SECOND
 // time here, which silently drifted from the app's own roster (user 2026-07-25:
-// the Hatchery + Breeding Hut role went missing in the SQL). It now reads the
+// the Hatchery + Breeding Farm role went missing in the SQL). It now reads the
 // same map the app ships, so the SQL can never diverge from the code.
 import 'dart:convert';
 import 'dart:io';
@@ -96,6 +96,6 @@ void main() {
     File('building_roster.sql').writeAsStringSync(_sql(defs));
     // ignore: avoid_print
     print('Wrote building_roster.sql with ${defs.length} buildings.');
-    expect(defs.length, greaterThan(40));
+    expect(defs.length, greaterThan(20));
   });
 }

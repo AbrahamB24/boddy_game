@@ -173,7 +173,16 @@ void main() {
     test('repeating floors already reached pays only the token rate', () {
       final repeat = goldRewardForFloors(20, previousBest: 20);
       expect(repeat, 20 * kSurvivalRepeatGoldPerFloor);
-      expect(repeat, lessThan(goldRewardForFloors(20) / 50));
+      // A token: a repeat of a 20-floor run pays under 5 % of its record run.
+      expect(repeat, lessThan(goldRewardForFloors(20) / 20));
+    });
+
+    test('an Era-I record run stays a bonus, not the era\'s income (2026-12-16)', () {
+      // A 6 x Lv 10 Era-I team reaches floor ~20 (engine probe, §9b). Its whole
+      // record pay must stay within about three days of the 200–250 🪙 target,
+      // not the 3 150 it paid at 15 per floor.
+      expect(goldRewardForFloors(20), lessThanOrEqualTo(750));
+      expect(goldRewardForFloors(20), greaterThanOrEqualTo(250));
     });
 
     test('beating the record pays the new floors at full rate', () {

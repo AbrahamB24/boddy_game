@@ -4,6 +4,60 @@ import '../../../core/ui/pressable.dart';
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/ui/game_text.dart';
 
+/// Dark ink for what sits on the lit (selected) segment — never light on gold.
+const Color _onLit = Color(0xFF2B1A0E);
+
+/// The track of a segmented switch: ONE outline around the whole group, the
+/// segments inside it set apart by a gap. (Before, every segment drew its own
+/// dark voxel outline, even unselected, and the outlines touched — the buttons
+/// looked fused. User 2026-12-06.)
+Widget _segTrack(Color inkFaint, List<Widget> segments) => Container(
+  height: 26,
+  padding: const EdgeInsets.all(2),
+  decoration: ShapeDecoration(
+    color: const Color(0x33000000),
+    shape: Ui.facet(
+      radius: 11,
+      side: BorderSide(color: inkFaint.withValues(alpha: 0.45)),
+    ),
+  ),
+  child: Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (var i = 0; i < segments.length; i++) ...[
+        if (i > 0) const SizedBox(width: 4),
+        segments[i],
+      ],
+    ],
+  ),
+);
+
+/// One segment: the selected one is a lit plate in the accent colour (edge in
+/// the same colour, so no dark outline), the others are bare — no plate, no
+/// outline — so what is chosen is the only thing that stands out.
+Widget _segCell({
+  required bool active,
+  required Color accent,
+  required VoidCallback onTap,
+  required EdgeInsets padding,
+  required Widget child,
+}) => Pressable(
+  behavior: HitTestBehavior.opaque,
+  onTap: onTap,
+  child: Container(
+    height: double.infinity,
+    padding: padding,
+    alignment: Alignment.center,
+    decoration: active
+        ? ShapeDecoration(
+            color: accent,
+            shape: Ui.facet(radius: 9, side: BorderSide(color: accent)),
+          )
+        : null,
+    child: child,
+  ),
+);
+
 /// WHAT THE BARS MEASURE — a two-segment switch over any stat table (user
 /// 2026-07-27: "lvl 1 und das Icon sollen klickbar sein. Wenn ich das level up
 /// icon anklicke, dann sollen die Balken für dies erscheinen").
@@ -40,62 +94,33 @@ class GeneBarToggle extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Container(
-    height: 22,
-    decoration: ShapeDecoration(
-      shape: Ui.facet(
-        radius: 11,
-        side: BorderSide(color: inkFaint.withValues(alpha: 0.45)),
-      ),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _segment(
-          active: !showGrowth,
-          onTap: () => onChanged(false),
-          // AN ICON, not "lvl 1" (user 2026-07-27: "Nimm auch ein Icon für die
-          // aktuellen stats anstelle von lvl 1") — a bar chart, which is
-          // literally what this half draws. Two glyphs also make the pair read
-          // as one switch; a word beside an icon read as a label beside a
-          // button.
-          child: PixelIcon(
-            Icons.bar_chart,
-            size: 14,
-            color: !showGrowth ? accent : inkFaint,
-          ),
-        ),
-        _segment(
-          active: showGrowth,
-          onTap: () => onChanged(true),
-          child: PixelIcon(
-            Icons.upgrade,
-            size: 13,
-            color: showGrowth ? accent : inkFaint,
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _segment({
-    required bool active,
-    required VoidCallback onTap,
-    required Widget child,
-  }) => Pressable(
-    behavior: HitTestBehavior.opaque,
-    onTap: onTap,
-    child: Container(
-      height: double.infinity,
+  Widget build(BuildContext context) => _segTrack(inkFaint, [
+    _segCell(
+      active: !showGrowth,
+      accent: accent,
+      onTap: () => onChanged(false),
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      alignment: Alignment.center,
-      decoration: ShapeDecoration(
-        color: active ? accent.withValues(alpha: 0.16) : Colors.transparent,
-        shape: Ui.facet(radius: 11),
+      // AN ICON, not "lvl 1" (user 2026-07-27: "Nimm auch ein Icon für die
+      // aktuellen stats anstelle von lvl 1") — a bar chart, which is
+      // literally what this half draws.
+      child: PixelIcon(
+        Icons.bar_chart,
+        size: 14,
+        color: !showGrowth ? _onLit : inkFaint,
       ),
-      child: child,
     ),
-  );
+    _segCell(
+      active: showGrowth,
+      accent: accent,
+      onTap: () => onChanged(true),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: PixelIcon(
+        Icons.upgrade,
+        size: 13,
+        color: showGrowth ? _onLit : inkFaint,
+      ),
+    ),
+  ]);
 }
 
 /// WHICH LEVEL THE NUMBERS ARE WORKED OUT AT — the monster's current level
@@ -117,7 +142,11 @@ class LevelRefToggle extends StatelessWidget {
     required this.ink,
     required this.inkFaint,
     required this.accent,
+    this.showNow = true,
   });
+
+  /// False hides the "Now" segment (an unhatched egg has no current level).
+  final bool showNow;
 
   static const List<String> labels = ['Now', 'Lv 1', 'Max'];
 
@@ -127,41 +156,21 @@ class LevelRefToggle extends StatelessWidget {
   static const List<int> _displayOrder = [1, 0, 2];
 
   @override
-  Widget build(BuildContext context) => Container(
-    height: 22,
-    decoration: ShapeDecoration(
-      shape: Ui.facet(
-        radius: 11,
-        side: BorderSide(color: inkFaint.withValues(alpha: 0.45)),
-      ),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final i in _displayOrder)
-          _segment(labels[i], i == index, () => onChanged(i)),
-      ],
-    ),
-  );
-
-  Widget _segment(String label, bool active, VoidCallback onTap) => Pressable(
-    behavior: HitTestBehavior.opaque,
-    onTap: onTap,
-    child: Container(
-      height: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      alignment: Alignment.center,
-      decoration: ShapeDecoration(
-        color: active ? accent.withValues(alpha: 0.16) : Colors.transparent,
-        shape: Ui.facet(radius: 11),
-      ),
-      child: Text(
-        label,
-        style: Ui.label(size: 11).copyWith(
-          color: active ? accent : inkFaint,
-          fontWeight: FontWeight.w400,
+  Widget build(BuildContext context) => _segTrack(inkFaint, [
+    for (final i in _displayOrder)
+      if (showNow || i != 0)
+        _segCell(
+          active: i == index,
+          accent: accent,
+          onTap: () => onChanged(i),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Text(
+            labels[i],
+            style: Ui.label(size: 11).copyWith(
+              color: i == index ? _onLit : inkFaint,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
         ),
-      ),
-    ),
-  );
+  ]);
 }

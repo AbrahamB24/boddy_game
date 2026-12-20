@@ -1,0 +1,34 @@
+{
+  "monster": "tiger",
+  "stage": 0,
+  "view": "back",
+  "frame_w": 560,
+  "frame_h": 448,
+  "cols": 8,
+  "anims": {
+    "calm": {
+      "sheet": "back_calm.webp",
+      "frames": 40,
+      "fps": 12,
+      "loop": true
+    },
+    "idle": {
+      "sheet": "back_idle.webp",
+      "frames": 40,
+      "fps": 12,
+      "loop": false
+    },
+    "attack": {
+      "sheet": "back_attack.webp",
+      "frames": 26,
+      "fps": 16,
+      "loop": false
+    },
+    "hurt": {
+      "sheet": "back_hurt.webp",
+      "frames": 10,
+      "fps": 14,
+      "loop": false
+    }
+  }
+}

@@ -165,11 +165,11 @@ void main() {
   // Warehouse's carry bonus somehow made the trade road shorter. Two pools, two
   // effect types, two buildings — and the test that keeps them from silently
   // being merged again is that no building may hand out both.
-  group('the Caravanserai is what grants the caravan pool', () {
+  group('the Trade Center is what grants the transport pool', () {
     BuildingDef get(String id) => kFallbackBuildingDefs[id]!;
 
     test('it grants caravanSlots, and the Scout Post does not', () {
-      final car = get('caravanserai');
+      final car = get('trading_post');
       expect(car.effects.where((e) => e.type == 'caravanSlots'), isNotEmpty);
       expect(car.effects.where((e) => e.type == 'expeditionSlots'), isEmpty);
 
@@ -177,9 +177,9 @@ void main() {
       expect(scout.effects.where((e) => e.type == 'caravanSlots'), isEmpty);
     });
 
-    test('it exists in ERA I, where the Market already does', () {
-      expect(get('caravanserai').eraIds, contains('era_1'));
-      expect(get('trading_post').eraIds, contains('era_1'));
+    test('the Caravanserai is gone; the Trade Center (era II) owns transports', () {
+      expect(kFallbackBuildingDefs.containsKey('caravanserai'), isFalse);
+      expect(get('trading_post').eraIds, contains('era_2'));
     });
 
     test('no building carries both an expedition and a caravan post', () {
@@ -207,7 +207,9 @@ void main() {
     test('the caravan post reads the stats it amplifies', () {
       // ONE post since 2026-07-30 ("karawansarei gleich wie scout post"),
       // so the rule lives per PART — each still reads what it amplifies.
-      final post = get('caravanserai').workshops.single;
+      final post = get('trading_post').workshops.firstWhere(
+        (w) => w.resource == WorkshopRole.kCaravan,
+      );
       expect(post.isCombined, isTrue);
       expect(post.parts.keys.toSet(), {'carry', 'travel'});
       expect(post.parts['carry'], WorkshopRole.kCarCarry);
@@ -220,7 +222,7 @@ void main() {
 
     test('neither road grants a seat the buildings did not', () {
       // Both start at 0 since 2026-07-29 (the author's own setting for the
-      // caravans): the Scout Post and the Caravanserai ARE their pools. They
+      // caravans): the Scout Post and the Trade Center ARE their pools. They
       // stay two separate numbers all the same — that is what stops a trade
       // run from eating a hunt's seat.
       expect(kBaseExpeditionSlots, 0);

@@ -1,0 +1,684 @@
+// TEMPORARY balance probe (balance-systems run 2026-12-09). Loads the LIVE
+// dumps from docs/qa/balance/2026-12-09/live and drives the real CombatEngine.
+// A copy is kept as docs/qa/balance/2026-12-09/probe_test.dart.txt; delete
+// from test/ after use.
+//
+// PROBE_EXP = comma list of: arch, species, pvp, starters, path, catch, all
+// PROBE_TAG = suffix of the output files. PROBE_DIALS = "id=v,id=v".
+// PROBE_SPECIES = alternative species json (re-roll under test).
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:boddygame/core/tuning/game_tuning.dart';
+import 'package:boddygame/features/creatures/models/ability_def.dart';
+import 'package:boddygame/features/creatures/models/combatant.dart';
+import 'package:boddygame/features/creatures/models/creature_enums.dart';
+import 'package:boddygame/features/creatures/models/creature_instance.dart';
+import 'package:boddygame/features/creatures/models/path_node.dart';
+import 'package:boddygame/features/creatures/models/species_balance.dart';
+import 'package:boddygame/features/creatures/models/species_def.dart';
+import 'package:boddygame/features/creatures/models/xp_balance.dart';
+import 'package:boddygame/features/creatures/services/capture_math.dart';
+import 'package:boddygame/features/creatures/services/combat_engine.dart';
+import 'package:boddygame/features/creatures/services/combat_monte_carlo.dart';
+import 'package:boddygame/features/creatures/services/overworld_path.dart';
+import 'package:boddygame/features/creatures/services/stat_budget.dart';
+
+const dir = 'docs/qa/balance/2026-12-09';
+final String _defMoves = Platform.environment['PROBE_MOVES'] ?? 'kit';
+final _env = Platform.environment;
+String get tag => _env['PROBE_TAG'] ?? 'before';
+dynamic _j(String f) => jsonDecode(File(f).readAsStringSync());
+
+void loadLive() {
+  kSpeciesDefs.clear();
+  final sp = _env['PROBE_SPECIES'] ?? '$dir/live/species_defs.json';
+  final over = <String, (CombatArchetype, double)>{};
+  for (final kv in (_env['PROBE_STARTERS'] ?? '').split(',').where((x) => x.isNotEmpty)) {
+    // species=archetype@factor  (factor multiplies the archetype's own)
+    final p = kv.split('=');
+    final q = p[1].split('@');
+    over[p[0]] = (CombatArchetype.values.byName(q[0]), q.length > 1 ? double.parse(q[1]) : 1.0);
+  }
+  for (final r in _j(sp) as List) {
+    final row = (r as Map).cast<String, dynamic>();
+    final o = over[row['id']];
+    if (o != null) {
+      final d0 = SpeciesDef.fromDefRow(row);
+      final parts = (row['role'] as String? ?? '').split('|');
+      final maturity = parts.length > 2 && parts[2].isNotEmpty ? double.parse(parts[2]) : 0.0;
+      final b = defaultBudget(rarity: d0.rarity, tier: d0.tier);
+      final bb = (combatBase: b.combatBase * o.$2, combatGrowth: b.combatGrowth * o.$2, workBase: b.workBase, workGrowth: b.workGrowth);
+      final curves = withEvoBumps(rollCurves(combat: o.$1, workPriorities: const [], budget: bb, rng: math.Random(1), jitter: 0, maturityBias: maturity));
+      final stats = Map<String, dynamic>.from(row['stats'] as Map);
+      for (final st in [CreatureStat.hp, CreatureStat.attack, CreatureStat.defense, CreatureStat.speed]) {
+        final c = curves[st]!;
+        stats[st.name] = {'growth': c.growth, 'stage_base': c.stageBase};
+      }
+      row['stats'] = stats;
+      row['role'] = [o.$1.name, ...parts.skip(1)].join('|');
+      // ignore: avoid_print
+      print('override ${row['id']}: ${o.$1.name}@${o.$2} hp/atk/def/spd base '
+          '${[for (final st in [CreatureStat.hp, CreatureStat.attack, CreatureStat.defense, CreatureStat.speed]) curves[st]!.stageBase[0].toStringAsFixed(1)].join('/')} growth '
+          '${[for (final st in [CreatureStat.hp, CreatureStat.attack, CreatureStat.defense, CreatureStat.speed]) curves[st]!.growth.toStringAsFixed(2)].join('/')}');
+    }
+    _rawRows[row['id'] as String] = jsonDecode(jsonEncode(row)) as Map<String, dynamic>;
+    final s = SpeciesDef.fromDefRow(row);
+    kSpeciesDefs[s.id] = s;
+  }
+  final fac = <String, double>{};
+  for (final kv in (_env['PROBE_FACTORS'] ?? '').split(',').where((x) => x.isNotEmpty)) {
+    final p = kv.split('=');
+    fac[p[0]] = double.parse(p[1]);
+  }
+  if (fac.isNotEmpty) applyFactors(fac);
+  kAbilityDefs.clear();
+  for (final r in _j('$dir/live/ability_defs.json') as List) {
+    final a = AbilityDef.fromDefRow((r as Map).cast<String, dynamic>());
+    kAbilityDefs[a.id] = a;
+  }
+  for (final row in _j('$dir/live/game_config.json') as List) {
+    final key = row['key'] as String;
+    final v = (row['value'] as Map).cast<String, dynamic>();
+    if (key == 'xp_balance') kXpBalance = XpConfig.fromJson(v);
+    if (key == 'species_balance') kSpeciesBalance = SpeciesBalance.fromJson(v);
+    if (key.startsWith('tuning_')) {
+      for (final e in v.entries) {
+        if (e.value is num) GameTuning.i.set(e.key, (e.value as num).toDouble());
+      }
+    }
+  }
+  kPathNodes.clear();
+  for (final r in _j('$dir/live/path_nodes.json') as List) {
+    final m = (r as Map).cast<String, dynamic>();
+    kPathNodes[m['id'] as String] = PathNode.fromDefRow(m);
+  }
+  final dials = _env['PROBE_DIALS'];
+  if (dials != null && dials.isNotEmpty) {
+    for (final kv in dials.split(',')) {
+      final p = kv.split('=');
+      GameTuning.i.set(p[0], double.parse(p[1]));
+    }
+  }
+}
+
+final Map<String, Map<String, dynamic>> _rawRows = {};
+
+/// Rebuilds kSpeciesDefs with each listed species' four combat curves
+/// (base + growth) multiplied by its factor.
+void applyFactors(Map<String, double> fac) {
+  for (final e in _rawRows.entries) {
+    final row = jsonDecode(jsonEncode(e.value)) as Map<String, dynamic>;
+    final f = fac[e.key] ?? 1.0;
+    if (f != 1.0) {
+      final stats = row['stats'] as Map<String, dynamic>;
+      for (final k in ['hp', 'attack', 'defense', 'speed']) {
+        final c = stats[k] as Map<String, dynamic>;
+        stats[k] = {
+          'growth': (c['growth'] as num) * f,
+          'stage_base': [for (final b in c['stage_base'] as List) (b as num) * f],
+        };
+      }
+    }
+    kSpeciesDefs[e.key] = SpeciesDef.fromDefRow(row);
+  }
+}
+
+// PROBE_EVO = "common=3,rare=-4": shifts both evo levels per rarity.
+final Map<String, int> _evoShift = {
+  for (final kv in (_env['PROBE_EVO'] ?? '').split(',').where((x) => x.isNotEmpty))
+    kv.split('=')[0]: int.parse(kv.split('=')[1]),
+};
+int stageFor(SpeciesDef s, int level) {
+  final sh = _evoShift[s.rarity.name] ?? 0;
+  return level >= s.evoLevel2 + sh ? 2 : (level >= s.evoLevel1 + sh ? 1 : 0);
+}
+
+/// What a planless trainer equips: Attack + the three biggest learnable.
+List<String> naiveIds(SpeciesDef s, int stage) {
+  final pool = learnableAbilitiesFor(s.element, stage, speciesId: s.id)
+      .where((a) => a.id != 'attack')
+      .toList()
+    ..sort((a, b) => b.totalPower.compareTo(a.totalPower));
+  return ['attack', ...pool.take(3).map((a) => a.id)];
+}
+
+/// A collection monster as the game builds it (genes + evo bumps), equipped
+/// with [moves] ('attack' = Attack only, 'naive' = Attack + 3 biggest).
+CreatureInstance mon(SpeciesDef s, int level, math.Random rng,
+    {String? moves}) {
+  moves ??= _defMoves;
+  final st = stageFor(s, level);
+  final c = CreatureInstance(
+    id: 'c${rng.nextInt(1 << 30)}',
+    userId: 'u',
+    speciesId: s.id,
+    gender: CreatureGender.male,
+    level: level,
+    stage: st,
+    statBase: CreatureInstance.rollBaseGenes(s, rng),
+    statSlope: CreatureInstance.rollSlopeGenes(s, rng),
+    learnedAbilityIds: moves == 'kit' ? null : const [],
+  );
+  for (var k = 0; k < st; k++) {
+    for (final stat in CreatureStat.values) {
+      c.statBase[stat] =
+          (c.statBase[stat] ?? 0) + s.statCurve(stat).evolutionBonus(k);
+    }
+  }
+  if (moves == 'kit') {
+    c.backfillAbilities();
+    final ko = (_env['PROBE_KIT'] ?? '').split(';').where((x) => x.startsWith('${s.id}='));
+    if (ko.isNotEmpty) c.equippedAbilityIds = ko.first.split('=')[1].split(',');
+  } else {
+    c.equippedAbilityIds = moves == 'attack' ? ['attack'] : naiveIds(s, st);
+  }
+  c.hp = c.maxHp;
+  return c;
+}
+
+Combatant pc(SpeciesDef s, int level, math.Random rng,
+        {String? moves, bool player = true}) =>
+    Combatant.fromInstance(mon(s, level, rng, moves: moves),
+        isPlayerSide: player);
+
+class Fight {
+  bool won = false;
+  int actions = 0;
+  double hpLoss = 0;
+}
+
+Fight fight(List<Combatant> players, List<Combatant> enemies, math.Random rng) {
+  final e = CombatEngine(players: players, enemies: enemies, rng: rng);
+  final f = Fight();
+  var g = 0;
+  while (e.outcome == null && g < 900) {
+    if (e.needsPlayerSwitch && e.autoSwitchIn()) continue;
+    if (e.isPlayerTurn) f.actions++;
+    e.performAutoAction();
+    g++;
+  }
+  f.won = e.outcome == CombatOutcome.victory;
+  final mx = players.fold<int>(0, (s, c) => s + c.maxHp);
+  final hp = players.fold<int>(0, (s, c) => s + c.hp.clamp(0, c.maxHp));
+  f.hpLoss = 1 - hp / mx;
+  e.dispose();
+  return f;
+}
+
+String pct(double v) => '${(v * 100).round()}%';
+List<SpeciesDef> get owned => kSpeciesDefs.values
+    .where((s) => s.rarity != CreatureRarity.legendary)
+    .toList()
+  ..sort((a, b) => a.id.compareTo(b.id));
+const starters = ['infernoclaw', 'tidelord', 'vineguard'];
+List<SpeciesDef> get commons =>
+    owned.where((s) => s.rarity == CreatureRarity.common).toList();
+
+String archOf(SpeciesDef s) => s.role.split('|').first;
+
+void main() {
+  setUpAll(loadLive);
+  final exp = (_env['PROBE_EXP'] ?? 'arch').split(',');
+  bool on(String x) => exp.contains(x) || exp.contains('all');
+
+  test('arch: stylised archetype round robin (doc §3/§4d), attack only', () {
+    if (!on('arch')) return;
+    final out = StringBuffer('arch $tag  dials=${_env['PROBE_DIALS'] ?? '-'}\n');
+    final arch = CombatArchetype.values;
+    for (final lv in [3, 10, 20]) {
+      out.writeln('-- Lv$lv (200 runs/pair, vs all 10 incl. mirror)');
+      final rows = <(String, double)>[];
+      for (final a in arch) {
+        var tot = 0.0;
+        for (final b in arch) {
+          final r = simulateMatchup(
+            teamFactory: (_) => [standardCombatant(level: lv, archetype: a, id: 'p')],
+            enemyFactory: (_) => [
+              standardCombatant(level: lv, archetype: b, isPlayerSide: false, id: 'e'),
+            ],
+            runs: 200,
+          );
+          tot += r.winRate;
+        }
+        rows.add((a.name, tot / arch.length));
+      }
+      rows.sort((x, y) => y.$2.compareTo(x.$2));
+      for (final (n, w) in rows) {
+        out.writeln('  ${n.padRight(12)} ${pct(w)}');
+      }
+    }
+    for (final (t, w, b) in [(5, 5, false), (5, 13, false), (10, 10, false), (11, 11, true)]) {
+      final r = simulateStandardMatchup(teamLevel: t, wildLevel: w, boss: b, runs: 300);
+      out.writeln('anchor 3v1 T$t W$w${b ? ' boss' : ''}: ${pct(r.winRate)} '
+          '${r.medianPlayerActions} act ${pct(r.avgTeamHpLossPct)} hp');
+    }
+    File('$dir/arch_$tag.txt').writeAsStringSync(out.toString());
+  });
+
+  test('species: 1v1 round robin of owned species, trained (naive) moves', () {
+    if (!on('species')) return;
+    final out = StringBuffer('species 1v1 $tag  dials=${_env['PROBE_DIALS'] ?? '-'}\n');
+    final pool = owned;
+    final runs = int.parse(_env['PROBE_RUNS'] ?? '30');
+    for (final lv in [5, 10, 20]) {
+      final w = <String, int>{}, n = <String, int>{};
+      for (var i = 0; i < pool.length; i++) {
+        for (var j = i + 1; j < pool.length; j++) {
+          final a = pool[i], b = pool[j];
+          for (var r = 0; r < runs; r++) {
+            final rng = math.Random(r * 7919 + i * 131 + j * 17 + lv);
+            // alternate sides so list order / side never favours one
+            final aFirst = r.isEven;
+            final x = pc(aFirst ? a : b, lv, rng);
+            final y = pc(aFirst ? b : a, lv, rng, player: false);
+            final f = fight([x], [y], rng);
+            final winner = (f.won == aFirst) ? a.id : b.id;
+            w[winner] = (w[winner] ?? 0) + 1;
+            n[a.id] = (n[a.id] ?? 0) + 1;
+            n[b.id] = (n[b.id] ?? 0) + 1;
+          }
+        }
+      }
+      final wr = {for (final s in pool) s.id: (w[s.id] ?? 0) / n[s.id]!};
+      final sorted = pool.toList()..sort((x, y) => wr[y.id]!.compareTo(wr[x.id]!));
+      out.writeln('-- Lv$lv ($runs runs/pair)');
+      for (final s in sorted) {
+        final m = mon(s, lv, math.Random(1));
+        out.writeln('${s.id.padRight(12)} ${s.rarity.name.padRight(9)} ${s.element.name.padRight(9)} '
+            '${archOf(s).padRight(11)} st${stageFor(s, lv)} ${pct(wr[s.id]!).padLeft(4)}  '
+            'hp/atk/def/spd ${m.statValue(CreatureStat.hp)}/${m.statValue(CreatureStat.attack)}/'
+            '${m.statValue(CreatureStat.defense)}/${m.statValue(CreatureStat.speed)}');
+      }
+      for (final r in CreatureRarity.values) {
+        final l = [for (final s in pool) if (s.rarity == r) wr[s.id]!];
+        if (l.isEmpty) continue;
+        out.writeln('rarity ${r.name.padRight(9)} avg ${pct(l.reduce((a, b) => a + b) / l.length)} '
+            'min ${pct(l.reduce(math.min))} max ${pct(l.reduce(math.max))}');
+      }
+      final byArch = <String, List<double>>{};
+      for (final s in pool) {
+        byArch.putIfAbsent(archOf(s), () => []).add(wr[s.id]!);
+      }
+      out.writeln('archetype avg: ${byArch.entries.map((e) => '${e.key} ${pct(e.value.reduce((a, b) => a + b) / e.value.length)}').join(' · ')}');
+    }
+    File('$dir/species_$tag.txt').writeAsStringSync(out.toString());
+  });
+
+  test('pvp: mono-species 3v3, Lv 10, trained moves', () {
+    if (!on('pvp')) return;
+    final pool = owned;
+    final wins = <String, int>{}, games = <String, int>{};
+    final rng = math.Random(7);
+    final games_ = int.parse(_env['PROBE_PVP'] ?? '6000');
+    for (var g = 0; g < games_; g++) {
+      final a = pool[rng.nextInt(pool.length)];
+      final c = pool[rng.nextInt(pool.length)];
+      if (a.id == c.id) continue;
+      final pa = [for (var i = 0; i < 3; i++) pc(a, 10, rng)];
+      final pb = [for (var i = 0; i < 3; i++) pc(c, 10, rng, player: false)];
+      final res = fight(pa, pb, rng);
+      games[a.id] = (games[a.id] ?? 0) + 1;
+      games[c.id] = (games[c.id] ?? 0) + 1;
+      final winner = res.won ? a.id : c.id;
+      wins[winner] = (wins[winner] ?? 0) + 1;
+    }
+    final rows = [
+      for (final s in pool)
+        if ((games[s.id] ?? 0) > 0) (s, (wins[s.id] ?? 0) / games[s.id]!),
+    ]..sort((x, y) => y.$2.compareTo(x.$2));
+    final b = StringBuffer('pvp 3v3 Lv10 $tag  dials=${_env['PROBE_DIALS'] ?? '-'}\n');
+    for (final (s, w) in rows) {
+      b.writeln('${s.id.padRight(12)} ${s.rarity.name.padRight(9)} ${archOf(s).padRight(11)} '
+          '${pct(w).padLeft(4)} (n=${games[s.id]})');
+    }
+    final v = [for (final r in rows) r.$2];
+    b.writeln('spread ${pct(v.reduce(math.min))}–${pct(v.reduce(math.max))}, '
+        'in 40–60 %: ${v.where((x) => x >= .4 && x <= .6).length}/${v.length}');
+    File('$dir/pvp_$tag.txt').writeAsStringSync(b.toString());
+  });
+
+  test('starters: mirror + vs commons + vs all wilds', () {
+    if (!on('starters')) return;
+    final out = StringBuffer('starters $tag  dials=${_env['PROBE_DIALS'] ?? '-'}\n'
+        'Lv | starter | moves | mirror (400/pair) | vs 10 common wilds (100 each): win, hp loss | vs all owned wilds\n');
+    for (final moves in ['kit', 'attack', 'naive']) {
+      for (final lv in [1, 3, 5, 10]) {
+        for (final a in starters) {
+          var w = 0, n = 0;
+          for (final b in starters) {
+            if (a == b) continue;
+            for (var r = 0; r < 400; r++) {
+              final rng = math.Random(r + lv * 1000 + a.length * 17 + b.length);
+              final aFirst = r.isEven;
+              final x = pc(kSpeciesDefs[aFirst ? a : b]!, lv, rng, moves: moves);
+              final y = pc(kSpeciesDefs[aFirst ? b : a]!, lv, rng, moves: moves, player: false);
+              final f = fight([x], [y], rng);
+              if (f.won == aFirst) w++;
+              n++;
+            }
+          }
+          var cw = 0, cn = 0;
+          var hp = 0.0;
+          for (final c in commons) {
+            for (var r = 0; r < 100; r++) {
+              final rng = math.Random(r * 13 + lv + c.id.hashCode);
+              final f = fight([pc(kSpeciesDefs[a]!, lv, rng, moves: moves)],
+                  [Combatant.fromSpecies(c, level: lv, id: 'w', rng: rng)], rng);
+              if (f.won) cw++;
+              hp += f.hpLoss;
+              cn++;
+            }
+          }
+          var aw = 0, an = 0;
+          for (final c in owned) {
+            for (var r = 0; r < 40; r++) {
+              final rng = math.Random(r * 29 + lv + c.id.hashCode);
+              final f = fight([pc(kSpeciesDefs[a]!, lv, rng, moves: moves)],
+                  [Combatant.fromSpecies(c, level: lv, id: 'w', rng: rng)], rng);
+              if (f.won) aw++;
+              an++;
+            }
+          }
+          out.writeln('Lv${lv.toString().padLeft(2)} ${a.padRight(11)} ${moves.padRight(6)} '
+              'mirror ${pct(w / n).padLeft(4)} | commons ${pct(cw / cn).padLeft(4)} hp ${pct(hp / cn).padLeft(3)} '
+              '| all ${pct(aw / an).padLeft(4)}');
+        }
+      }
+    }
+    File('$dir/starters_$tag.txt').writeAsStringSync(out.toString());
+  });
+
+  test('pairs: starter pairwise matrix + vs commons', () {
+    if (!on('pairs')) return;
+    final out = StringBuffer('pairs $tag  starters=${_env['PROBE_STARTERS'] ?? 'live'}\n');
+    final runs = int.parse(_env['PROBE_RUNS'] ?? '400');
+    for (final moves in (_env['PROBE_PAIRMOVES'] ?? 'kit,attack').split(',')) {
+      for (final lv in [1, 5, 10]) {
+        final line = StringBuffer('${moves.padRight(6)} Lv${lv.toString().padLeft(2)} ');
+        final tot = {for (final s in starters) s: 0};
+        for (var i = 0; i < 3; i++) {
+          for (var j = i + 1; j < 3; j++) {
+            final a = starters[i], b = starters[j];
+            var w = 0;
+            for (var r = 0; r < runs; r++) {
+              final rng = math.Random(r * 977 + lv * 13 + i * 7 + j);
+              final aFirst = r.isEven;
+              final x = pc(kSpeciesDefs[aFirst ? a : b]!, lv, rng, moves: moves);
+              final y = pc(kSpeciesDefs[aFirst ? b : a]!, lv, rng, moves: moves, player: false);
+              final f = fight([x], [y], rng);
+              if (f.won == aFirst) w++;
+            }
+            tot[a] = tot[a]! + w;
+            tot[b] = tot[b]! + runs - w;
+            line.write('${a.substring(0, 3)}>${b.substring(0, 3)} ${pct(w / runs).padLeft(4)}  ');
+          }
+        }
+        line.write('| mirror ');
+        for (final s in starters) {
+          line.write('${s.substring(0, 3)} ${pct(tot[s]! / (2 * runs)).padLeft(4)} ');
+        }
+        line.write('| vs commons ');
+        for (final s in starters) {
+          var cw = 0, cn = 0;
+          var hp = 0.0;
+          for (final c in commons) {
+            for (var r = 0; r < 60; r++) {
+              final rng = math.Random(r * 13 + lv + c.id.hashCode);
+              final f = fight([pc(kSpeciesDefs[s]!, lv, rng, moves: moves)],
+                  [Combatant.fromSpecies(c, level: lv, id: 'w', rng: rng)], rng);
+              if (f.won) cw++;
+              hp += f.hpLoss;
+              cn++;
+            }
+          }
+          line.write('${s.substring(0, 3)} ${pct(cw / cn)}/${pct(hp / cn)} ');
+        }
+        out.writeln(line);
+      }
+    }
+    File('$dir/pairs_$tag.txt').writeAsStringSync(out.toString());
+    // ignore: avoid_print
+    print(out);
+  });
+
+  // Within-rarity round robin (kit), Lv 5/10/20 averaged.
+  Map<String, List<double>> withinRarity(int runs) {
+    final res = <String, List<double>>{};
+    for (final lv in [5, 10, 20]) {
+      for (final r in CreatureRarity.values) {
+        final pool = owned.where((s) => s.rarity == r).toList();
+        if (pool.length < 2) continue;
+        final w = <String, int>{}, n = <String, int>{};
+        for (var i = 0; i < pool.length; i++) {
+          for (var j = i + 1; j < pool.length; j++) {
+            final a = pool[i], b = pool[j];
+            for (var k = 0; k < runs; k++) {
+              final rng = math.Random(k * 7919 + i * 131 + j * 17 + lv);
+              final aFirst = k.isEven;
+              final x = pc(aFirst ? a : b, lv, rng);
+              final y = pc(aFirst ? b : a, lv, rng, player: false);
+              final f = fight([x], [y], rng);
+              final win = (f.won == aFirst) ? a.id : b.id;
+              w[win] = (w[win] ?? 0) + 1;
+              n[a.id] = (n[a.id] ?? 0) + 1;
+              n[b.id] = (n[b.id] ?? 0) + 1;
+            }
+          }
+        }
+        for (final s in pool) {
+          res.putIfAbsent(s.id, () => []).add((w[s.id] ?? 0) / n[s.id]!);
+        }
+      }
+    }
+    return res;
+  }
+
+  test('rar: within-rarity round robin (kit), optional fit', () {
+    if (!on('rar') && !on('fit')) return;
+    final out = StringBuffer('rar $tag  factors=${_env['PROBE_FACTORS'] ?? '-'}\n');
+    final runs = int.parse(_env['PROBE_RUNS'] ?? '60');
+    final fac = <String, double>{};
+    for (final kv in (_env['PROBE_FACTORS'] ?? '').split(',').where((x) => x.isNotEmpty)) {
+      final p = kv.split('=');
+      fac[p[0]] = double.parse(p[1]);
+    }
+    final iters = on('fit') ? int.parse(_env['PROBE_ITERS'] ?? '4') : 1;
+    for (var it = 0; it < iters; it++) {
+      applyFactors(fac);
+      final res = withinRarity(runs);
+      out.writeln('-- iter $it');
+      final ids = res.keys.toList()..sort((a, b) => kSpeciesDefs[a]!.rarity.index.compareTo(kSpeciesDefs[b]!.rarity.index) * 100 + a.compareTo(b));
+      for (final id in ids) {
+        final v = res[id]!;
+        final avg = v.reduce((a, b) => a + b) / v.length;
+        out.writeln('${id.padRight(12)} ${kSpeciesDefs[id]!.rarity.name.padRight(9)} ${archOf(kSpeciesDefs[id]!).padRight(11)} f ${(fac[id] ?? 1).toStringAsFixed(3)}  Lv5/10/20 ${v.map(pct).join('/')}  avg ${pct(avg)}');
+        if (on('fit')) {
+          final step = (1 + (0.5 - avg) * double.parse(_env['PROBE_GAIN'] ?? '0.25'));
+          fac[id] = ((fac[id] ?? 1) * step).clamp(0.8, 1.2);
+        }
+      }
+      out.writeln('factors: ${fac.entries.map((e) => '${e.key}=${e.value.toStringAsFixed(3)}').join(',')}');
+      File('$dir/rar_$tag.txt').writeAsStringSync(out.toString());
+    }
+  });
+
+  // Campaign simulation: the team is levelled by the path's own kill XP
+  // (split over the party, ×1.25 average stars, Era-I cap 10). Profile
+  // 'only' = starter + the tutorial catch (a common Lv 5), start kits, no
+  // training/replays/other catches. Profile 'side' = same XP + [PROBE_SIDE]
+  // extra levels (default 2) from tower/training/hunts, a full party of
+  // catches, and Combat-School moves (Attack + 3 biggest).
+  test('campaign: path-only vs side activities', () {
+    if (!on('campaign')) return;
+    final out = StringBuffer('campaign $tag  pathovr=${_env['PROBE_PATHOVR'] ?? '-'}\n'
+        'node party foes(avg lv) | ONLY: lv, first-try win, attempts | SIDE(+${_env['PROBE_SIDE'] ?? '2'}): lv, win, hp\n');
+    final side = int.parse(_env['PROBE_SIDE'] ?? '2');
+    final runs = int.parse(_env['PROBE_RUNS'] ?? '120');
+    final nodes = pathNodesInOrder().where((n) => n.order <= 20).toList();
+    final firstWin = List.filled(21, 0), att = List.filled(21, 0), lvSum = List.filled(21, 0.0);
+    final sWin = List.filled(21, 0), sLv = List.filled(21, 0.0);
+    final sHp = List.filled(21, 0.0);
+    var stuck = 0;
+    List<PathEnemy> foesOf(PathNode n) {
+      final ov = (_env['PROBE_PATHOVR'] ?? '').split(';').where((x) => x.startsWith('${n.order}='));
+      return ov.isEmpty
+          ? n.enemies
+          : [for (final e in ov.first.split('=')[1].split('+')) PathEnemy(speciesId: e.split(':')[0], level: int.parse(e.split(':')[1]))];
+    }
+    for (var r = 0; r < runs; r++) {
+      final rng = math.Random(4242 + r);
+      final starter = kSpeciesDefs[starters[r % 3]]!;
+      final mate = commons[rng.nextInt(commons.length)];
+      final seeds = [rng.nextInt(1 << 30), rng.nextInt(1 << 30)];
+      final lv = [1, 5];
+      final xp = [0.0, 0.0];
+      final mates = [for (var i = 0; i < 5; i++) commons[rng.nextInt(commons.length)]];
+      for (final n in nodes) {
+        final es = foesOf(n);
+        final party = partySizeForBattle(n.order);
+        final size = math.min(party, 2);
+        Combatant foe(int i, math.Random g) => Combatant.fromSpecies(kSpeciesDefs[es[i].speciesId]!,
+            level: es[i].level, id: 'w$i', rng: g, isBoss: n.isBoss && i == 0);
+        // ONLY
+        var tries = 0;
+        var won = false;
+        while (!won && tries < 12) {
+          tries++;
+          final g = math.Random(r * 1000 + n.order * 37 + tries);
+          final team = [
+            Combatant.fromInstance(mon(starter, lv[0], math.Random(seeds[0]), moves: 'kit')),
+            if (size > 1) Combatant.fromInstance(mon(mate, lv[1], math.Random(seeds[1]), moves: 'kit')),
+          ];
+          final f = fight(team, [for (var i = 0; i < es.length; i++) foe(i, g)], g);
+          won = f.won;
+          if (tries == 1 && won) firstWin[n.order]++;
+        }
+        if (!won) stuck++;
+        att[n.order] += tries;
+        lvSum[n.order] += lv[0];
+        // SIDE profile at (only-level + side), full party.
+        final sl = math.min(10, lv[0] + side);
+        sLv[n.order] += sl;
+        final g2 = math.Random(r * 7777 + n.order);
+        final steam = [
+          Combatant.fromInstance(mon(starter, sl, math.Random(seeds[0]), moves: 'naive')),
+          for (var i = 1; i < party; i++)
+            Combatant.fromInstance(mon(mates[i - 1], sl, math.Random(seeds[1] + i), moves: 'naive')),
+        ];
+        final sf = fight(steam, [for (var i = 0; i < es.length; i++) foe(i, g2)], g2);
+        if (sf.won) sWin[n.order]++;
+        sHp[n.order] += sf.hpLoss;
+        // XP of the ONLY player (paid once, on the win).
+        if (won) {
+          var gain = 0.0;
+          for (var i = 0; i < es.length; i++) {
+            gain += kXpBalance.killXp(es[i].level, boss: n.isBoss && i == 0);
+          }
+          gain = gain * 1.25 / size;
+          for (var k = 0; k < size; k++) {
+            xp[k] += gain;
+            while (lv[k] < 10 && xp[k] >= kXpBalance.xpToNext(lv[k])) {
+              xp[k] -= kXpBalance.xpToNext(lv[k]);
+              lv[k]++;
+            }
+          }
+        }
+      }
+    }
+    for (final n in nodes) {
+      final es = foesOf(n);
+      final avg = es.fold<int>(0, (s, e) => s + e.level) / es.length;
+      out.writeln('${n.order.toString().padLeft(2)}${n.isBoss ? 'B' : ' '} ${partySizeForBattle(n.order)} '
+          '${es.map((e) => '${e.speciesId}:${e.level}').join('+').padRight(34)} (${avg.toStringAsFixed(1)}) | '
+          'ONLY Lv${(lvSum[n.order] / runs).toStringAsFixed(1)} ${pct(firstWin[n.order] / runs).padLeft(4)} '
+          '${(att[n.order] / runs).toStringAsFixed(1)}x | SIDE Lv${(sLv[n.order] / runs).toStringAsFixed(1)} '
+          '${pct(sWin[n.order] / runs).padLeft(4)} ${pct(sHp[n.order] / runs)}');
+    }
+    out.writeln('only-player stuck (12 tries lost) events: $stuck over $runs campaigns');
+    File('$dir/campaign_$tag.txt').writeAsStringSync(out.toString());
+  });
+
+  test('path: nodes 1–20, starter + commons at node level', () {
+    if (!on('path')) return;
+    final out = StringBuffer('path $tag  dials=${_env['PROBE_DIALS'] ?? '-'}\n'
+        'node party foes | moves | win med-act hp | per starter win\n');
+    for (final moves in (_env['PROBE_PATHMOVES'] ?? 'kit,naive').split(',')) {
+      for (final n in pathNodesInOrder().where((n) => n.order <= 20 && (_env['PROBE_NODES'] == null || _env['PROBE_NODES']!.split(',').contains('${n.order}')))) {
+        final party = partySizeForBattle(n.order);
+        final ov = (_env['PROBE_PATHOVR'] ?? '').split(';').where((x) => x.startsWith('${n.order}='));
+        final es = ov.isEmpty ? n.enemies : [for (final e in ov.first.split('=')[1].split('+')) PathEnemy(speciesId: e.split(':')[0], level: int.parse(e.split(':')[1]))];
+        final avg = es.fold<int>(0, (s, e) => s + e.level) / es.length;
+        final lvl = _env['PROBE_TEAMLV'] != null ? int.parse(_env['PROBE_TEAMLV']!) : math.max(1, math.min(10, avg.round()));
+        var wins = 0;
+        final sw = [0, 0, 0], sn = [0, 0, 0];
+        var hp = 0.0;
+        final acts = <int>[];
+        const runs = 300;
+        for (var r = 0; r < runs; r++) {
+          final rng = math.Random(1000 * n.order + r);
+          final team = <Combatant>[
+            pc(kSpeciesDefs[starters[r % 3]]!, lvl, rng, moves: moves),
+            for (var i = 1; i < party; i++)
+              pc(commons[rng.nextInt(commons.length)], lvl, rng, moves: moves),
+          ];
+          final foes = [
+            for (var i = 0; i < es.length; i++)
+              Combatant.fromSpecies(kSpeciesDefs[es[i].speciesId]!,
+                  level: es[i].level, id: 'w$i', rng: rng, isBoss: n.isBoss && i == 0),
+          ];
+          final f = fight(team, foes, rng);
+          if (f.won) {
+            wins++;
+            sw[r % 3]++;
+          }
+          sn[r % 3]++;
+          hp += f.hpLoss;
+          acts.add(f.actions);
+        }
+        acts.sort();
+        out.writeln('${n.order.toString().padLeft(2)}${n.isBoss ? 'B' : ' '} ${party}v${es.length} '
+            'Lv${avg.toStringAsFixed(1)} team $lvl | ${moves.padRight(6)} | ${pct(wins / runs).padLeft(4)} '
+            '${acts[runs ~/ 2]} ${pct(hp / runs)} | inf ${pct(sw[0] / sn[0])} tid ${pct(sw[1] / sn[1])} vin ${pct(sw[2] / sn[2])}');
+      }
+    }
+    File('$dir/path_$tag.txt').writeAsStringSync(out.toString());
+  });
+
+  test('catch: one-Attack overkill on hunt finds (Lv 5 capture wilds)', () {
+    if (!on('catch')) return;
+    final out = StringBuffer('catch $tag  dials=${_env['PROBE_DIALS'] ?? '-'}\n'
+        'hunter lv | P(one Attack from a full-HP hunter kills a full-HP find) | P(lands in band without kill) | by rarity kill\n');
+    final pool = owned;
+    for (final lv in [1, 3, 5, 8, 10]) {
+      var kill = 0, band = 0, n = 0;
+      final rk = <CreatureRarity, List<int>>{};
+      for (var r = 0; r < 4000; r++) {
+        final rng = math.Random(r * 31 + lv);
+        final hunter = pc(pool[rng.nextInt(pool.length)], lv, rng, moves: 'attack');
+        final sp = rollEncounter(rng, dungeonMaxStage: 1)!;
+        final w = Combatant.fromSpecies(sp, level: 5, id: 'w', rng: rng,
+            statScale: kCaptureWildStatMult);
+        // one real Attack through the engine
+        final e = CombatEngine(players: [hunter], enemies: [w], rng: rng);
+        final hp0 = w.hp;
+        e.basicAttack(hunter, w);
+        final dead = !w.alive;
+        final inBand = w.alive && w.hp / w.maxHp <= catchHpThreshold(sp.rarity) && w.hp < hp0;
+        e.dispose();
+        n++;
+        if (dead) kill++;
+        if (inBand) band++;
+        rk.putIfAbsent(sp.rarity, () => [0, 0]);
+        rk[sp.rarity]![1]++;
+        if (dead) rk[sp.rarity]![0]++;
+      }
+      out.writeln('Lv${lv.toString().padLeft(2)} | ${pct(kill / n)} | ${pct(band / n)} | '
+          '${rk.entries.map((e) => '${e.key.name} ${pct(e.value[0] / e.value[1])}').join(' ')}');
+    }
+    File('$dir/catch_$tag.txt').writeAsStringSync(out.toString());
+  });
+}

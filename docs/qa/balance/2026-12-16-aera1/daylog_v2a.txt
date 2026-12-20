@@ -1,0 +1,31 @@
+infernoclaw Aktiv (Ziel-Spieler)
+{"day":1,"node":5,"l5":0,"l10":0,"n":12,"sumL":14,"wood":780,"stone":351,"lv":6,"lost":355}
+{"day":2,"node":9,"l5":1,"l10":0,"n":16,"sumL":30,"wood":2639,"stone":1382,"lv":7.7,"lost":1626}
+{"day":3,"node":11,"l5":1,"l10":0,"n":19,"sumL":46,"wood":3630,"stone":1794,"lv":8.7,"lost":3198}
+{"day":4,"node":12,"l5":2,"l10":0,"n":19,"sumL":62,"wood":1873,"stone":557,"lv":9.3,"lost":4399}
+{"day":5,"node":14,"l5":5,"l10":0,"n":19,"sumL":77,"wood":3166,"stone":1411,"lv":9.3,"lost":6068}
+{"day":6,"node":14,"l5":9,"l10":0,"n":19,"sumL":93,"wood":4052,"stone":2055,"lv":9.3,"lost":8251}
+{"day":7,"node":15,"l5":17,"l10":0,"n":19,"sumL":106,"wood":1462,"stone":235,"lv":9.7,"lost":8868}
+{"day":8,"node":18,"l5":19,"l10":1,"n":19,"sumL":116,"wood":880,"stone":502,"lv":10,"lost":8868}
+{"day":9,"node":21,"l5":19,"l10":1,"n":19,"sumL":123,"wood":599,"stone":880,"lv":10,"lost":8868}
+healing_hut:7 scout_post:10 fish_shop:6 small_wood_camp:6 small_house:7 small_house:7 small_house:7 builder_camp:5 small_house:7 small_wood_camp:6 small_quarry:6 small_quarry:6 gold_vault:7 storehouse:6 storehouse:6 combat_school:7 hatchery:6 breeding_hut:6 large_house:5
+tidelord Aktiv (Ziel-Spieler)
+{"day":1,"node":7,"l5":0,"l10":0,"n":14,"sumL":14,"wood":867,"stone":452,"lv":6,"lost":295}
+{"day":2,"node":11,"l5":1,"l10":0,"n":19,"sumL":30,"wood":3100,"stone":1726,"lv":8,"lost":1201}
+{"day":3,"node":13,"l5":1,"l10":0,"n":19,"sumL":46,"wood":4022,"stone":2013,"lv":9,"lost":2859}
+{"day":4,"node":15,"l5":2,"l10":0,"n":19,"sumL":62,"wood":2219,"stone":738,"lv":9,"lost":4353}
+{"day":5,"node":17,"l5":5,"l10":0,"n":19,"sumL":77,"wood":4069,"stone":1983,"lv":9.7,"lost":6194}
+{"day":6,"node":18,"l5":9,"l10":0,"n":19,"sumL":93,"wood":5155,"stone":2469,"lv":10,"lost":8636}
+{"day":7,"node":21,"l5":18,"l10":0,"n":19,"sumL":107,"wood":2297,"stone":205,"lv":10,"lost":9877}
+{"day":8,"node":21,"l5":19,"l10":1,"n":19,"sumL":114,"wood":1522,"stone":386}
+healing_hut:7 scout_post:10 fish_shop:6 small_wood_camp:5 small_house:6 small_house:6 small_house:6 builder_camp:5 small_house:6 small_wood_camp:5 gold_vault:6 storehouse:6 storehouse:6 small_quarry:5 combat_school:7 small_quarry:5 hatchery:6 breeding_hut:6 large_house:5
+vineguard Aktiv (Ziel-Spieler)
+{"day":1,"node":6,"l5":0,"l10":0,"n":14,"sumL":14,"wood":807,"stone":412,"lv":5.7,"lost":295}
+{"day":2,"node":9,"l5":1,"l10":0,"n":16,"sumL":30,"wood":2877,"stone":1565,"lv":7.3,"lost":1164}
+{"day":3,"node":11,"l5":1,"l10":0,"n":19,"sumL":46,"wood":3936,"stone":1936,"lv":9,"lost":2907}
+{"day":4,"node":14,"l5":2,"l10":0,"n":19,"sumL":62,"wood":2143,"stone":801,"lv":9,"lost":4346}
+{"day":5,"node":16,"l5":5,"l10":0,"n":19,"sumL":77,"wood":3893,"stone":2036,"lv":9.3,"lost":6188}
+{"day":6,"node":17,"l5":9,"l10":0,"n":19,"sumL":93,"wood":4979,"stone":2522,"lv":9.7,"lost":8629}
+{"day":7,"node":19,"l5":17,"l10":0,"n":19,"sumL":106,"wood":2478,"stone":424,"lv":10,"lost":9845}
+{"day":8,"node":21,"l5":19,"l10":1,"n":19,"sumL":115,"wood":1704,"stone":539,"lv":10,"lost":9845}
+healing_hut:7 scout_post:10 fish_shop:6 small_wood_camp:5 small_house:7 small_house:6 small_house:6 builder_camp:5 small_house:6 small_wood_camp:5 gold_vault:6 storehouse:6 storehouse:6 small_quarry:5 small_quarry:5 combat_school:7 hatchery:6 breeding_hut:6 large_house:5

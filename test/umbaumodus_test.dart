@@ -60,6 +60,7 @@ PlacedBuilding _b(
 /// down to (10,11), in front of that cell.
 List<PlacedBuilding> _entranceRoads() => [
   for (var y = 4; y <= 11; y++) _b('road${y - 3}', 'road', 10, y),
+  for (var x = 8; x <= 10; x++) _b('roadS$x', 'road', x, 12),
 ];
 
 void main() {

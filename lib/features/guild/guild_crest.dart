@@ -485,7 +485,16 @@ class CrestCreator extends StatelessWidget {
   final GuildCrest crest;
   final ValueChanged<GuildCrest> onChanged;
 
-  const CrestCreator({super.key, required this.crest, required this.onChanged});
+  /// The big preview + "Surprise me" column at the left; off where the page
+  /// already shows the crest itself.
+  final bool showPreview;
+
+  const CrestCreator({
+    super.key,
+    required this.crest,
+    required this.onChanged,
+    this.showPreview = true,
+  });
 
   Widget _chip({
     required bool on,
@@ -500,16 +509,7 @@ class CrestCreator extends StatelessWidget {
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: on
-              ? UiPalette.gold.withValues(alpha: 0.45)
-              : UiPalette.tan.withValues(alpha: 0.18),
-          borderRadius: vr(9),
-          border: Border.all(
-            color: on ? UiPalette.goldDeep : Colors.transparent,
-            width: 2,
-          ),
-        ),
+        decoration: on ? selectedTab() : raisedTile(radius: 9),
         child: child,
       ),
     ),
@@ -551,19 +551,21 @@ class CrestCreator extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Column(
-        children: [
-          const SizedBox(height: 6),
-          CrestView(crest, size: 110),
-          const SizedBox(height: 10),
-          TileButton(
-            'Surprise me',
-            height: 28,
-            onTap: () => onChanged(GuildCrest.random(math.Random())),
-          ),
-        ],
-      ),
-      const SizedBox(width: 16),
+      if (showPreview) ...[
+        Column(
+          children: [
+            const SizedBox(height: 6),
+            CrestView(crest, size: 110),
+            const SizedBox(height: 10),
+            TileButton(
+              'Surprise me',
+              height: 28,
+              onTap: () => onChanged(GuildCrest.random(math.Random())),
+            ),
+          ],
+        ),
+        const SizedBox(width: 16),
+      ],
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -4,7 +4,8 @@ import '../../../core/theme/ui_kit.dart' show UiPalette;
 import '../../../core/theme/voxel_kit.dart'
     show Voxel, VoxelBackdrop, VoxelBar, VoxelShape, vr;
 import '../../../core/ui/game_text.dart';
-import 'creature_family.dart' show CreatureFace, CreatureFigure, creatureHpColor;
+import 'creature_family.dart'
+    show CreatureFace, CreatureFigure, creatureHpColor;
 import 'rarity_frame.dart';
 
 /// THE SMALLEST MONSTER TILE (user 2026-11-18, design 52 "Kopfbild" and 53
@@ -48,10 +49,7 @@ class CreatureHeadTile extends StatelessWidget {
           Positioned.fill(
             child: DecoratedBox(
               decoration: ShapeDecoration(
-                shape: VoxelShape(
-                  notch: size < 40 ? 1 : 2,
-                  light: Voxel.rim,
-                ),
+                shape: VoxelShape(notch: size < 40 ? 1 : 2, light: Voxel.rim),
                 gradient: rarityFrameGradient(face.rarity),
                 shadows: [
                   if (glow)

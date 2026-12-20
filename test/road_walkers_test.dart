@@ -78,7 +78,7 @@ void main() {
     final other = CreatureInstance(
       id: 'x',
       userId: 'u',
-      speciesId: 'infernoclaw',
+      speciesId: 'pebblet',
       gender: CreatureGender.male,
       statBase: const {},
       statSlope: const {},

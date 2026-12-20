@@ -99,25 +99,37 @@ List<Combatant>? spawnPathBattle(
 /// erklären") — a scripted teaching moment for type advantage, not a random
 /// pool draw. Null when the area has no matching (or any) species yet.
 ///
-/// Stats are left at their natural, UNSCALED roll (no statScale here) —
-/// this enemy's whole HP/danger profile is FULLY SCRIPTED by BattleScreen's
-/// own beat sequence now (every HP change forced to an exact percentage,
-/// see BattleScreen._scriptBeat and CombatEngine.deterministicCombat), not
-/// tuned through stats at all. A blanket stat cut (the old
-/// kJumpstartEnemyStatMult) is what used to let the fight resolve before
-/// the scripted beats had room to happen — this enemy doesn't need one.
+/// [statScale] softens its battle stats (never its genes): the tutorial's first
+/// fight runs on the real rules, so the foe is built weaker instead of the
+/// outcome being scripted — see guided_fight.dart's softenGuidedFoe.
 Combatant? scriptedFirstBattleEnemy(
   AreaDef area,
-  CreatureElement starterElement,
-) {
+  CreatureElement starterElement, {
+  double statScale = 1.0,
+}) {
   final pool = eligibleSpecies(area, includeLegendary: false);
   if (pool.isEmpty) return null;
-  final want = starterElement.counterElement;
+  // The starters form a triangle (water > fire > plant > water) whose edges
+  // are all the same size, so inside it every starter meets the same matchup
+  // and the scripted fight shows the same numbers. Off the triangle, fall
+  // back to whatever beats it.
+  final want = switch (starterElement) {
+    CreatureElement.fire => CreatureElement.water,
+    CreatureElement.plant => CreatureElement.fire,
+    CreatureElement.water => CreatureElement.plant,
+    _ => starterElement.counterElement,
+  };
   final matches = pool.where((s) => s.element == want).toList();
-  final species = matches.isNotEmpty ? matches.first : pool.first;
+  final species = matches.isNotEmpty
+      ? matches.first
+      : (pool
+                .where((s) => s.element == starterElement.counterElement)
+                .firstOrNull ??
+            pool.first);
   return Combatant.fromSpecies(
     species,
     level: enemyLevelForBattle(1),
     id: 'w1_0',
+    statScale: statScale,
   );
 }

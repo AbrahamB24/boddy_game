@@ -1,0 +1,37 @@
+infernoclaw Aktiv (Ziel-Spieler)
+{"day":1,"node":7,"l5":0,"l10":0,"n":16,"sumL":17,"wood":688,"stone":227,"lv":5.7,"lost":216}
+{"day":2,"node":8,"l5":1,"l10":0,"n":16,"sumL":29,"wood":1500,"stone":647,"lv":7,"lost":903}
+{"day":3,"node":9,"l5":1,"l10":0,"n":16,"sumL":41,"wood":1223,"stone":448,"lv":8,"lost":1335}
+{"day":4,"node":12,"l5":1,"l10":0,"n":19,"sumL":53,"wood":1097,"stone":124,"lv":8.7,"lost":1694}
+{"day":5,"node":14,"l5":2,"l10":0,"n":19,"sumL":64,"wood":491,"stone":176,"lv":9,"lost":1694}
+{"day":6,"node":16,"l5":4,"l10":0,"n":19,"sumL":73,"wood":212,"stone":546,"lv":9,"lost":1694}
+{"day":7,"node":18,"l5":5,"l10":0,"n":19,"sumL":79,"wood":459,"stone":1126,"lv":9.3,"lost":1694}
+{"day":8,"node":20,"l5":8,"l10":0,"n":19,"sumL":86,"wood":762,"stone":468,"lv":10,"lost":1694}
+{"day":9,"node":20,"l5":10,"l10":0,"n":19,"sumL":91,"wood":649,"stone":1022,"lv":10,"lost":1694}
+{"day":10,"node":21,"l5":15,"l10":0,"n":19,"sumL":96,"wood":520,"stone":1487,"lv":10,"lost":1694}
+healing_hut:6 scout_post:8 fish_shop:5 small_house:5 small_house:5 small_house:5 builder_camp:4 small_house:5 small_wood_camp:5 small_wood_camp:5 gold_vault:5 storehouse:5 storehouse:5 small_quarry:4 small_quarry:4 combat_school:6 hatchery:5 breeding_hut:5 large_house:4
+tidelord Aktiv (Ziel-Spieler)
+{"day":1,"node":6,"l5":0,"l10":0,"n":15,"sumL":17,"wood":592,"stone":163,"lv":5.7,"lost":216}
+{"day":2,"node":8,"l5":1,"l10":0,"n":16,"sumL":30,"wood":1443,"stone":567,"lv":7,"lost":770}
+{"day":3,"node":8,"l5":1,"l10":0,"n":16,"sumL":41,"wood":996,"stone":201,"lv":7.7,"lost":1056}
+{"day":4,"node":10,"l5":2,"l10":0,"n":19,"sumL":55,"wood":626,"stone":400,"lv":8.3,"lost":1230}
+{"day":5,"node":13,"l5":2,"l10":0,"n":19,"sumL":65,"wood":227,"stone":509,"lv":9,"lost":1230}
+{"day":6,"node":15,"l5":4,"l10":0,"n":19,"sumL":72,"wood":179,"stone":145,"lv":9,"lost":1230}
+{"day":7,"node":16,"l5":4,"l10":0,"n":19,"sumL":80,"wood":463,"stone":799,"lv":9,"lost":1230}
+{"day":8,"node":17,"l5":8,"l10":0,"n":19,"sumL":85,"wood":1018,"stone":364,"lv":9.3,"lost":1230}
+{"day":9,"node":20,"l5":12,"l10":0,"n":19,"sumL":93,"wood":411,"stone":488,"lv":9.7,"lost":1230}
+{"day":10,"node":21,"l5":17,"l10":0,"n":19,"sumL":98,"wood":204,"stone":901,"lv":10,"lost":1230}
+healing_hut:6 scout_post:8 fish_shop:5 small_house:5 small_house:5 small_house:5 builder_camp:4 small_house:5 small_wood_camp:5 small_wood_camp:5 gold_vault:5 storehouse:5 storehouse:5 small_quarry:5 small_quarry:5 combat_school:6 hatchery:5 breeding_hut:5 large_house:4
+vineguard Aktiv (Ziel-Spieler)
+{"day":1,"node":6,"l5":0,"l10":0,"n":15,"sumL":17,"wood":592,"stone":163,"lv":5.7,"lost":216}
+{"day":2,"node":8,"l5":1,"l10":0,"n":16,"sumL":30,"wood":1443,"stone":567,"lv":6.7,"lost":770}
+{"day":3,"node":11,"l5":1,"l10":0,"n":19,"sumL":44,"wood":1505,"stone":619,"lv":8.3,"lost":1254}
+{"day":4,"node":13,"l5":1,"l10":0,"n":19,"sumL":53,"wood":1184,"stone":183,"lv":8.7,"lost":1681}
+{"day":5,"node":14,"l5":2,"l10":0,"n":19,"sumL":64,"wood":396,"stone":155,"lv":8.7,"lost":1763}
+{"day":6,"node":17,"l5":3,"l10":0,"n":19,"sumL":74,"wood":194,"stone":545,"lv":9,"lost":1763}
+{"day":7,"node":20,"l5":5,"l10":0,"n":19,"sumL":81,"wood":286,"stone":1027,"lv":9.7,"lost":1763}
+{"day":8,"node":21,"l5":8,"l10":0,"n":19,"sumL":87,"wood":192,"stone":226,"lv":10,"lost":1763}
+healing_hut:5 scout_post:7 fish_shop:4 small_house:5 small_house:5 small_house:5 builder_camp:4 small_house:5 small_wood_camp:4 small_wood_camp:4 gold_vault:5 storehouse:4 storehouse:4 small_quarry:4 small_quarry:4 combat_school:6 hatchery:4 breeding_hut:4 large_house:4
+infernoclaw | Aktiv (Ziel-Spieler)           Boss Tag  9.8 (p10 7.8, p90 13.5)  Niederl 14  aktiv 25m/T  Skip 0  | 1.Versuch K3 83%@4 K4 48%@5.1 K5 100%@6.2 K6 80%@6.4 K8 27%@7.6 K10 93%@9.2 K15 57%@10 | L5/L10 d5 2/0 d6 3/0 d7 4/0 (n 19)
+tidelord | Aktiv (Ziel-Spieler)              Boss Tag  9.9 (p10 7.8, p90 12.9)  Niederl 18  aktiv 27m/T  Skip 0  | 1.Versuch K3 100%@4 K4 45%@5 K5 32%@6.3 K6 22%@6.7 K8 53%@8 K10 53%@9.3 K15 53%@10 | L5/L10 d5 2/0 d6 3/0 d7 4/0 (n 19)
+vineguard | Aktiv (Ziel-Spieler)             Boss Tag  7.8 (p10 6.5, p90 10.5)  Niederl 12  aktiv 28m/T  Skip 0  | 1.Versuch K3 100%@4 K4 100%@5 K5 38%@6 K6 58%@6.5 K8 92%@7.7 K10 62%@8.9 K15 43%@10 | L5/L10 d5 2/0 d6 3/0 d7 4/0 (n 19)

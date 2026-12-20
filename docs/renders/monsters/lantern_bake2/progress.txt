@@ -1,0 +1,9 @@
+battle 2
+map 2
+done 2
+battle 0
+map 0
+done 0
+battle 1
+map 1
+done 1

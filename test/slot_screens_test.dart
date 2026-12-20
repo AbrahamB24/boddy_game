@@ -49,7 +49,7 @@ void main() {
     expect(find.text('Hospital'), findsOneWidget);
     expect(find.textContaining('WOUNDED'), findsOneWidget);
     expect(find.textContaining('Heal all'), findsOneWidget);
-    expect(find.text('Free bed'), findsWidgets);
+    expect(find.text('Free'), findsWidgets);
   });
 
   testWidgets('Healing Hut: nobody hurt is a quiet page', (t) async {
@@ -66,24 +66,27 @@ void main() {
     expect(find.text('Nobody has anything left to learn.'), findsOneWidget);
   });
 
-  testWidgets('Breeding & Hatchery: two tabs, one page', (t) async {
+  testWidgets('Breeding Farm and Hatchery are two separate screens', (t) async {
+    // Two buildings, two screens (user 2026-12-05) — no tab switcher.
     CreaturesController().creatures = [];
     await pump(t, const HatcheryScreen());
-    // Opens on the Hatchery half.
-    expect(find.text('Breeding & Hatchery'), findsOneWidget);
+    expect(find.text('Hatchery'), findsOneWidget);
     expect(find.textContaining('In the bag'), findsOneWidget);
-    // The Breeding half is one tap away.
-    await t.tap(find.text('Breeding Hut').first);
-    await t.pumpAndSettle();
-    // The matings are a chip in the foot row now (2026-11-03).
-    expect(find.text('No pair mating'), findsWidgets);
+    expect(find.text('Breeding Farm'), findsNothing);
+    await pump(t, const HatcheryScreen(startOn: NurseryTab.breeding));
+    expect(find.text('Breeding'), findsOneWidget);
+    // The matings are a chip in the foot row, shown only while something is
+    // mating; with nobody to pair the page says what is missing instead.
+    expect(find.text('No pair mating'), findsNothing);
+    expect(find.textContaining('You need an available male AND female'),
+        findsOneWidget);
     expect(find.textContaining('In the bag'), findsNothing);
   });
 
-  testWidgets('the Breeding Hut opens the Breeding half', (t) async {
+  testWidgets('the Breeding Farm opens the Breeding half', (t) async {
     CreaturesController().creatures = [];
     await pump(t, const HatcheryScreen(startOn: NurseryTab.breeding));
-    // The matings are a chip in the foot row now (2026-11-03).
-    expect(find.text('No pair mating'), findsWidgets);
+    expect(find.textContaining('You need an available male AND female'),
+        findsOneWidget);
   });
 }

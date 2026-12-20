@@ -1,0 +1,16 @@
+stage 0 front w/h sheet 0.66 mine 0.64  IoU 0.829
+stage 0 q     w/h sheet 0.89 mine 0.74  IoU 0.748
+stage 0 side  w/h sheet 1.10 mine 0.86  IoU 0.723
+stage 0 back  w/h sheet 0.65 mine 0.64  IoU 0.786
+stage 1 front w/h sheet 1.08 mine 0.93  IoU 0.786
+stage 1 q     w/h sheet 1.07 mine 0.89  IoU 0.636
+stage 1 side  w/h sheet 1.42 mine 1.07  IoU 0.693
+stage 1 back  w/h sheet 1.09 mine 0.81  IoU 0.728
+stage 2 front w/h sheet 1.30 mine 1.24  IoU 0.602
+stage 2 q     w/h sheet 1.21 mine 0.96  IoU 0.595
+stage 2 side  w/h sheet 1.47 mine 1.11  IoU 0.541
+stage 2 back  w/h sheet 1.32 mine 1.18  IoU 0.573
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/monsters/owlplant_v13/ov.png
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

@@ -337,9 +337,58 @@ class _AnimPainter extends CustomPainter {
             ..translate(-px, -py)
             ..drawImageRect(a, src, dst, _img)
             ..restore();
+        case AnimKind.rock:
+          final px = L.px * w, py = L.py * h;
+          // A boat on water: a slow roll with an uneven swell on top, the hull
+          // lifting and sinking with it, and a small sideways give.
+          final swell = math.sin(wave * 0.41 + 1.1);
+          final roll = L.amp * (math.sin(wave) * 0.7 + swell * 0.3);
+          final heave = L.amp * w * 0.25 * (math.sin(wave * 2 + 0.6) * 0.5 + swell * 0.5);
+          canvas
+            ..save()
+            ..translate(px + roll * w * 0.12, py + heave)
+            ..rotate(roll)
+            ..translate(-px, -py)
+            ..drawImageRect(a, src, dst, _img)
+            ..restore();
         case AnimKind.bob:
           final dy = L.amp * w * math.sin(wave);
           canvas.drawImageRect(a, src, dst.shift(Offset(0, dy)), _img);
+        case AnimKind.frame || AnimKind.frameLoad || AnimKind.frameRope:
+          // A flip-book played smoothly: the pose below the current position at full
+          // strength, the next one faded in over it by the fraction in between.
+          final count = L.py.round();
+          final pos = (0.5 + 0.5 * math.sin(2 * math.pi * tb / L.period)) * (count - 1);
+          final i0 = pos.floor().clamp(0, count - 1);
+          final fr = pos - i0;
+          final idx = L.px.round();
+          final Paint pp;
+          if (idx == i0) {
+            pp = _img;
+          } else if (idx == i0 + 1 && fr > 0.004) {
+            pp = Paint()
+              ..filterQuality = FilterQuality.medium
+              ..color = Color.fromRGBO(255, 255, 255, fr);
+          } else {
+            break;
+          }
+          if (L.kind == AnimKind.frame) {
+            canvas.drawImageRect(a, src, dst, pp);
+            break;
+          }
+          // the hoist: down and up again, a good deal slower than the slew
+          final dy = L.amp * w * (0.5 - 0.5 * math.cos(2 * math.pi * tb / (L.period * 0.55)));
+          if (L.kind == AnimKind.frameLoad) {
+            canvas.drawImageRect(a, src, dst.shift(Offset(0, dy)), pp);
+          } else {
+            canvas
+              ..save()
+              ..translate(dst.left, dst.top)
+              ..scale(1, 1 + dy / dst.height)
+              ..translate(-dst.left, -dst.top)
+              ..drawImageRect(a, src, dst, pp)
+              ..restore();
+          }
         case AnimKind.glow:
           final k = 0.5 + 0.5 * math.sin(wave);
           _light.color = Color.fromRGBO(255, 255, 255, (L.amp * k).clamp(0, 1));

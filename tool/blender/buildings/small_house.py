@@ -21,15 +21,18 @@ from mathutils import Vector
 
 from fw_kit import *  # noqa: F401,F403
 import civic_kit as C
+import fw_kit as F
+import town_kit as T
 
 ID = 'small_house'
 W, H = 2, 2
 
 # the house box, authoring coordinates (x east, y north; camera at +x/-y)
-X0, X1, Y0, Y1 = -0.55, 0.92, -0.30, 0.50
+X0, X1, Y0, Y1 = -0.80, 0.40, -0.45, 0.65
 EAVE = G + on_grid(1.0)
-XD = 0.5                       # the door's x == the entrance cell's middle
-ENTRANCE = ('s', 1)
+PITCH = 42.0                   # flatter roof (user 2026-12-18)
+XD = -0.5                       # the door x == the entrance cell middle
+ENTRANCE = ("s", 0)
 CHIMNEY = (-0.3, 0.2, G + 1.6)  # z set by build() from the real ridge
 
 
@@ -157,61 +160,120 @@ def bench(M, x, y0, y1):
              bevel=0.003)
 
 
+def cart(M, x, y, rot=0.0):
+    """A small two-wheeled hand cart (from the reference picture) with a load of
+    firewood, handles toward the house."""
+    c, s = math.cos(rot), math.sin(rot)
+
+    def at(dx, dy, z=0.0):
+        return (x + c * dx - s * dy, y + s * dx + c * dy, G + z)
+    rbox(at(0, 0, 0.13), (0.34, 0.2, 0.03), (0, 0, rot), M['planks'], bevel=0.004)
+    for sg in (-1, 1):                                   # side boards
+        rbox(at(0, sg * 0.1, 0.18), (0.34, 0.025, 0.09), (0, 0, rot), M['planks'], bevel=0.004)
+    rbox(at(-0.17, 0, 0.18), (0.025, 0.2, 0.09), (0, 0, rot), M['planks'], bevel=0.004)
+    for sg in (-1, 1):                                   # wheels: rim of beams + spokes
+        wc = Vector(at(0.02, sg * 0.14, 0.09))
+        n = 12
+        for k in range(n):
+            a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+            p0 = wc + Vector((math.cos(a0) * c, math.cos(a0) * s, math.sin(a0))) * 0.09
+            p1 = wc + Vector((math.cos(a1) * c, math.cos(a1) * s, math.sin(a1))) * 0.09
+            beam(p0, p1, 0.03, M['timber'], bevel=0.003)
+        for a in (0, math.pi / 2):
+            d = Vector((math.cos(a) * c, math.cos(a) * s, math.sin(a))) * 0.09
+            beam(wc - d, wc + d, 0.022, M['timber'], bevel=0.002)
+    for sg in (-1, 1):                                   # handles
+        beam(at(-0.15, sg * 0.08, 0.14), at(-0.42, sg * 0.07, 0.2), 0.024, M['timber'], bevel=0.003)
+    rnd = random.Random(5)
+    for i in range(4):                                   # firewood load
+        beam(at(-0.1 + i * 0.08, -0.05, 0.2), at(-0.1 + i * 0.08, 0.05, 0.2), 0.05,
+             M['log_end'] if i % 2 else M['planks'], bevel=0.006)
+
+
+def awning(M, x, y0, w, z, face_y):
+    """A small tiled lean-to over the door, on two posts (reference: tile roof on
+    brackets over the front door). Posts and roof sit on whole voxels."""
+    px0, px1 = snapc(x - w / 2), snapc(x + w / 2)
+    py = snapc(y0)
+    for px in (px0, px1):
+        beam((px, py, G), (px, py, G + 0.64), 3 * VOX, M['timber'])
+    back = face_y - 0.09                      # the tiles stop short of the wall + its timber (no clipping)
+    rbox((x, (py - 0.06 + back) / 2, G + 0.72), (w + 0.1, back - py + 0.06, 0.04),
+         (math.radians(14), 0, 0), M['roof'], bevel=0.005)
+
+
 def build():
     global CHIMNEY
     random.seed(17)
+    F.GABLE_COLLAR = None                  # gables without collar beam: the attic window sits free (user 2026-12-18)
     M = materials()
     C.vivid(M)
     C.lamp_mats(M)
     C.reset_lamps()
     door_w, door_h = DIM['door']
-    # a window on every side: s one, e one, n three, w one (user 2026-12-12)
+    # windows sit ON a post position: hall() drops that post and its shutters, so the
+    # window is centred between the two neighbouring posts (user 2026-12-18)
+    def post(a0, a1, k):
+        a0, a1 = F.on_grid(a0), F.on_grid(a1)
+        nb = max(2, round((a1 - a0) / 0.3))
+        return a0 + (a1 - a0) * k / nb, nb
+    ys = lambda k: post(Y0, Y1, k)[0]
+    xs = lambda k: post(X0, X1, k)[0]
     ridge = C.hall(
-        M, X0, X1, Y0, Y1, EAVE, axis='x',
-        wins=[('s', -0.22, 'teal', True),
-              ('n', -0.3, 'teal', False), ('n', 0.2, 'red', True), ('n', 0.68, 'mustard', False),
-              ('e', 0.1, 'mustard', True), ('w', 0.1, 'teal', True)],
+        M, X0, X1, Y0, Y1, EAVE, axis='y', pitch=PITCH, oh=0.12, oe=0.12,
+        wins=[('s', xs(3), 'red', True),
+              ('e', ys(1), 'red', True), ('e', ys(3), 'red', True),
+              ('n', xs(2), 'teal', True),
+              ('w', ys(1), 'teal', True), ('w', ys(3), 'teal', True)],
         doors=[('s', XD, door_w, door_h)], mid=False)
-    cx, cy = -0.3, 0.2
-    chimney(M, cx, cy, ridge - 0.12, 0.55)
-    CHIMNEY = (cx, cy, ridge - 0.12 + 0.55 + 0.13)
+    xm = (F.on_grid(X0) + F.on_grid(X1)) / 2
+    ym = (F.on_grid(Y0) + F.on_grid(Y1)) / 2
+    eave = G + F.on_grid(EAVE - G)
+    span = F.on_grid(X1) - F.on_grid(X0)
 
-    # climbers on the plaster between the windows (some, not all)
-    C.climber(M, 'w', X0, -0.18, 0.55, 1)
-    C.climber(M, 'w', X0, 0.40, 0.75, 2)
-    C.climber(M, 'n', Y1, 0.0, 0.7, 3)
-    C.climber(M, 'n', Y1, 0.45, 0.45, 4)
-    C.climber(M, 's', Y0, -0.47, 0.62, 5)
-    C.climber(M, 'e', X1, -0.2, 0.55, 6)
+    # a small attic window in the south and north gable, like the reference
+    rise = (span / 2) * math.tan(math.radians(PITCH))
+    zwin = eave + rise * 0.45 - 0.09 - DIM["window_small"][1] / 2      # the standard attic-window height
+    for face, fixed in (('s', F.on_grid(Y0)), ('n', F.on_grid(Y1))):
+        F.window(M, face, fixed, xm, zwin, *DIM['window_small'], None, True)
 
-    # the porch lies INSIDE the wall's length (no roof over a corner): roof on two
-    # posts over the door, bench beside the path, no floor of its own
-    # both posts on ONE line, centred on voxels (user 2026-12-12)
-    py = snapc(Y0 - 0.38)
-    px0, px1 = snapc(XD - 0.3), snapc(XD + 0.3)
-    for x in (px0, px1):
-        beam((x, py, G), (x, py, G + 0.56), 3 * VOX, M['timber'])
-    rbox((XD, (py + Y0) / 2, G + 0.64), (0.70, 0.56, 0.04),
-         (math.radians(14), 0, 0), M['roof'], bevel=0.005)
-    bx = XD - 0.27
-    rbox((bx, Y0 - 0.12, G + m(0.45)), (0.22, 0.07, 0.018), (0, 0, 0), M['planks'], bevel=0.004)
-    for x in (bx - 0.08, bx + 0.08):
-        rbox((x, Y0 - 0.12, G + m(0.45) / 2), (0.02, 0.06, m(0.45)), (0, 0, 0),
-             M['timber'], bevel=0.003)
-    cat(M, bx, Y0 - 0.12, G + m(0.45) + 0.01, rot=math.radians(-90))
+    # the dormer on the east slope (the half-timbered cross gable of the picture)
+    d = 0.18 * span
+    DEPTH = 0.24
+    zd = ridge - (d + DEPTH) * math.tan(math.radians(PITCH)) - 0.02
+    drop = 0.06                                   # slide the dormer down the slope
+    d += drop / math.tan(math.radians(PITCH))
+    zd -= drop
+    T.dormer(M, xm + d, ys(2), zd, "e", w=0.36, hgt=0.28, depth=DEPTH, back=0.1, pitch=32.0, main_pitch=PITCH, oe=0.15, reach=d + DEPTH)   # top stays well below the ridge
 
-    # THE path: straight from the door's threshold to the middle of the entrance cell's edge
+    cx, cy = xm, 0.45
+    chimney(M, cx, cy, ridge - 0.12, 0.6)
+    CHIMNEY = (cx, cy, ridge - 0.12 + 0.6 + 0.13)
+
+    # ivy climbing the south gable beside the door and the east wall
+    C.climber(M, 's', Y0, -0.2, 0.8, 1)
+    C.climber(M, 'e', X1, 0.1, 0.7, 2)
+    C.climber(M, 'e', X1, 0.65, 0.5, 3)
+    C.climber(M, 'w', X0, 0.1, 0.6, 4)
+    C.climber(M, 'n', Y1, 0.2, 0.7, 5)
+
+    # the little tiled awning over the door
+    awning(M, XD, Y0 - 0.26, 0.5, G, Y0)
+
+    # THE path: straight from the threshold to the middle of the entrance cell's edge
     ex, ey = entrance_point(W, H, *ENTRANCE)
     cobble_path(M, [(XD, Y0 - 0.07), (ex, ey - 0.02)], seed=4)
 
-    # the yard; the bed's fence screens it from the road (south and east)
-    woodpile(M, X0 - 0.115, -0.28, -0.04)
-    barrel(M, X0 - 0.09, 0.36, r=0.07, h=0.17)               # rain butt
-    veg_bed(M, -0.95, -0.35, -0.95, -0.62)
-    fence(M, [(-0.99, -0.62), (-0.99, -0.99), (-0.31, -0.99), (-0.31, -0.62)])
-    washing_line(M, (-0.15, 0.80), (0.55, 0.80))             # behind the house
-    bush(M, 0.88, 0.78, 0.17, 1, ['fl_white', 'fl_pink'])
-    bush(M, 0.9, -0.62, 0.11, 2)
-    bush(M, -0.9, 0.75, 0.13, 3, ['fl_yel'])
-    flower_patch(M, 0.12, -0.88, 6, ['fl_red', 'fl_yel'], 5)
-    flower_patch(M, 0.85, -0.25, 5, ['fl_blue', 'fl_white'], 6)
+    # yard: cart and barrel against the east wall, vegetable bed screened by a fence
+    cart(M, X1 + 0.42, 0.3, rot=math.radians(90))
+    barrel(M, X1 + 0.1, -0.3, r=0.07, h=0.17)
+    barrel(M, X0 - 0.1, -0.3, r=0.07, h=0.17)
+    veg_bed(M, 0.35, 0.95, -0.95, -0.62)
+    fence(M, [(0.31, -0.62), (0.31, -0.99), (0.99, -0.99), (0.99, -0.62)])
+    washing_line(M, (-0.55, 0.88), (0.15, 0.88))
+    woodpile(M, X0 - 0.115, 0.1, 0.34)
+    bush(M, 0.9, 0.85, 0.15, 1, ['fl_white', 'fl_pink'])
+    bush(M, -0.92, -0.75, 0.12, 2)
+    bush(M, -0.9, 0.8, 0.13, 3, ['fl_yel'])
+    flower_patch(M, -0.1, -0.88, 6, ['fl_red', 'fl_yel'], 5)
+    flower_patch(M, 0.75, -0.3, 5, ['fl_blue', 'fl_white'], 6)

@@ -368,6 +368,32 @@ def sheet(mod, headroom, samples, bid):
     print('SHEET', res.filepath_raw)
 
 
+
+_FIX_CACHE = {}
+
+
+def fix_random(g):
+    """The slewing crane's poses are separate objects, and every material takes a per-OBJECT random
+    shift (Object Info > Random) — so each pose came out a slightly different colour and the crane
+    blinked as the poses changed. Give the poses copies of the materials with that random pinned."""
+    for slot in g.material_slots:
+        m = slot.material
+        if m is None or not m.use_nodes:
+            continue
+        if m.name not in _FIX_CACHE:
+            c = m.copy()
+            nt = c.node_tree
+            for n in list(nt.nodes):
+                if n.type == 'OBJECT_INFO':
+                    links = list(n.outputs['Random'].links)
+                    if links:
+                        v = nt.nodes.new('ShaderNodeValue')
+                        v.outputs[0].default_value = 0.5
+                        for l in links:
+                            nt.links.new(v.outputs[0], l.to_socket)
+            _FIX_CACHE[m.name] = c
+        slot.material = _FIX_CACHE[m.name]
+
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     ap = argparse.ArgumentParser()
@@ -414,6 +440,8 @@ def main():
         for name, obs in tagged.items():
             g = voxelizer.voxelize(fw_kit.VOX, f'anim_{name}', objs=obs)
             g['anim'] = name
+            if specs[name]['kind'].startswith('frame'):
+                fix_random(g)
             groups[name] = (g, specs[name])
         rest = [o for o in bpy.data.objects
                 if o.type == 'MESH' and 'anim' not in o.keys()]
@@ -469,6 +497,7 @@ def main():
     # and keeps everything projected through the camera right by itself: the
     # art box, the chimney's smoke anchor, every moving layer's pivot. Only
     # the entrance is grid arithmetic (fw_kit.entrance_turned).
+    GROUPS_ALL = dict(groups)
     for r in turns:
         art = args.id if r == 0 else f'{args.id}_r{r}'
         az = 90.0 * r
@@ -482,7 +511,24 @@ def main():
             anchor = chimney_anchor(chim) if chim else None
         w, h = (mod.H, mod.W) if r % 2 else (mod.W, mod.H)
         png = os.path.join(ROOT, 'docs', 'renders', f'{art}.png')
+        # the full picture shows the slewing crane in its middle pose only (the flip-book
+        # poses are the moving layers; the base picture has them cut out anyway)
+        for _g, _sp in groups.values():
+            if _sp['kind'].startswith('frame') and _sp['extra'][0] != _sp['extra'][1] // 2:
+                _g.visible_camera = False
+                _g.visible_shadow = False
         K.render(png)
+        for _g, _sp in groups.values():
+            _g.visible_camera = True
+            _g.visible_shadow = True
+        depth = getattr(mod, 'LAYER_DEPTH', None)
+        if depth:       # layers that must interleave by depth: far to near, for THIS camera
+            cam = next(o for o in bpy.data.objects if o.type == 'CAMERA').location
+            order = sorted((n for n in groups if n in depth),
+                           key=lambda n: depth[n][0] * cam.x + depth[n][1] * cam.y + depth[n][2])
+            slots = iter(order)
+            groups = {(next(slots) if n in depth else n): None for n in groups}   # same slots, new order
+            groups = {n: GROUPS_ALL[n] for n in groups}
         base_png, layers = ap_.render_layers(art, groups, glow, tmp, samples)
         spec = ap_.pack(art, png, base_png, layers,
                         os.path.join(ROOT, 'assets', 'images', 'buildings'),

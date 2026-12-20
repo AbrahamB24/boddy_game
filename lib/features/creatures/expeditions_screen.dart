@@ -240,7 +240,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
             !tutorialHunt.isReadyToCollect(DateTime.now()))
           const IntroSpotlightOverlay(
             anchorName: 'hunt-skip-gold',
-            hint: 'Gold speeds this up too.',
+            hint: 'Gold shortens hunts as well.',
           ),
       ],
     );

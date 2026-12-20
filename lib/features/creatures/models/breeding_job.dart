@@ -3,7 +3,7 @@ import 'creature_enums.dart';
 /// The three lifecycle stages of a breeding_jobs row (user 2026-07-24). A job
 /// walks breeding → egg → hatching → (hatched, row deleted).
 enum BreedingStatus {
-  /// Parents locked, incubating in the Breeding Hut. `readyAt` = when the egg
+  /// Parents locked, incubating in the Breeding Farm. `readyAt` = when the egg
   /// is laid.
   breeding,
 
@@ -26,7 +26,7 @@ enum BreedingStatus {
 }
 
 // One breeding_jobs row across its whole lifecycle: two parents of the same
-// species mate in the Breeding Hut (`breeding`), lay an egg that waits free
+// species mate in the Breeding Farm (`breeding`), lay an egg that waits free
 // (`egg`), then incubate in the Hatchery (`hatching`) before the child is
 // rolled. `readyAt` is the deadline of the CURRENT timed stage (breeding or
 // hatching) — an `egg` has no running timer. Both stages are time-based like

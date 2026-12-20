@@ -37,8 +37,14 @@ Future<void> showHatchReveal(
     context,
     duration: const Duration(milliseconds: 5600),
     hold: const Duration(milliseconds: 3000),
-    builder: (context, t, size) =>
-        _HatchScene(t: t, size: size, job: job, baby: baby, cubes: shards, gold: gold),
+    builder: (context, t, size) => _HatchScene(
+      t: t,
+      size: size,
+      job: job,
+      baby: baby,
+      cubes: shards,
+      gold: gold,
+    ),
   );
 }
 
@@ -261,7 +267,9 @@ class _HatchScene extends StatelessWidget {
           // flash at the burst
           IgnorePointer(
             child: ColoredBox(
-              color: Colors.white.withValues(alpha: fxFlash(t, .20, .28, peak: .9)),
+              color: Colors.white.withValues(
+                alpha: fxFlash(t, .20, .28, peak: .9),
+              ),
             ),
           ),
         ],

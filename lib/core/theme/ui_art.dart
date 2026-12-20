@@ -6,6 +6,7 @@
 abstract final class UiArt {
   /// Where the pixelated copy of a HUD glyph lives (see tool/pixel/pixelate.js).
   static String px(String name) {
+    if (name.startsWith('menu_')) return 'assets/images/icons/$name.webp';
     final icon = _pxAsIcon[name];
     return icon == null
         ? 'assets/images/ui_px/$name.png'
@@ -47,12 +48,21 @@ abstract final class UiArt {
 
   /// The pixel glyph of a quick button, by its label; null where there is none.
   static String? iconPxFor(String label) => switch (label) {
-    'Build' => 'icon_hammer',
-    'Monsters' => 'icon_paw',
-    'Map' => 'icon_map',
-    'Social' => 'icon_people',
-    'Profile' => 'icon_person',
-    'Bag' => 'icon_bag',
+    'Build' => 'menu_build',
+    'Monsters' => 'menu_monsters',
+    'Map' => 'menu_map',
+    'Social' => 'menu_social',
+    'Profile' => 'menu_profile',
+    'Bag' => 'menu_bag',
+    'Crafting' => 'menu_crafting',
+    'Guild' => 'menu_guild',
+    'Healing' => 'menu_healing',
+    'Breeding' => 'menu_breeding',
+    'Hatchery' => 'menu_hatchery',
+    'Combat School' => 'menu_school',
+    'Training' => 'menu_training',
+    'Market' => 'menu_market',
+    'Expedition' => 'menu_expedition',
     'Daily tasks' => 'icon_tasks',
     'Resources' => 'chest_s',
     _ => null,

@@ -578,6 +578,128 @@ def render_flat(outdir, samples, name):
 
 
 
+# ── the three kinds of map water (user 2026-12-19: "13 meer, 14 fluss, 12 brunnen",
+# the realistic mock-ups of tool/blender/water_mockups.py): sea = wind-wave trains,
+# river = a stony bed with foam round the boulders, pond = clear, pebbles + caustics.
+# Each is a flat swatch like the old one (mirrored seamless by pack_tile.py); the app
+# tints it by depth and drifts it.
+TAU = 2 * math.pi
+
+
+def _hsh(a, b=0, c=0):
+    a, b, c = int(a), int(b), int(c)
+    n = (a * 73856093) ^ (b * 19349663) ^ (c * 83492791)
+    n = (n ^ (n >> 13)) * 1274126177
+    return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
+
+
+def _rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def _mix(a, b, t, steps=8):
+    t = round(max(0.0, min(1.0, t)) * steps) / steps
+    ra, rb_ = _rgb(a), _rgb(b)
+    return '#%02x%02x%02x' % tuple(int(ra[i] + (rb_[i] - ra[i]) * t) for i in range(3))
+
+
+_SANDS = ['#cdb98a', '#d6c597', '#c2ad7c', '#b79f72']
+_PEBBLES = ['#8a8d90', '#a39a8c', '#6f7377', '#b3a58e']
+
+
+def _bed(x, y):
+    n = _hsh(x // 4, y // 4, 2)
+    if n < 0.16:
+        return _PEBBLES[int(_hsh(x // 4, y // 4, 3) * 4)]
+    return _SANDS[int(_hsh(x // 2, y // 2, 4) * 4)]
+
+
+_STREAK = '#e9f7f8'
+
+
+def _water_base(x, y, noise, deep, cover):
+    """The ONE water all three kinds share (user 2026-12-19: "vereinheitliche,
+    aehnlich zum Fluss"): the bed showing through a teal veil. Only how deep and
+    how clear, and the features laid on top, tell sea, river and pond apart."""
+    veil = _mix('#4fb2b0', '#2c8aa6', min(1.0, noise(x, y, 22) * 0.8 + deep))
+    return _mix(_bed(x, y), veil, cover)
+
+
+def _sea_col(x, y, noise):
+    # deeper and clearer of the bed, with long wave trains in the river's streak colour
+    c = _water_base(x, y, noise, 0.30, 0.86)
+    gust = math.sin(TAU * ((x - 0.6 * y) / 85)) + 0.6 * math.sin(TAU * ((y + 0.4 * x) / 60))
+    g = 0.5 + 0.5 * math.tanh(1.6 * gust)
+    ph = ((0.9 * x + 0.45 * y) / 15.0 + 0.35 * math.sin(TAU * y / 31.0)) % 1.0
+    if ph < 0.15 and g > 0.45 and _hsh(x // 2, y // 2, 3) < 0.8:
+        return _mix(c, _STREAK, 0.6 + 0.2 * g)
+    return c
+
+
+_ROCKS = None
+
+
+def _river_col(x, y, noise):
+    global _ROCKS
+    if _ROCKS is None:
+        r = random.Random(14)
+        _ROCKS = [(r.randint(-300, 300), r.randint(-300, 300), r.randint(6, 12))
+                  for _ in range(26)]
+    for (cx, cy, rad) in _ROCKS:
+        dd = math.hypot(x - cx, y - cy)
+        if dd < rad:
+            return '#8a8d92' if _hsh(x // 2, y // 2) < 0.6 else '#6f7378'
+        if abs(dd - (rad + 3)) < 1.6:
+            return '#f4fbfd'
+    c = _water_base(x, y, noise, 0.0, 0.72)
+    f = ((x + y) / 34.0 + _hsh((x - y) // 4, 7) * 2) % 1.0   # the current's light streaks
+    if f < 0.16:
+        c = _mix(c, _STREAK, 0.5)
+    return c
+
+
+def _pond_col(x, y, noise):
+    # still and clear: the bed shows most, caustic light instead of streaks,
+    # a few pebbles
+    if _hsh(x // 3, y // 3, 9) < 0.012:
+        return '#8a8d92' if _hsh(x, y, 2) < 0.6 else '#6f7378'
+    c = _water_base(x, y, noise, 0.05, 0.62)
+    c_ = (math.sin(TAU * (x / 17 + 0.15 * math.sin(TAU * y / 33))) +
+          math.sin(TAU * (y / 19 + 0.15 * math.sin(TAU * x / 37))) +
+          math.sin(TAU * ((x + y) / 25)))
+    if abs(c_) < 0.30:
+        c = _mix(c, _STREAK, 0.42)
+    return c
+
+
+def render_water_kind(outdir, samples, kind):
+    col = {'sea': _sea_col, 'river': _river_col, 'pond': _pond_col}[kind]
+    seed = {'sea': 51, 'river': 52, 'pond': 53}[kind]
+    noise = _value_noise(random.Random(seed))
+    n = int((2 * TILE_CELLS + 2) / GU)
+    cols, pal = {}, []
+    for x in range(-n // 2, n // 2):
+        for y in range(-n // 2, n // 2):
+            c = col(x, y, noise)
+            if c not in pal:
+                pal.append(c)
+            cols[(x, y)] = pal.index(c)
+    v = Vox(pal, GU)
+    for (x, y), i in cols.items():
+        v.put(x, y, 0, i)
+    build_mesh(v, 'water_' + kind)
+    K.lighting()
+    scene = bpy.context.scene
+    rb.frame(TILE_CELLS, TILE_CELLS, TILE_SCALE, 0.5, fit=False)
+    setup_cycles(scene, samples, transparent=False)
+    scene.view_settings.exposure = -0.7
+    scene.render.filepath = os.path.join(outdir, f'water_{kind}_tile.png')
+    bpy.ops.render.render(write_still=True)
+    print('tile water', kind, len(pal), 'colours')
+
+
+
+
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     import argparse
@@ -588,6 +710,11 @@ def main():
     args = ap.parse_args(argv)
     outdir = os.path.abspath(args.out)
     os.makedirs(outdir, exist_ok=True)
+    if args.what.startswith('water_'):
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        K._mats.clear()
+        render_water_kind(outdir, args.samples, args.what[6:])
+        return
     if args.what in ('sand', 'water'):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         K._mats.clear()

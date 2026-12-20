@@ -50,12 +50,12 @@ void main() {
   testWidgets('gold stands on its own shelf, before era I', (t) async {
     await open(t);
     expect(find.text('Resources'), findsOneWidget);
-    // The gold shelf is labelled "Gold" and stands before Era I (the shelves
-    // read "Era I · now" since the two-column redesign).
-    expect(find.text('GOLD'), findsOneWidget);
-    final goldShelf = t.getTopLeft(find.text('GOLD')).dy;
-    final eraI = t.getTopLeft(find.text('ERA I · NOW')).dy;
-    expect(goldShelf, lessThanOrEqualTo(eraI));
+    // Gold stands first: above the era's own resources (the shelf headings
+    // are gone since the list redesign — the rows just follow each other).
+    expect(find.text('Gold'), findsOneWidget);
+    final goldShelf = t.getTopLeft(find.text('Gold')).dy;
+    final firstEraRow = t.getTopLeft(find.text('Wood')).dy;
+    expect(goldShelf, lessThanOrEqualTo(firstEraRow));
     expect(find.text('🪙'), findsOneWidget);
     expect(find.text('🪵'), findsOneWidget);
     expect(t.takeException(), isNull);

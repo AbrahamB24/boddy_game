@@ -8,7 +8,7 @@ import 'package:boddygame/features/creatures/models/creature_instance.dart';
 import 'package:boddygame/features/creatures/models/species_def.dart';
 import 'package:boddygame/features/creatures/services/creatures_controller.dart';
 import 'package:boddygame/features/common/widgets/empty_monster_slot.dart';
-import 'package:boddygame/features/creatures/widgets/creature_card.dart';
+import 'package:boddygame/features/creatures/widgets/creature_family.dart';
 import 'package:boddygame/features/creatures/widgets/picker_stage.dart';
 import 'package:boddygame/features/onboarding/intro_flow.dart';
 import 'package:boddygame/features/settlement/settlement_controller.dart';
@@ -69,6 +69,6 @@ void main() {
     await t.pump(const Duration(milliseconds: 800));
     expect(t.takeException(), isNull);
     expect(find.byType(PickerStage), findsOneWidget);
-    expect(find.byType(CreatureCard), findsWidgets);
+    expect(find.byType(CreatureCrewCard), findsWidgets);
   });
 }

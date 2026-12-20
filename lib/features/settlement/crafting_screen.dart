@@ -222,7 +222,9 @@ class _CraftingScreenState extends State<CraftingScreen> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Pressable(
                   behavior: HitTestBehavior.opaque,
+                  sound: false,
                   onTap: () => setState(() {
+                    if (g != current) Feel.sfx(Sfx.uiTab);
                     _group = g;
                     _sel = null;
                     _qty = 1;

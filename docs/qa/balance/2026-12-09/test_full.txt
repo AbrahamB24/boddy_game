@@ -1,0 +1,40 @@
+02:08 +1532 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:08 +1533 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:08 +1534 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:09 +1535 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:09 +1536 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:09 +1537 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:09 +1538 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:09 +1539 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:09 +1540 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:09 +1541 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:09 +1542 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:09 +1543 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:09 +1544 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:09 +1545 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:09 +1546 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:09 +1547 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:09 +1548 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:10 +1549 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:10 +1550 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:10 +1551 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:11 +1552 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:12 +1553 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:12 +1554 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:12 +1555 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+02:12 +1556 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: a won fight ends on one page: no scrolling, no overflow
+[CreaturesController] battle sync failed: 'package:supabase_flutter/src/supabase.dart': Failed assertion: line 45 pos 7: '_instance._isInitialized': You must initialize the supabase instance before calling Supabase.instance
+[CreaturesController] battle sync failed: 'package:supabase_flutter/src/supabase.dart': Failed assertion: line 45 pos 7: '_instance._isInitialized': You must initialize the supabase instance before calling Supabase.instance
+[CreaturesController] battle sync failed: 'package:supabase_flutter/src/supabase.dart': Failed assertion: line 45 pos 7: '_instance._isInitialized': You must initialize the supabase instance before calling Supabase.instance
+[CreaturesController] battle sync failed: 'package:supabase_flutter/src/supabase.dart': Failed assertion: line 45 pos 7: '_instance._isInitialized': You must initialize the supabase instance before calling Supabase.instance
+[CreaturesController] battle sync failed: 'package:supabase_flutter/src/supabase.dart': Failed assertion: line 45 pos 7: '_instance._isInitialized': You must initialize the supabase instance before calling Supabase.instance
+[CreaturesController] battle sync failed: 'package:supabase_flutter/src/supabase.dart': Failed assertion: line 45 pos 7: '_instance._isInitialized': You must initialize the supabase instance before calling Supabase.instance
+02:13 +1557 -26: C:/Users/hirschi/Documents/GitHub/boddy_game/test/victory_page_test.dart: (tearDownAll)
+02:13 +1557 -26: Some tests failed.
+
+Failing tests:
+  C:/Users/hirschi/Documents/GitHub/boddy_game/test/art_memory_test.dart: and they are decoded at the size they are drawn the map decodes its background and its road tiles small
+  C:/Users/hirschi/Documents/GitHub/boddy_game/test/assign_workers_screen_test.dart: a filled seat opens the roster to swap picking a candidate replaces the seat, not adds to it
+  C:/Users/hirschi/Documents/GitHub/boddy_game/test/assign_workers_screen_test.dart: a filled seat opens the roster to swap tapping an empty seat clears a pending swap instead
+  C:/Users/hirschi/Documents/GitHub/boddy_game/test/assign_workers_screen_test.dart: a filled seat opens the roster to swap tapping the posted monster starts a swap, named
+  ... and 22 more

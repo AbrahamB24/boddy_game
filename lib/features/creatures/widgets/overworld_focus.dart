@@ -95,7 +95,10 @@ class OverworldFocusView extends StatelessWidget {
                     child: enemies == null || enemies!.isEmpty
                         ? Text(
                             'Nobody lives here yet.',
-                            style: TextStyle(fontSize: 15, color: UiPalette.textSoft),
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: UiPalette.textSoft,
+                            ),
                           )
                         : _BigEnemies(enemies!),
                   ),
@@ -178,7 +181,10 @@ class OverworldFocusView extends StatelessWidget {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: UiPalette.textSoft, width: 1.5),
+                        border: Border.all(
+                          color: UiPalette.textSoft,
+                          width: 1.5,
+                        ),
                       ),
                       child: Text(
                         'i',
