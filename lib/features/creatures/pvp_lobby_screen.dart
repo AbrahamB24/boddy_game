@@ -59,7 +59,13 @@ class PvpLobbyScreen extends StatefulWidget {
     super.key,
     required this.match,
     required this.opponentName,
+    this.myIdForTest,
   });
+
+  /// Only tests pass one: who "I" am, so the page draws without a session
+  /// (the layout smoke test, UI pass 2026-12-24).
+  @visibleForTesting
+  final String? myIdForTest;
 
   @override
   State<PvpLobbyScreen> createState() => _PvpLobbyScreenState();
@@ -83,7 +89,7 @@ class _PvpLobbyScreenState extends State<PvpLobbyScreen> {
   // constant so the empty-slot count below can't silently drift from it.
   static const int _kPartySize = 6;
 
-  String get _myId => supabase.auth.currentUser!.id;
+  String get _myId => widget.myIdForTest ?? supabase.auth.currentUser!.id;
 
   @override
   void initState() {
@@ -96,11 +102,14 @@ class _PvpLobbyScreenState extends State<PvpLobbyScreen> {
     // Lazy cleanup (no cron needed): sweeps THIS lobby (and any other stale
     // match/lobby) if its own `lobby_expires_at` has already passed. [_watch]
     // already pops on the resulting `abandoned` update.
-    _pvpSvc.expireStale();
+    // A test page ([PvpLobbyScreen.myIdForTest]) has no server to talk to.
+    final offline = widget.myIdForTest != null;
+    if (!offline) _pvpSvc.expireStale();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
     PvpNotifier.instance.openLobbyId = _match.id;
+    if (offline) return;
     _watch();
     _enter();
   }
@@ -164,7 +173,9 @@ class _PvpLobbyScreenState extends State<PvpLobbyScreen> {
     }
     // Stepping out: the match stays open, but I am no longer "in the lobby".
     // (A no-op on the server once the match is over or started.)
-    _pvpSvc.setLobbyPresence(_match.id, false).catchError((_) {});
+    if (widget.myIdForTest == null) {
+      _pvpSvc.setLobbyPresence(_match.id, false).catchError((_) {});
+    }
     super.dispose();
   }
 

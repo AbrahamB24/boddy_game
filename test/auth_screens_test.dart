@@ -18,7 +18,7 @@ void main() {
     t,
   ) async {
     await open(t, const LoginScreen());
-    expect(find.text('Bøddy Game'), findsOneWidget);
+    expect(find.text('Kingdom of the Wild'), findsOneWidget);
     expect(find.text(kGameTagline), findsOneWidget);
     expect(find.text('EMAIL'), findsOneWidget);
     expect(find.text('PASSWORD'), findsOneWidget);

@@ -414,7 +414,9 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
                       )
                     : _skipChip(e),
               const SizedBox(width: 4),
-              _miniChip('✕', danger: true, onTap: () => _confirmCancel(e)),
+              // The kit's one cancel mark for a running job (user 2026-12-06),
+              // not a "✕" letter the pixel face does not have.
+              CancelGlyph(label: 'Recall', onTap: () => _confirmCancel(e)),
             ],
           ),
           const SizedBox(width: 8),

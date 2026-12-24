@@ -3,7 +3,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_theme.dart';
 import '../../core/ui/game_text.dart';
-import '../../core/ui/pressable.dart';
+import '../../core/theme/kit_buttons.dart';
 
 /// The tutorial's closing beat (pro pass 2026-11-25). The chain used to end
 /// with a line in an event log nobody opens — one moment the player was being
@@ -54,11 +54,9 @@ class IntroGraduationCard extends StatelessWidget {
           children: [
             Text(
               'GUIDED START COMPLETE',
-              style: TextStyle(
-                fontSize: 10,
-                letterSpacing: 1.1,
-                color: UiPalette.accent,
-              ),
+              style: Ui.label(
+                size: 11,
+              ).copyWith(letterSpacing: 1.1, color: UiPalette.accent),
             ),
             const SizedBox(height: 6),
             Text(
@@ -66,34 +64,33 @@ class IntroGraduationCard extends StatelessWidget {
               style: Ui.title(size: 18).copyWith(color: UiPalette.text),
             ),
             const SizedBox(height: 10),
-            for (final g in goals) ...[
-              Text(
-                g.$1,
-                style: Ui.title(size: 12).copyWith(color: UiPalette.text),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                g.$2,
-                style: Ui.label(
-                  size: 11,
-                ).copyWith(color: UiPalette.textSoft, height: 1.3),
-              ),
-              const SizedBox(height: 8),
-            ],
-            const SizedBox(height: 6),
-            Pressable(
-              onTap: onDone,
-              child: Container(
-                width: double.infinity,
-                constraints: const BoxConstraints(minHeight: Ui.tapTarget),
-                alignment: Alignment.center,
-                decoration: goldButton(),
-                child: Text(
-                  "Let's build",
-                  style: Ui.title(size: 13).copyWith(color: goldButtonInk()),
+            // The goals scroll on a low phone; the button stays pinned (UI
+            // pass 2026-12-24: it was pushed off a 568x320 screen).
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final g in goals) ...[
+                      Text(
+                        g.$1,
+                        style: Ui.title(size: 12).copyWith(color: UiPalette.text),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        g.$2,
+                        style: Ui.label(
+                          size: 12,
+                        ).copyWith(color: UiPalette.textSoft, height: 1.3),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                  ],
                 ),
               ),
             ),
+            const SizedBox(height: 6),
+            GoldButton("Let's build", expand: true, onTap: onDone),
           ],
         ),
       ),

@@ -364,7 +364,10 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
     final ok = await kitConfirm(
       context,
       title: blocked == null ? 'Release?' : 'Cannot release',
-      message: blocked ?? '${creature.displayName} leaves you forever.',
+      message:
+          blocked ??
+          '${creature.displayName} leaves you forever and pays '
+              '${_ctrl.releaseGold(creature)} 🪙.',
       confirmLabel: blocked == null ? 'Release' : null,
       cancelLabel: blocked == null ? 'Cancel' : 'OK',
       danger: true,
@@ -462,7 +465,8 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
     final w = c.maxWidth;
     // A FRACTION of the width, clamped (responsiveness pass 2026-09-18) — a
     // landscape phone's long axis runs from ~667 px to this app's 932 px cap.
-    final artW = (w * 0.27).clamp(190.0, 260.0);
+    // A narrow phone (568 px) gives the panels the room (UI pass 2026-12-24).
+    final artW = (w * 0.27).clamp(w < UiBreak.compactWidth ? 140.0 : 190.0, 260.0);
     const railW = 70.0;
     const gap = 8.0;
     final contentLeft = artW + railW + gap * 2;
@@ -1128,13 +1132,18 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
       child: Row(
         children: [
           Text(k, style: const TextStyle(color: _inkDim, fontSize: 12)),
-          const Spacer(),
-          Text(
-            v,
-            style: const TextStyle(
-              color: _ink,
-              fontSize: 12,
-              fontWeight: FontWeight.w400,
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              v,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                color: _ink,
+                fontSize: 12,
+                fontWeight: FontWeight.w400,
+              ),
             ),
           ),
         ],
@@ -1237,15 +1246,20 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
         ),
         child: Row(
           children: [
+            // The whole name, a little smaller if the tile is narrow — never
+            // "A…" (UI pass 2026-12-24, 568-px phone).
             Expanded(
-              child: Text(
-                stat.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: _inkDim,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  stat.label,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: _inkDim,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
               ),
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 
 import '../../../core/theme/ui_kit.dart';
+import '../../../core/theme/kit_inputs.dart' show KitField;
 import '../../../core/theme/ui_theme.dart';
 import '../../../core/theme/voxel_kit.dart' show VoxelShape, voxelDrop;
 import '../../settlement/widgets/voxel_hud.dart' show VoxelHud;
@@ -166,48 +167,29 @@ class SearchPill extends StatelessWidget {
       insetPadding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380),
-        child: Container(
-          height: kPillHeight + 8,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: palette.skin(controller.text.isNotEmpty),
-          child: Row(
-            children: [
-              PixelIcon(Icons.search, size: 16, color: palette.accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  controller: controller,
-                  autofocus: true,
-                  onChanged: onChanged,
-                  onSubmitted: (_) => Navigator.of(ctx).pop(),
-                  style: Ui.label(size: 13).copyWith(color: palette.ink),
-                  cursorColor: palette.accent,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    disabledBorder: InputBorder.none,
-                    errorBorder: InputBorder.none,
-                    focusedErrorBorder: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
-                    hintText: hint,
-                    hintStyle: Ui.dim(
-                      size: 13,
-                    ).copyWith(color: palette.inkFaint),
-                  ),
-                ),
-              ),
-              Pressable(
-                onTap: () {
-                  controller.clear();
-                  onChanged('');
-                  Navigator.of(ctx).pop();
-                },
+        // The kit's field on a card (UI pass 2026-12-24): the old 6 % ink
+        // wash all but vanished over the dimmed page.
+        child: uiCard(
+          padding: const EdgeInsets.all(UiSpace.s),
+          child: KitField(
+            controller: controller,
+            autofocus: true,
+            hint: hint,
+            fontSize: 13,
+            leading: Icons.search,
+            onChanged: onChanged,
+            onSubmitted: (_) => Navigator.of(ctx).pop(),
+            trailing: Pressable(
+              onTap: () {
+                controller.clear();
+                onChanged('');
+                Navigator.of(ctx).pop();
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(UiSpace.xs),
                 child: PixelIcon(Icons.close, size: 18, color: palette.accent),
               ),
-            ],
+            ),
           ),
         ),
       ),

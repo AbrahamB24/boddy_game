@@ -17,6 +17,13 @@ import '../social/social_actions.dart' show confirmDialog;
 import '../avatar/portrait_picker_screen.dart';
 import '../dev/fx_lab_screen.dart';
 import '../social/widgets/social_kit.dart';
+import '../arena/arena_service.dart';
+import '../creatures/bestiary_screen.dart' show bestiaryProgress;
+import '../creatures/services/pvp_combatant_snapshot.dart'
+    show combatantFromSnapshot;
+import '../guild/guild_service.dart';
+import '../creatures/widgets/creature_family.dart' show SockelAvatar;
+import 'profile_overview.dart';
 import 'data/building_definitions.dart';
 import 'settlement_controller.dart';
 import '../../core/theme/voxel_kit.dart' show vr;
@@ -33,7 +40,13 @@ import '../../core/ui/game_text.dart';
 /// reset, which stays locked until the word RESET is typed — wiping a whole
 /// settlement should not be one careless tap.
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  /// Only tests pass these: the Overview's figures and the tab to open on.
+  @visibleForTesting
+  final ProfileFigures? figures;
+  @visibleForTesting
+  final bool startOnSettings;
+
+  const ProfileScreen({super.key, this.figures, this.startOnSettings = false});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -44,11 +57,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String? _username;
   bool _usernameLoaded = false;
   PvpStats? _stats;
+  late bool _settingsTab = widget.startOnSettings;
+  ProfileFigures? _figures;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _figures = widget.figures;
+    if (widget.figures == null) _load();
   }
 
   Future<void> _load() async {
@@ -69,9 +85,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (_) {
       // The card shows dashes; nothing else depends on it.
     }
+    await _loadFigures();
   }
 
-  String get _email => supabase.auth.currentUser?.email ?? 'Unknown account';
+  /// The Overview's numbers: the settlement and collection are already in
+  /// memory; the season, the defence and the guild come from the server, each
+  /// on its own so one failing leaves the rest.
+  Future<void> _loadFigures() async {
+    final settlement = SettlementController();
+    final owned = CreaturesController().creatures;
+    final best = bestiaryProgress(owned);
+    final arena = await ArenaService.status();
+    final defense = await ArenaService.myDefense();
+    String? guild;
+    try {
+      guild = (await GuildService().loadMyGuild())?.name;
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _figures = ProfileFigures(
+        arena: arena,
+        defense: [
+          for (final j in defense)
+            combatantFromSnapshot(j, isPlayerSide: false),
+        ],
+        pvp: _stats,
+        battlesCleared: settlement.battlesCleared,
+        stars: settlement.totalStars,
+        survivalFloor: settlement.survivalBestFloor,
+        bestiarySeen: best.seen,
+        bestiaryTotal: best.total,
+        monsters: owned.length,
+        buildings: _buildingCount,
+        guildName: guild,
+      );
+    });
+  }
+
+  ArenaStatus? get _arena => _figures?.arena;
+
+  String get _email {
+    try {
+      return supabase.auth.currentUser?.email ?? 'Unknown account';
+    } catch (_) {
+      return 'Unknown account'; // no client yet (a widget test)
+    }
+  }
 
   /// Finished buildings the player has — roads and plots are ground, not
   /// buildings, and unfinished ones are still a plan.
@@ -85,19 +144,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     return MenuScaffold(
       title: 'Profile',
-      trailing: _username == null
-          ? null
-          : Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(
-                color: UiPalette.tan.withValues(alpha: 0.18),
-                borderRadius: vr(9),
-              ),
-              child: Text(
-                '@$_username',
-                style: Ui.value(size: 11).copyWith(color: UiPalette.text),
-              ),
-            ),
+      // The way to the other page. Settings are rare, so they sit behind a
+      // button up here (the @name it replaced is on the player card already)
+      // instead of a header row's height on every visit.
+      trailing: TileButton(
+        _settingsTab ? 'Overview' : 'Settings',
+        height: 30,
+        onTap: () => setState(() => _settingsTab = !_settingsTab),
+      ),
       // Identity/stats and Settings ARE different Gebiete (user 2026-09-29,
       // "Trennlinien und Zonen gemischt", app-wide), so the player card gets
       // a [zoneBox] of its own; its edge is separation enough beside the
@@ -110,7 +164,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             SizedBox(width: 262, child: _playerCard()),
             const SizedBox(width: 14),
-            Expanded(child: _settings()),
+            Expanded(
+              child: _settingsTab
+                  ? _settings()
+                  : (_figures == null
+                        ? const Center(child: KitSpinner())
+                        : ProfileOverview(_figures!)),
+            ),
           ],
         ),
       ),
@@ -150,24 +210,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _playerCardBody(PvpStats? s) {
     const plate = UiPalette.tileTop;
-    const rust = UiPalette.goldInk;
-    Widget fig(String v, String l) => Expanded(
-      child: Column(
-        children: [
-          Text(
-            v,
-            maxLines: 1,
-            style: Ui.value(size: 15).copyWith(color: rust),
-          ),
-          Text(
-            l,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Ui.dim(size: 9).copyWith(color: UiPalette.textSoft),
-          ),
-        ],
-      ),
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -188,7 +230,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               Text(
-                s == null ? '' : 'PvP ${s.rating}',
+                _arena != null
+                    ? '${kArenaLeagues[arenaLeagueIndex(_arena!.rating)]} ${_arena!.rating}'
+                    : (s == null ? '' : 'PvP ${s.rating}'),
                 style: Ui.dim(size: 10).copyWith(color: UiPalette.textSoft),
               ),
             ],
@@ -216,16 +260,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         const SizedBox(height: 6),
-        // Figures strip
+        // The team that defends for you, shown like a shelf.
         Container(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          padding: const EdgeInsets.fromLTRB(8, 5, 8, 6),
           decoration: BoxDecoration(color: plate, borderRadius: vr(8)),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              fig(s == null ? '–' : '${s.rating}', 'rating'),
-              fig(s == null ? '–' : '${s.wins}–${s.losses}', 'W – L'),
-              fig('${CreaturesController().creatures.length}', 'monsters'),
-              fig('$_buildingCount', 'buildings'),
+              Text(
+                'DEFENCE TEAM',
+                style: Ui.dim(size: 9).copyWith(color: UiPalette.textSoft),
+              ),
+              const SizedBox(height: 3),
+              SizedBox(
+                height: 34,
+                child: (_figures?.defense ?? const []).isEmpty
+                    ? Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'None set — see Social › Arena',
+                          style: Ui.dim(size: 10).copyWith(color: UiPalette.textSoft),
+                        ),
+                      )
+                    : Row(
+                        children: [
+                          for (final g in _figures!.defense.take(6))
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: SockelAvatar.combatant(g, size: 32),
+                            ),
+                        ],
+                      ),
+              ),
             ],
           ),
         ),
@@ -417,19 +483,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         Expanded(
-          child: SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 4,
-              activeTrackColor: UiPalette.gold,
-              inactiveTrackColor: UiPalette.text.withValues(alpha: 0.18),
-              thumbColor: UiPalette.goldDeep,
-              overlayShape: SliderComponentShape.noOverlay,
-            ),
-            child: Slider(
-              value: value.clamp(0.0, 1.0),
-              onChanged: onChanged,
-              onChangeEnd: onChangeEnd,
-            ),
+          child: KitSlider(
+            value: value,
+            onChanged: onChanged,
+            onChangeEnd: onChangeEnd,
           ),
         ),
         SizedBox(

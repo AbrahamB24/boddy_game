@@ -130,7 +130,7 @@ class _RotatePrompt extends StatelessWidget {
             ),
             SizedBox(height: 8),
             Text(
-              'Bøddy Game is played in landscape. If nothing happens, switch '
+              'Kingdom of the Wild is played in landscape. If nothing happens, switch '
               'off your phone\'s rotation lock.',
               textAlign: TextAlign.center,
               style: TextStyle(

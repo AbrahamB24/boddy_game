@@ -5,6 +5,7 @@ import '../../core/theme/kit_buttons.dart';
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_theme.dart';
 import '../guild/guild_screen.dart';
+import '../arena/arena_pane.dart';
 import 'chat_pane.dart';
 import 'friends_pane.dart';
 import 'pvp_pane.dart';
@@ -16,7 +17,7 @@ import 'widgets/social_kit.dart';
 import '../../core/ui/game_text.dart';
 
 /// What the right-hand card is showing.
-enum _Pane { chat, friends, pvp, ranking }
+enum _Pane { chat, friends, pvp, arena, ranking }
 
 /// The Social hub, laid out like a messenger (user 2026-09-19, picked from ten
 /// layouts): on the left your friends as conversations — last line, time and
@@ -46,8 +47,13 @@ class SocialScreen extends StatefulWidget {
   @visibleForTesting
   final String? startPane;
 
+  /// Only tests pass one: the Arena tab's data.
+  @visibleForTesting
+  final ArenaSeed? arenaSeed;
+
   const SocialScreen({
     super.key,
+    this.arenaSeed,
     this.chatSeed,
     this.startPane,
     this.controller,
@@ -66,6 +72,7 @@ class _SocialScreenState extends State<SocialScreen> {
       ? _Pane.pvp
       : switch (widget.startPane) {
           'ranking' => _Pane.ranking,
+          'arena' => _Pane.arena,
           'friends' => _Pane.friends,
           _ => _Pane.chat,
         };
@@ -106,13 +113,22 @@ class _SocialScreenState extends State<SocialScreen> {
       // card now — no [pageCard] here.)
       child: Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(width: 320, child: _left()),
-            vHairline(),
-            Expanded(child: _right()),
-          ],
+        // The conversation list gives way on a small phone (UI pass
+        // 2026-12-24): a fixed 320 left the open pane ~200 px at 568.
+        child: LayoutBuilder(
+          builder: (context, box) => Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                // Not below 290: the four-tab switch would scale to an
+                // unreadable size.
+                width: (box.maxWidth * 0.5).clamp(290.0, 320.0),
+                child: _left(),
+              ),
+              vHairline(),
+              Expanded(child: _right()),
+            ],
+          ),
         ),
       ),
     ),
@@ -176,11 +192,15 @@ class _SocialScreenState extends State<SocialScreen> {
     items: const [
       (_Pane.chat, 'Chats'),
       (_Pane.pvp, 'PvP'),
+      (_Pane.arena, 'Arena'),
       (_Pane.ranking, 'Ranking'),
     ],
     value: _pane,
     onChanged: (p) => setState(() => _pane = p),
-    badges: {_Pane.pvp: _ctrl.pvpAttention},
+    badges: {
+      _Pane.pvp: _ctrl.pvpAttention,
+      _Pane.arena: _ctrl.arenaAttention,
+    },
   );
 
   Widget _list() {
@@ -344,6 +364,8 @@ class _SocialScreenState extends State<SocialScreen> {
         return FriendsPane(ctrl: _ctrl, onOpenChat: _openChat);
       case _Pane.pvp:
         return PvpPane(ctrl: _ctrl);
+      case _Pane.arena:
+        return ArenaPane(ctrl: _ctrl, seed: widget.arenaSeed);
       case _Pane.ranking:
         return RankingPane(ctrl: _ctrl);
     }

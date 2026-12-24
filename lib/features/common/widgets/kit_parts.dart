@@ -189,6 +189,49 @@ class KitCard extends StatelessWidget {
 /// [showDialog] with Material's AlertDialog was the last dark surface the
 /// expeditions hub put on screen: a near-black panel over a parchment page,
 /// for the one moment the player is being asked to be sure.
+/// THE SHELL of the small kit dialogs ([kitConfirm], [kitPrompt], [kitChoose])
+/// — one card, one width rule, one height rule (UI pass 2026-12-24): the title
+/// stays on top, the buttons stay pinned at the foot, and whatever lies between
+/// scrolls when the screen is low (a 320-px phone, or one with the keyboard
+/// up) instead of running off the card.
+Widget kitDialogShell({
+  required BuildContext context,
+  required String title,
+  required Widget body,
+  required Widget actions,
+  double width = 320,
+}) {
+  final low = context.uiLowHeight;
+  return Dialog(
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    insetPadding: EdgeInsets.symmetric(
+      horizontal: UiSpace.xl,
+      vertical: low ? UiSpace.m : UiSpace.xxl,
+    ),
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: width),
+      // The template's card, with a flat heading (user 2026-09-18).
+      child: uiCard(
+        padding: EdgeInsets.fromLTRB(
+          UiSpace.xl, low ? UiSpace.m : UiSpace.l, UiSpace.xl,
+          low ? UiSpace.m : UiSpace.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            UiHeading(title: title, large: true),
+            SizedBox(height: low ? UiSpace.s : 10),
+            Flexible(child: SingleChildScrollView(child: body)),
+            SizedBox(height: low ? UiSpace.m : UiSpace.xl),
+            actions,
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 Future<bool> kitConfirm(
   BuildContext context, {
   required String title,
@@ -199,40 +242,24 @@ Future<bool> kitConfirm(
 }) async {
   final ok = await showDialog<bool>(
     context: context,
-    builder: (dctx) => Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      child: SizedBox(
-        width: 320,
-        // The template's card, with a flat heading (user 2026-09-18).
-        child: uiCard(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              UiHeading(title: title, large: true),
-              const SizedBox(height: 10),
-              Text(
-                message,
-                style: Ui.label(size: 12).copyWith(color: kInkSoft),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TileButton(cancelLabel, expand: true, height: 36, fontSize: 13, onTap: () => Navigator.pop(dctx, false)),
-                  ),
-                  if (confirmLabel != null) const SizedBox(width: 10),
-                  if (confirmLabel != null)
-                    Expanded(
-                    child: GoldButton(confirmLabel, expand: true, height: 36, fontSize: 13, danger: danger, onTap: () => Navigator.pop(dctx, true)),
-                  ),
-                ],
-              ),
-            ],
+    builder: (dctx) => kitDialogShell(
+      context: dctx,
+      title: title,
+      body: Text(
+        message,
+        style: Ui.label(size: 12).copyWith(color: kInkSoft),
+      ),
+      actions: Row(
+        children: [
+          Expanded(
+            child: TileButton(cancelLabel, expand: true, onTap: () => Navigator.pop(dctx, false)),
           ),
-        ),
+          if (confirmLabel != null) const SizedBox(width: 10),
+          if (confirmLabel != null)
+            Expanded(
+              child: GoldButton(confirmLabel, expand: true, danger: danger, onTap: () => Navigator.pop(dctx, true)),
+            ),
+        ],
       ),
     ),
   );
@@ -253,43 +280,28 @@ Future<String?> kitPrompt(
   final controller = TextEditingController(text: initial);
   return showDialog<String>(
     context: context,
-    builder: (dctx) => Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      child: SizedBox(
-        width: 320,
-        child: uiCard(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              UiHeading(title: title, large: true),
-              const SizedBox(height: 10),
-              KitField(
-                controller: controller,
-                autofocus: true,
-                maxLength: maxLength,
-                hint: hint,
-                height: 40,
-                fontSize: 14,
-                onSubmitted: (v) => Navigator.pop(dctx, v),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TileButton(cancelLabel, expand: true, onTap: () => Navigator.pop(dctx)),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: GoldButton(confirmLabel, expand: true, onTap: () => Navigator.pop(dctx, controller.text)),
-                  ),
-                ],
-              ),
-            ],
+    builder: (dctx) => kitDialogShell(
+      context: dctx,
+      title: title,
+      body: KitField(
+        controller: controller,
+        autofocus: true,
+        maxLength: maxLength,
+        hint: hint,
+        height: 40,
+        fontSize: 14,
+        onSubmitted: (v) => Navigator.pop(dctx, v),
+      ),
+      actions: Row(
+        children: [
+          Expanded(
+            child: TileButton(cancelLabel, expand: true, onTap: () => Navigator.pop(dctx)),
           ),
-        ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: GoldButton(confirmLabel, expand: true, onTap: () => Navigator.pop(dctx, controller.text)),
+          ),
+        ],
       ),
     ),
   );
@@ -302,39 +314,21 @@ Future<T?> kitChoose<T>(
   required List<(T, String)> options,
 }) => showDialog<T>(
   context: context,
-  builder: (dctx) => Dialog(
-    backgroundColor: Colors.transparent,
-    elevation: 0,
-    child: SizedBox(
-      width: 340,
-      child: uiCard(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            UiHeading(title: title, large: true),
-            const SizedBox(height: 10),
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final o in options) ...[
-                      TileButton(o.$2, expand: true, onTap: () => Navigator.pop(dctx, o.$1)),
-                      const SizedBox(height: 6),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 6),
-            TileButton('Cancel', expand: true, onTap: () => Navigator.pop(dctx)),
-          ],
-        ),
-      ),
+  builder: (dctx) => kitDialogShell(
+    context: dctx,
+    title: title,
+    width: 340,
+    body: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, o) in options.indexed) ...[
+          if (i > 0) const SizedBox(height: UiSpace.s),
+          TileButton(o.$2, expand: true, onTap: () => Navigator.pop(dctx, o.$1)),
+        ],
+      ],
     ),
+    actions: TileButton('Cancel', expand: true, onTap: () => Navigator.pop(dctx)),
   ),
 );
 

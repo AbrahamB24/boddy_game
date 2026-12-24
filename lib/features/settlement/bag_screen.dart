@@ -3,6 +3,7 @@ import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import '../../core/theme/kit_buttons.dart';
 
 import '../../core/theme/ui_kit.dart';
+import '../../core/theme/kit_inputs.dart' show KitField;
 import '../../core/theme/ui_theme.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/snack.dart';
@@ -532,11 +533,13 @@ class _BagScreenState extends State<BagScreen>
     final chosen = _chosen(list, selectedId)!.key;
     return GridView.builder(
       padding: const EdgeInsets.all(14),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+      // Taller with larger system text, so name and count keep their lines.
+      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 104,
         mainAxisSpacing: 8,
         crossAxisSpacing: 10,
-        mainAxisExtent: 108,
+        mainAxisExtent: 108 +
+            (MediaQuery.textScalerOf(context).scale(13) - 14.56).clamp(0.0, 20.0) * 2,
       ),
       itemCount: list.length,
       itemBuilder: (_, i) => _itemTile(
@@ -682,24 +685,32 @@ class _BagScreenState extends State<BagScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          // Narrow (a 568-px phone, large text): a smaller picture, and the
+          // words keep their lines instead of breaking letter by letter.
+          LayoutBuilder(builder: (context, hc) {
+            final narrow = hc.maxWidth < 280;
+            return Row(
             children: [
               Text(
                 def?.emoji ?? '❔',
-                style: const TextStyle(fontSize: 44, height: 1),
+                style: TextStyle(fontSize: narrow ? 30 : 44, height: 1),
               ),
-              const SizedBox(width: 14),
+              SizedBox(width: narrow ? 8 : 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       def?.name ?? id,
-                      style: Ui.title(size: 18).copyWith(color: UiPalette.text),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Ui.title(size: narrow ? 15 : 18).copyWith(color: UiPalette.text),
                     ),
                     // A resource pack explains itself in its own block below.
                     if (def?.kind != ItemKind.resourcePack)
                       Text(
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
                         def?.description ??
                             "This item no longer exists in the content — it can't be used.",
                         style: Ui.dim(size: 12).copyWith(
@@ -741,7 +752,8 @@ class _BagScreenState extends State<BagScreen>
                 ],
               ),
             ],
-          ),
+          );
+          }),
           const SizedBox(height: 14),
           if (def != null)
             Expanded(
@@ -1033,33 +1045,20 @@ class _QtyFieldState extends State<_QtyField> {
   }
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6),
-    decoration: BoxDecoration(
-      color: UiPalette.tan.withValues(alpha: 0.18),
-      borderRadius: vr(10),
-    ),
-    child: TextField(
-      controller: _c,
-      focusNode: _focus,
-      textAlign: TextAlign.center,
-      keyboardType: TextInputType.number,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      style: Ui.value(size: 16).copyWith(color: UiPalette.text),
-      cursorColor: UiPalette.accent,
-      decoration: const InputDecoration(
-        isDense: true,
-        filled: false,
-        border: InputBorder.none,
-        enabledBorder: InputBorder.none,
-        focusedBorder: InputBorder.none,
-        contentPadding: EdgeInsets.symmetric(vertical: 9),
-      ),
-      onChanged: (t) {
-        final n = int.tryParse(t);
-        if (n == null) return;
-        widget.onChanged(n.clamp(1, widget.max));
-      },
-    ),
+  // The kit's field (UI pass 2026-12-24), as a number well.
+  Widget build(BuildContext context) => KitField(
+    controller: _c,
+    focusNode: _focus,
+    center: true,
+    numeric: true,
+    fontSize: 16,
+    padX: 6,
+    keyboardType: TextInputType.number,
+    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+    onChanged: (t) {
+      final n = int.tryParse(t);
+      if (n == null) return;
+      widget.onChanged(n.clamp(1, widget.max));
+    },
   );
 }

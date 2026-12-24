@@ -391,6 +391,9 @@ const EMOJI = {
   '📋': 'clipboard', '🩹_': 'bandage', '⏳': 'hourglass', '⏰': 'clock', '🕒': 'clock', '⚖': 'balance', '🔒': 'lock',
   '⛏_': 'pickaxe', '🥚': 'egg', '🎒': 'backpack', '📦': 'crate', '🏠': 'house', '🐾': 'paw', '⚡': 'bolt', '🗺': 'map', '📖': 'book', '🛡': 'shield',
   '👥': 'groups',
+  // Arrows and marks (UI pass 2026-12-24): Jersey 15 has none of these glyphs.
+  '→': 'right', '←': 'left', '↑': 'up', '↓': 'down', '▸': 'right', '▾': 'down', '▲': 'caretUp', '▼': 'caretDown',
+  '✓': 'check', '✕': 'x', '★': 'star', '↻': 'refresh',
 };
 delete EMOJI['🩹_']; delete EMOJI['⛏_'];
 

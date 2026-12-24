@@ -222,7 +222,7 @@ class _FightIntroState extends State<FightIntro>
                                 'RATING',
                                 style: Ui.title(
                                   size: h * .035,
-                                ).copyWith(color: Colors.white70),
+                                ).copyWith(color: UiPalette.textFaint),
                               ),
                               Text(
                                 '${(side.$1! * _seg(t, .42, .72, Curves.easeOutCubic)).round()}',

@@ -169,7 +169,7 @@ class IntroCard {
 /// to know that monsters are the workforce or that HP never regenerates.
 IntroCard? introCardFor(IntroStep step) => switch (step) {
   IntroStep.welcome => const IntroCard(
-    title: 'Welcome to Boddy Builder',
+    title: 'Welcome to Kingdom of the Wild',
     story: [
       "Hello, traveller! I'm Wick. This village has no walls, no workers "
           'and no protector yet.',

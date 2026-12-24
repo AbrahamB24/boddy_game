@@ -12,7 +12,6 @@ import '../../../core/ui/number_format.dart';
 import '../../../core/ui/scroll_cue.dart';
 import '../../common/widgets/recess_bar.dart';
 import '../../creatures/battle_screen.dart';
-import '../../creatures/combat_school_screen.dart';
 import '../../creatures/expeditions_screen.dart';
 import '../../creatures/hatchery_screen.dart';
 import '../../creatures/healing_hut_screen.dart';
@@ -23,7 +22,6 @@ import '../../creatures/models/creature_enums.dart'
         kBuilderCampBuildingId,
         kScoutPostBuildingId,
         kWorkshopBuildingId,
-        kCombatSchoolBuildingId,
         kDungeonPortalBuildingId,
         kBreedingHutBuildingId,
         kHatcheryBuildingId,
@@ -170,11 +168,16 @@ Future<void> showBuildingDetailDialog(
           child: Opacity(opacity: oneLitControl ? 0.35 : 1, child: child),
         );
         final size = MediaQuery.sizeOf(context);
+        // A LOW phone (568x320, UI pass 2026-12-24): the art rises less and
+        // stays inside the scroll view, the Effects/Crew row may drop to 100,
+        // so the Upgrade bar is on screen instead of below the fold.
+        final low = size.height < UiBreak.lowHeight;
+        final artRise = low ? 20.0 : _kArtRise;
         // The Effects/Crew row is the one thing that must NOT change size from
         // building to building (user 2026-09-19), so its height comes from the
         // screen, not from what is inside.
-        final middleH = (size.height - _kDialogChrome - _kArtRise).clamp(
-          160.0,
+        final middleH = (size.height - _kDialogChrome - artRise).clamp(
+          low ? 100.0 : 160.0,
           260.0,
         );
         // A building nobody can work in has no Crew to show (user 2026-09-28:
@@ -246,9 +249,9 @@ Future<void> showBuildingDetailDialog(
             shape: const RoundedRectangleBorder(
               borderRadius: BorderRadius.all(Radius.circular(3)),
             ),
-            insetPadding: const EdgeInsets.symmetric(
+            insetPadding: EdgeInsets.symmetric(
               horizontal: 14,
-              vertical: 12,
+              vertical: low ? 6 : 12,
             ),
             child: Stack(
               // Clip.none twice over (here and in the scroll view): the art is
@@ -262,7 +265,7 @@ Future<void> showBuildingDetailDialog(
                   // the dimmed map, each with its own hard shadow.
                   child: SingleChildScrollView(
                     clipBehavior: Clip.none,
-                    padding: const EdgeInsets.fromLTRB(0, 8, 0, 10),
+                    padding: EdgeInsets.fromLTRB(0, low ? artRise : 8, 0, 10),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -343,6 +346,7 @@ Future<void> showBuildingDetailDialog(
                                 functional,
                                 actions: actions,
                                 pause: pause,
+                                artRise: artRise,
                               ),
                               // 4.5+1+4.5 = 10px, exactly the gap this
                               // replaces — see the padding note above.
@@ -546,6 +550,7 @@ Widget _heroCard(
   bool functional, {
   required List<Widget> actions,
   Widget? pause,
+  double artRise = _kArtRise,
 }) {
   // XP/h a worker earns here: the training rate, else the settlement-wide
   // work rate — EVERY building that stations monsters pays it (user
@@ -574,8 +579,11 @@ Widget _heroCard(
           left: 0,
           top: 8,
           child: b.isComplete && b.isPaused
-              ? ColorFiltered(colorFilter: kPausedFilter, child: _artPanel(def))
-              : _artPanel(def),
+              ? ColorFiltered(
+                  colorFilter: kPausedFilter,
+                  child: _artPanel(def, rise: artRise),
+                )
+              : _artPanel(def, rise: artRise),
         ),
         Positioned(
           left: 144,
@@ -758,16 +766,6 @@ List<Widget> _primaryActions(
         MaterialPageRoute(builder: (_) => const HealingHutScreen()),
       ),
     ),
-    // Where a move is actually learned (user 2026-09-05) — distinct from the
-    // Training Grounds' sparring battle below, which practices what a
-    // creature already knows.
-    kCombatSchoolBuildingId => (
-      'Combat School',
-      () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const CombatSchoolScreen()),
-      ),
-    ),
     kDungeonPortalBuildingId => (
       'Overworld',
       () => Navigator.push(
@@ -906,7 +904,7 @@ Widget _primaryActionButton(
 /// The building art, free-standing — no tile box behind it (user
 /// 2026-07-22). Bottom-anchored in a fixed slot so taller art rises out of
 /// the dialog's top edge, exactly like the build-menu cards.
-Widget _artPanel(BuildingDef def) => SizedBox(
+Widget _artPanel(BuildingDef def, {double rise = _kArtRise}) => SizedBox(
   // Bigger (user request 2026-08-27), from 140 — Clip.none twice over (here
   // and the scroll view above) is what lets the extra height rise past the
   // dialog's own top edge instead of needing more room reserved for it.
@@ -931,7 +929,7 @@ Widget _artPanel(BuildingDef def) => SizedBox(
         // Bigger (user 2026-11-30: "das Gebäudeasset und nur dieses"): the art
         // may stand wider than its 128 px slot, the text beside it stays put.
         child: SizedBox(
-          height: 64 + _kArtRise,
+          height: 64 + rise,
           child: OverflowBox(
             alignment: Alignment.bottomCenter,
             minWidth: 0,
@@ -1787,7 +1785,7 @@ class _EffectsBody extends StatelessWidget {
               .map((l) => sumAt(l, colW))
               .reduce((a, b) => math.max(a, b));
           if (tallest * 1.08 + 2 <= c.maxHeight) {
-            return Row(
+            return _cue(Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (var k = 0; k < columns.length; k++) ...[
@@ -1805,7 +1803,7 @@ class _EffectsBody extends StatelessWidget {
                   Expanded(child: column(columns[k])),
                 ],
               ],
-            );
+            ), false);
           }
         }
       }
@@ -1870,15 +1868,17 @@ class _EffectsBody extends StatelessWidget {
     },
   );
 
-  Widget _cue(Widget body, bool scrolls) => scrolls
-      ? ScrollCue(
-          builder: (context, controller) => SingleChildScrollView(
-            controller: controller,
-            padding: const EdgeInsets.only(bottom: 4),
-            child: body,
-          ),
-        )
-      : body;
+  // ALWAYS scrollable (UI pass 2026-12-24): the row heights are estimates and
+  // ran a few px short at 568×320, which painted overflow stripes. ScrollCue
+  // only shows its "more" fade when the content really is taller, so a card
+  // that fits looks exactly as before. [scrolls] only decides the bottom room.
+  Widget _cue(Widget body, bool scrolls) => ScrollCue(
+    builder: (context, controller) => SingleChildScrollView(
+      controller: controller,
+      padding: EdgeInsets.only(bottom: scrolls ? 4 : 0),
+      child: body,
+    ),
+  );
 }
 
 /// One storage tile: the good's glyph and the ceiling this store gives it, and —
@@ -1906,7 +1906,11 @@ class _StorageTile extends StatelessWidget {
     message: label,
     child: Container(
       width: width,
-      height: share == null ? height : heightWith,
+      // A floor, not a fixed height: bigger text grows the tile instead of
+      // clipping it (UI pass 2026-12-24).
+      constraints: BoxConstraints(
+        minHeight: share == null ? height : heightWith,
+      ),
       // No light plate behind the tile (user 2026-11-30).
       padding: const EdgeInsets.symmetric(horizontal: 7),
       child: Column(

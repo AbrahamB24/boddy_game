@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import '../../core/ui/ambience_director.dart';
 import '../../core/ui/feel.dart';
+import '../../core/ui/friendly_error.dart';
 import 'widgets/day_night.dart' show nightK;
 import '../creatures/services/creatures_controller.dart';
 import '../creatures/services/expedition_controller.dart';
@@ -1097,36 +1098,65 @@ class _SettlementScreenState extends State<SettlementScreen>
               ),
             ),
           ),
-          const SizedBox(height: 200),
-          Text(
-            'Bøddy Game',
-            style: Ui.title(size: 26).copyWith(
-              shadows: const [Shadow(color: Color(0xFF000000), blurRadius: 6)],
-            ),
-          ),
-          const SizedBox(height: 16),
+          // A share of the height, not a flat 200 (UI pass 2026-12-24): on a
+          // 320-px phone the flat gap pushed the status line onto the edge.
           SizedBox(
-            width: 180,
-            child: VoxelBar(
-              value: _progress,
-              height: 10,
-              block: 8,
-              color: UiPalette.gold,
-              onDark: true,
-            ),
+            height: (MediaQuery.sizeOf(context).height * 0.42).clamp(80.0, 200.0),
           ),
-          const SizedBox(height: 16),
-          Text(
-            _ctrl.isLoading ? 'Loading your settlement…' : 'Preparing the map…',
-            style: Ui.dim(size: 12),
+          // Title, bar and status on one dark plate: they sit on the castle
+          // art, where the thin status line could not be read.
+          Container(
+            padding: const EdgeInsets.fromLTRB(
+              UiSpace.xl, UiSpace.m, UiSpace.xl, UiSpace.l),
+            decoration: ShapeDecoration(
+              color: UiPalette.well.withValues(alpha: 0.82),
+              shape: const VoxelShape(notch: 2, bevel: false),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Kingdom of the Wild',
+                  style: Ui.title(size: 26).copyWith(
+                    shadows: const [Shadow(color: Color(0xFF000000), blurRadius: 6)],
+                  ),
+                ),
+                const SizedBox(height: UiSpace.l),
+                SizedBox(
+                  width: 180,
+                  child: VoxelBar(
+                    value: _progress,
+                    height: 10,
+                    block: 8,
+                    color: UiPalette.gold,
+                    onDark: true,
+                  ),
+                ),
+                const SizedBox(height: UiSpace.m),
+                Text(
+                  _ctrl.isLoading ? 'Loading your settlement…' : 'Preparing the map…',
+                  style: Ui.label(size: 12).copyWith(color: UiPalette.textSoft),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     ),
   );
 
-  Widget _error() => Center(
-    child: Text(_ctrl.error!, style: const TextStyle(color: UiPalette.warn)),
+  // A sentence the player can act on, never the raw exception (rule 3a).
+  Widget _error() => VoxelGround(
+    child: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(UiSpace.xxl),
+        child: Text(
+          friendlyError(_ctrl.error!, where: 'settlement load', action: 'Loading your settlement'),
+          textAlign: TextAlign.center,
+          style: Ui.label(size: 13).copyWith(color: UiPalette.warn),
+        ),
+      ),
+    ),
   );
 
   Widget _layout() => Stack(
@@ -2354,6 +2384,9 @@ class _SettlementScreenState extends State<SettlementScreen>
   static const _kHeaderIconSize = 20.0;
   static const _kHeaderSubSize = 10.0;
 
+  /// Below this screen width the HUD cells drop their rate tail.
+  static const _kHudTailWidth = 760.0;
+
   /// Header numbers are SHORT (`1.2k`, `12k`, `1.4M`). At a seventh of a phone
   /// each, a cell has room for about four glyphs — and a five-digit pile of wood
   /// is a magnitude, not a figure you read digit by digit.
@@ -2490,7 +2523,16 @@ class _SettlementScreenState extends State<SettlementScreen>
     required String sub,
     Color? valueColor,
     Color? subColor,
-  }) => Row(
+  }) => Builder(builder: (context) {
+    // NARROW HUD (UI pass 2026-12-24): below [_kHudTailWidth] the cells are
+    // scaled down to fit, and a figure with its rate behind it shrank to
+    // ~8 px. There the rate tail is dropped (the breakdown behind the tap still
+    // shows it) and a warning moves onto the figure itself — the block bar
+    // under it says "full" in the same colour, so colour is not the only cue.
+    final narrow = MediaQuery.sizeOf(context).width < _kHudTailWidth;
+    final figureColor = narrow ? (subColor ?? valueColor) : valueColor;
+    final tail = narrow ? '' : sub;
+    return Row(
     mainAxisSize: MainAxisSize.min,
     mainAxisAlignment: MainAxisAlignment.center,
     crossAxisAlignment: CrossAxisAlignment.center,
@@ -2542,17 +2584,18 @@ class _SettlementScreenState extends State<SettlementScreen>
               value,
               maxLines: 1,
               style: Ui.value(size: 17).copyWith(
-                color: valueColor ?? UiPalette.text,
+                color: figureColor ?? UiPalette.text,
                 shadows: _hudTextShadow,
               ),
             ),
+            if (tail.isNotEmpty) ...[
             const SizedBox(width: 4),
             // Dropped 1 px: at its smaller size the rate still read higher than
             // the figure even on the same baseline (user 2026-11-04).
             Transform.translate(
               offset: const Offset(0, 1),
               child: Text(
-                sub,
+                tail,
                 maxLines: 1,
                 style: Ui.dim(size: _kHeaderSubSize).copyWith(
                   color: subColor ?? UiPalette.textSoft,
@@ -2560,11 +2603,13 @@ class _SettlementScreenState extends State<SettlementScreen>
                 ),
               ),
             ),
+            ],
           ],
         ),
       ),
     ],
   );
+  });
 
   /// WORK: seats staffed out of all seats (user 2026-11-30: it replaces the
   /// builders / queue cell — Work and Housing now sit side by side). A tap opens
@@ -2725,7 +2770,11 @@ class _SettlementScreenState extends State<SettlementScreen>
       child: _cellBody(
         emoji: '🏠',
         value: '$used/$cap',
-        sub: full ? '' : '${cap - used} free',
+        sub: used > cap
+            ? '${CreaturesController().boxCount} in box'
+            : full
+            ? ''
+            : '${cap - used} free',
         valueColor: full ? UiPalette.warn : null,
         subColor: full ? UiPalette.warn : null,
       ),

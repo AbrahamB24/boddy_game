@@ -1,0 +1,63 @@
+energy: OK
+work: OK
+housing: OK
+teams: OK
+resources: OK
+resource_wood: OK
+management: OK
+bag: OK
+crafting: OK
+market: OK
+healing: OK
+collection: OK
+bestiary: OK
+combat_school: OK
+expeditions: OK
+survival: OK
+overworld: OK
+profile: OK
+profile_settings: OK
+social: OK
+guild: OK
+lair: OK
+hatchery: OK
+breeding: OK
+egg_picker: OK
+caravan_picker: OK
+creature_detail: 
+  soft creature_detail @ 568x320_text13: A RenderFlex overflowed by 12 pixels on the bottom.  [lib/features/creatures/creature_detail_screen.dart:913]
+creature_detail_lvl: OK
+type_chart: OK
+portrait_picker: OK
+hero_creator: OK
+login: OK
+picker: OK
+assign_workers: OK
+battle_prep: OK
+battle: OK
+starter_preview: OK
+visit_city: OK
+dlg_confirm: OK
+dlg_prompt: OK
+dlg_choose: OK
+dlg_kit: OK
+dlg_building_castle: 
+  soft dlg_building_castle @ 568x320_text13: A RenderFlex overflowed by 21 pixels on the bottom.  [lib/features/settlement/sheets/building_detail_dialog.dart:596]
+dlg_building_heal: 
+  soft dlg_building_heal @ 667x375_text13: A RenderFlex overflowed by 13 pixels on the bottom.  [lib/features/settlement/sheets/building_detail_dialog.dart:2578]
+  soft dlg_building_heal @ 568x320_text13: A RenderFlex overflowed by 13 pixels on the bottom.  [lib/features/settlement/sheets/building_detail_dialog.dart:2578]
+dlg_building_work: 
+  soft dlg_building_work @ 667x375_text13: A RenderFlex overflowed by 5.9 pixels on the bottom.  [lib/features/settlement/sheets/building_detail_dialog.dart:2578]
+  soft dlg_building_work @ 568x320_text13: A RenderFlex overflowed by 16 pixels on the right.  [lib/features/settlement/sheets/building_detail_dialog.dart:1098]
+  soft dlg_building_work @ 568x320_text13: A RenderFlex overflowed by 6.1 pixels on the right.  [lib/features/settlement/sheets/building_detail_dialog.dart:1098]
+  soft dlg_building_work @ 568x320_text13: A RenderFlex overflowed by 5.9 pixels on the bottom.  [lib/features/settlement/sheets/building_detail_dialog.dart:2578]
+dlg_building_site: OK
+dlg_upgrade_sheet: OK
+dlg_building_preview: 
+  soft dlg_building_preview @ 667x375_text13: A RenderFlex overflowed by 5.0 pixels on the bottom.  [lib/features/settlement/sheets/building_preview_dialog.dart:309]
+  soft dlg_building_preview @ 568x320_text13: A RenderFlex overflowed by 5.0 pixels on the bottom.  [lib/features/settlement/sheets/building_preview_dialog.dart:309]
+dlg_starter_welcome: OK
+dlg_graduation: OK
+dlg_stars: OK
+dlg_events: OK
+dlg_username: OK

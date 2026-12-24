@@ -100,7 +100,7 @@ class BoddyGameApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     navigatorKey: appNavigatorKey,
     navigatorObservers: [AudioRouteObserver()],
-    title: 'Bøddy Game',
+    title: 'Kingdom of the Wild',
     debugShowCheckedModeBanner: false,
     // No scrollbars anywhere (user 2026-12-05).
     scrollBehavior: const _NoScrollbarBehavior(),

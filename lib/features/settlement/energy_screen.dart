@@ -60,18 +60,29 @@ class EnergyScreen extends StatelessWidget {
           // explaining it (user 2026-09-29, "Trennlinien und Zonen
           // gemischt", app-wide), so the pool gets a [zoneBox] of its own.
           // (MenuScaffold is the one card now — no [pageCard] here.)
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: zoneBox(
-                  padding: EdgeInsets.zero,
-                  child: _PoolCard(energy: energy),
+          return LayoutBuilder(
+            builder: (context, c) => Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: zoneBox(
+                    padding: EdgeInsets.zero,
+                    // The pool scrolls inside its zone on a low phone instead
+                    // of pushing its tiles off the bottom (UI pass 2026-12-24).
+                    child: KitMinHeight(
+                      minHeight: 270,
+                      child: _PoolCard(energy: energy),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              SizedBox(width: 300, child: _StepsCard(energy: energy)),
-            ],
+                SizedBox(width: c.maxWidth < 640 ? UiSpace.l : 14),
+                // A share of the width on a narrow phone, 300 otherwise.
+                SizedBox(
+                  width: (c.maxWidth * 0.42).clamp(200.0, 300.0),
+                  child: _StepsCard(energy: energy),
+                ),
+              ],
+            ),
           );
         },
       ),
@@ -195,10 +206,14 @@ class _PoolCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          value,
-          maxLines: 1,
-          style: Ui.value(size: 22).copyWith(color: color ?? UiPalette.text),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            maxLines: 1,
+            style: Ui.value(size: 22).copyWith(color: color ?? UiPalette.text),
+          ),
         ),
         const SizedBox(height: 2),
         Text(caption, style: Ui.dim(size: 10.5).copyWith(color: UiPalette.textSoft)),

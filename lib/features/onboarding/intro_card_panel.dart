@@ -58,6 +58,14 @@ class _IntroCardPanelState extends State<IntroCardPanel> {
   bool _revealAll = false;
   String? _revealFor;
 
+  /// True while the typewriter is still putting words on the card — Wick
+  /// talks exactly that long.
+  bool _talking = false;
+
+  /// Bumped when the step changes, so Wick hops once for the finished step.
+  int _hop = 0;
+  IntroStep? _lastStep;
+
   SettlementController get ctrl => widget.ctrl;
 
   @override
@@ -103,11 +111,16 @@ class _IntroCardPanelState extends State<IntroCardPanel> {
     }
 
     final waitingForTap = ctaLabel == null;
+    if (_lastStep != null && _lastStep != step) _hop++;
+    _lastStep = step;
 
     final guide = Padding(
       padding: const EdgeInsets.only(right: 4),
       child: WickCompanion(
-        mood: waitingForTap ? WickMood.point : WickMood.calm,
+        mood: _talking
+            ? WickMood.talk
+            : (waitingForTap ? WickMood.point : WickMood.calm),
+        hopTick: _hop,
         size: 100,
       ),
     );
@@ -145,6 +158,11 @@ class _IntroCardPanelState extends State<IntroCardPanel> {
                   TypewriterText(
                     text: text,
                     instant: _revealAll,
+                    onTalking: (on) {
+                      if (mounted && _talking != on) {
+                        setState(() => _talking = on);
+                      }
+                    },
                     style: Ui.label(
                       size: 12,
                     ).copyWith(color: UiPalette.textSoft, height: 1.3),

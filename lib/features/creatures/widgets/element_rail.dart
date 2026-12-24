@@ -30,34 +30,52 @@ class ElementRail extends StatelessWidget {
       builder: (context, box) {
         const gap = 4.0;
         final n = elements.length;
-        final side = ((box.maxHeight - gap * (n - 1)) / n).clamp(22.0, 40.0);
+        // Too low for one column of usable buttons (a 320-px phone): two
+        // columns, so a button stays at least 24 px instead of running off
+        // the rail onto the cards below it (UI pass 2026-12-24).
+        final oneCol = (box.maxHeight - gap * (n - 1)) / n;
+        final cols = oneCol < 26 ? 2 : 1;
+        final rows = (n / cols).ceil();
+        final side = ((box.maxHeight - gap * (rows - 1)) / rows).clamp(
+          cols == 1 ? 22.0 : 18.0,
+          40.0,
+        );
         final icon = side >= 34 ? 24.0 : 16.0;
+        Widget button(CreatureElement e) => Tooltip(
+                message: e.label,
+                child: Pressable(
+                  onTap: () => onToggle(e),
+                  child: Container(
+                    width: side + 4,
+                    height: side,
+                    alignment: Alignment.center,
+                    // The kit's stepped plate: gold while this type is on.
+                    decoration: selected.contains(e)
+                        ? selectedTab()
+                        : menuButton(),
+                    child: GameIcon(
+                      pickerElementIconKey(e),
+                      size: icon,
+                    ),
+                  ),
+                ),
+              );
         // Flush with the left edge of the page — the same line as the title
         // and the incubator cards under it (user 2026-12-06).
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
-            for (var i = 0; i < n; i++) ...[
-              if (i > 0) const SizedBox(height: gap),
-              Tooltip(
-                message: elements[i].label,
-                child: Pressable(
-                  onTap: () => onToggle(elements[i]),
-                  child: Container(
-                    width: side + 4,
-                    height: side,
-                    alignment: Alignment.center,
-                    // The kit's stepped plate: gold while this type is on.
-                    decoration: selected.contains(elements[i])
-                        ? selectedTab()
-                        : menuButton(),
-                    child: GameIcon(
-                      pickerElementIconKey(elements[i]),
-                      size: icon,
-                    ),
-                  ),
-                ),
+            for (var r = 0; r < rows; r++) ...[
+              if (r > 0) const SizedBox(height: gap),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var c = 0; c < cols && r * cols + c < n; c++) ...[
+                    if (c > 0) const SizedBox(width: gap),
+                    button(elements[r * cols + c]),
+                  ],
+                ],
               ),
             ],
           ],

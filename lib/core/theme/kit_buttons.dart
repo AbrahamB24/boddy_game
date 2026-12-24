@@ -212,6 +212,9 @@ class GlyphButton extends StatelessWidget {
   /// A chosen toggle (a pane that is open): [selectedTab] plate, not gold.
   final bool selected;
 
+  /// The destructive variant (delete a row): the warning plate, dark glyph.
+  final bool danger;
+
   const GlyphButton(
     this.icon, {
     super.key,
@@ -221,6 +224,7 @@ class GlyphButton extends StatelessWidget {
     this.badge = 0,
     this.gold = false,
     this.selected = false,
+    this.danger = false,
   });
 
   @override
@@ -234,7 +238,9 @@ class GlyphButton extends StatelessWidget {
             width: size,
             height: size,
             alignment: Alignment.center,
-            decoration: gold
+            decoration: danger
+                ? voxelButtonDecoration(fill: onTap != null ? UiPalette.warn : null)
+                : gold
                 ? goldButton()
                 : selected
                 ? selectedTab()
@@ -244,7 +250,7 @@ class GlyphButton extends StatelessWidget {
               size: size * 0.56,
               // Dark ink on gold, as on GoldButton: white on gold measured
               // ~1.9:1 (UX pass 2026-11-25).
-              color: gold
+              color: gold || danger
                   ? goldButtonInk(active: onTap != null)
                   : selected
                   ? selectedTabInk

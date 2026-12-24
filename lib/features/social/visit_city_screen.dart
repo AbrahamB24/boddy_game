@@ -104,8 +104,12 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
 
   Widget _topBar() => Row(
     children: [
-      _namePlate(),
-      const Spacer(),
+      // The plate gives way to the buttons on a small phone: a long name
+      // pushed Message and ✕ off a 568 px screen (UI pass 2026-12-24).
+      Expanded(
+        child: Align(alignment: Alignment.centerLeft, child: _namePlate()),
+      ),
+      const SizedBox(width: 8),
       if (widget.onChallenge != null) ...[
         TileButton(
           'Challenge',
@@ -147,17 +151,23 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
       children: [
         SocialAvatar(widget.friendName, size: 32),
         const SizedBox(width: 10),
-        Text(
-          "${widget.friendName}'s city",
-          style: Ui.title(size: 15).copyWith(color: UiPalette.text),
+        Flexible(
+          child: Text(
+            "${widget.friendName}'s city",
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Ui.title(size: 15).copyWith(color: UiPalette.text),
+          ),
         ),
         if (widget.record != null) ...[
           const SizedBox(width: 10),
-          Text(
-            'Rating ${widget.record}',
-            style: Ui.dim(
-              size: 11,
-            ).copyWith(color: UiPalette.text.withValues(alpha: 0.72)),
+          Flexible(
+            child: Text(
+              'Rating ${widget.record}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Ui.dim(size: 11).copyWith(color: UiPalette.textFaint),
+            ),
           ),
         ],
       ],

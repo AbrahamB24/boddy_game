@@ -17,13 +17,18 @@ import 'intro_flow.dart';
 
 /// How Wick carries itself while it speaks.
 enum WickMood {
-  /// Idle: gentle bob, blinks now and then.
+  /// Idle: breathes, sways gently, a few motes rise from the staff's gem.
   calm,
 
-  /// Leans toward the lit target — used while a step waits for a tap.
+  /// Talking: nods in short phrases, the gem pulses with the words.
+  talk,
+
+  /// Leans toward the lit target and sends signal rings out of the gem — used
+  /// while a step waits for a tap.
   point,
 
-  /// Bounces with happy-closed eyes — a step or chapter was just finished.
+  /// Hops with a squash on landing and a ring of sparks — a step or chapter
+  /// was just finished.
   cheer,
 }
 
@@ -31,22 +36,60 @@ class WickCompanion extends StatefulWidget {
   final WickMood mood;
   final double size;
 
-  const WickCompanion({super.key, this.mood = WickMood.calm, this.size = 56});
+  /// Bump this number to make Wick hop once with a spark burst (a step was
+  /// just completed) without changing its mood.
+  final int hopTick;
+
+  /// Pop in with a puff of sparks when first shown.
+  final bool popIn;
+
+  const WickCompanion({
+    super.key,
+    this.mood = WickMood.calm,
+    this.size = 56,
+    this.hopTick = 0,
+    this.popIn = true,
+  });
 
   @override
   State<WickCompanion> createState() => _WickCompanionState();
 }
 
+enum _Shot { appear, hop }
+
 class _WickCompanionState extends State<WickCompanion>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2600),
   )..repeat();
 
+  /// One-shot reactions (pop-in, hop). Finite, so tests never wait on it.
+  late final AnimationController _shot = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+  _Shot _kind = _Shot.appear;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.popIn) _shot.forward(from: 0);
+  }
+
+  @override
+  void didUpdateWidget(covariant WickCompanion old) {
+    super.didUpdateWidget(old);
+    if (old.hopTick != widget.hopTick) {
+      _kind = _Shot.hop;
+      _shot.forward(from: 0);
+    }
+  }
+
   @override
   void dispose() {
     _c.dispose();
+    _shot.dispose();
     super.dispose();
   }
 
@@ -57,71 +100,140 @@ class _WickCompanionState extends State<WickCompanion>
   Widget build(BuildContext context) {
     final w = widget.size;
     final h = widget.size * 1.15;
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return SizedBox(
       width: w,
       height: h,
       child: RepaintBoundary(
         child: AnimatedBuilder(
-          animation: _c,
+          animation: Listenable.merge([_c, _shot]),
           builder: (context, _) {
-            final tau = _c.value * math.pi * 2;
+            final tau = reduce ? 0.0 : _c.value * math.pi * 2;
             final mood = widget.mood;
-            final bob = switch (mood) {
-              WickMood.calm => math.sin(tau) * h * 0.012,
-              WickMood.point => math.sin(tau * 2) * h * 0.01,
-              WickMood.cheer => -(math.sin(tau * 3)).abs() * h * 0.07,
-            };
-            final tilt = mood == WickMood.point
-                ? 0.07 + math.sin(tau * 2) * 0.02
-                : 0.0;
+            final st = reduce ? 1.0 : _shot.value;
+            final shotOn = _shot.isAnimating && !reduce;
+
+            var bob = 0.0, tilt = 0.0, sx = 1.0, sy = 1.0, dx = 0.0;
+            var glow = 0.55 + 0.45 * math.sin(tau * 2);
+            switch (mood) {
+              case WickMood.calm:
+                // Breathing: the robe stretches up as the chest fills.
+                final b = math.sin(tau);
+                bob = b * h * 0.008;
+                sy = 1 + b * 0.012;
+                sx = 1 - b * 0.006;
+                tilt = math.sin(tau * 0.5 + 1) * 0.012;
+              case WickMood.talk:
+                // Phrases: a short nod on each "syllable", louder in the
+                // middle of a phrase, never the same two beats in a row.
+                final env = 0.55 + 0.45 * math.sin(tau * 3);
+                final beat = math.sin(tau * 7).abs();
+                bob = -beat * env * h * 0.022;
+                sy = 1 + beat * env * 0.012;
+                sx = 1 - beat * env * 0.006;
+                tilt = math.sin(tau * 3 + 0.6) * 0.035;
+                dx = math.sin(tau * 3) * w * 0.01;
+                glow = 0.55 + 0.45 * beat * env + 0.15 * math.sin(tau * 2);
+              case WickMood.point:
+                // A nudge toward the card every cycle, then a rest.
+                final p = math.pow(math.max(0, math.sin(tau * 3)), 2).toDouble();
+                tilt = 0.055 + p * 0.05;
+                dx = p * w * 0.035;
+                bob = math.sin(tau * 2) * h * 0.006;
+                glow = 0.4 + 0.6 * p;
+              case WickMood.cheer:
+                // Hop, squash on landing.
+                final ph = (tau * 3 / (math.pi * 2)) % 1.0;
+                bob = -math.sin(math.pi * ph) * h * 0.1;
+                final land = ph < 0.18 ? 1 - ph / 0.18 : 0.0;
+                sy = 1 - 0.07 * land;
+                sx = 1 + 0.05 * land;
+                tilt = math.sin(tau * 3) * 0.07;
+                glow = 0.8 + 0.2 * math.sin(tau * 6);
+            }
+
+            double scale = 1, opacity = 1;
+            if (shotOn) {
+              if (_kind == _Shot.appear) {
+                scale = 0.55 + 0.45 * Curves.easeOutBack.transform(st);
+                opacity = (st / 0.35).clamp(0.0, 1.0);
+              } else {
+                bob -= math.sin(math.pi * st) * h * 0.14;
+                final land = st > 0.8 ? (st - 0.8) / 0.2 : 0.0;
+                sy *= 1 - 0.06 * math.sin(math.pi * land);
+                sx *= 1 + 0.05 * math.sin(math.pi * land);
+                tilt += math.sin(st * math.pi * 2) * 0.08;
+              }
+              glow = (glow + (1 - st) * 0.8).clamp(0.0, 1.4);
+            }
+
             // The image is 251:415, drawn bottom-centred at full height.
             final iw = h * 251 / 415;
             final ix = (w - iw) / 2;
-            final glow = 0.55 + 0.45 * math.sin(tau * 2);
             final gx = ix + _gem.dx * iw;
             final gy = _gem.dy * h;
-            return Transform.translate(
-              offset: Offset(0, bob),
-              child: Transform.rotate(
-                angle: tilt,
-                alignment: Alignment.bottomCenter,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned(
-                      left: ix,
-                      top: 0,
-                      width: iw,
-                      height: h,
-                      child: Image.asset(
-                        'assets/images/ui/wizard.png',
-                        fit: BoxFit.contain,
-                        filterQuality: FilterQuality.none,
+            return Opacity(
+              opacity: opacity,
+              child: Transform.translate(
+                offset: Offset(dx, bob),
+                child: Transform(
+                  alignment: Alignment.bottomCenter,
+                  transform: Matrix4.identity()
+                    ..rotateZ(tilt)
+                    ..scaleByDouble(sx * scale, sy * scale, 1, 1),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        left: ix,
+                        top: 0,
+                        width: iw,
+                        height: h,
+                        child: Image.asset(
+                          'assets/images/ui/wizard.png',
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.none,
+                        ),
                       ),
-                    ),
-                    // The live element: the staff's gem breathes light.
-                    Positioned(
-                      left: gx - w * 0.25,
-                      top: gy - w * 0.25,
-                      width: w * 0.5,
-                      height: w * 0.5,
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: RadialGradient(
-                              colors: [
-                                const Color(0xFFBFF0FF).withValues(
-                                  alpha: 0.75 * glow,
-                                ),
-                                const Color(0x004FD0FF),
-                              ],
+                      // The live element: the staff's gem breathes light…
+                      Positioned(
+                        left: gx - w * 0.25,
+                        top: gy - w * 0.25,
+                        width: w * 0.5,
+                        height: w * 0.5,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  const Color(0xFFBFF0FF).withValues(
+                                    alpha: (0.75 * glow).clamp(0.0, 1.0),
+                                  ),
+                                  const Color(0x004FD0FF),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                      // …and throws motes, rings and bursts, per mood.
+                      if (!reduce)
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: CustomPaint(
+                              painter: _WickFxPainter(
+                                tau: tau,
+                                mood: mood,
+                                gem: Offset(gx, gy),
+                                unit: w,
+                                shot: shotOn ? st : null,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             );
@@ -130,6 +242,99 @@ class _WickCompanionState extends State<WickCompanion>
       ),
     );
   }
+}
+
+/// Square pixel sparks around the staff's gem (square on purpose — the game's
+/// pixel look has no round particles).
+class _WickFxPainter extends CustomPainter {
+  final double tau;
+  final WickMood mood;
+  final Offset gem;
+  final double unit;
+  final double? shot;
+
+  const _WickFxPainter({
+    required this.tau,
+    required this.mood,
+    required this.gem,
+    required this.unit,
+    required this.shot,
+  });
+
+  static const _ice = Color(0xFFBFF0FF);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final px = (unit / 100).clamp(0.6, 2.0);
+    final turn = tau / (math.pi * 2);
+    final paint = Paint();
+
+    // Rising motes: more and faster the more Wick has to say.
+    final (n, speed, strength) = switch (mood) {
+      WickMood.calm => (4, 1, 0.55),
+      WickMood.talk => (7, 2, 0.9),
+      WickMood.point => (5, 2, 0.8),
+      WickMood.cheer => (9, 3, 1.0),
+    };
+    for (var i = 0; i < n; i++) {
+      final ph = (turn * speed + i / n) % 1.0;
+      final side = math.sin(i * 2.399) * 0.14 * unit;
+      final pos = gem.translate(
+        side + math.sin(ph * math.pi * 2 + i) * 0.03 * unit,
+        -ph * 0.38 * unit - 0.03 * unit,
+      );
+      final s = (2.0 + (i % 3)) * px;
+      paint.color = (i.isEven ? _ice : Colors.white).withValues(
+        alpha: (math.sin(ph * math.pi) * strength).clamp(0.0, 1.0),
+      );
+      canvas.drawRect(Rect.fromCenter(center: pos, width: s, height: s), paint);
+    }
+
+    // Signal rings while pointing: two square outlines grow out of the gem.
+    if (mood == WickMood.point) {
+      for (var k = 0; k < 2; k++) {
+        final ph = (turn * 3 + k * 0.5) % 1.0;
+        final r = (0.04 + 0.26 * Curves.easeOut.transform(ph)) * unit;
+        canvas.drawRect(
+          Rect.fromCircle(center: gem, radius: r),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6 * px
+            ..color = _ice.withValues(alpha: (1 - ph) * 0.7),
+        );
+      }
+    }
+
+    // One-shot burst (pop-in / hop): sparks fly out in a ring and fade.
+    final t = shot;
+    if (t != null) {
+      final e = Curves.easeOutCubic.transform(t);
+      for (var i = 0; i < 12; i++) {
+        final a = i / 12 * math.pi * 2 + 0.3;
+        final d = (0.06 + (i.isEven ? 0.5 : 0.34) * e) * unit;
+        final s = (4.5 - 3 * t) * px;
+        paint.color = (i % 3 == 0 ? const Color(0xFFFFE08A) : _ice).withValues(
+          alpha: (1 - t).clamp(0.0, 1.0),
+        );
+        canvas.drawRect(
+          Rect.fromCenter(
+            center: gem.translate(math.cos(a) * d, math.sin(a) * d),
+            width: s,
+            height: s,
+          ),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WickFxPainter old) =>
+      old.tau != tau ||
+      old.mood != mood ||
+      old.shot != shot ||
+      old.gem != gem ||
+      old.unit != unit;
 }
 
 // ── Typewriter ───────────────────────────────────────────────
@@ -143,11 +348,16 @@ class TypewriterText extends StatefulWidget {
   final TextStyle style;
   final bool instant;
 
+  /// Told when the words start arriving (true) and when the last one is
+  /// there (false) — the guide talks only while this is true.
+  final ValueChanged<bool>? onTalking;
+
   const TypewriterText({
     super.key,
     required this.text,
     required this.style,
     this.instant = false,
+    this.onTalking,
   });
 
   /// Milliseconds per character.
@@ -171,6 +381,9 @@ class _TypewriterTextState extends State<TypewriterText>
   @override
   void initState() {
     super.initState();
+    _c.addStatusListener((st) {
+      if (st == AnimationStatus.completed) _talk(false);
+    });
     _restart();
   }
 
@@ -180,7 +393,22 @@ class _TypewriterTextState extends State<TypewriterText>
       _c.value = 1;
     } else {
       _c.forward(from: 0);
+      _talk(true);
     }
+  }
+
+  bool _talking = false;
+
+  /// Reported after the frame: the first call comes from initState, while the
+  /// parent is still building, and must not call its setState then.
+  void _talk(bool on) {
+    if (_talking == on) return;
+    _talking = on;
+    final cb = widget.onTalking;
+    if (cb == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) cb(on);
+    });
   }
 
   @override
@@ -190,6 +418,7 @@ class _TypewriterTextState extends State<TypewriterText>
       _restart();
     } else if (widget.instant && !old.instant) {
       _c.value = 1;
+      _talk(false);
     }
   }
 

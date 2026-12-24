@@ -432,7 +432,7 @@ class SettlementService {
         'battles_cleared': 0,
         // welcome (step 0), matching _createProfileRow's own seeding for a
         // genuinely new account — this had drifted to pickStarter (step 1),
-        // silently skipping the "Welcome to Boddy Builder" card on every
+        // silently skipping the "Welcome to Kingdom of the Wild" card on every
         // reset even though this doc comment already promised "step 0" and
         // the confirm dialog promises "The intro starts over" (user report
         // 2026-09-30: resetting progress did not restart the tutorial).

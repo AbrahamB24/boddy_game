@@ -5,7 +5,6 @@ import 'package:flutter/material.dart' hide Text;
 import '../../core/theme/ui_theme.dart';
 import '../../core/theme/ui_kit.dart';
 import '../settlement/settlement_controller.dart';
-import '../../core/ui/pressable.dart';
 import 'hatchery_screen.dart';
 import 'models/breeding_job.dart';
 import 'models/creature_enums.dart';
@@ -121,11 +120,23 @@ class _EggDetailScreenState extends State<EggDetailScreen> {
                   children: [
                     SizedBox(
                       width: 264,
+                      // The egg and its facts scroll; the one action stays
+                      // pinned under them (UI pass 2026-12-24: on a 568x320
+                      // phone Incubate sat below the fold of the list).
                       child: zoneBox(
                         padding: const EdgeInsets.all(6),
-                        child: ListView(
-                          padding: EdgeInsets.zero,
-                          children: _leftPanel(job),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: ListView(
+                                padding: EdgeInsets.zero,
+                                children: _leftPanel(job),
+                              ),
+                            ),
+                            const SizedBox(height: UiSpace.s),
+                            _actions(job),
+                          ],
                         ),
                       ),
                     ),
@@ -144,9 +155,6 @@ class _EggDetailScreenState extends State<EggDetailScreen> {
   );
 
   List<Widget> _leftPanel(BreedingJob job) {
-    final species = kSpeciesDefs[job.speciesId];
-    final free = _breeding.freeHatcherySlots > 0;
-    final noHatchery = _breeding.hatcherySlots <= 0;
     return [
       // THE EGG IN THE MIDDLE, at the Monsters-grid tile's own size (user
       // 2026-08-31: "genau gleich gross sein wie die Kacheln beim
@@ -164,49 +172,6 @@ class _EggDetailScreenState extends State<EggDetailScreen> {
       ),
       const SizedBox(height: 12),
       EggFacts(job: job),
-      const SizedBox(height: 14),
-      // The one action, in the Hatchery's own button shape: what it does on
-      // top, the wait it commits you to underneath — and the reason in place of
-      // the label when the Hatchery cannot take it.
-      Pressable(
-        onTap: () => widget.returnChoice
-            ? Navigator.pop(context, job.id)
-            : Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => HatcheryScreen(selectedEggId: job.id),
-                ),
-              ),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: goldButton(),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                noHatchery ? 'Open the Hatchery' : 'Incubate',
-                style: Ui.label(size: 13).copyWith(color: goldButtonInk()),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                noHatchery
-                    ? 'No incubation slots yet'
-                    : free && species != null
-                    ? '${_hatchHours(species).round()}h'
-                    : 'Hatchery full — free a slot there',
-                textAlign: TextAlign.center,
-                style: Ui.dim(size: 10).copyWith(color: goldButtonInk()),
-              ),
-            ],
-          ),
-        ),
-      ),
-      // The button stays LIVE even with the Hatchery full or unbuilt (unlike
-      // the Hatchery's own, which commits a slot): all this one does is take
-      // you there, and being able to go and look at why is the point.
-      const SizedBox(height: 8),
-      Center(child: TileButton('Discard egg', onTap: () => _discard(job))),
       // A last line for the eggs that predate the frozen genes — the table
       // above already says it, but this is where the consequence lands.
       if (!job.hasChildGenes) ...[
@@ -218,5 +183,45 @@ class _EggDetailScreenState extends State<EggDetailScreen> {
         ),
       ],
     ];
+  }
+
+  /// The one action, in the kit's gold button: what it does on top, the wait
+  /// it commits you to underneath — and the reason in place of the wait when
+  /// the Hatchery cannot take it. Discard beside it, the quieter tile.
+  Widget _actions(BreedingJob job) {
+    final species = kSpeciesDefs[job.speciesId];
+    final free = _breeding.freeHatcherySlots > 0;
+    final noHatchery = _breeding.hatcherySlots <= 0;
+    return Row(
+      children: [
+        Expanded(
+          // The button stays LIVE even with the Hatchery full or unbuilt
+          // (unlike the Hatchery's own, which commits a slot): all this one
+          // does is take you there, and being able to go and look at why is
+          // the point.
+          child: GoldButton(
+            noHatchery ? 'Open the Hatchery' : 'Incubate',
+            height: 44,
+            fontSize: 13,
+            expand: true,
+            sub: noHatchery
+                ? 'No incubation slots yet'
+                : free && species != null
+                ? '${_hatchHours(species).round()}h'
+                : 'Hatchery full — free a slot there',
+            onTap: () => widget.returnChoice
+                ? Navigator.pop(context, job.id)
+                : Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => HatcheryScreen(selectedEggId: job.id),
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(width: UiSpace.m),
+        TileButton('Discard egg', height: 44, onTap: () => _discard(job)),
+      ],
+    );
   }
 }

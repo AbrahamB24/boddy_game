@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
 
 import '../ui/pressable.dart';
+import 'ui_layout.dart';
+export 'ui_layout.dart';
 import 'fachwerk.dart';
 import 'strategy_theme.dart';
 import 'voxel_kit.dart';
@@ -390,15 +392,19 @@ Widget sectionLabel(String title, {IconData? icon, Widget? trailing}) => Row(
       PixelIcon(icon, size: 17, color: UiPalette.accent),
       const SizedBox(width: 6),
     ],
-    Text(
-      title.toUpperCase(),
-      style: TextStyle(
-        fontSize: 13,
-        letterSpacing: 1.0,
-        color: UiPalette.accent,
+    // The heading yields (ellipsis) before the trailing control does.
+    Expanded(
+      child: Text(
+        title.toUpperCase(),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 13,
+          letterSpacing: 1.0,
+          color: UiPalette.accent,
+        ),
       ),
     ),
-    const Spacer(),
     if (trailing != null) trailing,
   ],
 );
@@ -705,6 +711,92 @@ class MenuScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _buildCream(context);
 
+  /// The title row: title left, [center] in the middle, [trailing] and the
+  /// leaving button right — laid out so they can never overlap (UI pass
+  /// 2026-12-24: the bag's tabs slid under its filter buttons and the Housing
+  /// readout pushed the title off the row on a 568-px phone). The title keeps
+  /// at least [_minTitle]; whatever does not fit beside it scales down.
+  static const double _minTitle = 96;
+
+  Widget _header(BuildContext context, {required bool nested, required bool low}) {
+    final titleStyle = TextStyle(
+      fontFamily: Voxel.font,
+      fontSize: low ? 18 : 21,
+      letterSpacing: 0.3,
+      color: UiPalette.text,
+      shadows: bare
+          ? const [Shadow(color: Colors.black87, blurRadius: 4)]
+          : null,
+    );
+    final titleText = Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: titleStyle,
+    );
+    // What the title really needs (a short "Work" leaves the rest to the
+    // readout), never more than [_minTitle] reserved.
+    final painter = TextPainter(
+      text: TextSpan(text: title, style: titleStyle),
+      maxLines: 1,
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final titleNeed = painter.width.ceilToDouble() + 2;
+    painter.dispose();
+    final keep = titleNeed < _minTitle ? titleNeed : _minTitle;
+    final close = showClose
+        ? KitCloseButton(back: back ?? nested, onTap: onClose)
+        : null;
+    Widget scaled(Widget w, Alignment a) =>
+        FittedBox(fit: BoxFit.scaleDown, alignment: a, child: w);
+    return LayoutBuilder(
+      builder: (context, c) {
+        final w = c.maxWidth;
+        final closeW = close == null ? 0.0 : KitCloseButton.size;
+        if (center == null) {
+          final room = (w - closeW - 10 - keep - 8).clamp(0.0, w);
+          return Row(
+            children: [
+              Expanded(child: titleText),
+              if (trailing != null) ...[
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: room),
+                  child: scaled(trailing!, Alignment.centerRight),
+                ),
+                const SizedBox(width: 10),
+              ],
+              if (close != null) close,
+            ],
+          );
+        }
+        // Three slots: equal halves either side keep [center] centred.
+        final mid = (w - 2 * (keep * 0.75 + closeW * 0.5)).clamp(0.0, w);
+        return Row(
+          children: [
+            Expanded(child: titleText),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: mid),
+              child: scaled(center!, Alignment.center),
+            ),
+            Expanded(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (trailing != null) ...[
+                    Flexible(child: scaled(trailing!, Alignment.centerRight)),
+                    const SizedBox(width: 10),
+                  ],
+                  if (close != null) close,
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _buildCream(BuildContext context) => _MenuDepth(
     builder: (nested) => Scaffold(
       backgroundColor: UiPalette.groundBottom,
@@ -731,74 +823,46 @@ class MenuScaffold extends StatelessWidget {
                 // behind a notch/home-indicator SafeArea has to leave clear.
                 // The block wall (the monster page's background, user 2026-11-09)
                 // shows round the card now: a frame of 8 px instead of nothing.
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: _cardOrBare(
-                    uiCard: (body) => uiCard(
-                      padding: const EdgeInsets.fromLTRB(14, 9, 10, 10),
-                      pattern: pattern,
-                      // Fachwerk (2026-11-02): the screen is a house wall — a
-                      // beam round it and the roof's tiles over its title.
-                      framed: true,
-                      roof: showHeader,
-                      child: body,
-                    ),
-                    body: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (showHeader) ...[
-                          Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 21,
-                                        letterSpacing: 0.3,
-                                        color: UiPalette.text,
-                                        shadows: bare
-                                            ? const [
-                                                Shadow(
-                                                  color: Colors.black87,
-                                                  blurRadius: 4,
-                                                ),
-                                              ]
-                                            : null,
-                                      ),
-                                    ),
-                                  ),
-                                  if (trailing != null) ...[
-                                    trailing!,
-                                    const SizedBox(width: 10),
-                                  ],
-                                  if (showClose)
-                                    KitCloseButton(
-                                      back: back ?? nested,
-                                      onTap: onClose,
-                                    ),
-                                ],
-                              ),
-                              // ON TOP of the row (sound pass 2026-12-11): the
-                              // title's Expanded text spans the whole row and
-                              // took every tap meant for [center] — the bag's
-                              // tabs could not be switched in the web build.
-                              if (center != null) center!,
+                child: Builder(
+                  builder: (context) {
+                    // LOW screens (568x320 and the like) get a tighter frame and
+                    // a smaller title, so the body keeps its room (UI pass
+                    // 2026-12-24).
+                    final low = context.uiLowHeight;
+                    final inner = low
+                        ? const EdgeInsets.fromLTRB(10, 2, 6, 4)
+                        : const EdgeInsets.fromLTRB(14, 9, 10, 10);
+                    return Padding(
+                      padding: EdgeInsets.all(low ? 4 : 8),
+                      child: _cardOrBare(
+                        inner: inner,
+                        uiCard: (body) => uiCard(
+                          padding: inner,
+                          pattern: pattern,
+                          // Fachwerk (2026-11-02): the screen is a house wall — a
+                          // beam round it and the roof's tiles over its title.
+                          framed: true,
+                          roof: showHeader,
+                          child: body,
+                        ),
+                        body: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (showHeader) ...[
+                              _header(context, nested: nested, low: low),
+                              if (showHairline)
+                                hairline(gap: low ? 4 : 8)
+                              else
+                                SizedBox(height: low ? 4 : 6),
                             ],
-                          ),
-                          if (showHairline)
-                            hairline(gap: 8)
-                          else
-                            const SizedBox(height: 6),
-                        ],
-                        Expanded(child: child),
-                      ],
-                    ),
-                  ),
+                            // Below [UiBreak.minBodyHeight] the body scrolls
+                            // instead of squeezing its Expanded parts.
+                            Expanded(child: KitMinHeight(child: child)),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ),
@@ -809,11 +873,10 @@ class MenuScaffold extends StatelessWidget {
   );
 
   Widget _cardOrBare({
+    required EdgeInsets inner,
     required Widget Function(Widget body) uiCard,
     required Widget body,
-  }) => bare
-      ? Padding(padding: const EdgeInsets.fromLTRB(14, 9, 10, 10), child: body)
-      : uiCard(body);
+  }) => bare ? Padding(padding: inner, child: body) : uiCard(body);
 }
 
 /// Knows whether a menu was opened OVER another menu: the first one on the stack
@@ -1066,5 +1129,53 @@ class EmptySeat extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+/// One line of text that SHRINKS to fit, but only down to [minScale]; past
+/// that it keeps the smaller size and ends in an ellipsis (UI pass
+/// 2026-12-24). A bare FittedBox drew a 34-letter monster name at 6 px next
+/// to its neighbours' 19 px.
+class FitText extends StatelessWidget {
+  final String text;
+  final TextStyle style;
+  final double minScale;
+  final Alignment alignment;
+  final TextAlign? textAlign;
+
+  const FitText(
+    this.text, {
+    super.key,
+    required this.style,
+    this.minScale = 0.65,
+    this.alignment = Alignment.centerLeft,
+    this.textAlign,
+  });
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final plain = Text(text, maxLines: 1, style: style, textAlign: textAlign);
+      if (!box.hasBoundedWidth) return plain;
+      final tp = TextPainter(
+        text: TextSpan(text: text, style: style),
+        maxLines: 1,
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final need = tp.width;
+      tp.dispose();
+      if (need <= box.maxWidth) return plain;
+      if (box.maxWidth / need >= minScale) {
+        return FittedBox(fit: BoxFit.scaleDown, alignment: alignment, child: plain);
+      }
+      return Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: textAlign,
+        style: style.copyWith(fontSize: (style.fontSize ?? 14) * minScale),
+      );
+    },
   );
 }

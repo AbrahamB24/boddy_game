@@ -349,10 +349,17 @@ class _GuildScreenState extends State<GuildScreen> {
             width: 268,
             child: flexTile(
               pad: const EdgeInsets.all(14),
+              // The pitch scrolls, the button stays pinned at the foot (UI pass
+              // 2026-12-24: on a low phone the Spacer pushed it off the card).
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(child: CrestView(_newCrest, size: 62)),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                  Center(child: CrestView(_newCrest, size: context.uiLowHeight ? 44 : 62)),
                   const SizedBox(height: 8),
                   gt('Found your own guild', size: 15, align: TextAlign.center),
                   const SizedBox(height: 10),
@@ -372,7 +379,11 @@ class _GuildScreenState extends State<GuildScreen> {
                         ],
                       ),
                     ),
-                  const Spacer(),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
                   GoldButton(
                     'Found a guild',
                     expand: true,

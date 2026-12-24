@@ -149,8 +149,10 @@ Widget socialRow({
   EdgeInsetsGeometry padding = const EdgeInsets.symmetric(horizontal: 10),
   VoidCallback? onTap,
 }) {
+  // [height] is the row's height at the reference text size; larger text
+  // makes the row taller instead of overflowing it (UI pass 2026-12-24).
   final body = Container(
-    height: height,
+    constraints: BoxConstraints(minHeight: height),
     padding: padding,
     decoration: warm
         ? BoxDecoration(
@@ -178,17 +180,28 @@ Widget socialSection(String text, {Widget? trailing}) => Padding(
   padding: const EdgeInsets.only(bottom: 8),
   child: Row(
     children: [
-      Text(
-        text.toUpperCase(),
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w400,
-          letterSpacing: 0.9,
-          color: UiPalette.accent,
+      Expanded(
+        child: Text(
+          text.toUpperCase(),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w400,
+            letterSpacing: 0.9,
+            color: UiPalette.accent,
+          ),
         ),
       ),
-      const Spacer(),
-      if (trailing != null) trailing,
+      // A wide trailing control yields on a narrow phone (UI pass 2026-12-24).
+      if (trailing != null)
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: trailing,
+          ),
+        ),
     ],
   ),
 );

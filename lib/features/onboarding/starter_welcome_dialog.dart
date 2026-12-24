@@ -106,7 +106,7 @@ class StarterWelcomeCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 10,
                         letterSpacing: 1.1,
-                        color: Colors.white70,
+                        color: UiPalette.textFaint,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -122,7 +122,7 @@ class StarterWelcomeCard extends StatelessWidget {
                                 'first battle next.',
                       style: Ui.label(
                         size: 12,
-                      ).copyWith(color: Colors.white70, height: 1.3),
+                      ).copyWith(color: UiPalette.textFaint, height: 1.3),
                     ),
                     const SizedBox(height: 16),
                     Pressable(

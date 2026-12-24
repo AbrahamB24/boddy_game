@@ -12,6 +12,7 @@ import '../settlement/widgets/building_icon.dart';
 import '../../core/theme/strategy_theme.dart' show voxelButtonDecoration;
 import '../../core/theme/voxel_kit.dart' show Voxel, VoxelShape;
 import '../../core/ui/game_text.dart';
+import '../../core/theme/voxel_icons.dart' show PixelIcon;
 
 // ── The front door ──────────────────────────────────────────
 // "Variante 1, Karte rechts, im Holz" (user 2026-09-20): the game's name as a
@@ -27,8 +28,10 @@ const String kGameTagline =
     'explore.';
 
 /// The front door's frame: [heading] on a wood plate with [tagline] under it, and
-/// [child] on a cream card beside it. Under ~720px wide the card goes below the
-/// plate instead of beside it.
+/// [child] on a cream card beside it. Always side by side — the game is
+/// landscape-only, and stacking them below 720 px (the old rule) put the whole
+/// form below the fold of a 568x320 phone (UI pass 2026-12-24). A small screen
+/// shrinks the brand instead.
 class AuthShell extends StatelessWidget {
   final String heading;
   final String tagline;
@@ -42,55 +45,74 @@ class AuthShell extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: UiPalette.groundBottom,
-    body: VoxelGround(
-      child: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 900),
-              child: LayoutBuilder(
-                builder: (context, box) {
-                  final card = SizedBox(
-                    width: box.maxWidth >= 720 ? 394 : null,
-                    child: uiCard(
-                      padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
-                      framed: true,
-                      roof: true,
-                      child: child,
-                    ),
-                  );
-                  final brand = _Brand(heading: heading, tagline: tagline);
-                  return box.maxWidth >= 720
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Expanded(child: brand),
-                            const SizedBox(width: 40),
-                            card,
-                          ],
-                        )
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [brand, const SizedBox(height: 18), card],
-                        );
-                },
+  Widget build(BuildContext context) {
+    final low = context.uiLowHeight;
+    final screenH = MediaQuery.sizeOf(context).height;
+    return Scaffold(
+      backgroundColor: UiPalette.groundBottom,
+      body: VoxelGround(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(low ? UiSpace.l : 20),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 900),
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final wide = box.maxWidth >= 720;
+                    final card = SizedBox(
+                      width: wide ? 394 : (box.maxWidth * 0.56).clamp(280.0, 394.0),
+                      child: uiCard(
+                        padding: low
+                            ? const EdgeInsets.fromLTRB(16, 12, 16, 14)
+                            : const EdgeInsets.fromLTRB(22, 20, 22, 22),
+                        framed: true,
+                        roof: true,
+                        child: child,
+                      ),
+                    );
+                    final brand = _Brand(
+                      heading: heading,
+                      tagline: tagline,
+                      compact: !wide || low,
+                      // The castle takes what the height leaves — in three
+                      // fixed steps, so the decode cache sees at most three
+                      // sizes of it (docs/performance.md).
+                      castle: screenH >= 400 ? 250 : (screenH >= 350 ? 160 : 120),
+                    );
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(child: brand),
+                        SizedBox(width: wide ? 40 : UiSpace.xl),
+                        card,
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The name on a wood plate (a gold hairline under it), the tagline, the castle.
 class _Brand extends StatelessWidget {
   final String heading;
   final String tagline;
-  const _Brand({required this.heading, required this.tagline});
+
+  /// A small phone: a smaller name plate and tagline.
+  final bool compact;
+  final double castle;
+  const _Brand({
+    required this.heading,
+    required this.tagline,
+    this.compact = false,
+    this.castle = 250,
+  });
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -100,8 +122,12 @@ class _Brand extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         // Fachwerk (2026-11-02): the name hangs as a timber SIGN under a
-        // course of roof tiles, the way the buildings wear them.
-        IntrinsicWidth(
+        // course of roof tiles, the way the buildings wear them. Scales down
+        // as one piece when the name is wider than the brand column
+        // ("Kingdom of the Wild" on a 568 px phone, UI pass 2026-12-24).
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: IntrinsicWidth(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -110,18 +136,20 @@ class _Brand extends StatelessWidget {
               DecoratedBox(
                 decoration: voxelButtonDecoration(notch: 3, depth: 3),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(30, 10, 30, 12),
+                  padding: compact
+                      ? const EdgeInsets.fromLTRB(16, 6, 16, 8)
+                      : const EdgeInsets.fromLTRB(30, 10, 30, 12),
                   child: Text(
                     heading,
                     maxLines: 1,
                     softWrap: false,
-                    style: const TextStyle(
-                      fontSize: 44,
+                    style: TextStyle(
+                      fontSize: compact ? 30 : 44,
                       height: 1.05,
                       fontWeight: FontWeight.w400,
                       letterSpacing: 0.4,
                       color: Fachwerk.windowGlow,
-                      shadows: [
+                      shadows: const [
                         Shadow(color: Color(0x99000000), offset: Offset(0, 2)),
                       ],
                     ),
@@ -130,10 +158,11 @@ class _Brand extends StatelessWidget {
               ),
             ],
           ),
+          ),
         ),
         // One centred axis: name, castle, tagline.
         const SizedBox(height: 6),
-        const BuildingIcon(defId: 'castle', emoji: '🏠', size: 250),
+        BuildingIcon(defId: 'castle', emoji: '🏠', size: castle),
         const SizedBox(height: 4),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),
@@ -141,8 +170,8 @@ class _Brand extends StatelessWidget {
             tagline,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 15,
-              height: 1.5,
+              fontSize: compact ? 13 : 15,
+              height: compact ? 1.3 : 1.5,
               color: UiPalette.text.withValues(alpha: 0.78),
             ),
           ),
@@ -229,15 +258,20 @@ class _CreamFieldState extends State<_CreamField> {
           children: [
             Expanded(child: _buildField(context)),
             if (widget.obscure)
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() => _revealed = !_revealed),
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: Icon(
-                    _revealed ? Icons.visibility : Icons.visibility_outlined,
-                    size: 22,
-                    color: UiPalette.gold,
+              // The pixel eye (a Material Icon drew as an empty box where
+              // its font was missing) with a 44 px hit area (UI pass
+              // 2026-12-24); crossed out while the password shows.
+              KitHitBox(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _revealed = !_revealed),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 6, 2, 6),
+                    child: PixelIcon(
+                      _revealed ? Icons.visibility_off : Icons.visibility,
+                      size: 22,
+                      color: UiPalette.gold,
+                    ),
                   ),
                 ),
               ),
@@ -547,7 +581,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) => AuthShell(
-    heading: 'Bøddy Game',
+    heading: 'Kingdom of the Wild',
     child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -773,7 +807,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   @override
   Widget build(BuildContext context) => AuthShell(
-    heading: 'Bøddy Game',
+    heading: 'Kingdom of the Wild',
     tagline:
         'You came back through the link in your email. Pick a password you '
         'will remember.',

@@ -2497,8 +2497,8 @@ class _BattleScreenState extends State<BattleScreen>
           left: 66,
           top: 8,
           child: SizedBox(
-            width: (box.maxWidth / 2 - 224).clamp(140.0, 300.0),
-            child: _logLine(),
+            width: _topRow(box.maxWidth).logW,
+            child: _logLine(compact: _topRow(box.maxWidth).compact),
           ),
         ),
         _arenaHud(box.maxWidth),
@@ -4175,6 +4175,22 @@ class _BattleScreenState extends State<BattleScreen>
   // bar any more. The turn-order cards stand centred on the arena, and the three
   // keys — give up, type chart, AUTO — sit at its top right. Both stand straight
   // on the battlefield; taps between them fall through to the monsters.
+  /// The top row's split (UI pass 2026-12-24). On a wide arena the log sits
+  /// left of the centred turn strip; below 700 px (a 568-667 px phone) the
+  /// centred strip ran over it and cut it to "The batt…", so there the log
+  /// gets a share of its own and the strip moves right of it. Pure arithmetic
+  /// on the width the arena's one LayoutBuilder already has — no new builder.
+  ({bool compact, double logW}) _topRow(double arenaW) {
+    if (arenaW >= 700) {
+      return (compact: false, logW: (arenaW / 2 - 224).clamp(140.0, 300.0));
+    }
+    const cluster = 40 + 6 + 66 + 8.0;
+    return (
+      compact: true,
+      logW: ((arenaW - 66 - cluster - 12) * 0.45).clamp(140.0, 220.0),
+    );
+  }
+
   Widget _arenaHud(double arenaW) {
     // The keys' cluster at the top RIGHT: 34 + 6 + 66, plus its right margin. Flee
     // has its own corner, top LEFT (user 2026-09-21).
@@ -4182,6 +4198,7 @@ class _BattleScreenState extends State<BattleScreen>
     // Centred, and never wider than what is left when the cluster's width is kept
     // free on BOTH sides (so the strip stays on the arena's own centre line).
     final stripW = (arenaW - 2 * (cluster + 6)).clamp(0.0, 300.0);
+    final top = _topRow(arenaW);
     return Positioned(
       top: 2,
       left: 0,
@@ -4189,9 +4206,18 @@ class _BattleScreenState extends State<BattleScreen>
       height: 66,
       child: Stack(
         children: [
-          Center(
+          Positioned(
+            // Compact: right of the log, up to the keys (fewer queue cards —
+            // the strip fits its own count, see [_initiativeStrip]).
+            left: top.compact ? 66 + top.logW + 6 : 0,
+            right: top.compact ? cluster + 6 : 0,
+            top: 0,
+            bottom: 0,
+            child: Center(
             child: SizedBox(
-              width: stripW,
+              width: top.compact
+                  ? arenaW - 66 - top.logW - 6 - cluster - 6
+                  : stripW,
               child: KeyedSubtree(
                 key: IntroSpotlightAnchors.of('battle-turnorder'),
                 // Own repaint boundary (performance round 7): the waiting
@@ -4199,6 +4225,7 @@ class _BattleScreenState extends State<BattleScreen>
                 child: RepaintBoundary(child: _initiativeStrip()),
               ),
             ),
+          ),
           ),
           Positioned(
             left: 8,
@@ -4673,13 +4700,65 @@ class _BattleScreenState extends State<BattleScreen>
               ),
             );
           },
-          child: _plateBody(c, frac),
+          child: _plateBody(c, frac, narrow: (width * 0.8).clamp(92.0, 140.0) < 120),
         ),
       ],
     );
   }
 
-  Widget _plateBody(Combatant c, double frac) => Column(
+  Widget _plateBody(Combatant c, double frac, {bool narrow = false}) {
+    // The type and the level block, after the name — or, on a NARROW plate
+    // (a small phone, UI pass 2026-12-24), at the end of the HP row, which
+    // leaves the name the whole first line instead of five letters.
+    final tags = <Widget>[
+      const SizedBox(width: 3),
+      Text(c.element.emoji, style: const TextStyle(fontSize: 11, height: 1.1)),
+      const SizedBox(width: 4),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 3),
+        color: Fachwerk.timberDark,
+        child: Text(
+          'L${c.level}',
+          maxLines: 1,
+          style: const TextStyle(fontSize: 12, height: 1.15, color: Colors.white),
+        ),
+      ),
+    ];
+    final bar = BattleHpBar(
+      // A monster that merely changes slot keeps its bar still.
+      identity: c.id,
+      hp: _shownHp(c),
+      maxHp: c.maxHp,
+      colorOf: _hpColor,
+      height: 9,
+      block: 7,
+      onDark: true,
+    );
+    if (narrow) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            c.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.1,
+              color: Colors.white,
+              shadows: [Shadow(color: Color(0xCC000000), offset: Offset(1, 1))],
+            ),
+          ),
+          const SizedBox(height: 3),
+          Row(children: [Expanded(child: bar), ...tags]),
+        ],
+      );
+    }
+    return _plateBodyWide(c, frac);
+  }
+
+  Widget _plateBodyWide(Combatant c, double frac) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
       Row(
@@ -5362,7 +5441,7 @@ class _BattleScreenState extends State<BattleScreen>
   // rank's sprites stop, so the two never overlap.
   static const double _kLogHeight = 54;
 
-  Widget _logLine() {
+  Widget _logLine({bool compact = false}) {
     // The middle bar: overlaid on the seam where the two tiles meet, EDGE TO
     // EDGE across the full width (user request), tall enough for the LAST TWO
     // log lines — the newest in full colour, the one before it dimmed (user
@@ -5386,8 +5465,8 @@ class _BattleScreenState extends State<BattleScreen>
         // A cream card floating on the seam between the two ranks, in the
         // kit's own paper and hard tan shadow (user 2026-09-21: "Battlelog in
         // neuen UI Farben und Stil").
-        margin: const EdgeInsets.symmetric(horizontal: 14),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        margin: EdgeInsets.symmetric(horizontal: compact ? 0 : 14),
+        padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12, vertical: 4),
         // The block shape of every other panel, on the dark glass the plates
         // wear (user 2026-11-16: all boxes in the same pixel look).
         decoration: const ShapeDecoration(

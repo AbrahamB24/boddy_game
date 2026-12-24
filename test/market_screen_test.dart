@@ -108,7 +108,13 @@ void main() {
 
   testWidgets('older eras wait under the current one', (t) async {
     await open(t, stage: 2);
-    // Era II (meat, clay, frame) is the current row; era I sits below it.
+    // Era II (meat, clay, frame) is the current row; era I sits below it —
+    // below the fold since the slider got its 40 px touch height.
+    await t.dragUntilVisible(
+      find.text('Wood'),
+      find.byType(Scrollable).first,
+      const Offset(0, -80),
+    );
     expect(
       t.getTopLeft(find.text('Meat')).dy,
       lessThan(t.getTopLeft(find.text('Wood')).dy),

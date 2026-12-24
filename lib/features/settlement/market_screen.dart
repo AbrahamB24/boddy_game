@@ -7,11 +7,12 @@ import 'package:flutter/services.dart';
 import '../../core/theme/ui_kit.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/number_format.dart';
-import '../../core/theme/kit_inputs.dart' show KitSegment;
+import '../../core/theme/kit_inputs.dart' show KitField, KitSegment, KitSlider;
 import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../../core/ui/snack.dart';
 import '../common/widgets/filter_pills.dart';
+import '../common/widgets/kit_parts.dart' show kitDialogShell;
 import '../common/widgets/recess_bar.dart';
 import '../creatures/models/creature_instance.dart';
 import '../creatures/models/expedition.dart';
@@ -276,7 +277,7 @@ class _MarketScreenState extends State<MarketScreen> {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
       child: Row(
         children: [
-          _tile(_MarketTab.sell, '🪙', 'Sell', 'all in store: 🪙 $worth'),
+          _tile(_MarketTab.sell, '🪙', 'Sell', 'all in store: 🪙 ${shortNumberAbove(worth)}'),
           const SizedBox(width: 10),
           _tile(
             _MarketTab.exchange,
@@ -723,7 +724,7 @@ class _MarketScreenState extends State<MarketScreen> {
                         ),
                       ),
                       Text(
-                        '${stock.toInt()} in store${note == null ? '' : ' · $note'}',
+                        '${shortNumberAbove(stock)} in store${note == null ? '' : ' · $note'}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -845,31 +846,15 @@ class _MarketScreenState extends State<MarketScreen> {
   Widget _slider(String key, double max) {
     final live = max >= 1;
     final value = _amountFor(key, max);
-    return SizedBox(
-      height: 26,
-      child: SliderTheme(
-        data: SliderThemeData(
-          trackHeight: 5,
-          activeTrackColor: UiPalette.goldDeep,
-          inactiveTrackColor: UiPalette.tan.withValues(alpha: 0.28),
-          disabledActiveTrackColor: UiPalette.tan.withValues(alpha: 0.28),
-          disabledInactiveTrackColor: UiPalette.tan.withValues(alpha: 0.28),
-          thumbColor: UiPalette.goldDeep,
-          disabledThumbColor: UiPalette.tan.withValues(alpha: 0.6),
-          overlayColor: UiPalette.gold.withValues(alpha: 0.2),
-          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
-          overlayShape: const RoundSliderOverlayShape(overlayRadius: 15),
-        ),
-        child: Slider(
-          // A dead card still draws its track — greyed rather than absent, so
-          // the cards keep the same height whether or not a caravan is loaded.
-          value: live ? value : 0,
-          max: live ? max : 1,
-          onChanged: live
-              ? (v) => setState(() => _amount[key] = v.floorToDouble())
-              : null,
-        ),
-      ),
+    // The kit's slider (UI pass 2026-12-24): 40 px of gesture room instead
+    // of 26. A dead card still draws its track — greyed rather than absent,
+    // so the cards keep the same height whether or not a caravan is loaded.
+    return KitSlider(
+      value: live ? value : 0,
+      max: live ? max : 1,
+      onChanged: live
+          ? (v) => setState(() => _amount[key] = v.floorToDouble())
+          : null,
     );
   }
 
@@ -1246,9 +1231,19 @@ class _MarketScreenState extends State<MarketScreen> {
   /// button on them.
   Widget _tripStrip() {
     final trips = _trips;
-    return Row(
-      children: [
-        Column(
+    // On a narrow phone the strip is a sliver: the count alone, scaled to fit,
+    // instead of a label pushed out of its box (UI pass 2026-12-24).
+    return LayoutBuilder(
+      builder: (context, c) => c.maxWidth < 170
+          ? Align(
+              alignment: Alignment.centerLeft,
+              child: FittedBox(fit: BoxFit.scaleDown, child: _tripLabel()),
+            )
+          : _tripRow(trips),
+    );
+  }
+
+  Widget _tripLabel() => Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1270,7 +1265,11 @@ class _MarketScreenState extends State<MarketScreen> {
               ),
             ),
           ],
-        ),
+        );
+
+  Widget _tripRow(List<Expedition> trips) => Row(
+      children: [
+        _tripLabel(),
         const SizedBox(width: 10),
         Expanded(
           child: trips.isEmpty
@@ -1288,7 +1287,6 @@ class _MarketScreenState extends State<MarketScreen> {
         ),
       ],
     );
-  }
 
   Widget _tripCell(Expedition e) {
     final now = DateTime.now();
@@ -1573,130 +1571,66 @@ class _AmountDialogState extends State<_AmountDialog> {
   @override
   Widget build(BuildContext context) {
     final over = _typed > widget.max;
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-      child: SizedBox(
-        width: 320,
-        child: uiCard(
-          padding: const EdgeInsets.all(16),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  widget.title,
-                  textAlign: TextAlign.center,
-                  style: Ui.title(size: 15).copyWith(color: UiPalette.text),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _text,
-                  autofocus: true,
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.done,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(9),
-                  ],
-                  textAlign: TextAlign.center,
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: (_) => _submit(),
-                  cursorColor: UiPalette.goldDeep,
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w400,
-                    color: UiPalette.text,
-                  ),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.55),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: vr(12),
-                      borderSide: const BorderSide(
-                        color: UiPalette.tan,
-                        width: 1.5,
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: vr(12),
-                      borderSide: const BorderSide(
-                        color: UiPalette.goldDeep,
-                        width: 2,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  over
-                      ? 'The transport takes at most ${widget.max} — that is what '
-                            'will be set.'
-                      : 'Up to ${widget.max} per trip.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w400,
-                    color: over ? UiPalette.warn : UiPalette.textSoft,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TileButton(
-                        'Min',
-                        height: 34,
-                        onTap: () => _set(1),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TileButton(
-                        'Half',
-                        height: 34,
-                        onTap: () =>
-                            _set((widget.max / 2).floor().clamp(1, widget.max)),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TileButton(
-                        'Max',
-                        height: 34,
-                        onTap: () => _set(widget.max),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TileButton(
-                        'Cancel',
-                        height: 38,
-                        onTap: () => Navigator.pop(context),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: GoldButton(
-                        'Set',
-                        height: 38,
-                        onTap: _submit,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+    // The kit's one dialog shell (UI pass 2026-12-24): the light 55 % white
+    // field under near-white digits it had before measured about 1.6:1.
+    return kitDialogShell(
+      context: context,
+      title: widget.title,
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KitField(
+            controller: _text,
+            autofocus: true,
+            center: true,
+            fontSize: 24,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(9),
+            ],
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _submit(),
           ),
-        ),
+          const SizedBox(height: UiSpace.s),
+          Text(
+            over
+                ? 'The transport takes at most ${widget.max} — that is what '
+                      'will be set.'
+                : 'Up to ${widget.max} per trip.',
+            textAlign: TextAlign.center,
+            style: Ui.label(
+              size: 12,
+            ).copyWith(color: over ? UiPalette.warn : UiPalette.textSoft),
+          ),
+          const SizedBox(height: UiSpace.m),
+          Row(
+            children: [
+              Expanded(child: TileButton('Min', onTap: () => _set(1))),
+              const SizedBox(width: UiSpace.m),
+              Expanded(
+                child: TileButton(
+                  'Half',
+                  onTap: () =>
+                      _set((widget.max / 2).floor().clamp(1, widget.max)),
+                ),
+              ),
+              const SizedBox(width: UiSpace.m),
+              Expanded(child: TileButton('Max', onTap: () => _set(widget.max))),
+            ],
+          ),
+        ],
+      ),
+      actions: Row(
+        children: [
+          Expanded(
+            child: TileButton('Cancel', onTap: () => Navigator.pop(context)),
+          ),
+          const SizedBox(width: UiSpace.m),
+          Expanded(child: GoldButton('Set', onTap: _submit)),
+        ],
       ),
     );
   }
@@ -1729,78 +1663,26 @@ class _NameDialogState extends State<_NameDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => Dialog(
-    backgroundColor: Colors.transparent,
-    elevation: 0,
-    insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-    child: SizedBox(
-      width: 320,
-      child: uiCard(
-        padding: const EdgeInsets.all(16),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Save this transport',
-                textAlign: TextAlign.center,
-                style: Ui.title(size: 15).copyWith(color: UiPalette.text),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _text,
-                autofocus: true,
-                maxLength: 24,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _submit(),
-                cursorColor: UiPalette.goldDeep,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w400,
-                  color: UiPalette.text,
-                ),
-                decoration: InputDecoration(
-                  isDense: true,
-                  filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.55),
-                  hintText: 'Name it',
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: vr(12),
-                    borderSide: const BorderSide(
-                      color: UiPalette.tan,
-                      width: 1.5,
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: vr(12),
-                    borderSide: const BorderSide(
-                      color: UiPalette.goldDeep,
-                      width: 2,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: TileButton(
-                      'Cancel',
-                      height: 38,
-                      onTap: () => Navigator.pop(context),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: GoldButton('Save', height: 38, onTap: _submit),
-                  ),
-                ],
-              ),
-            ],
-          ),
+  Widget build(BuildContext context) => kitDialogShell(
+    context: context,
+    title: 'Save this transport',
+    body: KitField(
+      controller: _text,
+      autofocus: true,
+      maxLength: 24,
+      fontSize: 15,
+      hint: 'Name it',
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => _submit(),
+    ),
+    actions: Row(
+      children: [
+        Expanded(
+          child: TileButton('Cancel', onTap: () => Navigator.pop(context)),
         ),
-      ),
+        const SizedBox(width: UiSpace.m),
+        Expanded(child: GoldButton('Save', onTap: _submit)),
+      ],
     ),
   );
 }

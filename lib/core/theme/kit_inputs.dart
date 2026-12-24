@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/services.dart' show TextInputFormatter;
 
 import '../theme/ui_theme.dart';
 import '../ui/feel.dart';
@@ -29,6 +30,24 @@ class KitField extends StatelessWidget {
   /// A glyph at the left (a magnifier for a search box).
   final IconData? leading;
 
+  /// A control at the right (a show-password eye, a clear button).
+  final Widget? trailing;
+
+  /// Number fields, passwords, a field that keeps its own focus.
+  final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
+  final FocusNode? focusNode;
+  final bool obscureText;
+  final bool enabled;
+  final Iterable<String>? autofillHints;
+
+  /// A number field (a stepper's amount): the value face instead of the label
+  /// face, so the digits match every other figure.
+  final bool numeric;
+
+  /// Side room inside the well; a stepper's narrow slot uses less.
+  final double padX;
+
   const KitField({
     super.key,
     required this.controller,
@@ -43,12 +62,21 @@ class KitField extends StatelessWidget {
     this.center = false,
     this.textInputAction,
     this.leading,
+    this.trailing,
+    this.keyboardType,
+    this.inputFormatters,
+    this.focusNode,
+    this.obscureText = false,
+    this.enabled = true,
+    this.autofillHints,
+    this.numeric = false,
+    this.padX = 12,
   });
 
   @override
   Widget build(BuildContext context) => Container(
     height: height,
-    padding: const EdgeInsets.symmetric(horizontal: 12),
+    padding: EdgeInsets.symmetric(horizontal: padX),
     decoration: BoxDecoration(
       color: UiPalette.tan.withValues(alpha: 0.18),
       borderRadius: vr(12),
@@ -62,14 +90,21 @@ class KitField extends StatelessWidget {
         Expanded(
           child: TextField(
             controller: controller,
+            focusNode: focusNode,
             autofocus: autofocus,
+            enabled: enabled,
+            keyboardType: keyboardType,
+            inputFormatters: inputFormatters,
+            obscureText: obscureText,
+            autofillHints: autofillHints,
             maxLength: maxLength,
-            maxLines: maxLines,
+            maxLines: obscureText ? 1 : maxLines,
             textAlign: center ? TextAlign.center : TextAlign.start,
             textInputAction: textInputAction,
             onChanged: onChanged,
             onSubmitted: onSubmitted,
-            style: Ui.label(size: fontSize).copyWith(color: UiPalette.text),
+            style: (numeric ? Ui.value(size: fontSize) : Ui.label(size: fontSize))
+                .copyWith(color: UiPalette.text),
             cursorColor: UiPalette.accent,
             decoration: InputDecoration(
               isDense: true,
@@ -84,9 +119,99 @@ class KitField extends StatelessWidget {
             ),
           ),
         ),
+        if (trailing != null) ...[const SizedBox(width: 6), trailing!],
       ],
     ),
   );
+}
+
+/// THE slider (UI pass 2026-12-24): a gold track and a square gold thumb with
+/// a dark rim — the pixel look of every other control — in a box at least
+/// [UiTouch.minLow] tall, since a slider's gesture area IS its render box.
+/// Null [onChanged] = dead (greyed track, same height).
+class KitSlider extends StatelessWidget {
+  final double value;
+  final double min;
+  final double max;
+  final ValueChanged<double>? onChanged;
+  final ValueChanged<double>? onChangeEnd;
+  final double height;
+
+  const KitSlider({
+    super.key,
+    required this.value,
+    this.min = 0,
+    this.max = 1,
+    required this.onChanged,
+    this.onChangeEnd,
+    this.height = UiTouch.minLow,
+  });
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    child: SliderTheme(
+      data: SliderThemeData(
+        trackHeight: 5,
+        activeTrackColor: UiPalette.gold,
+        inactiveTrackColor: UiPalette.tan.withValues(alpha: 0.28),
+        disabledActiveTrackColor: UiPalette.tan.withValues(alpha: 0.28),
+        disabledInactiveTrackColor: UiPalette.tan.withValues(alpha: 0.28),
+        thumbColor: UiPalette.gold,
+        disabledThumbColor: UiPalette.tan,
+        overlayShape: SliderComponentShape.noOverlay,
+        thumbShape: const _KitThumb(),
+        trackShape: const RectangularSliderTrackShape(),
+      ),
+      child: Slider(
+        value: value.clamp(min, max),
+        min: min,
+        max: max,
+        onChanged: onChanged,
+        onChangeEnd: onChangeEnd,
+      ),
+    ),
+  );
+}
+
+/// A square thumb with a dark rim and a lit top edge.
+class _KitThumb extends SliderComponentShape {
+  const _KitThumb();
+
+  static const double _s = 16;
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
+      const Size(_s, _s);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    final c = context.canvas;
+    final r = Rect.fromCenter(center: center, width: _s, height: _s);
+    c.drawRect(r.inflate(2), Paint()..color = UiPalette.tanShadow);
+    final fill = ColorTween(
+      begin: sliderTheme.disabledThumbColor,
+      end: sliderTheme.thumbColor,
+    ).evaluate(enableAnimation)!;
+    c.drawRect(r, Paint()..color = fill);
+    c.drawRect(
+      Rect.fromLTWH(r.left, r.top, r.width, 3),
+      Paint()..color = const Color(0x55FFFFFF),
+    );
+  }
 }
 
 /// The one loading spinner: gold, thin.
@@ -228,8 +353,12 @@ class KitSegment extends StatelessWidget {
           if (!selected) Feel.sfx(Sfx.uiTab);
           onTap();
         },
+        // [height] is a floor: larger text grows the tile instead of
+        // overflowing it (UI pass 2026-12-24).
         child: Container(
-          height: height,
+          constraints: height == null
+              ? null
+              : BoxConstraints(minHeight: height!),
           alignment: Alignment.center,
           padding: EdgeInsets.symmetric(horizontal: stacked ? 4 : 12),
           decoration: selected ? selectedTab() : menuButton(),

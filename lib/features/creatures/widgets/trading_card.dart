@@ -204,18 +204,13 @@ class TradingCard extends StatelessWidget {
                                 Row(
                                   children: [
                                     Expanded(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment: Alignment.centerLeft,
-                                        child: Text(
-                                          c.displayName,
-                                          maxLines: 1,
-                                          style: Ui.title(size: 19 * s)
-                                              .copyWith(
-                                                color: Colors.white,
-                                                shadows: _edge,
-                                              ),
-                                        ),
+                                      child: FitText(
+                                        c.displayName,
+                                        style: Ui.title(size: 19 * s)
+                                            .copyWith(
+                                              color: Colors.white,
+                                              shadows: _edge,
+                                            ),
                                       ),
                                     ),
                                     SizedBox(width: 4 * s),

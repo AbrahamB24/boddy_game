@@ -160,6 +160,7 @@ class _WorkScreenState extends State<WorkScreen> {
       !c.isHealing &&
       !_creatures.isBreeding(c.id) &&
       !_creatures.isOnExpedition(c.id) &&
+      !_creatures.isBoxed(c.id) &&
       !c.isTraining &&
       !c.isQueuedForTraining;
 
@@ -174,6 +175,9 @@ class _WorkScreenState extends State<WorkScreen> {
                 width: 60, color: full ? UiPalette.warn : UiPalette.gold)),
         _stat('$free', 'free rooms', warn: full),
         _stat('$used', 'monsters'),
+        // The box (2026-12-24): monsters over the capacity wait there, unable to
+        // fight or work, until a house is built or someone is released.
+        if (used > cap) _stat('${used - cap}', 'in box', warn: true),
       ],
       button: GoldButton(
         'Build a house',

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
 
 import '../theme/ui_kit.dart';
+import '../theme/ui_theme.dart';
+import '../theme/voxel_icons.dart';
 import 'game_text.dart';
 
 /// A scrolling area that SAYS when there is more (user 2026-09-22, the fight
@@ -111,7 +113,9 @@ class _ScrollCueState extends State<ScrollCue> {
             top: vertical ? null : 0,
             bottom: vertical ? 0 : 0,
             child: Center(
-              child: GestureDetector(
+              // A 44 px hit area around the small tab (UI pass 2026-12-24).
+              child: KitHitBox(
+                child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: _next,
                 child: Container(
@@ -125,15 +129,27 @@ class _ScrollCueState extends State<ScrollCue> {
                     depth: 2,
                     notch: 1,
                   ),
-                  child: Text(
-                    vertical ? '▾ more' : '▸',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w400,
-                      color: UiPalette.ink,
-                    ),
+                  // A pixel chevron: Jersey 15 has no ▾/▸ glyph, both drew
+                  // as an empty box (UI pass 2026-12-24).
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      PixelIcon(
+                        vertical ? Icons.expand_more : Icons.chevron_right,
+                        size: 12,
+                        color: UiPalette.ink,
+                      ),
+                      if (vertical) ...[
+                        const SizedBox(width: 3),
+                        Text(
+                          'more',
+                          style: Ui.label(size: 11).copyWith(color: UiPalette.ink),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
+              ),
               ),
             ),
           ),

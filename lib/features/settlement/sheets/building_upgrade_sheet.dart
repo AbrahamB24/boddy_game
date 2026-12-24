@@ -294,7 +294,7 @@ class _BuildingUpgradeSheet extends StatelessWidget {
       if (role.resource == WorkshopRole.kStorageRoom) {
         row(
           workshopRoleEmoji(role.resource),
-          '${workshopRoleName(role.resource)} ${role.stat.label}',
+          _roleLabel(workshopRoleName(role.resource), role.stat.label),
           '$slots slot${slots == 1 ? '' : 's'}',
         );
         continue;
@@ -302,7 +302,7 @@ class _BuildingUpgradeSheet extends StatelessWidget {
       if (workshopRoleFeedsSystem(role.resource)) {
         row(
           workshopRoleEmoji(role.resource),
-          '${workshopRoleName(role.resource)} ${role.stat.label}',
+          _roleLabel(workshopRoleName(role.resource), role.stat.label),
           '$slots slot${slots == 1 ? '' : 's'}',
         );
         continue;
@@ -319,7 +319,7 @@ class _BuildingUpgradeSheet extends StatelessWidget {
       // stat, not an assumption about one that doesn't exist.
       row(
         _resEmoji(role.resource),
-        '${_resName(role.resource)} ${role.stat.label}',
+        _roleLabel(_resName(role.resource), role.stat.label),
         '$slots slot${slots == 1 ? '' : 's'}',
         subtitle:
             '${_trimRate(role.mult * role.levelScale(maxLevel))}'
@@ -396,7 +396,10 @@ class _BuildingUpgradeSheet extends StatelessWidget {
                     Expanded(
                       child: Text(
                         def.name,
-                        style: Ui.title(size: 15).copyWith(color: _ink),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        // Dialog title size (design system §4).
+                        style: Ui.title(size: 18).copyWith(color: _ink),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -406,6 +409,9 @@ class _BuildingUpgradeSheet extends StatelessWidget {
                         size: 22,
                       ).copyWith(color: _accent, fontWeight: FontWeight.w400),
                     ),
+                    // Room for the corner ✕, which sat on the level number
+                    // (UI pass 2026-12-24).
+                    const SizedBox(width: 40),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -431,3 +437,10 @@ class _BuildingUpgradeSheet extends StatelessWidget {
     );
   }
 }
+
+/// "Wood Gathering", but "Crafting" once where the role and its stat share a
+/// name — it read "Crafting Crafting" (UI pass 2026-12-24).
+String _roleLabel(String? name, String stat) =>
+    name == null || name.toLowerCase() == stat.toLowerCase()
+    ? (name ?? stat)
+    : '$name $stat';

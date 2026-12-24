@@ -1,11 +1,11 @@
 {
-    "name": "Bøddy Game",
-    "short_name": "Bøddy",
+    "name": "Kingdom of the Wild",
+    "short_name": "Kingdom Wild",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#6E402F",
     "theme_color": "#6E402F",
-    "description": "Bøddy Game - settlement and creature game.",
+    "description": "Kingdom of the Wild - settlement and creature game.",
     "orientation": "landscape",
     "prefer_related_applications": false,
     "icons": [

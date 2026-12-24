@@ -4,8 +4,6 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../../core/theme/ui_theme.dart';
 import '../../core/theme/ui_kit.dart';
-import '../../core/theme/strategy_theme.dart'
-    show chunkyDecoration, strategyDarken;
 import '../../core/ui/snack.dart';
 import '../common/widgets/filter_pills.dart';
 import '../settlement/settlement_controller.dart';
@@ -305,13 +303,20 @@ class _TeamsScreenState extends State<TeamsScreen> {
             ),
           ),
           const SizedBox(width: 12),
+          // Kit buttons (UI pass 2026-12-24): the hand-made pills wrote "✕"
+          // in a glyph the pixel face does not have.
           team.isActive
-              ? _miniBtn('Active', () => _ctrl.activateTeam(null))
-              : _miniBtn('Use', () => _ctrl.activateTeam(team), active: true),
+              ? TileButton('Active', onTap: () => _ctrl.activateTeam(null))
+              : GoldButton('Use', onTap: () => _ctrl.activateTeam(team)),
           const SizedBox(width: 6),
-          _miniBtn('Edit', () => _editTeam(team)),
+          TileButton('Edit', onTap: () => _editTeam(team)),
           const SizedBox(width: 6),
-          _miniBtn('✕', () => _confirmDelete(team), danger: true),
+          GlyphButton(
+            Icons.delete_outline,
+            danger: true,
+            tooltip: 'Delete team',
+            onTap: () => _confirmDelete(team),
+          ),
         ],
       ),
     );
@@ -421,47 +426,6 @@ class _TeamsScreenState extends State<TeamsScreen> {
     if (err != null) return err;
     return _ctrl.renameTeam(team, d.name);
   }
-
-  /// A row button: amber for the main one, the warning colour for Delete,
-  /// raised cream for the rest.
-  Widget _miniBtn(
-    String label,
-    VoidCallback onTap, {
-    bool danger = false,
-    bool active = false,
-  }) => Pressable(
-    onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-      decoration: danger
-          ? chunkyDecoration(
-              fill: UiPalette.warn,
-              deep: strategyDarken(UiPalette.warn, 0.35),
-              radius: 10,
-              shadowOffset: 2,
-            )
-          : active
-          ? chunkyDecoration(
-              fill: UiPalette.gold,
-              deep: UiPalette.tanShadow,
-              radius: 10,
-              shadowOffset: 2,
-            )
-          : raisedTile(radius: 10),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w400,
-          color: danger
-              ? UiPalette.paperTop
-              : active
-              ? UiPalette.ink
-              : UiPalette.text,
-        ),
-      ),
-    ),
-  );
 }
 
 class _TeamDraft {

@@ -73,7 +73,11 @@ class _FriendsPaneState extends State<FriendsPane> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _ctrl,
-    builder: (context, _) {
+    builder: (context, _) => LayoutBuilder(builder: (context, box) {
+      // A narrow pane (a 568-667 px phone) puts Activity UNDER the list: as a
+      // side column it was ~90 px wide and broke its words letter by letter
+      // (UI pass 2026-12-24).
+      final narrow = box.maxWidth < 420;
       final incoming = _ctrl.incomingRequests;
       final outgoing = _ctrl.outgoingRequests;
       final friends = _ctrl.friends;
@@ -106,6 +110,11 @@ class _FriendsPaneState extends State<FriendsPane> {
             socialHint('No friends yet — search for a username above.'),
           for (final f in friends) _friendRow(f),
           for (final f in outgoing) _outgoingRow(f),
+          if (narrow) ...[
+            const SizedBox(height: 14),
+            SizedBox(height: 170, child: FriendActivityCard(ctrl: _ctrl)),
+            const SizedBox(height: 8),
+          ],
         ],
       );
       return Padding(
@@ -114,12 +123,14 @@ class _FriendsPaneState extends State<FriendsPane> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(flex: 3, child: list),
-            const SizedBox(width: 14),
-            Expanded(flex: 2, child: Padding(padding: const EdgeInsets.only(bottom: 4), child: FriendActivityCard(ctrl: _ctrl))),
+            if (!narrow) ...[
+              const SizedBox(width: 14),
+              Expanded(flex: 2, child: Padding(padding: const EdgeInsets.only(bottom: 4), child: FriendActivityCard(ctrl: _ctrl))),
+            ],
           ],
         ),
       );
-    },
+    }),
   );
 
   Widget _searchBox() => KitField(

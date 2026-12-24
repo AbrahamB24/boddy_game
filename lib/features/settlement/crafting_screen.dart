@@ -170,7 +170,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
             ? Center(
                 child: Text(
                   'Nothing can be crafted yet.',
-                  style: Ui.dim(size: 12).copyWith(color: Colors.white70),
+                  style: Ui.dim(size: 12).copyWith(color: UiPalette.textFaint),
                 ),
               )
             // The rail and the list are two halves of the same picker (user
@@ -182,20 +182,31 @@ class _CraftingScreenState extends State<CraftingScreen> {
             // [pageCard] here.)
             : Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(width: 74, child: _rail(groups, group!)),
-                    const SizedBox(width: 10),
-                    SizedBox(width: 318, child: _list(group, recipes, def)),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: zoneBox(
-                        padding: EdgeInsets.zero,
-                        child: _detail(def, crafters),
+                // The list takes a share of the width on a narrow phone, so the
+                // recipe detail keeps room for its ingredients and button (UI
+                // pass 2026-12-24: at 568 px the detail was a 90-px sliver).
+                child: LayoutBuilder(
+                  builder: (context, c) => Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(width: 74, child: _rail(groups, group!)),
+                      const SizedBox(width: 10),
+                      SizedBox(
+                        width: ((c.maxWidth - 98) * 0.44).clamp(170.0, 318.0),
+                        child: _list(group, recipes, def),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: zoneBox(
+                          padding: EdgeInsets.zero,
+                          child: LayoutBuilder(
+                            builder: (context, dc) =>
+                                _detail(def, crafters, narrow: dc.maxWidth < 330),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
       );
@@ -388,7 +399,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
   );
 
   // ── The chosen recipe ─────────────────────────────────────────────────
-  Widget _detail(ItemDef def, int crafters) {
+  Widget _detail(ItemDef def, int crafters, {bool narrow = false}) {
     final stock = _stock;
     final can = craftableCount(def, _era, stock);
     final room = _room;
@@ -402,7 +413,9 @@ class _CraftingScreenState extends State<CraftingScreen> {
     final one = craftCostFor(def, _era, stock, 1);
     final total = craftCostFor(def, _era, stock, qty);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      padding: narrow
+          ? const EdgeInsets.fromLTRB(10, 10, 10, 8)
+          : const EdgeInsets.fromLTRB(16, 14, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -414,8 +427,8 @@ class _CraftingScreenState extends State<CraftingScreen> {
                   Row(
                     children: [
                       Container(
-                        width: 58,
-                        height: 58,
+                        width: narrow ? 44 : 58,
+                        height: narrow ? 44 : 58,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: UiPalette.tan.withValues(alpha: 0.18),
@@ -423,10 +436,10 @@ class _CraftingScreenState extends State<CraftingScreen> {
                         ),
                         child: Text(
                           def.emoji,
-                          style: const TextStyle(fontSize: 32),
+                          style: TextStyle(fontSize: narrow ? 24 : 32),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      SizedBox(width: narrow ? 8 : 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -489,34 +502,43 @@ class _CraftingScreenState extends State<CraftingScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      _stepper(qty, room),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          total.isEmpty
-                              ? 'free'
-                              : '${qty > 1 ? '×$qty ' : ''}costs '
-                                    '${total.entries.map((e) => '${resourceEmoji(e.key)} ${_n(e.value)}').join(' · ')}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Ui.dim(size: 11).copyWith(color: _inkSoft),
-                        ),
-                      ),
-                      GoldButton(
-                        room < 1
-                            ? 'Line full'
-                            : (qty > 1 ? 'Craft ×$qty' : 'Craft'),
-                        height: 38,
-                        fontSize: 14,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        onTap: room < 1 || _busy
-                            ? null
-                            : () => _craft(def, qty),
-                      ),
-                    ],
-                  ),
+                  // Narrow: the button goes under the stepper, full width.
+                  () {
+                    final cost = Text(
+                      total.isEmpty
+                          ? 'free'
+                          : '${qty > 1 ? '×$qty ' : ''}costs '
+                                '${total.entries.map((e) => '${resourceEmoji(e.key)} ${_n(e.value)}').join(' · ')}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Ui.dim(size: 11).copyWith(color: _inkSoft),
+                    );
+                    final button = GoldButton(
+                      room < 1
+                          ? 'Line full'
+                          : (qty > 1 ? 'Craft ×$qty' : 'Craft'),
+                      height: 38,
+                      fontSize: 14,
+                      expand: narrow,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      onTap: room < 1 || _busy
+                          ? null
+                          : () => _craft(def, qty),
+                    );
+                    final stepRow = Row(
+                      children: [
+                        _stepper(qty, room),
+                        const SizedBox(width: 8),
+                        Expanded(child: cost),
+                        if (!narrow) button,
+                      ],
+                    );
+                    if (!narrow) return stepRow;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [stepRow, const SizedBox(height: 8), button],
+                    );
+                  }(),
                 ],
               ),
             ),
@@ -526,7 +548,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
             margin: const EdgeInsets.only(top: 8, bottom: 8),
             color: UiPalette.tan.withValues(alpha: 0.4),
           ),
-          _benchArea(crafters),
+          _benchArea(crafters, narrow: narrow),
         ],
       ),
     );
@@ -807,7 +829,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
   }
 
   // ── The benches and the line, pinned under the recipe ─────────────────
-  Widget _benchArea(int crafters) {
+  Widget _benchArea(int crafters, {bool narrow = false}) {
     final active = _ctrl.activeCraftJobs;
     final queued = _ctrl.queuedCraftJobs;
     final cap = _ctrl.craftQueueCapacity;
@@ -815,9 +837,11 @@ class _CraftingScreenState extends State<CraftingScreen> {
 
     final warning = crafters == 0
         ? Container(
-            height: 34,
+            height: narrow ? null : 34,
             margin: EdgeInsets.only(bottom: active.isEmpty ? 0 : 8),
-            padding: const EdgeInsets.only(left: 10, right: 4),
+            padding: narrow
+                ? const EdgeInsets.all(6)
+                : const EdgeInsets.only(left: 10, right: 4),
             decoration: BoxDecoration(
               color: UiPalette.warn.withValues(alpha: 0.12),
               borderRadius: vr(10),
@@ -825,14 +849,19 @@ class _CraftingScreenState extends State<CraftingScreen> {
                 color: UiPalette.warn.withValues(alpha: 0.6),
               ),
             ),
-            child: Row(
+            child: Flex(
+              // Narrow: the words over the button, not squeezed beside it.
+              direction: narrow ? Axis.vertical : Axis.horizontal,
+              crossAxisAlignment: narrow
+                  ? CrossAxisAlignment.stretch
+                  : CrossAxisAlignment.center,
               children: [
-                Expanded(
-                  child: Text(
+                (narrow ? (Widget w) => w : (Widget w) => Expanded(child: w))(
+                  Text(
                     active.isEmpty
                         ? 'Nobody is at the benches — post a monster in the Workshop.'
                         : 'Nobody is at the benches — nothing moves.',
-                    maxLines: 1,
+                    maxLines: narrow ? 3 : 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 11,
@@ -841,6 +870,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
                     ),
                   ),
                 ),
+                if (narrow) const SizedBox(height: 6),
                 TileButton(
                   'Open Work',
                   icon: Icons.groups,

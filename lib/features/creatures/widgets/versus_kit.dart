@@ -42,7 +42,11 @@ class VersusFan extends StatelessWidget {
     final n = cards.length;
     // Fewer tilt steps when there are many, so six cards still fit a row.
     final step = n <= 3 ? 0.07 : 0.035;
-    return Row(
+    // Six cards are ~470 px wide: on a small phone the whole fan scales down
+    // as one instead of running off the page (UI pass 2026-12-24).
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -61,6 +65,7 @@ class VersusFan extends StatelessWidget {
             ),
           ),
       ],
+      ),
     );
   }
 }

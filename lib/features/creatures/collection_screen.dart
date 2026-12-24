@@ -832,7 +832,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(width: 46, child: _elementRail()),
+        // Its own width: one column, or two on a low phone.
+        _elementRail(),
         const SizedBox(width: 10),
         Expanded(
           // Cards scroll up to the hairline under the title: the viewport's

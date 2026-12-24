@@ -293,10 +293,7 @@ class _HatcheryPaneState extends State<HatcheryPane> {
     for (final job in ready) {
       // Checked per egg, not once: each hatchling takes a slot, so the nest can
       // fill up halfway through.
-      if (_creatures.housingFull) {
-        blocked = true;
-        break;
-      }
+      // A full settlement no longer blocks hatching: the hatchling goes into the box.
       final baby = await _breeding.hatch(job);
       if (baby != null) names.add(baby.displayName);
     }
@@ -322,12 +319,7 @@ class _HatcheryPaneState extends State<HatcheryPane> {
   }
 
   Future<void> _hatch(BreedingJob job) async {
-    // A hatchling needs a housing slot — keep the egg pending if full.
-    if (_creatures.housingFull) {
-      Feel.deny();
-      context.snack('Settlement full — build more housing before hatching.');
-      return;
-    }
+    // A full settlement no longer blocks hatching (2026-12-24): into the box it goes.
     setState(() => _busy = true);
     final baby = await _breeding.hatch(job);
     if (!mounted) return;
@@ -465,16 +457,18 @@ class _HatcheryPaneState extends State<HatcheryPane> {
                 children: [
                   // The type filter down the left edge, as on every list page.
                   if (widget.filter != null) ...[
-                    SizedBox(
-                      width: 46,
-                      child: ElementRail(
-                        selected: widget.filter!.elements,
-                        onToggle: widget.filter!.toggleElement,
-                      ),
+                    // Its own width: one column, or two on a low phone.
+                    ElementRail(
+                      selected: widget.filter!.elements,
+                      onToggle: widget.filter!.toggleElement,
                     ),
                     const SizedBox(width: 10),
                   ],
-                  SizedBox(width: 320, child: _bagList(eggs, chosen)),
+                  // A share of the width on a narrow phone (UI pass 2026-12-24).
+                  SizedBox(
+                    width: (MediaQuery.sizeOf(context).width * 0.45).clamp(220.0, 320.0),
+                    child: _bagList(eggs, chosen),
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: chosen == null
@@ -568,10 +562,8 @@ class _HatcheryPaneState extends State<HatcheryPane> {
           SizedBox(
             width: 130,
             child: _goldButton(
-              _creatures.housingFull
-                  ? 'Settlement full'
-                  : 'Hatch all ${ready.length}',
-              _busy || _creatures.housingFull ? null : _hatchAll,
+              'Hatch all ${ready.length}',
+              _busy ? null : _hatchAll,
               size: 15,
             ),
           ),
@@ -601,8 +593,8 @@ class _HatcheryPaneState extends State<HatcheryPane> {
           width: 74,
           height: 32,
           child: _goldButton(
-            _creatures.housingFull ? 'House full' : 'Hatch',
-            _busy || _creatures.housingFull ? null : () => _hatch(job),
+            'Hatch',
+            _busy ? null : () => _hatch(job),
             size: 14,
           ),
         )
@@ -855,11 +847,22 @@ class _HatcheryPaneState extends State<HatcheryPane> {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
       decoration: raisedTile(radius: 14),
-      child: Row(
+      // The egg column gives way on a small phone (UI pass 2026-12-24: 150
+      // fixed ran 7 px past a 568 px screen's panel); its facts already
+      // scale down inside it.
+      child: LayoutBuilder(
+        builder: (context, box) {
+        final eggW = (box.maxWidth * 0.45).clamp(110.0, 150.0);
+        // Too narrow for the "genes unknown" note (568 px: it broke into one
+        // word per line) — the "?" power under the egg already says it.
+        final showGenes =
+            job.hasChildGenes || box.maxWidth - eggW - 14 >= 100;
+        return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           SizedBox(
-            width: 150,
+            width: eggW,
             child: Column(
               children: [
                 // The facts take what is left above the button and shrink
@@ -938,9 +941,13 @@ class _HatcheryPaneState extends State<HatcheryPane> {
               ],
             ),
           ),
-          const SizedBox(width: 14),
-          Expanded(child: _geneGrid(job)),
+          if (showGenes) ...[
+            const SizedBox(width: 14),
+            Expanded(child: _geneGrid(job)),
+          ],
         ],
+      );
+        },
       ),
     );
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/ui_layout.dart';
 import 'feel.dart';
 import 'motion.dart';
 
@@ -89,7 +90,12 @@ class _PressableState extends State<Pressable> {
   @override
   Widget build(BuildContext context) {
     final active = widget.onTap != null;
-    return GestureDetector(
+    // Every pressable thing answers a finger at least 44 px square (UI pass
+    // 2026-12-24), without growing: [KitHitBox] clamps a near miss onto the
+    // plate where the surrounding layout leaves the room.
+    return KitHitBox(
+      minSize: active ? UiTouch.min : 0,
+      child: GestureDetector(
       behavior: widget.behavior,
       onTapDown: active
           ? (d) {
@@ -146,6 +152,7 @@ class _PressableState extends State<Pressable> {
           ],
         ),
         ),
+      ),
       ),
     );
   }

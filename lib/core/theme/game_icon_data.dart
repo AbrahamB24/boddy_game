@@ -279,4 +279,16 @@ const Map<String, String> kEmojiToIcon = {
   '\u{1F4D6}': 'book', // book
   '\u{1F6E1}': 'shield', // shield
   '\u{1F465}': 'groups', // groups
+  '\u{2192}': 'right', // right
+  '\u{2190}': 'left', // left
+  '\u{2191}': 'up', // up
+  '\u{2193}': 'down', // down
+  '\u{25B8}': 'right', // right
+  '\u{25BE}': 'down', // down
+  '\u{25B2}': 'caretUp', // caretUp
+  '\u{25BC}': 'caretDown', // caretDown
+  '\u{2713}': 'check', // check
+  '\u{2715}': 'x', // x
+  '\u{2605}': 'star', // star
+  '\u{21BB}': 'refresh', // refresh
 };

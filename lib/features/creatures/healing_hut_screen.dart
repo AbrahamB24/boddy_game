@@ -344,7 +344,10 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
   // as smaller trading cards below.
 
   // Low enough that the whole page fits without scrolling on a phone.
-  static const double _kMinHeight = 330;
+  // 285 (UI pass 2026-12-24, was 330): the least at which a wounded card
+  // (90 px) + its foot, the label and the bed strip still fit — at 330 a
+  // 568x320 phone hid the whole bed strip below the fold.
+  static const double _kMinHeight = 285;
   static const double _cardAspect = 0.7;
 
   Widget _body(
