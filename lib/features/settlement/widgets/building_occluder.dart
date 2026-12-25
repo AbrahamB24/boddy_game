@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import '../data/iso_grid.dart' show viewFootprint, worldToView;
 import 'road_walkers.dart';
 
 /// The depth map a model with walkways ships beside its picture
@@ -39,8 +40,9 @@ class BuildingOccluder extends StatefulWidget {
   /// is the depth map's aspect: the map is framed exactly like the picture.
   final double left, bottom, width;
 
-  /// The placed footprint.
-  final int gridX, gridY, gridW, gridH;
+  /// The placed footprint: [gridW] x [gridH] as the picture is drawn (turned
+  /// with the view), [worldW] x [worldH] as it is saved.
+  final int gridX, gridY, gridW, gridH, worldW, worldH;
 
   final RoadWalker walker;
   final RoadWalkers walkers;
@@ -58,6 +60,8 @@ class BuildingOccluder extends StatefulWidget {
     required this.gridY,
     required this.gridW,
     required this.gridH,
+    required this.worldW,
+    required this.worldH,
     required this.walker,
     required this.walkers,
     required this.child,
@@ -191,7 +195,12 @@ class _EraserPainter extends CustomPainter {
     ).intersect(art);
     if (box.isEmpty) return;
     final cells = (o.gridW + o.gridH).toDouble();
-    final s = (w.gx + 0.5 - o.gridX) + (w.gy + 0.5 - o.gridY) + _margin;
+    // The depth map is in the picture's own frame: on a turned map that is the
+    // VIEW frame, so both the feet and the footprint are turned into it first
+    // (a quarter turn changes nothing about W + H, only which corner is back).
+    final (fx, fy) = worldToView(w.gx + 0.5, w.gy + 0.5);
+    final (bx, by, _, _) = viewFootprint(o.gridX, o.gridY, o.worldW, o.worldH);
+    final s = (fx - bx) + (fy - by) + _margin;
     final t = 1 + (s / cells).clamp(0.0, 1.0) * 254;
     canvas.save();
     canvas.clipRect(box);

@@ -25,6 +25,7 @@ import '../models/legendary_math.dart';
 import '../models/saved_team.dart';
 import '../models/species_def.dart';
 import 'creature_defs_controller.dart';
+import 'creature_power.dart';
 import 'creature_service.dart';
 import 'healing_cost.dart';
 import 'saved_team_service.dart';
@@ -316,6 +317,7 @@ class CreaturesController extends ChangeNotifier {
   /// healing taking time (healing_cost.dart). Without this you could heal and
   /// fight with the same monster in the same breath.
   bool _isBattleReady(CreatureInstance c) =>
+      !isBoxed(c.id) &&
       !c.isKo &&
       !c.isHealing &&
       !c.isOnCooldown &&
@@ -355,6 +357,52 @@ class CreaturesController extends ChangeNotifier {
         .take(cap)
         .toList();
   }
+
+  // ── The Box (user 2026-12-24) ────────────────────────────────
+  // A full settlement no longer blocks catching or hatching: the surplus goes
+  // into the BOX. Who is in it is DERIVED, never stored: the monsters over the
+  // housing capacity, ranked so that the ones in use stay out — the active team,
+  // then posted workers, then those on a trip or breeding, then the strongest.
+  // Boxed monsters cannot fight or be posted; releasing one pays gold ([releaseGold]).
+  Set<String>? _boxCache;
+
+  @override
+  void notifyListeners() {
+    _boxCache = null;
+    super.notifyListeners();
+  }
+
+  /// Ids of the monsters currently in the box. Empty while the settlement is not
+  /// loaded (capacity unknown) — never box on a guess.
+  Set<String> get boxedIds => _boxCache ??= _computeBox();
+
+  bool isBoxed(String id) => boxedIds.contains(id);
+
+  int get boxCount => boxedIds.length;
+
+  Set<String> _computeBox() {
+    final settlement = SettlementController();
+    if (settlement.resources == null) return const {};
+    final cap = settlement.housingCapacity;
+    final housed = creatures
+        .where((c) => c.species?.rarity != CreatureRarity.legendary)
+        .toList();
+    if (housed.length <= cap) return const {};
+    return boxedIdsFor(
+      housed: housed,
+      capacity: cap,
+      teamIds: {...?activeTeam?.memberIds},
+      busy: (c) => isOnExpedition(c.id) || isBreeding(c.id),
+    );
+  }
+
+  /// Gold a released monster pays: [kReleaseGoldPerLevel] per level, ×(1 + rarity
+  /// step). Small on purpose — a faucet, not an income (docs/balancing.md).
+  static const double kReleaseGoldPerLevel = 0.5;
+  int releaseGold(CreatureInstance c) =>
+      (c.level * kReleaseGoldPerLevel * (1 + (c.species?.rarity.index ?? 0)))
+          .round()
+          .clamp(1, 100000);
 
   /// Whether the settlement can shelter another creature. Captured monsters
   /// ARE the population, so a full settlement blocks catching/hatching. The
@@ -653,12 +701,19 @@ class CreaturesController extends ChangeNotifier {
   Future<String?> release(CreatureInstance creature) async {
     final blocked = releaseBlocker(creature);
     if (blocked != null) return blocked;
+    final gold = releaseGold(creature);
     creatures.removeWhere((c) => c.id == creature.id);
     notifyListeners();
     try {
       await _svc.delete(creature.id);
     } catch (e) {
       debugPrint('[CreaturesController] release failed: $e');
+    }
+    // A released monster pays a little gold (2026-12-24, the box's other half).
+    try {
+      await SettlementController().grantResources({'gold': gold.toDouble()});
+    } catch (e) {
+      debugPrint('[CreaturesController] release gold failed: $e');
     }
     return null;
   }
@@ -690,13 +745,8 @@ class CreaturesController extends ChangeNotifier {
         wild.wildStatSlope == null) {
       return null;
     }
-    // Defensive capacity guard (the catch UI checks first, but never exceed
-    // housing even if it doesn't) — skipped for a forced ceremonial award.
-    if (!force &&
-        housingFull &&
-        kSpeciesDefs[speciesId]?.rarity != CreatureRarity.legendary) {
-      return null;
-    }
+    // No capacity guard any more (2026-12-24): a catch over capacity goes into
+    // the box instead of being refused.
     final caught = CreatureInstance(
       id: '',
       userId: userId,
@@ -1769,4 +1819,31 @@ class LevelUpResult {
     required this.toLevel,
     required this.statGains,
   });
+}
+
+/// WHO is in the box (pure, so it can be tested): the monsters over [capacity],
+/// ranked so the ones in use stay out — team first, then posted workers, then
+/// those on a trip or breeding ([busy]), then the strongest, id as tie-break.
+Set<String> boxedIdsFor({
+  required List<CreatureInstance> housed,
+  required int capacity,
+  required Set<String> teamIds,
+  required bool Function(CreatureInstance) busy,
+}) {
+  if (housed.length <= capacity) return const {};
+  int rank(CreatureInstance c) => teamIds.contains(c.id)
+      ? 0
+      : c.isAssigned
+      ? 1
+      : busy(c)
+      ? 2
+      : 3;
+  final sorted = [...housed]
+    ..sort((a, b) {
+      final byRank = rank(a).compareTo(rank(b));
+      if (byRank != 0) return byRank;
+      final byPower = totalPower(b).compareTo(totalPower(a));
+      return byPower != 0 ? byPower : a.id.compareTo(b.id);
+    });
+  return {for (final c in sorted.skip(capacity)) c.id};
 }

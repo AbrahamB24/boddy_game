@@ -29,13 +29,34 @@ class StarterProgress {
   /// Levels of those buildings, one entry per building (for the level ladder).
   final List<int> buildingLevels;
 
+  /// Highest level of each building TYPE ('small_wood_camp': 2 …), for the
+  /// "upgrade the woodcutter" goals of the opening.
+  final Map<String, int> maxLevelByType;
+
+  /// Road tiles laid (finished, not waiting in the Umbaumodus tray).
+  final int roads;
+
+  /// Monsters posted to work in any building right now (the Hospital counts).
+  final int workersPosted;
+
+  /// Of those, the ones NOT in the Hospital — the tutorial already posts one
+  /// there, so a goal about the first worker in a camp must not start done.
+  final int campWorkers;
+
   const StarterProgress({
     this.builtByType = const {},
     this.maxBuildingLevel = 1,
     this.battlesCleared = 0,
     this.monsters = 0,
     this.buildingLevels = const [],
+    this.maxLevelByType = const {},
+    this.roads = 0,
+    this.workersPosted = 0,
+    this.campWorkers = 0,
   });
+
+  /// Highest level of building type [typeId], 0 when none stands.
+  int levelOf(String typeId) => maxLevelByType[typeId] ?? 0;
 
   int get buildingsBuilt => builtByType.values.fold(0, (a, b) => a + b);
   int built(String typeId) => builtByType[typeId] ?? 0;
@@ -81,6 +102,76 @@ const int kStarterGoalsShown = 4;
 /// again, so each reward is roughly one to three of the buildings the goal asks
 /// for — enough to keep going, never enough to skip the production loop.
 final List<StarterGoal> kStarterGoals = [
+  // ── THE OPENING (user 2026-12-24: "zum Start zu wenig Ressourcen … fast
+  // alles, was ich mache, soll eine Aufgabe sein. Baue einen Holzfäller, baue
+  // ihn auf Level 2 …"). Small, quick goals that follow what a new player does
+  // next, paid in the STONE the next step costs: after the tutorial ~258 stone
+  // buy two camps and nothing more. Docs/balancing.md, "Starter-Ziele, dichter
+  // Anfang".
+  StarterGoal(
+    id: 'build_wood_camp',
+    title: "Build a Woodcutter's Camp",
+    target: 1,
+    measure: (p) => p.built('small_wood_camp'),
+    reward: {'wood': 60, 'stone': 80},
+  ),
+  StarterGoal(
+    id: 'build_stone_camp',
+    title: "Build a Stonemason's Camp",
+    target: 1,
+    measure: (p) => p.built('small_quarry'),
+    reward: {'wood': 60, 'stone': 80},
+  ),
+  StarterGoal(
+    id: 'build_fish_shop',
+    title: 'Build a Fish Shop',
+    target: 1,
+    measure: (p) => p.built('fish_shop'),
+    reward: {'wood': 60, 'stone': 80},
+  ),
+  StarterGoal(
+    id: 'roads_10',
+    title: 'Lay 10 road tiles',
+    target: 10,
+    measure: (p) => p.roads,
+    reward: {'wood': 30, 'stone': 40},
+  ),
+  StarterGoal(
+    id: 'first_worker',
+    title: 'Put a monster to work in a camp or shop',
+    target: 1,
+    measure: (p) => p.campWorkers,
+    reward: {'wood': 40, 'stone': 50, 'gold': 5},
+  ),
+  StarterGoal(
+    id: 'wood_camp_l2',
+    title: "Upgrade the Woodcutter's Camp to level 2",
+    target: 2,
+    measure: (p) => p.levelOf('small_wood_camp'),
+    reward: {'wood': 120, 'stone': 120},
+  ),
+  StarterGoal(
+    id: 'stone_camp_l2',
+    title: "Upgrade the Stonemason's Camp to level 2",
+    target: 2,
+    measure: (p) => p.levelOf('small_quarry'),
+    reward: {'wood': 120, 'stone': 120},
+  ),
+  StarterGoal(
+    id: 'fish_shop_l2',
+    title: 'Upgrade the Fish Shop to level 2',
+    target: 2,
+    measure: (p) => p.levelOf('fish_shop'),
+    reward: {'wood': 100, 'stone': 100},
+  ),
+  StarterGoal(
+    id: 'hospital_l2',
+    title: 'Upgrade the Hospital to level 2',
+    target: 2,
+    measure: (p) => p.levelOf('healing_hut'),
+    reward: {'wood': 80, 'stone': 80},
+  ),
+  // ── The first long steps ────────────────────────────────────────────────
   StarterGoal(
     id: 'build_builder_camp',
     title: 'Build the Builders Hall',
@@ -117,6 +208,34 @@ final List<StarterGoal> kStarterGoals = [
     target: 2,
     measure: (p) => p.maxBuildingLevel,
     reward: {'wood': 350, 'stone': 220},
+  ),
+  StarterGoal(
+    id: 'workers_3',
+    title: 'Post 3 monsters to work',
+    target: 3,
+    measure: (p) => p.workersPosted,
+    reward: {'wood': 80, 'stone': 80},
+  ),
+  StarterGoal(
+    id: 'wood_camp_l3',
+    title: "Upgrade the Woodcutter's Camp to level 3",
+    target: 3,
+    measure: (p) => p.levelOf('small_wood_camp'),
+    reward: {'wood': 200, 'stone': 200},
+  ),
+  StarterGoal(
+    id: 'stone_camp_l3',
+    title: "Upgrade the Stonemason's Camp to level 3",
+    target: 3,
+    measure: (p) => p.levelOf('small_quarry'),
+    reward: {'wood': 200, 'stone': 200},
+  ),
+  StarterGoal(
+    id: 'buildings_5',
+    title: 'Have 5 buildings standing',
+    target: 5,
+    measure: (p) => p.buildingsBuilt,
+    reward: {'wood': 80, 'stone': 100},
   ),
   StarterGoal(
     id: 'buildings_8',

@@ -403,8 +403,9 @@ def crane_top(M, x, y, z0):
     F.beam((x, y, z0 + h - 0.02), (x, y, z0 + h + 0.22), 0.04, M['iron'], bevel=0)
     F.cyl(tipx, y, tipz - 0.03, 0.1, 0.1, 0.1, M['iron'], seg=16)                      # the pulley
     zl = z0 - 0.2                                                                      # the load's top
-    with F.anim('hoist', 'bob', pivot=(tipx, y, tipz), amp=0.1, period=3.0):
+    with F.anim('hoist_rope', 'frameRope', pivot=(tipx, y, tipz), amp=0.12, period=9.0, extra=(0, 1)):   # top fixed, the rope pays out
         F.beam((tipx, y, tipz), (tipx, y, zl + 0.3), 0.025, M['iron'], bevel=0)
+    with F.anim('hoist', 'frameLoad', pivot=(tipx, y, tipz), amp=0.12, period=9.0, extra=(0, 1)):         # only the load moves
         F.ellipsoid(tipx, y, zl + 0.28, 0.05, 0.05, 0.05, M['iron'], seg=8, rings=6)
         for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):                          # slings to the crate's corners
             F.beam((tipx, y, zl + 0.28), (tipx + sx * 0.17, y + sy * 0.13, zl + 0.04), 0.02, M['iron'], bevel=0)

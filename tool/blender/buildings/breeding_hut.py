@@ -16,6 +16,7 @@ Layout (x east, y north; the camera looks from +x/-y):
 Moving: plants and smoke sway; the fountain water shimmers; windows and lanterns glow.
 """
 import math
+import flag_fountain_kit as FK
 import os
 import random
 
@@ -218,6 +219,7 @@ def fountain(M, x, y, variant=1):
     R = 0.66
     F.cyl(x, y, G, R + 0.04, R + 0.04, 0.04, M['stone_dk'], seg=48)
     F.cyl(x, y, G + 0.03, R - 0.04, R - 0.04, 0.07, M['water'], seg=48)
+    FK.ripple_water(M, 'round', 'basinrip', x, y, G + 0.1, R - 0.04, R - 0.04, seed=5, n=16)
     n = 48
     for i in range(n):
         a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n

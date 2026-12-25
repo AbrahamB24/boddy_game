@@ -64,9 +64,7 @@ void main() {
           .map((d) => d.id)
           .toSet();
       expect(smaller, {'road'});
-      for (final id in ['scout_post']) {
-        expect(_cells(id), equals(_cells('small_house')), reason: id);
-      }
+      // Scout Post left the 2x2 tie on 2026-12-22: it is a 6x6 walled expedition yard now.
       expect(_cells('road'), lessThan(_cells('small_house')));
     });
 

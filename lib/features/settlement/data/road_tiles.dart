@@ -1,4 +1,5 @@
 import 'building_definitions.dart' show kGridCols, kGridRows;
+import 'iso_grid.dart' show isoView;
 
 // ── Roads pick their own shape (user 2026-08-09) ─────────────
 // "mache bitte jetzt die Strassen, welche auch Kreuzungen und Kurven beinhalten
@@ -46,10 +47,16 @@ int roadCellKey(int x, int y) => y * kGridCols + x;
 /// of the world end in a kerb instead of running into nothing.
 int roadMask(Set<int> roadCells, int x, int y) {
   var mask = 0;
-  for (final (dx, dy, bit) in kRoadNeighbours) {
+  // The picture is drawn in the VIEW's frame: a world neighbour sets the bit
+  // of the direction it points on screen, i.e. turned by the map's view.
+  final view = isoView;
+  for (var i = 0; i < kRoadNeighbours.length; i++) {
+    final (dx, dy, _) = kRoadNeighbours[i];
     final nx = x + dx, ny = y + dy;
     if (nx < 0 || ny < 0 || nx >= kGridCols || ny >= kGridRows) continue;
-    if (roadCells.contains(roadCellKey(nx, ny))) mask |= bit;
+    if (roadCells.contains(roadCellKey(nx, ny))) {
+      mask |= kRoadNeighbours[(i + view) % 4].$3;
+    }
   }
   return mask;
 }

@@ -97,10 +97,16 @@ Map<CreatureRarity, double> rarityWeights() => {
 ///
 /// The POOL is every species in the game minus the legendaries still standing
 /// ([catchableSpecies]) — not a per-area guest list. Odds are the SAME
-/// regardless of hunt length (removed 2026-09-11 — a longer hunt used to bias
-/// toward rarer finds; the user wants length to only ever change the NUMBER
-/// of finds, never their odds).
-SpeciesDef? rollEncounter(math.Random rng, {required int dungeonMaxStage}) {
+/// regardless of hunt length — EXCEPT since 2026-12-22 (user: "die Schritte
+/// sollen Seltenheit und Level beeinflussen, nicht die Anzahl Kämpfe"): a
+/// longer hunt passes a [rarityBias] > 1, which multiplies each rarity's
+/// weight by bias^rank (common = rank 0 … legendary = rank 4). 1.0 = the plain
+/// base odds; < 1 leans toward commons.
+SpeciesDef? rollEncounter(
+  math.Random rng, {
+  required int dungeonMaxStage,
+  double rarityBias = 1.0,
+}) {
   final pool = catchableSpecies(dungeonMaxStage);
   if (pool.isEmpty) return null;
 
@@ -108,7 +114,10 @@ SpeciesDef? rollEncounter(math.Random rng, {required int dungeonMaxStage}) {
   for (final s in pool) {
     byRarity.putIfAbsent(s.rarity, () => []).add(s);
   }
-  final weights = rarityWeights();
+  final weights = {
+    for (final e in rarityWeights().entries)
+      e.key: e.value * math.pow(rarityBias, e.key.index).toDouble(),
+  };
   final available = byRarity.keys.toList();
   final total = available.fold<double>(0, (sum, r) => sum + (weights[r] ?? 0));
   if (total <= 0) return pool[rng.nextInt(pool.length)];
@@ -254,10 +263,16 @@ class CaptureHuntOption {
   /// this, and ExpeditionController.creditSteps for how steps reach it.
   final int steps;
 
-  /// How many monsters the hunt brings home. Each is a wild fielded in ONE
-  /// continuous battle, not a separate fight per find (2026-09-11 — see the
-  /// ladder's own comment).
+  /// How many monsters the hunt brings home (1–3 since 2026-12-22). Each is a
+  /// wild fielded in ONE continuous battle (2026-09-11).
   final int finds;
+
+  /// Steps buy QUALITY, not quantity (user 2026-12-22): multiplies each
+  /// rarity's encounter weight by bias^rank — see [rollEncounter].
+  final double rarityBias;
+
+  /// Levels added on top of the area's wild level for every find of this hunt.
+  final int levelBonus;
 
   /// Short human label for the step count ("500 steps", "10,000 steps").
   final String label;
@@ -267,6 +282,8 @@ class CaptureHuntOption {
     required this.steps,
     required this.finds,
     required this.label,
+    this.rarityBias = 1.0,
+    this.levelBonus = 0,
   });
 }
 
@@ -289,22 +306,48 @@ class CaptureHuntOption {
 // requirement.
 //
 // The only thing a longer hunt costs is EFFORT (real steps, or gold to skip
-// them — see ExpeditionController.goldSkipCost), and the only thing it buys
-// is finds: 1 · 2 · 3 · 5 · 8. Growth is steep but sub-linear against the
-// step count — 10.000 steps returns 8 finds where 20× 500-step hunts would
-// return 20 — so sitting on a long hunt is a convenience, never the
-// efficient play (same invariant the old time ladder had, just measured in
-// steps now).
+// them — see ExpeditionController.goldSkipCost). Since 2026-12-22 (user: "die
+// Anzahl Schritte soll nicht die Anzahl Kämpfe und Monster, sondern die
+// Seltenheit und das Level beeinflussen") what it buys is QUALITY: finds only
+// climb 1 · 1 · 2 · 2 · 3, while [rarityBias] pushes the rarity odds up the
+// ladder and [levelBonus] raises the wilds' level. Rough odds
+// (common/unc/rare/epic/legendary, legendary only once beaten):
+//   500: 66/22/8/3/0.3 · 1000: 60/25/10/4/1 · 2000: 50/27/14/7/2
+//   5000: 40/27/17/12/4 · 10000: 26/24/21/19/10
+// A longer hunt is never a better finds-per-step deal (test), it is a better
+// CHANCE per find.
 const List<CaptureHuntOption> kCaptureHuntOptions = [
-  CaptureHuntOption(id: 'h500', steps: 500, finds: 1, label: '500 steps'),
-  CaptureHuntOption(id: 'h1000', steps: 1000, finds: 2, label: '1,000 steps'),
-  CaptureHuntOption(id: 'h2000', steps: 2000, finds: 3, label: '2,000 steps'),
-  CaptureHuntOption(id: 'h5000', steps: 5000, finds: 5, label: '5,000 steps'),
+  CaptureHuntOption(
+    id: 'h500',
+    steps: 500,
+    finds: 1,
+    label: '500 steps',
+    rarityBias: 0.8,
+  ),
+  CaptureHuntOption(id: 'h1000', steps: 1000, finds: 1, label: '1,000 steps'),
+  CaptureHuntOption(
+    id: 'h2000',
+    steps: 2000,
+    finds: 2,
+    label: '2,000 steps',
+    rarityBias: 1.3,
+    levelBonus: 1,
+  ),
+  CaptureHuntOption(
+    id: 'h5000',
+    steps: 5000,
+    finds: 2,
+    label: '5,000 steps',
+    rarityBias: 1.7,
+    levelBonus: 2,
+  ),
   CaptureHuntOption(
     id: 'h10000',
     steps: 10000,
-    finds: 8,
+    finds: 3,
     label: '10,000 steps',
+    rarityBias: 2.2,
+    levelBonus: 3,
   ),
 ];
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/widgets.dart' as w show Text;
 import '../../core/theme/game_icon_data.dart' show kEmojiToIcon;
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 // Warms the picture's BYTES without decoding it — see
 // [_warmNetworkArtInBackground] for why a decode-based precache was worse
 // than no precache at all.
@@ -32,7 +33,8 @@ import '../../core/ui/number_format.dart';
 import '../creatures/models/species_def.dart' show kSpeciesDefs;
 import 'data/building_art.dart'
     show kBundledBuildingArt, artBoxOf, buildingAsset;
-import 'data/iso_grid.dart' show artPlacement, isoLocalBounds;
+import 'data/iso_grid.dart'
+    show artPlacement, isoLocalBounds, isoView, kMapViewPref, setIsoView;
 import 'data/building_model.dart' show animFor;
 import 'widgets/animated_building_art.dart' show AnimatedBuildingArt;
 import 'widgets/building_icon.dart' show BuildingIcon, BuildingGroundShadow;
@@ -165,6 +167,11 @@ class _SettlementScreenState extends State<SettlementScreen>
   @override
   void initState() {
     super.initState();
+    // The map comes back turned the way the player left it.
+    SharedPreferences.getInstance().then((p) {
+      final v = p.getInt(_kMapViewPref) ?? 0;
+      if (mounted && v != isoView) setIsoView(v);
+    }, onError: (Object _) {});
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     WidgetsBinding.instance.addObserver(this);
     // Wind and birds (or crickets) under the map while it is the screen on top.
@@ -279,6 +286,11 @@ class _SettlementScreenState extends State<SettlementScreen>
     for (final b in _ctrl.buildings) {
       final d = placedDefOf(b);
       if (d != null) mapDefs[d.artId] = d;
+      // The map can be turned: every side of a standing building is warmed.
+      for (var r = 0; r < 4; r++) {
+        final t = defRotated(b.buildingTypeId, r);
+        if (t != null) mapDefs[t.artId] = t;
+      }
     }
     for (final def in mapDefs.values) {
       if (def.isRoad) continue;
@@ -738,6 +750,45 @@ class _SettlementScreenState extends State<SettlementScreen>
 
   /// Where the map starts. Until the band has been measured, a guess close
   /// enough (safe area + one row of cells) that the first frame is not far off.
+  static const String _kMapViewPref = kMapViewPref;
+
+  Widget _rotateButtons() {
+    Widget turn(IconData icon, String label, int by) => Tooltip(
+      message: label,
+      child: Semantics(
+        label: label,
+        button: true,
+        child: VoxelCell(
+          tile: true,
+          onTap: () {
+            setIsoView((isoView + by + 4) % 4);
+            final v = isoView;
+            SharedPreferences.getInstance().then(
+              (p) => p.setInt(_kMapViewPref, v),
+              onError: (Object _) => false,
+            );
+          },
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+          child: SizedBox(
+            width: 22,
+            height: 26,
+            child: Center(
+              child: PixelIcon(icon, size: 24, color: UiPalette.text),
+            ),
+          ),
+        ),
+      ),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        turn(Icons.rotate_right, 'Turn map clockwise', 1),
+        const SizedBox(height: 4),
+        turn(Icons.rotate_left, 'Turn map counter-clockwise', -1),
+      ],
+    );
+  }
+
   double get _mapTop =>
       _headerH > 0 ? _headerH : MediaQuery.paddingOf(context).top + 56;
 
@@ -1277,6 +1328,25 @@ class _SettlementScreenState extends State<SettlementScreen>
       // resources overview moved into the Bag as a tab, and the day/night
       // test button is gone.
       Positioned(top: _mapTop + 44, right: 14, child: _tasksButton()),
+      // Turn the map in quarter turns (user 2026-12-24: "die Karte drehen,
+      // da die Gebäude drehbar sind"): under the tasks tile, same size.
+      if (!_ctrl.introStep.isActive)
+        Positioned(
+          top: _mapTop + 92,
+          right: 14,
+          child: _rotateButtons(),
+        ),
+      // The NEXT GOAL, always in view (user 2026-12-24: "fast alles, was ich
+      // mache, soll eine Aufgabe sein … diese sollen besser gezeigt werden"):
+      // one pill under the header with the goal to do next and what it pays;
+      // a finished goal turns gold and a tap claims it right there.
+      if (_showNextGoalChip)
+        Positioned(
+          top: _mapTop + 2,
+          left: 0,
+          right: 0,
+          child: Center(child: _nextGoalChip()),
+        ),
       // One bottom stack instead of three things fighting for the corner: at
       // phone width (430) a bottom-left card and a bottom-right menu simply
       // overlap. Stacking them also keeps everything inside thumb reach.
@@ -1755,10 +1825,11 @@ class _SettlementScreenState extends State<SettlementScreen>
   /// a wide cream dialog — LEFT the three goals of the day, RIGHT the streak (a
   /// week of days in a row, with a chest to look forward to on days 3, 5 and 7) and
   /// today's chest, which opens once all three are claimed.
-  void _showDailyTasks() {
+  void _showDailyTasks({bool starterFirst = false}) {
     DailyChest? got;
-    // Opens on the starter goals while one is waiting to be claimed.
-    var showStarter = _ctrl.starterGoalsClaimable > 0;
+    // Opens on the starter goals while one is waiting to be claimed, or when
+    // the next-goal chip asked for them.
+    var showStarter = starterFirst || _ctrl.starterGoalsClaimable > 0;
     showDialog<void>(
       context: context,
       barrierColor: UiPalette.dim,
@@ -2077,6 +2148,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                         ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       '$have/${g.target}',
                       style: Ui.value(size: 12).copyWith(color: UiPalette.text),
@@ -2643,6 +2715,93 @@ class _SettlementScreenState extends State<SettlementScreen>
         sub: summary.cap == 0 ? '' : (open ? '${summary.empty} open' : ''),
         valueColor: open ? UiPalette.warn : null,
         subColor: open ? UiPalette.warn : null,
+      ),
+    );
+  }
+
+  /// The goal the chip shows: a finished one waiting to be claimed first, else
+  /// the next one in the chain. Null when every starter goal is taken.
+  StarterGoal? get _chipGoal {
+    final progress = _ctrl.starterProgress;
+    final claimed = _ctrl.starterGoalsClaimed;
+    for (final g in kStarterGoals) {
+      if (!claimed.contains(g.id) && g.doneFor(progress)) return g;
+    }
+    final open = visibleStarterGoals(claimed);
+    return open.isEmpty ? null : open.first;
+  }
+
+  bool get _showNextGoalChip =>
+      !_ctrl.introStep.isActive &&
+      !_mapModeActive &&
+      _pendingTypeId == null &&
+      !_showBuildCarousel &&
+      _chipGoal != null;
+
+  Widget _nextGoalChip() {
+    final g = _chipGoal!;
+    final progress = _ctrl.starterProgress;
+    final done = g.doneFor(progress);
+    final have = g.progressOf(progress);
+    final pay = [
+      for (final e in g.reward.entries)
+        '${resourceEmoji(e.key)}${e.value.toStringAsFixed(0)}',
+      for (final e in g.items.entries)
+        '${kItemDefs[e.key]?.emoji ?? '🎁'}×${e.value}',
+    ].join(' ');
+    return Semantics(
+      label: done ? 'Claim goal' : 'Next goal',
+      button: true,
+      child: Pressable(
+        onTap: () async {
+          if (!done) {
+            _showDailyTasks(starterFirst: true);
+            return;
+          }
+          final flowCtx = context;
+          final err = await _ctrl.claimStarterGoal(g.id);
+          if (err == null) {
+            Feel.sfx(Sfx.coinsBig);
+            if (flowCtx.mounted) ResourceFlow.fly(flowCtx, g.reward);
+          }
+          if (mounted) setState(() {});
+        },
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 380),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: done ? goldButton() : raisedTile(radius: 12, lit: false),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(done ? '✔' : '🎯', style: const TextStyle(fontSize: 14)),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  done ? 'Claim: ${g.title}' : g.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Ui.label(size: 12).copyWith(
+                    color: done ? goldButtonInk() : UiPalette.text,
+                  ),
+                ),
+              ),
+              if (!done && g.target > 1) ...[
+                const SizedBox(width: 8),
+                Text(
+                  '$have/${g.target}',
+                  style: Ui.value(size: 11).copyWith(color: UiPalette.textSoft),
+                ),
+              ],
+              const SizedBox(width: 8),
+              Text(
+                pay,
+                style: Ui.dim(size: 11).copyWith(
+                  color: done ? goldButtonInk() : UiPalette.textSoft,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

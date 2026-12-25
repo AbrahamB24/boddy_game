@@ -9,6 +9,7 @@ Layout (x east, y north; the camera looks from +x/-y): ridge along y, the gable 
 the door face south. ONE straight path from the door to the entrance cell's edge.
 """
 import math
+import flag_fountain_kit as FK
 import random
 
 from mathutils import Vector
@@ -39,6 +40,7 @@ def trough(M, x, y0, y1):
         F.box(x, ym + sy * (ln / 2 - t / 2), G, wd, t, h, M['stone_dk'], bevel=0.008)
     F.box(x, ym, G + 0.03, wd - 2 * t, ln - 2 * t, 0.035, M['pond_bed'], bevel=0.0)   # the bed
     F.box(x, ym, G + 0.065, wd - 2 * t, ln - 2 * t, 0.028, M['water'], bevel=0.0)      # water, 5 cm under the rim
+    FK.ripple_water(M, 'rect', 'pondrip', x, ym, G + 0.093, wd - 2 * t, ln - 2 * t, seed=3, n=10)
 
 def picket(M, pts, h=0.17, step=0.07):
     """A picket fence along a polyline at yard level (like the Small House's)."""
@@ -100,7 +102,7 @@ def build():
     for (f, fx, ka, kb) in (("e", X1, 0, 1), ("w", X0, 4, 5)):          # ONE cross per facade (user 2026-12-18)
         a0, a1 = post(f, ka), post(f, kb)
         fx = F.on_grid(fx)
-        xp += [(f, fx, a0, a1, zl, zmid - 0.03)]
+        pass                                                   # X-braces removed (user review 2026-12-23)
     rw = T.wing(M, X0, X1, Y0, Y1, "y", doors=[("s", XD, 0.26, 0.44), ("n", post("n", 1), 0.26, 0.44)], tall=TALL,
                 over=("s", "e", "w"), dormers=[(0.0, "w"), (-0.3, "e")], dormer_h=0.28, dormer_drop=0.05, x_panels=xp,
                 wins_custom=(wins, wins_up), win_dz=0.26)

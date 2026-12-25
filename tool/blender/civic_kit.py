@@ -5,6 +5,7 @@ with any number of doors, windows and a gable roof, plus a few yard props.
          wins=[(face, a, shut, glow)])  -> ridge height
 """
 import math
+import contextlib
 
 from fw_kit import *  # noqa: F401,F403
 from camp_kit import *  # noqa: F401,F403
@@ -168,7 +169,7 @@ def herb_bed(M, x0, x1, y0, y1, seed):
 
 
 
-def well(M, x, y, s=1.8):
+def well(M, x, y, s=1.8, name=None):
     """The court's well; s scales it (user 2026-11-09: it looked too small)."""
     for k in range(8):
         a = k * math.pi / 4
@@ -190,21 +191,32 @@ def well(M, x, y, s=1.8):
     beam((x + 0.09 * s, y, zr), (x + 0.12 * s, y + 0.045 * s, zr + 0.02 * s), 0.01 * s, M['iron'], bevel=0)
     zb = G + 0.12 * s                                    # bucket bottom, above the water
     bh = 0.075 * s
-    cyl(x, y, zb, 0.034 * s, 0.042 * s, bh, M['planks'], seg=20)
-    for fz in (0.2, 0.75):                               # whole proud rings, as on the barrels
-        rr = (0.034 + 0.008 * fz) * s + 0.014
-        cyl(x, y, zb + bh * fz - 0.016, rr, rr, 0.032, M['iron'], seg=20)
-    beam((x - 0.042 * s, y, zb + bh), (x, y, zb + bh + 0.03 * s), 0.008 * s, M['iron'], bevel=0)
-    beam((x + 0.042 * s, y, zb + bh), (x, y, zb + bh + 0.03 * s), 0.008 * s, M['iron'], bevel=0)
-    beam((x, y, zb + bh + 0.03 * s), (x, y, zr), 0.008 * s, M['iron'], bevel=0)
+    cm_l = F.anim(name + "_bucket", "frameLoad", pivot=(x, y, zr), amp=0.06, period=9.0, extra=(0, 1)) if name else contextlib.nullcontext()
+    with cm_l:
+        cyl(x, y, zb, 0.034 * s, 0.042 * s, bh, M["planks"], seg=20)
+        for fz in (0.2, 0.75):                               # whole proud rings, as on the barrels
+            rr = (0.034 + 0.008 * fz) * s + 0.014
+            cyl(x, y, zb + bh * fz - 0.016, rr, rr, 0.032, M['iron'], seg=20)
+        beam((x - 0.042 * s, y, zb + bh), (x, y, zb + bh + 0.03 * s), 0.008 * s, M['iron'], bevel=0)
+        beam((x + 0.042 * s, y, zb + bh), (x, y, zb + bh + 0.03 * s), 0.008 * s, M['iron'], bevel=0)
+    cm_r = F.anim(name + "_rope", "frameRope", pivot=(x, y, zr), amp=0.06, period=9.0, extra=(0, 1)) if name else contextlib.nullcontext()
+    with cm_r:
+        beam((x, y, zb + bh + 0.03 * s), (x, y, zr), 0.008 * s, M["iron"], bevel=0)
 
 
-def cross_flag(M, x, y, z0, h, w):
+def cross_flag(M, x, y, z0, h, w, name=None):
     """Pole with a white cloth carrying a red cross, facing south."""
     pt = 0.012 + 0.035 * w                  # a sturdier pole (user 2026-11-09)
     beam((x, y, z0), (x, y, z0 + h), pt, M['timber'], bevel=0.002)
     ellipsoid(x, y, z0 + h + 0.012, pt * 0.8, pt * 0.8, pt * 0.8, M['gold'], seg=8, rings=5)
     cw, ch = w, w * 1.25
+    import contextlib
+    cm = F.anim(name, 'sway', pivot=(x, y, z0 + h), amp=0.1, period=3.4) if name else contextlib.nullcontext()
+    with cm:
+        _cross_cloth(M, x, y, z0, h, w, cw, ch)
+
+
+def _cross_cloth(M, x, y, z0, h, w, cw, ch):
     # the cloth is hung ON the pole by a top and a bottom rod, so it never floats
     cx, cz = x + cw / 2, z0 + h - ch / 2 - 0.02
     for rz in (z0 + h - 0.02, z0 + h - ch - 0.02):

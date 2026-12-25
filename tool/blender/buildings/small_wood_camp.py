@@ -248,7 +248,7 @@ def build():
     open_wing(M, SX0, SX1, SY0, SY1, G + 0.8, 'x', pitch=38.0, stone_back='w', join=(0.0, 0.1))
     pit_saw(M, -1.6, -1.0, -0.45)
     board_stack(M, -1.45, 0.0, 0.4, 0.2, 0.26, 0.0)
-    sawhorse(M, -1.3, -1.3, 0.0)                                     # the small saw stands OUTSIDE, beside the shed
+    # (the small saw outside was removed: user review 2026-12-23)
     F.barrel(M, -1.5, -0.88, r=0.07, h=0.17)
 
     # ── the log store (east of the house): open to the east, stone back wall to the north ──
@@ -263,7 +263,7 @@ def build():
     WXF = -1.74                                                      # the west fence runs into the middle of the stone wall
     fence(M, [(WXF, FY), (ex - GATE, FY)])                         # south side, west of the gate
     fence(M, [(ex + GATE, FY), (FX, FY)])                            # south side, east of the gate
-    fence(M, [(FX, FY), (FX, 0.66)])                                  # east side
+    fence(M, [(FX, FY), (FX, NY1 - 0.05)])                       # east side, all the way to the stone back wall (user review)
     fence(M, [(WXF, FY), (WXF, SY0 - 0.03)])                        # west side, ending against the saw shed wall
     for sx in (ex - GATE, ex + GATE):                                # the tall gate posts
         F.box(sx, FY, G, 0.09, 0.09, 0.52, M['timber'], bevel=0.005)

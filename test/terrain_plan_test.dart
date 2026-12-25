@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:boddygame/features/settlement/data/building_definitions.dart'
     show kGridCols, kGridRows;
+import 'package:boddygame/features/settlement/data/iso_grid.dart' show withIsoView;
 import 'package:boddygame/features/settlement/services/game_engine.dart';
 import 'package:boddygame/features/settlement/widgets/terrain_layer.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +17,7 @@ final region = GameEngine.buildableRegionCells(const []);
 void main() {
   pipelineTest();
   lifeTests();
+  turnedPlanTest();
 
   test('the plan is deterministic and populated', () {
     final a = propsOfPlanForTest(planTerrainForTest(region));
@@ -151,5 +153,18 @@ void lifeTests() {
       final left = faunaOfPlanForTest(planTerrainForTest(claimed));
       expect(left.length, lessThan(fauna.length));
     });
+  });
+}
+
+void turnedPlanTest() {
+  test('every turned view plans the same props, on the canvas', () {
+    final base = propsOfPlanForTest(planTerrainForTest(region));
+    for (var v = 1; v < 4; v++) {
+      final turned = propsOfPlanForTest(
+        withIsoView(v, () => planTerrainForTest(region)),
+      );
+      expect(turned.length, base.length, reason: 'view $v keeps every prop');
+      expect(turned, isNot(orderedEquals(base)), reason: 'view $v moved them');
+    }
   });
 }

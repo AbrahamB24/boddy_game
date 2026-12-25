@@ -3,8 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/tuning/game_tuning.dart';
-import '../../creatures/models/creature_enums.dart' show CreatureStat, kMaxTimeCut;
+import '../../../core/tuning/level_curve.dart';
+import '../../creatures/models/creature_enums.dart'
+    show CreatureStat, kMaxTimeCut, kMaxEras, kEraStatScale;
 import 'building_effects.dart';
+import 'iso_grid.dart' show isoView;
 import 'building_model.dart' show kModelFootprint;
 import '../models/placed_building.dart' show PlacedBuilding;
 import '../../creatures/models/path_node.dart' show pathBuildingUnlockBattle;
@@ -33,14 +36,22 @@ int? _regionOrderOfId(String id) => int.tryParse(id.split('_').last);
 /// Highest level reachable without research.
 const int kFreeBuildingLevelCap = 5;
 
-/// DEFAULT level ceiling for a building that authors no [maxLevelPerEra] of its
-/// own. The design intent (user 2026-07-22) is still that a building climbs ~10
-/// levels and the next era brings a SUCCESSOR rather than a higher cap — but
-/// this is a default now, NOT an enforced ceiling (user 2026-07-26): a def that
-/// authors 21 levels really gets 21, and every per-level effect scales all the
-/// way up with it. Clamping the authored number silently made the authoring
-/// form and the game disagree.
-const int kMaxBuildingLevel = 10;
+/// The LIFETIME level ceiling of a building: 80 (user 2026-12-22: "Alle
+/// Gebäude können bis maximal Level 80 gehen und maximal 20 Monster haben. Mit
+/// jedem Äraaufstieg werden die nächsten 10 Level freigeschaltet").
+/// docs/balancing.md §14. It used to be 10 with a SUCCESSOR building per era;
+/// now one building climbs all eight bands. Still not a clamp over an authored
+/// [BuildingDef.maxLevelPerEra] (user 2026-07-26) — the roster simply authors
+/// era × 10 everywhere (see [buildingLevelCapForEra]).
+const int kMaxBuildingLevel = 80;
+
+/// The building level cap once the settlement has reached era [regionOrder]:
+/// era × 10, the same rule the monsters' level cap follows
+/// (creatureLevelCap). Also the default for a def that authors no caps.
+int buildingLevelCapForEra(int regionOrder) => math.min(
+  kMaxBuildingLevel,
+  regionOrder.clamp(1, kMaxEras) * kBuildingLevelsPerBand,
+);
 
 /// Design formula for a successor building's base values, one region up:
 /// base(region N) ≈ base(region 1) × this^(N−1). With the ×1.6 step and the
@@ -91,6 +102,12 @@ double get kBuildingCostGrowth => GameTuning.i.raw(Dials.buildingCostGrowth);
 /// THE build-time curve, same rule: ×[kBuildingTimeGrowth] per level.
 double get kBuildingTimeGrowth => GameTuning.i.raw(Dials.buildingTimeGrowth);
 
+/// How much dearer each further era band of the SAME materials is (§14) — an
+/// era-II building spends levels 1–20 in era-II materials, so its level 11
+/// costs ×1.4 its level 1 (the era-to-era step of [_rosterCost]) rather than
+/// the same again.
+const double kSameEraBandCostStep = 1.4;
+
 /// Build-progress seconds a first build may take at most. The engine credits
 /// 3600 build-seconds per real hour, so this is real time: 60 s (2026-12-16,
 /// docs/balancing.md §13 — was 24 s, which read as "done at once").
@@ -137,7 +154,7 @@ double buildingTimeFactor(int level) =>
 /// thrown away.
 int maxBuildingLevelFor(BuildingDef def, int regionOrder) {
   final m = def.maxLevelPerEra;
-  if (m.isEmpty) return kMaxBuildingLevel;
+  if (m.isEmpty) return buildingLevelCapForEra(regionOrder);
   int? bestEra;
   for (final era in m.keys) {
     if (era <= regionOrder && (bestEra == null || era > bestEra)) bestEra = era;
@@ -337,9 +354,12 @@ class WorkshopRole {
 
   /// Output multiplier at building [level] — the per-role [levelFactor] when
   /// set, else the global level curve (buildingYieldFactor).
+  ///
+  /// The factor compounds over [lateLevelExponent], not `level − 1`: levels
+  /// 1–10 keep the era-I curve, past that only a share of it (§14).
   double levelScale(int level) => levelFactor == null
       ? buildingYieldFactor(level)
-      : math.pow(levelFactor!, level - 1).toDouble();
+      : math.pow(levelFactor!, lateLevelExponent(level)).toDouble();
 
   /// Room ONE point of the worker's stat makes for [resource] in a store post:
   /// that resource's own dial when authored, else the flat [mult] (user
@@ -657,7 +677,7 @@ int get kBaseBuildSlots => GameTuning.i.count(Dials.baseBuildSlots);
 // −50 % at [kBuildPointsForHalfTime], −80 % at ×4 that, −90 % at ×9 — so the
 // time approaches zero without reaching it and a build always has a real timer.
 double get kBuildPointsForHalfTime =>
-    GameTuning.i.raw(Dials.buildPointsForHalfTime);
+    GameTuning.i.raw(Dials.buildPointsForHalfTime) * kEraStatScale;
 
 /// Fraction of a building's authored construction time that [points] remove.
 /// 0 with nobody building, rising toward 1 with diminishing returns.
@@ -712,8 +732,8 @@ int get kBaseQueueSlots => GameTuning.i.count(Dials.baseQueueSlots);
 // existing settlement built around the old centre (30, 20) now sits in the
 // far north-west of a much larger world with its buildable zone somewhere else
 // entirely. That needs a migration before this ships to anyone who has played.
-const kGridCols = 200;
-const kGridRows = 120;
+const kGridCols = 360;
+const kGridRows = 216;
 
 // 24x24 since 2026-11-09 (was 20x20): the Hospital grew to 7x6 and the tutorial
 // stacks road + Hospital off the Castle (10x10), which needs 1 + 6 = 7 free
@@ -728,8 +748,13 @@ const kGridRows = 120;
 // eras' space needs rather than era I's squeeze. Still a small fraction
 // (~17%) of the 60×40 map, so expanding outward from the edge (see
 // isBuildPlot / touchesBuildableRegion) stays meaningful content.
-const kInitialPlotX = 20;
-const kInitialPlotY = 10;
+const kInitialPlotX = 18;
+const kInitialPlotY = 12;
+
+/// A Building Plot is kPlotSize x kPlotSize cells and snaps to multiples of it
+/// (user 2026-12-21: 6x6, most buildings are 5-7 cells a side). The map is
+/// made of whole plots (tool/map_shape.py), so plots tile it exactly.
+const kPlotSize = 6;
 const kInitialPlotSize = 24;
 
 /// Top-left cell of the auto-placed Castle — centred in the starting
@@ -904,15 +929,18 @@ class BuildingEffect {
 
   /// Multiplier applied to [value] at building [level]. Honours a per-effect
   /// [levelFactor] when set, else falls back to the global level curve.
+  /// Compounds over [lateLevelExponent] (§14), like [WorkshopRole.levelScale].
   double levelScale(int level) => levelFactor == null
       ? buildingYieldFactor(level)
-      : math.pow(levelFactor!, level - 1).toDouble();
+      : math.pow(levelFactor!, lateLevelExponent(level)).toDouble();
 
   /// Like [levelScale] but returns 1.0 when no [levelFactor] is set — for
   /// effects the runtime historically did NOT level-scale (expeditionSlots,
   /// heal, resource): they stay flat unless a factor is explicitly authored.
   double levelScaleExplicit(int level) =>
-      levelFactor == null ? 1.0 : math.pow(levelFactor!, level - 1).toDouble();
+      levelFactor == null
+      ? 1.0
+      : math.pow(levelFactor!, lateLevelExponent(level)).toDouble();
 
   /// The effect's value AT building [level]. Uses the explicit [levelSteps]
   /// ladder when authored (start capacity + the increments up to this level),
@@ -1204,6 +1232,13 @@ class BuildingDef {
   /// all follow it (tool/blender/make_building.py renders every turn).
   String get artId => rotation == 0 ? id : '${id}_r$rotation';
 
+  /// This def as the MAP draws it: turned by the map's own view as well
+  /// (user 2026-12-24: "die Karte drehen"). Footprint, picture, entrance and
+  /// moving parts in the view's own frame; [this] stays the WORLD def that
+  /// every rule reads. A building with only one side drawn is left as it is.
+  BuildingDef get viewDef =>
+      !canRotate || isoView == 0 ? this : defRotated(id, rotation + isoView)!;
+
   /// Whether this building can be turned: only a rebuilt model has the other
   /// three sides rendered.
   bool get canRotate => kModelFootprint.containsKey('${id}_r1');
@@ -1410,7 +1445,11 @@ class BuildingDef {
     final out = <String, double>{};
     final points = kIdleBasePoints;
     if (points <= 0 || isMainBuilding) return out;
-    final growth = math.pow(1 + kIdleBaseGrowth, level - 1).toDouble();
+    // Compounds over [lateLevelExponent] (§14): the era-I curve to L10, a
+    // share of it beyond — ×1.3^79 was 4·10⁹ wood/h at level 80.
+    final growth = math
+        .pow(1 + kIdleBaseGrowth, lateLevelExponent(level))
+        .toDouble();
     for (final r in workshops) {
       if (r.isCombined || !isStockResource(r.resource)) continue;
       final value = sellRate(r.resource);
@@ -1442,9 +1481,24 @@ class BuildingDef {
   /// resources and their base amounts, and [costFactor] scales them from that
   /// band's first level up. Otherwise the flat [resourceCost] scaled by
   /// [costFactor]^(level−1) (the legacy path).
+  ///
+  /// ── 80 levels: the curve restarts every era BAND (user 2026-12-22, §14) ──
+  /// [costFactor] compounds only WITHIN a band of ten levels (1–10, 11–20 …):
+  /// level 11 starts again at the era-II base in era-II materials, exactly as
+  /// a successor building used to. Compounding straight through would be
+  /// 1.35^79 ≈ 2·10¹⁰ × the level-1 cost. A building that spends SEVERAL bands
+  /// in the same materials (an era-II building's levels 1–20) pays
+  /// [kSameEraBandCostStep] more per band, so level 11 still costs more than
+  /// level 1 of the same materials.
   Map<String, double> resourceCostAt(int level) {
+    final band = levelBandOf(level);
     if (costPerEra.isNotEmpty) {
       final region = regionOrderForLevel(level);
+      // The curve restarts at the later of: this band's first level, or the
+      // first level of the region's own cap band (an authored cap that does
+      // not sit on a multiple of ten keeps its old restart point).
+      final start = math.max(firstLevelOfBand(band), firstLevelOfRegion(region));
+      final f = math.pow(costFactor, level - start).toDouble();
       // Nearest defined band at or below this region, else the lowest one.
       final base =
           costPerEra[region] ??
@@ -1452,13 +1506,22 @@ class BuildingDef {
                     ..sort())
                   .lastOrNull ??
               (costPerEra.keys.toList()..sort()).first];
-      final f = math
-          .pow(costFactor, level - firstLevelOfRegion(region))
+      // Bands already spent in the SAME materials before this one.
+      final sameEraBands = band - levelBandOf(firstLevelOfRegion(region));
+      final step = math
+          .pow(kSameEraBandCostStep, math.max(0, sameEraBands))
           .toDouble();
-      return {for (final e in (base ?? const {}).entries) e.key: e.value * f};
+      return {
+        for (final e in (base ?? const {}).entries) e.key: e.value * f * step,
+      };
     }
-    final f = math.pow(costFactor, level - 1).toDouble();
-    return {for (final e in resourceCost.entries) e.key: e.value * f};
+    // No per-era materials: one price list for every band, each band
+    // [kSameEraBandCostStep] dearer than the last.
+    final f = math
+        .pow(costFactor, level - firstLevelOfBand(band))
+        .toDouble();
+    final step = math.pow(kSameEraBandCostStep, band - 1).toDouble();
+    return {for (final e in resourceCost.entries) e.key: e.value * f * step};
   }
 
   /// Build time (seconds) to build/upgrade TO [level], scaled by [timeFactor].
@@ -1470,12 +1533,25 @@ class BuildingDef {
   /// capped at [kFirstBuildCapSeconds] (= 60 s real) and L2 at
   /// [kSecondLevelCapSeconds] (= 4 min real); from L3 on the old curve
   /// applies shifted one level (L3 = base × factor).
+  ///
+  /// From level 11 on (user 2026-12-22, §14) the curve restarts with each era
+  /// band, like the costs: a band's first two levels take the base time, then
+  /// [timeFactor] per level, and each band is [Dials.bandTimeStep] slower than
+  /// the one before. A 6-minute building: L10 ≈ 11 h, L11 7.5 min, L20 ≈ 14 h,
+  /// L80 ≈ 2.2 days — instead of 1.8^78 (≈ 10¹⁷ days).
   double constructionSecondsAt(int level) {
     if (level <= 1) return math.min(constructionSeconds, kFirstBuildCapSeconds);
     if (level == 2) {
       return math.min(constructionSeconds, kSecondLevelCapSeconds);
     }
-    return constructionSeconds * math.pow(timeFactor, level - 2).toDouble();
+    final band = levelBandOf(level);
+    if (band == 1) {
+      return constructionSeconds * math.pow(timeFactor, level - 2).toDouble();
+    }
+    final idx = level - firstLevelOfBand(band);
+    return constructionSeconds *
+        math.pow(GameTuning.i.raw(Dials.bandTimeStep), band - 1).toDouble() *
+        math.pow(timeFactor, math.max(0, idx - 1)).toDouble();
   }
 
   bool canAfford(Map<String, double> stockpile) => canAffordAt(1, stockpile);
@@ -1830,19 +1906,29 @@ Color _rosterColor(String res) {
   return const Color(0xFFB5651D);
 }
 
+/// Era step of the base cost (docs/aufbau_redesign_phase1_5.md §5): the whole
+/// price ×1.9 per era, so the settlement keeps growing without the building
+/// count exploding (1.5 = no growth, 2.0 = too many, 2.3 = monsters run out).
+const double kEraCostStep = 1.9;
+
+/// Base cost of a building of [era]. Era I: wood and stone, as ever. From era II
+/// on (PYRAMID, user 2026-12-24) half the price stays wood and stone and half is
+/// the era's building material — and that material already CONTAINS the era's
+/// fresh raw and the previous era's material (goods_definitions.dart,
+/// element(N) = element(N−1) + raw(N), 1:1). The fresh raw is no longer a
+/// separate price line, so every older producer keeps feeding the newest era.
 Map<String, double> _rosterCost(int era, double k) {
   final c = <String, double>{};
-  final s = k * math.pow(1.4, era - 1);
-  c['wood'] = (120 * s).roundToDouble();
-  c['stone'] = (80 * s).roundToDouble();
+  final s = k * math.pow(kEraCostStep, era - 1);
   final el = elementForRegion(era);
-  if (el != null) {
-    c[el.id] = math.max(4.0, 20 * k * math.pow(0.9, era - 2)).roundToDouble();
+  if (el == null) {
+    c['wood'] = (120 * s).roundToDouble();
+    c['stone'] = (80 * s).roundToDouble();
+    return c;
   }
-  final rw = rawForRegion(era);
-  if (rw != null) {
-    c[rw.id] = math.max(2.0, 10 * k * math.pow(0.9, era - 2)).roundToDouble();
-  }
+  c['wood'] = (60 * s).roundToDouble();
+  c['stone'] = (40 * s).roundToDouble();
+  c[el.id] = (100 * s).roundToDouble();
   return c;
 }
 
@@ -1856,18 +1942,19 @@ Map<String, double> _rosterCost(int era, double k) {
 // era I climbs the full lifetime ceiling right away, matching the monster cap
 // (Lv 10 in era I). The +3 staging below only applies to successors introduced
 // from era II on.
-Map<int, int> _rosterCapCivic(int intro) => {
-  for (var e = intro; e <= 8; e++)
-    e: intro == 1
-        ? kMaxBuildingLevel
-        : math.min(3 * (e - intro + 1), kMaxBuildingLevel),
+//
+// ── SUPERSEDED 2026-12-22 (user: "Alle Gebäude können bis maximal Level 80
+// gehen … mit jedem Äraaufstieg werden die nächsten 10 Level freigeschaltet
+// für Monster und Gebäude") ──
+// EVERY building, civic or material, era I or II: cap = era × 10, the same rule
+// as the monsters' level cap. A building introduced in era II therefore has
+// levels 1–20 open the moment it appears (docs/balancing.md §14). The +3
+// staging and the "successor, not a higher cap" model are gone.
+Map<int, int> _rosterCapEra(int intro) => {
+  for (var e = intro; e <= kMaxEras; e++) e: buildingLevelCapForEra(e),
 };
-// Material extractors cap at the lifetime ceiling (user 2026-07-25: don't let an
-// era-1 camp inflate to L24 in era 8 — that broke the "successor building, not a
-// higher cap" model). Flat 10 across every era band.
-Map<int, int> _rosterCapMaterial(int intro) => {
-  for (var e = intro; e <= 8; e++) e: kMaxBuildingLevel,
-};
+Map<int, int> _rosterCapCivic(int intro) => _rosterCapEra(intro);
+Map<int, int> _rosterCapMaterial(int intro) => _rosterCapEra(intro);
 Map<int, Map<String, double>> _rosterCostPerEra(Map<int, int> cap, double k) =>
     {for (final e in cap.keys) e: _rosterCost(e, k)};
 
@@ -1923,6 +2010,9 @@ List<BuildingDef> _buildRoster() {
       isMainBuilding: true,
       isUnique: true,
       population: 5,
+      // The Castle's level IS the era reached (unlockDungeonStage), so it is
+      // the one building without the era × 10 band (§14) — same as live.
+      maxLevelPerEra: {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8},
     ),
   );
   // The Guild Hall (user 2026-11-13): free to build, but only for a member of a
@@ -1957,8 +2047,8 @@ List<BuildingDef> _buildRoster() {
       id: 'building_plot',
       name: 'Building Plot',
       color: const Color(0xFF8D6E4A),
-      gridW: 5,
-      gridH: 5,
+      gridW: kPlotSize,
+      gridH: kPlotSize,
       resourceCost: {'wood': 350},
       isBuildPlot: true,
       maxCount: 0,
@@ -2039,7 +2129,7 @@ List<BuildingDef> _buildRoster() {
 
     // The Clay Refinery (era II) is deleted for now (user 2026-12-20: "kann
     // aktuell gelöscht werden"); the later eras keep theirs.
-    if (element != null && era != 2) {
+    if (element != null) {
       defs.add(
         BuildingDef(
           id: 'refinery_e$era',
@@ -2106,6 +2196,8 @@ List<BuildingDef> _buildRoster() {
             .toList()
           ..sort((a, b) => a.id.compareTo(b.id));
     for (final lux in luxuries) {
+      // No Butcher Shop any more (user 2026-12-23: deleted). Meat stays a good.
+      if (lux.id == 'meat') continue;
       defs.add(
         BuildingDef(
           id: _luxId(lux.id),
@@ -2142,7 +2234,10 @@ List<BuildingDef> _buildRoster() {
           resourceCost: _rosterCost(1, 1.2),
           constructionHours: _eraBuildHours(480, 1),
           eraIds: const ['era_1'],
-          maxCount: 0,
+          // ONE (was 0 = unlimited; live has 1). Every hall adds its own
+          // build slots and queue places, so an unlimited count was a third,
+          // fourth, fifth build slot for 144 wood each (§14).
+          maxCount: 1,
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 1.2),
         ),
@@ -2217,8 +2312,8 @@ List<BuildingDef> _buildRoster() {
           id: 'scout_post',
           name: 'Scout Post',
           color: const Color(0xFF7E9E5B),
-          gridW: 2,
-          gridH: 2,
+          gridW: 6,
+          gridH: 6,
           resourceCost: _rosterCost(1, 0.7),
           constructionHours: _eraBuildHours(300, 1),
           eraIds: const ['era_1'],
@@ -2312,29 +2407,12 @@ List<BuildingDef> _buildRoster() {
           resourceCost: _rosterCost(2, 1.2),
           constructionHours: _eraBuildHours(480, 2),
           eraIds: const ['era_2'],
-          maxCount: 0,
+          // ONE (was 0 = unlimited; live thinker_circle/workshop has 1): the
+          // benches and the line are summed over every Workshop, so a second
+          // one doubled both (§14).
+          maxCount: 1,
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 1.2),
-        ),
-      );
-      // Combat School (user 2026-09-05) — evolution no longer grants a move
-      // by itself; this is where a creature actually learns one (every
-      // neutral move + every move of its own type, gated by that move's own
-      // stage — see ability_def.dart's learnableAbilitiesFor). ERA II since
-      // 2026-12-20 (user: "Butcher Shop und Combat School kommen erst in
-      // Ära II"); it was era I before. Sized/costed off the Healing Hut.
-      defs.add(
-        BuildingDef(
-          id: 'combat_school',
-          name: 'Combat School',
-          color: const Color(0xFFB5442E),
-          gridW: 5,
-          gridH: 4,
-          resourceCost: _rosterCost(2, 0.6),
-          constructionHours: _eraBuildHours(120, 2),
-          eraIds: const ['era_2'],
-          maxLevelPerEra: civCap,
-          costPerEra: _rosterCostPerEra(civCap, 0.6),
         ),
       );
       // Era II (user 2026-12-10): a day-1 Training Grounds (250 XP/h x 4
@@ -2344,8 +2422,8 @@ List<BuildingDef> _buildRoster() {
           id: 'training_grounds',
           name: 'Training Grounds',
           color: const Color(0xFFD84315),
-          gridW: 3,
-          gridH: 3,
+          gridW: 5,
+          gridH: 7,
           resourceCost: _rosterCost(2, 1.0),
           constructionHours: _eraBuildHours(360, 2),
           eraIds: const ['era_2'],
@@ -2455,70 +2533,70 @@ const Map<String, (double, double)> kChimneyAnchor = {
   // anchorY — correct, not a bug: Clip.none all the way up this Stack lets
   // the smoke paint above the box exactly where the beacon really is.
   'refinery_e2': (0.231, 0.732),
-  'butcher_shop': (0.464, 0.458),
-  'butcher_shop_r1': (0.734, 0.537),
-  'butcher_shop_r2': (0.536, 0.645),
-  'butcher_shop_r3': (0.266, 0.566),
-  'scout_post': (0.724, 0.413),
-  'scout_post_r1': (0.446, 0.481),
-  'scout_post_r2': (0.276, 0.369),
-  'scout_post_r3': (0.554, 0.301),
   'castle': (0.530, 0.501),
   'castle_r1': (0.741, 0.609),
   'castle_r2': (0.470, 0.693),
   'castle_r3': (0.259, 0.585),
-  'trading_post': (0.496, 0.486),
-  'trading_post_r1': (0.831, 0.617),
-  'trading_post_r2': (0.504, 0.752),
-  'trading_post_r3': (0.169, 0.621),
-  'healing_hut': (0.337, 0.582),
-  'healing_hut_r1': (0.635, 0.572),
-  'healing_hut_r2': (0.663, 0.688),
-  'healing_hut_r3': (0.365, 0.702),
-  'small_wood_camp': (0.577, 0.305),
-  'small_wood_camp_r1': (0.800, 0.456),
-  'small_wood_camp_r2': (0.423, 0.545),
-  'small_wood_camp_r3': (0.200, 0.394),
-  'small_quarry': (0.644, 0.448),
-  'small_quarry_r1': (0.686, 0.580),
-  'small_quarry_r2': (0.356, 0.597),
-  'small_quarry_r3': (0.314, 0.465),
-  'hatchery': (0.414, 0.467),
-  'hatchery_r1': (0.819, 0.459),
-  'hatchery_r2': (0.586, 0.687),
-  'hatchery_r3': (0.181, 0.534),
+  'small_house': (0.551, 0.217),
+  'small_house_r1': (0.659, 0.270),
+  'small_house_r2': (0.449, 0.343),
+  'small_house_r3': (0.341, 0.224),
+  'large_house': (0.520, 0.212),
+  'large_house_r1': (0.520, 0.231),
+  'large_house_r2': (0.480, 0.231),
+  'large_house_r3': (0.480, 0.212),
+  'small_wood_camp': (0.573, 0.302),
+  'small_wood_camp_r1': (0.798, 0.450),
+  'small_wood_camp_r2': (0.427, 0.541),
+  'small_wood_camp_r3': (0.202, 0.392),
+  'small_quarry': (0.640, 0.446),
+  'small_quarry_r1': (0.683, 0.576),
+  'small_quarry_r2': (0.360, 0.593),
+  'small_quarry_r3': (0.317, 0.463),
+  'storehouse': (0.583, 0.538),
+  'storehouse_r1': (0.608, 0.614),
+  'storehouse_r2': (0.417, 0.624),
+  'storehouse_r3': (0.392, 0.548),
+  'fish_shop': (0.635, 0.355),
+  'fish_shop_r1': (0.696, 0.487),
+  'fish_shop_r2': (0.365, 0.511),
+  'fish_shop_r3': (0.304, 0.379),
+  'hatchery': (0.412, 0.466),
+  'hatchery_r1': (0.821, 0.458),
+  'hatchery_r2': (0.588, 0.687),
+  'hatchery_r3': (0.179, 0.534),
   'breeding_hut': (0.647, 0.447),
   'breeding_hut_r1': (0.661, 0.570),
   'breeding_hut_r2': (0.353, 0.576),
   'breeding_hut_r3': (0.339, 0.453),
-  'builder_camp': (0.472, 0.453),
-  'builder_camp_r1': (0.757, 0.545),
-  'builder_camp_r2': (0.528, 0.659),
-  'builder_camp_r3': (0.243, 0.567),
-  'gold_vault': (0.694, 0.386),
-  'gold_vault_r1': (0.739, 0.561),
+  'healing_hut': (0.337, 0.582),
+  'healing_hut_r1': (0.635, 0.572),
+  'healing_hut_r2': (0.663, 0.688),
+  'healing_hut_r3': (0.365, 0.702),
+  'builder_camp': (0.470, 0.452),
+  'builder_camp_r1': (0.754, 0.542),
+  'builder_camp_r2': (0.530, 0.655),
+  'builder_camp_r3': (0.246, 0.566),
+  'scout_post': (0.496, 0.520),
+  'scout_post_r1': (0.795, 0.637),
+  'scout_post_r2': (0.504, 0.756),
+  'scout_post_r3': (0.205, 0.640),
+  'trading_post': (0.496, 0.486),
+  'trading_post_r1': (0.831, 0.617),
+  'trading_post_r2': (0.504, 0.752),
+  'trading_post_r3': (0.169, 0.621),
+  'training_grounds': (0.861, 0.575),
+  'training_grounds_r1': (0.595, 0.757),
+  'training_grounds_r2': (0.139, 0.651),
+  'training_grounds_r3': (0.405, 0.468),
+  'gold_vault': (0.694, 0.388),
+  'gold_vault_r1': (0.739, 0.563),
   'gold_vault_r2': (0.306, 0.580),
   'gold_vault_r3': (0.261, 0.406),
-  'fish_shop': (0.631, 0.361),
-  'fish_shop_r1': (0.693, 0.492),
-  'fish_shop_r2': (0.369, 0.513),
-  'fish_shop_r3': (0.307, 0.389),
-  'storehouse': (0.579, 0.541),
-  'storehouse_r1': (0.604, 0.614),
-  'storehouse_r2': (0.421, 0.624),
-  'storehouse_r3': (0.396, 0.551),
   'guild_hall': (0.808, 0.553),
   'guild_hall_r1': (0.575, 0.706),
   'guild_hall_r2': (0.192, 0.613),
   'guild_hall_r3': (0.425, 0.460),
-  'small_house': (0.561, 0.225),
-  'large_house': (0.528, 0.219),
-  'small_house_r1': (0.667, 0.287),
-  'small_house_r2': (0.439, 0.358),
-  'large_house_r1': (0.528, 0.243),
-  'small_house_r3': (0.333, 0.233),
-  'large_house_r2': (0.472, 0.243),
-  'large_house_r3': (0.472, 0.219),
 };
 
 const Map<String, int> kBuildingUnlockBattle = {
@@ -2530,6 +2608,14 @@ const Map<String, int> kBuildingUnlockBattle = {
   'breeding_hut': 12,
   'hatchery': 12, // unlocks together with the Breeding Farm (user 2026-07-24)
   'builder_camp': 14,
+  // Era II (user 2026-12-24, placeholder art): each unlock sits a few fights apart.
+  'clay_camp_e2': 21,
+  'refinery_e2': 22,
+  'pen_a_e2': 24,
+  'clay_works_e2': 26,
+  'pen_b_e2': 28,
+  'workshop': 30, // trading_post stays un-gated (user 2026-12-16)
+  'training_grounds': 36,
   // No refinery node: the Clay Refinery (refinery_e2, was node 18) is deleted
   // since 2026-12-20. Butcher Shop (was 6) and Combat School (was 6) are era II.
 };
@@ -2586,7 +2672,7 @@ bool buildingHasPathReward(String buildingId) =>
 /// für später tun. Ära II wird erst später ausgearbeitet"). Their buildings stay
 /// in the roster (defs, art, effects, tests) but [availableBuildings] hides
 /// them, so nothing of era II can be built. Empty this set to switch era II on.
-const Set<int> kReservedEras = {2};
+const Set<int> kReservedEras = {};
 
 bool _inReserve(BuildingDef b) {
   if (b.eraIds.isEmpty) return false;

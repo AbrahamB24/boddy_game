@@ -12,10 +12,10 @@ import 'package:boddygame/features/settlement/models/resource_model.dart';
 // derivation — a card that overstates the burn scares you off a building that is
 // fine, and one that understates it hides why the yard keeps running dry.
 void main() {
-  test('the era-II element is the one paid for in wood and stone', () {
+  test('the era-II element is made of clay and wood (pyramid)', () {
     // The premise of the whole feature: era II is where raw becomes refined.
     final frame = kGoodsDefs['frame']!;
-    expect(frame.refinedFrom, {'wood': 2, 'stone': 2});
+    expect(frame.refinedFrom, {'clay': 1, 'wood': 1});
     expect(elementForRegion(2)?.id, 'frame');
   });
 
@@ -25,17 +25,17 @@ void main() {
   });
 
   test('the burn is the rate times the recipe, per input', () {
-    // 7 frames an hour is 14 wood and 14 stone an hour.
-    expect(refiningInputsPerHour({'frame': 7}), {'wood': 14.0, 'stone': 14.0});
+    // 7 bricks an hour is 7 clay and 7 wood an hour.
+    expect(refiningInputsPerHour({'frame': 7}), {'clay': 7.0, 'wood': 7.0});
   });
 
   test('two refined goods at once add up per input', () {
     // daub eats frames, frames eat wood — a card listing both must not lose one.
     final burn = refiningInputsPerHour({'frame': 2, 'daub': 3});
-    expect(burn['wood'], 4);
-    expect(burn['stone'], 4);
-    expect(burn['frame'], 6);
-    expect(burn['clay'], 6);
+    expect(burn['wood'], 2);
+    expect(burn['clay'], 2);
+    expect(burn['frame'], 3);
+    expect(burn['lime'], 3);
   });
 
   test('nothing produced, nothing burned', () {
@@ -48,8 +48,8 @@ void main() {
   test('the burn is ONE step down the ladder, not the raw price', () {
     // rawCostOf answers "what is a Daub Wall worth in wood"; the card answers
     // "what does this building take off my pile this hour". Different questions.
-    expect(refiningInputsPerHour({'daub': 1}), {'frame': 2.0, 'clay': 2.0});
-    expect(rawCostOf('daub'), containsPair('wood', 4.0));
+    expect(refiningInputsPerHour({'daub': 1}), {'frame': 1.0, 'lime': 1.0});
+    expect(rawCostOf('daub'), containsPair('wood', 1.0));
   });
 
   group('the stock a refinery is checked against', () {
@@ -74,8 +74,8 @@ void main() {
     test('an input at zero is what «nothing is being refined» means', () {
       final r = res(wood: 40, goods: {'frame': 9});
       final inputs = refiningRecipes(['frame']).values.first.keys;
-      expect(inputs.where((i) => r.amountOf(i) <= 0), ['stone'],
-          reason: 'wood in the yard, no stone — the tick refines nothing');
+      expect(inputs.where((i) => r.amountOf(i) <= 0), ['clay'],
+          reason: 'wood in the yard, no clay — the tick refines nothing');
     });
   });
 }

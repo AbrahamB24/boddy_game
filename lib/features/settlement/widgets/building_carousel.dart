@@ -275,7 +275,7 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
           Positioned(
             left: 10,
             bottom: _kSlotChipsBottomInset,
-            child: const SizedBox.shrink(), // builder/queue chips deleted (user 2026-11-30)
+            child: _SlotChips(ctrl: ctrl), // back again (user 2026-12-24)
           ),
           Positioned(
             left: 10,
@@ -335,7 +335,7 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
           Positioned(
             left: 10,
             bottom: _kSlotChipsBottomInset,
-            child: const SizedBox.shrink(), // builder/queue chips deleted (user 2026-11-30)
+            child: _SlotChips(ctrl: ctrl), // back again (user 2026-12-24)
           ),
           Positioned(
             left: 10,

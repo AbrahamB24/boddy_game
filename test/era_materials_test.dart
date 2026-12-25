@@ -6,7 +6,7 @@ import 'package:boddygame/features/settlement/models/energy_model.dart';
 import 'package:boddygame/features/settlement/models/resource_model.dart';
 import 'package:boddygame/features/settlement/services/game_engine.dart';
 
-// The era ladder (user 2026-07-24): every era from II on unlocks ONE fresh raw
+// The era ladder, PYRAMID since 2026-12-24 (docs/aufbau_redesign_phase1_5.md):
 // AND ONE building element. The element assembles the era before's element with
 // the era before's raw — element(N) = 2 × element(N−1) + 2 × rawForRegion(N−1) —
 // and the era's OWN fresh raw is a separate build ingredient (building(N) costs
@@ -62,20 +62,18 @@ void main() {
       expect(elementForRegion(1), isNull, reason: 'era I builds from raw wood');
     });
 
-    test('each element is 2× the one below plus 2× the PREVIOUS era\'s raw', () {
+    test('PYRAMID: each element is 1× the one below plus 1× ITS OWN era raw', () {
       for (var order = 3; order <= 8; order++) {
         final element = elementForRegion(order)!;
         final below = elementForRegion(order - 1)!;
-        // The raw folded in is the era-BEFORE's fresh raw, not this era's.
-        final raw = rawForRegion(order - 1)!;
+        final raw = rawForRegion(order)!;
         expect(element.refinedFrom, {
-          below.id: 2.0,
-          raw.id: 2.0,
+          below.id: 1.0,
+          raw.id: 1.0,
         }, reason: '${element.id} must contain ${below.id} + ${raw.id}');
       }
-      // The first rung is the only one made of two raws: era I's wood and stone,
-      // now both starting resources.
-      expect(elementForRegion(2)!.refinedFrom, {'wood': 2.0, 'stone': 2.0});
+      // The first rung: era II's raw (clay) plus wood, the era-I base.
+      expect(elementForRegion(2)!.refinedFrom, {'clay': 1.0, 'wood': 1.0});
     });
 
     test(
@@ -95,46 +93,36 @@ void main() {
             reason: 'a raw is gathered, not made',
           );
         }
-        // Era II's fresh raw (clay) and era VIII's (aether) bracket the ladder.
         expect(rawForRegion(2)!.id, 'clay');
-        expect(rawForRegion(8)!.id, 'aether');
+        expect(rawForRegion(8)!.id, 'aether'); // Silver
       },
     );
 
-    test('wood and stone stay exactly equal — all the way to era VIII', () {
+    test('the raw demand grows LINEARLY with the era (one unit per rung)', () {
       for (var order = 2; order <= 8; order++) {
         final raw = rawCostOf(elementForRegion(order)!.id);
+        // One unit of wood plus one unit of every era raw up to this era.
+        expect(raw['wood'], 1);
         expect(
-          raw['wood'],
-          raw['stone'],
-          reason: 'era $order element must weigh wood and stone alike',
+          raw.values.reduce((a, b) => a + b),
+          order,
+          reason: 'era $order element = $order raw units',
         );
       }
       final top = rawCostOf('vault');
-      expect(top['wood'], 128);
-      expect(top['stone'], 128);
-    });
-
-    test('the older the resource, the more of it you need', () {
-      final top = rawCostOf('vault');
       expect(top, {
-        'wood': 128,
-        'stone': 128,
-        'clay': 64,
-        'lime': 32,
-        'ore': 16,
-        'coal': 8,
-        'sand': 4,
-        'crystal': 2,
+        'wood': 1,
+        'clay': 1,
+        'lime': 1,
+        'ore': 1,
+        'coal': 1,
+        'sand': 1,
+        'crystal': 1,
+        'aether': 1,
       });
-      // 382 raw units for one era-VIII element against 4 for an era-II one.
-      expect(top.values.reduce((a, b) => a + b), 382);
-      expect(rawCostOf('frame').values.reduce((a, b) => a + b), 4);
     });
 
     test('raws and elements are never billed as supplies', () {
-      // goodsCost pays for healing/dungeon entry. Spending clay or a finished
-      // wall there would silently stall construction.
       final bill = goodsCost(40, 8, {
         'fish': 100.0,
         'fur': 100.0,
@@ -146,7 +134,6 @@ void main() {
       for (final g in goodsForRegion(8)) {
         expect(g.kind, GoodsKind.supply);
       }
-      // …but the player still HOLDS them: the header reads materialsForRegion.
       expect(
         materialsForRegion(3).map((g) => g.id),
         containsAll(['frame', 'clay']),
@@ -156,39 +143,45 @@ void main() {
   });
 
   group('assembly', () {
-    test('a workshop burns its inputs: 3 frames/h costs 6 wood + 6 stone', () {
-      final start = res(wood: 100, stone: 100);
+    test('a workshop burns its inputs: 3 bricks/h costs 3 clay + 3 wood', () {
+      final start = res(wood: 100, goods: {'clay': 100});
       final r = tickOneHour(start, {'frame': 3});
       expect(r.resources.goods['frame'], closeTo(3, 1e-9));
-      expect(r.resources.wood, closeTo(100 - 6, 1e-9));
-      expect(r.resources.stone, closeTo(100 - 6, 1e-9));
+      expect(r.resources.wood, closeTo(100 - 3, 1e-9));
+      expect(r.resources.goods['clay'], closeTo(100 - 3, 1e-9));
     });
 
-    test('it can eat wood and stone gathered in the SAME tick', () {
-      final r = tickOneHour(res(), {'wood': 20, 'stone': 20, 'frame': 3});
+    test('it can eat wood gathered in the SAME tick', () {
+      final r = tickOneHour(
+        res(goods: {'clay': 10}),
+        {'wood': 20, 'frame': 3},
+      );
       expect(r.resources.goods['frame'], closeTo(3, 1e-9));
-      expect(r.resources.wood, closeTo(14, 1e-9));
+      expect(r.resources.wood, closeTo(17, 1e-9));
     });
 
     test('no input, no output — elements are never made from nothing', () {
-      final r = tickOneHour(res(wood: 100), {'frame': 3}); // no stone
+      final r = tickOneHour(res(wood: 100), {'frame': 3}); // no clay
       expect(r.resources.goods['frame'] ?? 0, 0);
       expect(r.resources.wood, 100);
     });
 
     test('the scarcest input throttles it instead of going negative', () {
-      final r = tickOneHour(res(wood: 100, stone: 4), {'frame': 3});
-      expect(r.resources.goods['frame'], closeTo(2, 1e-9)); // 4 stone / 2
-      expect(r.resources.stone, closeTo(0, 1e-9));
-      expect(r.resources.wood, closeTo(96, 1e-9));
+      final r = tickOneHour(
+        res(wood: 100, goods: {'clay': 2}),
+        {'frame': 3},
+      );
+      expect(r.resources.goods['frame'], closeTo(2, 1e-9)); // 2 clay / 1
+      expect(r.resources.goods['clay'], closeTo(0, 1e-9));
+      expect(r.resources.wood, closeTo(98, 1e-9));
     });
 
-    test('the ladder resolves in era order: daub eats this tick\'s frames', () {
-      final start = res(wood: 100, stone: 100, goods: {'clay': 10});
+    test('the ladder resolves in era order: daub eats this tick\'s bricks', () {
+      final start = res(wood: 100, goods: {'clay': 10, 'lime': 10});
       final r = tickOneHour(start, {'frame': 6, 'daub': 2});
       expect(r.resources.goods['daub'], closeTo(2, 1e-9));
-      expect(r.resources.goods['frame'], closeTo(6 - 4, 1e-9));
-      expect(r.resources.goods['clay'], closeTo(10 - 4, 1e-9));
+      expect(r.resources.goods['frame'], closeTo(6 - 2, 1e-9));
+      expect(r.resources.goods['lime'], closeTo(10 - 2, 1e-9));
     });
 
     test('the hourly rate shows wood NET of what the workshop eats', () {
@@ -198,8 +191,8 @@ void main() {
         'frame': 3,
       });
       expect(rates['frame'], closeTo(3, 1e-9));
-      expect(rates['wood'], closeTo(20 - 6, 1e-9));
-      expect(rates['stone'], closeTo(20 - 6, 1e-9));
+      expect(rates['wood'], closeTo(20 - 3, 1e-9));
+      expect(rates['stone'], closeTo(20, 1e-9));
     });
   });
 

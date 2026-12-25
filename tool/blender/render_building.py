@@ -8079,14 +8079,13 @@ PRESETS = {
     # frame size for either and skipped them (user 2026-09-07: found while
     # chasing why their bundled art stayed the old, un-boosted colours).
     'fish_shop': (fish_hut, 3, 3),
-    'butcher_shop': (fur_lodge, 3, 3),
     'church': (church, 3, 5),
     'marketplace': (marketplace, 4, 4),
     'refinery_e2': (clay_refinery, 4, 4),
     'training_grounds': (training_grounds, 3, 3),
     # Not a building — surveyed ground (5 x 5, matching building_definitions
     # .dart's gridW/gridH for building_plot). See building_plot() for why.
-    'building_plot': (building_plot, 5, 5),
+    'building_plot': (building_plot, 6, 6),
     # The crossroads stands for the set in the line-up and in --preset. All
     # sixteen are rendered by tool/blender/roads.py, which is the only thing
     # that needs them one at a time.

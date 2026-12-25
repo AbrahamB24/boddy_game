@@ -352,7 +352,8 @@ class ExpeditionController extends ChangeNotifier {
       if (c.isKo ||
           c.isHealing ||
           creatures.isBreeding(c.id) ||
-          creatures.isOnExpedition(c.id)) {
+          creatures.isOnExpedition(c.id) ||
+          creatures.isBoxed(c.id)) {
         return '${c.displayName} is not available.';
       }
     }
@@ -428,7 +429,8 @@ class ExpeditionController extends ChangeNotifier {
       if (c.isKo ||
           c.isHealing ||
           creatures.isBreeding(c.id) ||
-          creatures.isOnExpedition(c.id)) {
+          creatures.isOnExpedition(c.id) ||
+          creatures.isBoxed(c.id)) {
         return '${c.displayName} is not available.';
       }
     }
@@ -437,7 +439,12 @@ class ExpeditionController extends ChangeNotifier {
     final stage = SettlementController().dungeonMaxStage;
     final rolled = <String>[
       for (var i = 0; i < option.finds; i++)
-        if (rollEncounter(_rng, dungeonMaxStage: stage) case final found?)
+        if (rollEncounter(
+              _rng,
+              dungeonMaxStage: stage,
+              rarityBias: option.rarityBias,
+            )
+            case final found?)
           found.id,
     ];
     if (rolled.isEmpty) {
@@ -467,7 +474,7 @@ class ExpeditionController extends ChangeNotifier {
       duration: Duration.zero,
       payload: {
         'speciesIds': rolled,
-        'level': captureTargetLevel(area),
+        'level': captureTargetLevel(area) + option.levelBonus,
         'done': 0,
         'stepsTarget': stepsTarget,
         'stepsWalked': 0,
@@ -524,7 +531,8 @@ class ExpeditionController extends ChangeNotifier {
       if (c.isKo ||
           c.isHealing ||
           creatures.isBreeding(c.id) ||
-          creatures.isOnExpedition(c.id)) {
+          creatures.isOnExpedition(c.id) ||
+          creatures.isBoxed(c.id)) {
         return '${c.displayName} is not available.';
       }
     }

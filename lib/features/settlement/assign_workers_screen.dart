@@ -640,10 +640,13 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
   Widget _stageTile(CreatureInstance c, int index) {
     final creatures = CreaturesController();
     final away = creatures.isOnExpedition(c.id);
-    final idle = c.isKo || creatures.isBreeding(c.id);
+    final boxed = creatures.isBoxed(c.id);
+    final idle = c.isKo || creatures.isBreeding(c.id) || boxed;
     final elsewhere = _postedElsewhere(c);
     final taken = elsewhere != null && !away && !idle;
-    final (status, statusColor) = away
+    final (status, statusColor) = boxed
+        ? ('In box', UiPalette.warn)
+        : away
         ? ('Away', UiPalette.warn)
         : idle
         ? ('Unfit', UiPalette.warn)

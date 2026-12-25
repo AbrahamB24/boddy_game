@@ -1,0 +1,10 @@
+00:23.313  cycles           | WARNING CUEW initialization failed: Error opening the library
+02:55:14.750  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\showcase\f2.png'
+VOXEL grid (732, 368, 112) block 0.0165 parts 1363
+voxel faces 657120
+wrote C:/Users/hirschi/Documents/GitHub/boddy_game/docs/renders/showcase/f2.png 3564 x 2337
+ART_BOX showcase (0.96983, 0.5, 0.01808)
+CHIMNEY showcase None
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'core/theme/voxel_kit.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/analytics/game_analytics.dart';
@@ -17,6 +18,7 @@ import 'features/auth/auth_screens.dart';
 import 'features/creatures/services/breeding_controller.dart';
 import 'features/creatures/services/creatures_controller.dart';
 import 'features/creatures/services/expedition_controller.dart';
+import 'features/settlement/data/iso_grid.dart' show kMapViewPref, setIsoView;
 import 'features/settlement/settlement_screen.dart';
 import 'features/social/services/alert_prefs.dart';
 import 'features/social/services/message_notifier.dart';
@@ -73,6 +75,13 @@ Future<void> main() async {
     // Off in the browser, in debug builds and without a Firebase project — see
     // CrashReporting. Never throws.
     CrashReporting.init(),
+    // The map's turn, read BEFORE the first frame: the settlement map sets its
+    // starting camera once, and a view that arrived a moment later left it
+    // looking at the wrong corner (user 2026-12-24: map rotation).
+    SharedPreferences.getInstance().then(
+      (p) => setIsoView(p.getInt(kMapViewPref) ?? 0),
+      onError: (Object _) {},
+    ),
   ]);
   // Music pauses when the app goes to the background and resumes on return.
   MusicDirector.attachLifecycle();

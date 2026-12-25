@@ -179,7 +179,7 @@ if START and os.path.exists(START):
 init = dict(op.DEF[ST])
 ONLY = [x for x in os.environ.get('FIT_ONLY', '').split(',') if x]
 WIDE = float(os.environ.get('FIT_WIDE', '1'))
-SKIP = {'tn', 'tup', 'scl', 'hl', 'hh', 'hw', 'wnx', 'wnz', 'hrx', 'lot_dx', 'lot_dz', 'crest_dx', 'crest_dz', 'ax', 'az', 'ay', 'tln', 'tx', 'tw', 'tsp', 'wl1', 'wl2', 'ww1', 'ww2', 'wny', 'wn1'}
+SKIP = {'tn', 'tup', 'scl', 'hl', 'hh', 'hw', 'wnx', 'wnz', 'hrx', 'lot_dx', 'lot_dz', 'crest_dx', 'crest_dz', 'ax', 'az', 'ay', 'tln', 'tx', 'tw', 'tsp', 'wl1', 'wl2', 'ww1', 'ww2', 'wny', 'wn1', 'wda_x', 'wda_z', 'wdb_x', 'wdb_y', 'wdb_z', 'blen', 'lh', 'hk', 'big'}
 ABS = dict(bx=.04, bz=.04, hx=.04, hz=.06, wsx=.05, lfx=.08, lhx=.1, cx=.04, lot_dx=.03, crest_dx=.04)
 TOL = dict(way=.5, waz=.6, wl1=.5, wl2=.5, wdb_x=.6, wdb_y=.6, wdb_z=.4, wda_x=.6, wda_z=.4, tln=.5, tdr=.5, tsp=.6, tw=.5, hry=.1, hrz=.1, brx=.15, bry=.15, brz=.15, ear_h=.3, big=.08, blen=.3, lh=.25, lft=.25, lht=.25, hh=.12, hl=.12, hw=.12, hk=.12, lot_k=.2, try_=.15, trz=.15, trx=.25, hqrx=.15, hqry=.15, hqrz=.15, cry=.15, crz=.15, crx=.2, ww1=.3, ww2=.3, w_back=.3, toz=.2, hqz=.2, cz=.2, tox=.15, hqx=.2, cx=.3, lfy=.25, lhy=.25, lfs=.2, ak=.25, fl=.4)
 items = [k for k, v in cur.items() if k not in SKIP and (not ONLY or k in ONLY)]

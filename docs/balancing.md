@@ -206,7 +206,7 @@ unschaffbar wird. Ein Test wacht darüber.
 | Trip-Verstärker-Posten | building_definitions | mult 0.002–0.003 | Jeder Posten liest den Wert, den er verstärkt: Scout Post → `speed`, Warehouse → `carry`, Smokehouse → `gathering` — **nicht** `logistics` (der Stat war 2026-07-26 genau deswegen gelöscht). DB-Zeilen mit `stat:"logistics"` werden in `WorkshopRole.fromJson` **nach Posten** aufgelöst, nicht per flachem Rename; seit 2026-07-30 gilt das nur noch für diese drei Trip-Keys, sonst meint der Name wieder den echten Stat. |
 | Lager-Posten (`logistics`) | building_effects | Storehouse 10 je Ware, Gold Vault 40, je +25 %/Stufe | **Lager beherbergen Monster (2026-07-30, User).** Jeder Punkt `logistics` eines stationierten Monsters wird zu Lagerraum, **pro Ressource einzeln einstellbar** (`WorkshopRole.mults`, nach Ressourcen-Id; `mult` ist nur noch der Fallback für Waren ohne eigenen Dial). Die Dials kommen aus den `storage`-Effekten DESSELBEN Gebäudes — was das Lager nicht hält, bekommt keinen Raum. Deshalb 40 im Vault: der hält nur Gold, der Storehouse gibt allen vier Waren ihren eigenen Betrag. Raum ist **gebäudelokal** (`storageRoomPosted(b, resource)`), landet also NICHT in `workshopPower` — sonst würde ein Vault-Arbeiter den Storehouse verbreitern. Der Stat wächst standardmässig nur 10 + 1/Level: ohne Budget-Neuverteilung in Species-Budget sitzt jede Spezies auf dem Default. |
 | Spot-Yields/Capacity/Regen | area.dart (+ area_defs DB) | s. Fallbacks | gegen 150–250/Trip prüfen |
-| kCaptureHuntOptions / kCaptureBaseSeconds | capture_math | 1/1.8/2.4 · 1800 s | passt zu 5–8/Tag |
+| kCaptureHuntOptions / kCaptureBaseSeconds | capture_math | Funde 1·1·2·2·3, rarityBias 0.8–2.2, Level +0…+3 (seit 2026-12-22: Schritte = Qualität, nicht Menge) | passt zu 5–8/Tag |
 | Scout Post: `huntOptions` / `expeditionSlots` | building_definitions | 1 +{2,3,5,7} / 1 +{4,8} | **Ersetzt die gelöschten Feature-Unlocks (2026-07-26).** Das ganze `unlockedFeatures`-System ist weg — Jagdlängen und Expeditions-Slots kommen jetzt aus dem **Scout Post** (dafür von Ära II auf **Ära I** gezogen), Zucht aus der Zuchthütte, Evolution allein aus dem **Level**. Beide Effekte sind ZÄHLER mit `levelSteps`, nicht die +50 %/Stufe-Ertragskurve. Stufe 1 → 2. Jagd + 1 Slot; alle sechs Jagdlängen ab Stufe 7, 3 Extra-Slots ab Stufe 8. `maxCount: 2` → zwei Posten stapeln. |
 | QTE (BaseSeconds/Window/Slow/Hits) | capture_math | s. Konstanten | Erfolgsquote Commons ~85–90 % |
 | catchHpThreshold | capture_math | 0.70…0.12 | ok, im Playtest prüfen |
@@ -243,7 +243,7 @@ unschaffbar wird. Ein Test wacht darüber.
 | buildingYieldFactor (Gebäude-Level) | building_definitions | 1+0.5·(L−1) | Ertrag/Boni pro Level: L5 = ×3. Skaliert workshopPower, Housing, buildSpeed/queue-Boni |
 | buildingCostGrowth / buildingTimeGrowth (globale Kurve) | Dials (Code-Default), `BuildingDef.costFactor`/`timeFactor` | **×1,35 / ×1,8 pro Level** (2026-12-16, §13; davor ×1,5 / ×2,0 seit 2026-11-28b; vorher pro Gebäude 1,3 bzw. 1,3/1,55 in `metadata`) | Jedes Gebäude ohne eigenen Faktor folgt der Kurve — neue/umbenannte Gebäude automatisch. Ein im Gebäude-Datensatz bewusst gesetzter Faktor gilt weiter (und nur der wird gespeichert). Herleitung §11 |
 | baseBuildSlots / baseQueueSlots / Builder Camp `buildSlots` | Dials / building_effects | Bauslots **2** (2026-12-16, war 1) / Queue **1** (war 0) / **+1 ab L1** (war L3) | 2026-11-28b: 1 Slot zu Beginn, 2 mit dem Builder Camp (Kampf 4), eine vorbezahlte Baustelle in der Warteschlange. §11 |
-| Scout Post `expeditionSlots` | building_effects | **2 auf L1** (war 1), +1 auf L3/9/15/21 | 2026-11-28b, Split Richtung 40/60. Basis-Pool bleibt 0 (User 2026-07-29: Scout Post ist die ganze Quelle; live steht er auf 1) |
+| Scout Post `expeditionSlots` | building_effects | **2 auf L1**, +1 auf L4/20/40/60 (max. 6 je Post, seit 2026-12-22 über Stufe 1–80 verteilt; Monster-Plätze 1 + 19 Stufen = 20) | 2026-11-28b, Split Richtung 40/60. Basis-Pool bleibt 0 (User 2026-07-29: Scout Post ist die ganze Quelle; live steht er auf 1) |
 | kFreeBuildingLevelCap / kMaxBuildingLevel | building_definitions | 5 / 10 | Level 1–5 ohne Forschung. kMaxBuildingLevel ist seit 2026-07-26 nur noch der DEFAULT für Defs ohne eigene `maxLevelPerEra` — eine authorierte Stufenzahl (z. B. 21) gilt wirklich, und alle per-Level-Effekte inkl. `slotSteps` skalieren mit hoch |
 
 ### Kampf-Kalibrierung (2026-07-16, per Monte-Carlo abgeschlossen)
@@ -1498,6 +1498,15 @@ Problem: Das Tutorial verbraucht die 750 Holz / 300 Stein Startgeschenk, danach 
 Lösung: 12 einmalige Ziele (`lib/features/settlement/services/starter_goals.dart`), im Ziele-Dialog unter «Getting started». Reihenfolge frei, immer die nächsten 4 sichtbar. Fortschritt wird aus dem Spielstand gelesen (Gebäude, Kämpfe, Monster), gespeichert wird nur «eingelöst» (im `daily_tasks`-Blob, keine Migration). Belohnung ≈ 1–3 Gebäude der Stufe, die das Ziel verlangt, und wird über dem Lager-Limit gutgeschrieben. Summe aller 12: ~4 400 Holz, ~2 800 Stein, ~195 Gold + Tränke/Köder. Bestehende Konten sehen erledigte Ziele sofort als einlösbar.
 Ungemessen: Werte sind aus den Gebäudekosten (120·k Holz, 80·k Stein, ×1.5 pro Stufe) abgeleitet, nicht im echten Spiel gespielt.
 
+### Starter-Ziele, dichter Anfang (User 2026-12-24)
+
+Anlass: "zum Start zu wenig Ressourcen … fast alles, was ich mache, soll eine Aufgabe sein (Holzfäller bauen, auf Level 2 …), und besser gezeigt". Gemessen im Lauf (docs/master_run/STATE.md): nach dem Tutorial 678 Holz / 258 Stein; drei Erstbauten (Fischladen 108/72, Holzlager 120/80, Steinlager 120/80) lassen 29 Stein übrig, die Burg bringt 20/h. Stein ist die erste Wand.
+
+Neu in `starter_goals.dart` (vorn in der Kette, 9 Ziele): Holzlager, Steinlager, Fischladen bauen (je 60 Holz / 80 Stein), 10 Strassenkacheln (30/40), erstes Monster im Lager/Laden (40/50 + 5 Gold; zählt NICHT den Hospital-Arbeiter des Tutorials), Holzlager / Steinlager / Fischladen auf Stufe 2 (120/120, 120/120, 100/100), Hospital Stufe 2 (80/80). Weiter hinten: 3 Monster im Einsatz (80/80), Holzlager / Steinlager Stufe 3 (je 200/200), 5 Gebäude (80/100). Summe neu: ~1 230 Holz / ~1 330 Stein. Gesamtkette weiter unter 20 000 Holz (Test). Die ersten vier sichtbaren Ziele sind genau die nächsten vier Handgriffe.
+
+Anzeige: eine Pille unter der Kopfleiste (`_nextGoalChip`) zeigt immer das nächste Ziel mit Fortschritt und Belohnung; fertig = gold, Antippen löst direkt ein, sonst öffnet sie «Getting started». Ausgeblendet während Tutorial, Platzieren und offenem Baumenü.
+Ungemessen im echten Spiel (nur Test); Rückmeldung nach dem nächsten Durchlauf.
+
 ### 4i. Pfad nochmals härter (User 2026-12-12)
 Auftrag: kein Durchmarsch ab Kampf 4, Boss herausfordernd, Pfad ohne Zusatz-XP
 nicht schaffbar. Kampf 2 (Tutorial) bekommt `kJumpstartSecondNodeStatMult = 0.6`
@@ -1631,3 +1640,136 @@ Optimierer): Boss-Tag Feuer 4,4 → ~4,8, Wasser 2,9 → ~3,6, Pflanze 3,4 → ~
 Spieler unverändert (sie skippen nicht). Das Tor für „Optimierer ≥ 5 Tage“ ist
 damit **nur teilweise** geschlossen; der Rest ist doppelte Spielzeit und der
 Gildenturm. Reine Code-Änderung, kein SQL nötig.
+
+## 14. 80 Level, 20 Monster pro Gebäude (User 2026-12-22)
+
+Auftrag (User, verbindlich): **alle Gebäude bis Level 80, maximal 20 Monster
+pro Gebäude bei Level 80; mit jedem Ära-Aufstieg die nächsten 10 Level für
+Gebäude UND Monster** (Ära I = L1–10 … Ära VIII = L80); die Plätze sollen
+nicht bei jedem Gebäude gleich verteilt sein. Anlass: „ein hohes Gebäudelevel
+bringt mir nichts, wenn ich nicht genügend Monster habe“. Rohdaten und Rechnung:
+`docs/qa/balance/2026-12-22-level80/` (`seats.js`, `seats_out.txt`).
+**Alles in diesem Abschnitt ist gerechnet, nicht gespielt** (ausser der
+Ära-I-Platzzahl, die gegen den gemessenen Ausbaustand aus §13 gerechnet ist).
+
+### 14.1 Befund vorher
+- Kappe: Ära-I-Gebäude in jeder Ära 10, Ära-II-Gebäude 3/6/9/10 — kein Gebäude
+  erreichte 80. Monster-Kappe war schon Ära × 10 (`creatureLevelCap`).
+- Plätze: +1 pro Level (Camps bis 10), bei 8 Gebäuden Leitern bis L24 (Altlast).
+  Ära-I-Endstand (§13, Tag 7, 13 besetzbare Gebäude) = **62 Plätze** bei
+  ~33–45 Monstern eines aktiven Spielers → ein Drittel dauerhaft leer.
+- Alle Zinseszins-Faktoren waren auf 10 Level gebaut und explodieren bei 80:
+  Kosten 1,35^79 ≈ 2·10¹² Holz, Bauzeit 1,8^78 ≈ 10¹⁷ Tage, Grundrate
+  1,3^79 → 4·10⁹ Holz/h, Lager 1,25^79 → 2·10¹⁰, Hausgold 1,12^79 → 1 900/h je
+  Haus, Arbeits-EP 1,05^79 → 470/h (über Trainingsplatz 250/h).
+- Bugs: Builders Hall `maxCount 0` (= unbegrenzt, live 1) — jede weitere Halle
+  +1 Bauplatz; Workshop `maxCount 0` (live 1) — Werkbänke summieren sich;
+  Ära-II-Pens ohne Housing-Effekt → 25 × (+50 %/Lv) = 1 012 Wohnplätze bei L80;
+  Handel % auf der +50 %/Lv-Kurve → 60-%-Deckel schon bei L23; Jagd-Optionen
+  bis L23 gestaffelt, obwohl es nur 5 Jagdlängen gibt (ab der 4. Stufe tot).
+
+### 14.2 Regeln (Code)
+- **Kappe = Ära × 10** für jedes Gebäude (`buildingLevelCapForEra`,
+  `_rosterCapEra`, `kMaxBuildingLevel` = 80). Ära-II-Gebäude haben in Ära II
+  sofort L1–20. Ausnahme: **Burg** — ihr Level IST die Ära (1–8), wie live.
+  Strasse, Bauplatz, Gildenhalle haben kein Level.
+- **Plätze:** `seats(L) = round(1 + 19·((L−1)/79)^p)`, monoton, max. +1/Level
+  (`SeatCurve`, `seatSteps`, building_effects.dart). Gebäude mit zwei Posten
+  (Trade Center) teilen sich die 20 (je 10).
+
+| Kurve | p | L10 | L20 | L30 | L40 | L50 | L60 | L70 | L80 | Gebäude (Begründung) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| früh | 0,6 | 6 | 9 | 11 | 13 | 15 | 17 | 19 | 20 | Holzfäller, Steinbruch, Fish Shop, Butcher Shop, Lehm-Camps — die Plätze SIND der Ertrag; Ära I muss dem wachsenden Kader Arbeit geben |
+| gleich | 1,0 | 3 | 6 | 8 | 10 | 13 | 15 | 18 | 20 | Hospital, Breeding Farm, Hatchery, Builders Hall, Scout Post, Workshop, Trade Center — Dienste: ein Platz kürzt nur einen Timer (Baupunkte, Heilung, Zucht wirken in Ära I im %-Bereich) |
+| spät | 1,4 | 2 | 4 | 6 | 8 | 11 | 14 | 17 | 20 | Storehouse, Gold Vault, Training Grounds — Lager/EP zählen erst bei grossem Kader; Trainingsplatz (250 EP/h je Platz) ist die stärkste EP-Quelle |
+
+Builders Hall und Scout Post bewusst **gleich** statt früh (Vorschlag im
+Auftrag): mit „früh“ hätte der Ära-I-Endstand 45 Plätze, mit „gleich“ 40 —
+näher an 33–45 Monstern. Baupunkte (17 500 für halbe Zeit) und Scout-Reisezeit
+bringen in Ära I pro Monster < 1 %, die Plätze fehlen also nicht.
+
+| Ära-I-Stand (Ausbau aus §13) | vorher | nachher | Monster (gerechnet) |
+|---|---|---|---|
+| Tag 3 | 32 | 24 | 15–22 |
+| Tag 5 | 43 | 33 | 25–32 |
+| Tag 7 (Endstand) | 62 | **40** | 33–45 |
+
+- **Wachstum ab Level 11:** jeder Zinseszins-Faktor (Grundrate ×1,3, Lager
+  ×1,25, Arbeiter ×1,05, Hausgold, Arbeits-EP) läuft bis L10 unverändert, danach
+  mit dem Anteil **`lateLevelGrowthShare` = 0,18** seines Exponenten
+  (`lateLevelExponent`, Dial): ×1,3 → ×1,048/Lv ≈ ×1,6 pro Ära (= der alte
+  Nachfolger-Schritt `regionProductionMult`). Ära I bleibt exakt gleich.
+- **Kosten** starten jedes Ära-Band neu (L11 in Ära-II-Material zum Ära-II-
+  Grundpreis), ×1,35 je Level im Band; ein weiteres Band im selben Material
+  (Ära-II-Gebäude L11–20) ×`kSameEraBandCostStep` 1,4.
+- **Bauzeit** startet jedes Band neu, ×1,8 je Level im Band, jedes Band
+  ×**`bandTimeStep` = 1,25** (Dial) langsamer.
+
+| Kleiner Holzfäller | L1 | L5 | L10 | L11 | L20 | L30 | L50 | L80 |
+|---|---|---|---|---|---|---|---|---|
+| Holz-Kosten | 120 | 399 | 1 787 | 168 (+Frame/Lehm) | 2 502 | 3 500 | 6 866 | 18 841 |
+| Bauzeit | 1 min | 35 min | 11 h | 7,5 min | 13,8 h | 17,2 h | 1,1 d | 2,2 d |
+| Grundrate leer | 4/h | 11/h | 42/h | 44/h | 68/h | 109/h | 281/h | 1 157/h |
+| Lager (Storehouse) | 500 | 1 221 | 3 725 | 3 878 | 5 567 | 8 318 | 18 574 | 61 976 |
+
+Längste Bauzeit L80: Large Clay Camp (12-min-Basis) 4,4 Tage ohne Baupunkte.
+Arbeits-EP L80: 29/h (vorher 470/h). Hausgold L80: 2,9/h (klein), 2,0/h (gross).
+
+### 14.3 Effekt-Leitern (Wert am Ära-Ende L10/20/…/80)
+
+| Effekt (Gebäude) | Ä1 | Ä2 | Ä3 | Ä4 | Ä5 | Ä6 | Ä7 | Ä8 | Begründung |
+|---|---|---|---|---|---|---|---|---|---|
+| Bauplätze gesamt (Basis 2 + Halle) | 4 | 4 | 5 | 5 | 5 | 6 | 6 | 6 | Halle +1 ab L1, +1 L10/L30/L55; Ära I wie §13 (3) bis L10 |
+| Warteschlange gesamt (Basis 1 + Halle) | 2 | 3 | 3 | 4 | 4 | 4 | 5 | 5 | L8/L18 wie bisher, +L40/L70; §13: Queue 2 früh = zu schnell |
+| Heilplätze (Hospital) | 4 | 5 | 6 | 7 | 7 | 8 | 9 | 9 | ≈ Partygrösse (4 → 6) + Expeditionsverletzte |
+| Heil-Warteschlange | 3 | 5 | 6 | 6 | 7 | 8 | 8 | 9 | |
+| Trainingsplätze (Combat School) | 3 | 4 | 4 | 5 | 6 | 6 | 7 | 8 | Ära-II-Gebäude: 4 bei L20 (vorher 3 bei Kappe 3) |
+| Trainings-Warteschlange | 2 | 3 | 4 | 5 | 5 | 6 | 6 | 7 | |
+| Werkbänke (Workshop) | 2 | 4 | 4 | 5 | 6 | 6 | 7 | 8 | jetzt einmalig (maxCount 1) |
+| Werkbank-Warteschlange | 4 | 5 | 6 | 7 | 7 | 8 | 9 | 9 | |
+| Paarungen (Breeding Farm) | 3 | 4 | 4 | 5 | 6 | 6 | 7 | 8 | Ära I unverändert 3 |
+| Brutplätze (Hatchery) | 2 | 3 | 4 | 5 | 5 | 6 | 7 | 8 | eine Stufe hinter den Paarungen |
+| Expeditionsplätze je Scout Post | 3 | 4 | 4 | 5 | 5 | 6 | 6 | 6 | **unverändert** (2, L4/20/40/60): Schritte, nicht Plätze, begrenzen Jagden (5–8 Fänge/Tag ≈ 3–6 Jagden) |
+| Jagdlängen-Freigaben (Scout Post) | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | nur 5 Jagdlängen: L3/L7/L11, danach nichts Totes mehr |
+| Karawanen (Trade Center) | 2 | 3 | 4 | 4 | 5 | 5 | 6 | 6 | vorher 3 bei L8, Ende |
+| Handel % (Trade Center) | 7 | 10 | 12 | 15 | 17 | 20 | 22 | 25 | 5 + 0,25/Lv statt +50 %/Lv (60-%-Deckel bei L23) |
+| Wohnplätze Small House | 4 | 6 | 8 | 10 | 12 | 14 | 16 | 18 | Ära I unverändert, +1 alle 5 Lv |
+| Wohnplätze Large House | 32 | 36 | 40 | 44 | 48 | 52 | 56 | 60 | Ära I unverändert, +2 alle 5 Lv |
+| Wohnplätze Clay Small/Large House | 31/43 | 40/55 | 46/63 | 55/75 | 61/83 | 70/95 | 76/103 | 85/115 | vorher flach × +50 %/Lv → 1 012 bei L80 |
+
+**Wohnplätze ≠ Arbeitsplätze:** die 20er-Regel gilt für Monster, die in einem
+Gebäude ARBEITEN (Auftrag: „20 Monster (Arbeitsplätze)“). Häuser würden mit
+20 je Haus für ~300–450 Plätze im Endspiel 20+ Häuser brauchen; so reichen
+~12 Large Houses (gerechnet). **User-Entscheid offen**, falls auch Häuser
+auf 20 gedeckelt werden sollen.
+
+### 14.4 Monster-Nachschub vs. Plätze (gerechnet, nicht gemessen)
+Annahme: Ära I 6 Tage, danach 7 Tage je Ära, 6,5 Fänge/Tag + 1 Ei pro
+Paarungsplatz und Tag, kein Verkauf; typische Siedlung (Ära II+: 3 Holz,
+3 Stein, 3 Lager, je 1 übrige), Level = 70 % der Kappe.
+
+| Ära | Plätze (70 % / voll) | Monster kumuliert |
+|---|---|---|
+| I | 41 / 51 | ~51 |
+| II | 113 / 152 | ~118 |
+| III | 152 / 196 | ~191 |
+| IV | 184 / 240 | ~265 |
+| VI | 262 / 345 | ~426 |
+| VIII | 318 / 440 | ~594 |
+
+Ab Ära III übersteigt der Nachschub die Plätze; die Wohnplätze (nicht die
+Arbeitsplätze) werden zum Engpass, wie gewollt. Ab Ära III gibt es im Roster
+keinen Erzeuger der Ära-III+-Baustoffe (Ära III+ gelöscht, User 2026-12-20) —
+Level 21+ sind deshalb erst baubar, wenn diese Inhalte zurückkommen.
+
+### 14.5 Monster-Seite
+Kappe Ära × 10 war schon so (`creatureLevelCap`, Dials `maxEras` 8 /
+`levelsPerEra` 10) und wird auch für die Gebäude-Bänder benutzt. EP-Kurve
+6·L^2,5: L79→80 = 333 000 EP, Kill-EP L80 = 16 000 → ~21 Kills je Level
+(L10: 5) — ein Anstieg, kein Abbruch. Trainingsplatz 250 EP/h flach: bei L70+
+~1 300 h je Level, also spät bedeutungslos — **offen** (balance-systems:
+Training mit dem Level des Trainingsplatzes wachsen lassen?).
+
+Live: `supabase/balance_level80_2026-12-22.sql` (generiert von
+`test/gen_level80_sql_test.dart`, **anzuwenden**), Roster:
+`building_roster.sql` (neu generiert).

@@ -18,6 +18,7 @@ import 'package:boddygame/features/settlement/data/iso_grid.dart';
 // agree: tap a building, get that building. A map where a tap lands one cell
 // off is unusable, and it fails silently at the edges first.
 void main() {
+  rotationTests();
   test('a cell is twice as wide as it is tall', () {
     expect(kIsoTileW / kIsoTileH, 2.0);
   });
@@ -36,8 +37,9 @@ void main() {
   test('nothing lands at a negative x', () {
     // The westernmost point of the map is its south-west corner; the origin
     // offset exists to push exactly that onto the canvas.
-    expect(gridToScreen(0, kGridRows.toDouble()).dx, 0);
-    expect(gridToScreen(kGridCols.toDouble(), 0).dx, isoCanvasSize.width);
+    expect(gridToScreen(0, kGridRows.toDouble()).dx, kMapSeaMargin);
+    expect(gridToScreen(kGridCols.toDouble(), 0).dx,
+        isoCanvasSize.width - kMapSeaMargin);
   });
 
   test('screen → grid → screen comes back to the same cell', () {
@@ -449,8 +451,8 @@ void main() {
   // ever show.
   group('the map is the boundary', () {
     Size insetView() => Size(
-      isoCanvasSize.width * (1 - 2 * kMapEdgeInset),
-      isoCanvasSize.height * (1 - 2 * kMapEdgeInset),
+      (kGridCols + kGridRows) * kIsoTileW / 2 * (1 - 2 * kMapEdgeInset),
+      (kGridCols + kGridRows) * kIsoTileH / 2 * (1 - 2 * kMapEdgeInset),
     );
 
     test('at the minimum scale the INSET view covers the viewport, every '
@@ -553,8 +555,8 @@ void main() {
       final f = clampMapTransform(m, v);
       final s = f.getMaxScaleOnAxis();
       final t = f.getTranslation();
-      final marginX = isoCanvasSize.width * kMapEdgeInset;
-      final marginY = isoCanvasSize.height * kMapEdgeInset;
+      // The camera may reach the canvas edge (open sea, kMapSeaMargin).
+      const marginX = 0.0, marginY = 0.0;
       expect(t.x, lessThanOrEqualTo(-marginX * s + 1e-6),
           reason: 'gap on the left: $m in $v');
       expect(t.y, lessThanOrEqualTo(-marginY * s + 1e-6),
@@ -636,8 +638,103 @@ void main() {
       final plain = clampMapTransform(mapTransform(1.0, -100, 5000), v);
       final inset = clampMapTransform(mapTransform(1.0, -100, 5000), v, topInset: 60);
       final dy = inset.getTranslation().y - plain.getTranslation().y;
-      expect(dy, closeTo(60, 1e-6));
+      // The canvas now ends in sea the camera may reach, so it already rests at
+      // the very edge: the inset has nothing left to add.
+      expect(dy, closeTo(0, 1e-6));
       expect(inset.getTranslation().y, lessThanOrEqualTo(0.0));
+    });
+  });
+}
+
+// The map turned in quarter turns (user 2026-12-24).
+void rotationTests() {
+  group('the map turned', () {
+    tearDown(() => setIsoView(0));
+
+    test('depth inside a footprint (the occluder\'s s) follows the screen', () {
+      // BuildingOccluder: s = (viewX - footprintViewX) + (viewY - footprintViewY)
+      // must grow the lower a point sits on screen, in every view, and stay
+      // within 0..(w + h) — that is what the picture's depth map is scaled by.
+      for (var v = 0; v < 4; v++) {
+        setIsoView(v);
+        const x0 = 20, y0 = 30, w = 4, h = 3;
+        final (bx, by, _, _) = viewFootprint(x0, y0, w, h);
+        double s(double gx, double gy) {
+          final (fx, fy) = worldToView(gx, gy);
+          return (fx - bx) + (fy - by);
+        }
+
+        double? lastS, lastY;
+        final pts = <(double, double)>[];
+        for (var x = 0; x < w; x++) {
+          for (var y = 0; y < h; y++) {
+            final p = (s(x0 + x + 0.5, y0 + y + 0.5), gridToScreen(x0 + x + 0.5, y0 + y + 0.5).dy);
+            expect(p.$1, inInclusiveRange(0, w + h), reason: 'view $v');
+            pts.add(p);
+          }
+        }
+        pts.sort((a, b) => a.$1.compareTo(b.$1));
+        for (final p in pts) {
+          if (lastS != null && p.$1 > lastS + 1e-9) {
+            expect(p.$2, greaterThan(lastY! - 1e-6), reason: 'view $v');
+          }
+          lastS = p.$1;
+          lastY = p.$2;
+        }
+      }
+    });
+
+    test('every view reads a tap back as the same world cell', () {
+      for (var v = 0; v < 4; v++) {
+        setIsoView(v);
+        for (var x = 0; x < kGridCols; x += 7) {
+          for (var y = 0; y < kGridRows; y += 5) {
+            expect(
+              screenToGrid(gridToScreen(x + 0.5, y + 0.5)),
+              (x, y),
+              reason: 'view $v cell ($x, $y)',
+            );
+          }
+        }
+      }
+    });
+
+    test('the whole map stays on the canvas in every view', () {
+      for (var v = 0; v < 4; v++) {
+        setIsoView(v);
+        final box = Offset.zero & isoCanvasSize;
+        for (final (x, y) in [
+          (0.0, 0.0),
+          (kGridCols.toDouble(), 0.0),
+          (0.0, kGridRows.toDouble()),
+          (kGridCols.toDouble(), kGridRows.toDouble()),
+        ]) {
+          expect(box.contains(gridToScreen(x, y)), isTrue,
+              reason: 'view $v corner ($x, $y)');
+        }
+      }
+    });
+
+    test('a footprint keeps its 2:1 box and four turns come home', () {
+      for (var v = 0; v < 4; v++) {
+        setIsoView(v);
+        final r = isoBounds(10, 20, 5, 3);
+        expect(r.width, (5 + 3) * kIsoTileW / 2, reason: 'view $v');
+        expect(r.height, r.width / 2, reason: 'view $v');
+      }
+      setIsoView(0);
+      final home = gridToScreen(33, 44);
+      setIsoView(4);
+      expect(gridToScreen(33, 44), home);
+    });
+
+    test('depth order follows the view', () {
+      setIsoView(0);
+      // (0,0) is behind (5,5) in the normal view …
+      expect(isoDrawOrder(0, 0, 1, 1, 5, 5, 1, 1), lessThan(0));
+      // … and in front of it when the map is turned half way round.
+      setIsoView(2);
+      expect(isoDrawOrder(0, 0, 1, 1, 5, 5, 1, 1), greaterThan(0));
     });
   });
 }

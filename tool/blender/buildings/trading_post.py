@@ -135,9 +135,8 @@ def arch_stall(M, a, y, i):
 
 
 def crane(M, x, y, h, yfront):
-    """The whole hoist (post, jib, rope, crate) leans a little about its foot, slowly: it reads as the crane turning and the load swinging."""
-    with F.anim('crane', 'sway', pivot=(x, y, G + h), amp=0.05, period=5.0):
-        _crane_body(M, x, y, h, yfront)
+    """The crane stands still; only the load rides up and down on its rope."""
+    _crane_body(M, x, y, h, yfront)          # the crane itself never moves; only the load rides (user review)
 
 
 def _crane_body(M, x, y, h, yfront):
@@ -161,12 +160,14 @@ def _crane_body(M, x, y, h, yfront):
     F.ellipsoid(x, ytip, zt - 0.045, 0.02, 0.045, 0.045, M['iron'])               # pulley at the tip
     zc = G + 0.42                                                                  # crate hangs in the yard
     zh = zc + 0.14 + 0.1                                                           # the hook sits above the crate
-    F.beam((x, ytip, zt - 0.06), (x, ytip, zh + 0.04), 0.01, M['straw'], bevel=0)
-    F.box(x - 0.025, ytip - 0.025, zh, 0.05, 0.05, 0.05, M['iron'], bevel=0.003)
-    for sx in (-1, 1):                                                             # slings down to the four top corners of the crate
-        for sy_ in (-1, 1):
-            F.beam((x, ytip, zh), (x + sx * 0.055, ytip + sy_ * 0.055, zc + 0.14), 0.007, M['straw'], bevel=0)
-    F.crate(M, x, ytip, 0.14, 0.0, z=zc, kind=1)
+    with F.anim('crane_rope', 'frameRope', pivot=(x, ytip, zt), amp=0.1, period=9.0, extra=(0, 1)):
+        F.beam((x, ytip, zt - 0.06), (x, ytip, zh + 0.04), 0.01, M['straw'], bevel=0)
+    with F.anim('crane_load', 'frameLoad', pivot=(x, ytip, zt), amp=0.1, period=9.0, extra=(0, 1)):
+        F.box(x - 0.025, ytip - 0.025, zh, 0.05, 0.05, 0.05, M['iron'], bevel=0.003)
+        for sx in (-1, 1):                                                             # slings down to the four top corners of the crate
+            for sy_ in (-1, 1):
+                F.beam((x, ytip, zh), (x + sx * 0.055, ytip + sy_ * 0.055, zc + 0.14), 0.007, M['straw'], bevel=0)
+        F.crate(M, x, ytip, 0.14, 0.0, z=zc, kind=1)
     F.beam((x, ytip + 0.12, zt - 0.06), (x, y, zt - 0.06), 0.008, M['straw'], bevel=0)
 
 

@@ -62,6 +62,55 @@ void main() {
     expect(dy.abs(), lessThan(bound), reason: 'dy=$dy');
   });
 
+  test('the door of the auto spot can reach the castle gates by road', () {
+    // Master run 2026-12-24: a Scout Post landed at a spot whose door cell was
+    // legal ground but walled off from every gate — no road could ever join it,
+    // so it granted no expedition slots.
+    final hallDef = kFallbackBuildingDefs.values.firstWhere(
+      (d) => d.isMainBuilding,
+    );
+    final hx = kInitialPlotX + 8, hy = kInitialPlotY + 8;
+    ctrl.buildings = [placed('h', hallDef.id, hx, hy)];
+    for (final type in ['small_wood_camp', 'scout_post', 'fish_shop']) {
+      final spot = ctrl.firstFreeSpotFor(type);
+      if (spot == null) continue;
+      final def = kFallbackBuildingDefs[type]!;
+      final doors = entrancesFor(def.artId, def.gridW, def.gridH);
+      if (doors == null || doors.isEmpty) continue;
+      // Flood from the hall's gates over ground a road could take.
+      final seen = <int>{};
+      final queue = <(int, int, int)>[];
+      final gates = entrancesFor(hallDef.artId, hallDef.gridW, hallDef.gridH)!;
+      for (final g in gates) {
+        final (x, y) = entranceRoadCell(g, hx, hy);
+        if (ctrl.isPlacementValid('road', x, y) && seen.add(y * 1000 + x)) {
+          queue.add((x, y, 0));
+        }
+      }
+      var reached = false;
+      final doorCells = {
+        for (final d in doors)
+          () {
+            final (x, y) = entranceRoadCell(d, spot.$1, spot.$2);
+            return y * 1000 + x;
+          }(),
+      };
+      for (var i = 0; i < queue.length && !reached; i++) {
+        final (x, y, d) = queue[i];
+        if (doorCells.contains(y * 1000 + x)) reached = true;
+        if (d >= 14) continue;
+        for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+          final nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0) continue;
+          if (ctrl.isPlacementValid('road', nx, ny) && seen.add(ny * 1000 + nx)) {
+            queue.add((nx, ny, d + 1));
+          }
+        }
+      }
+      expect(reached, isTrue, reason: '$type at $spot is cut off from the gates');
+    }
+  });
+
   test('it does not overlap what is already standing', () {
     final spot = ctrl.firstFreeSpotFor('small_house')!;
     ctrl.buildings = [placed('a', 'small_house', spot.$1, spot.$2)];

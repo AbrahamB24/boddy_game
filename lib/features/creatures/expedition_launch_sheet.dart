@@ -483,7 +483,12 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
   List<(String, String)> _statPairs() {
     if (_isHunt) {
       final o = _option;
-      return [('Length', o.label), ('Finds', '${o.finds}')];
+      return [
+        ('Length', o.label),
+        ('Finds', '${o.finds}'),
+        ('Rarity', '★' * (_optionIndex + 1)),
+        if (o.levelBonus > 0) ('Level', '+${o.levelBonus}'),
+      ];
     }
     final plan = _plan;
     return [
@@ -1170,7 +1175,9 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
         // Zero slots is not a queue — name the building that opens them
         // instead of a busy party that isn't there (user 2026-07-29).
         ? _expeditions.noSlots
-              ? 'No expedition slots — build a Scout Post'
+              ? (_settlement.scoutPostWithoutRoad
+                    ? 'Scout Post has no road — connect it'
+                    : 'No expedition slots — build a Scout Post')
               : 'All expedition slots busy '
                     '(${_expeditions.activeCount}/${_expeditions.maxSlots})'
         : _isHunt

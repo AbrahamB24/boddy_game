@@ -1,5 +1,6 @@
 """The shape of the land: an island cut in two by a river ("Flusstal", map 5
-of docs/mockups/karten, picked by the user 2026-12-18).
+of docs/mockups/karten, picked by the user 2026-12-18; redone on 6x6 plots
+2026-12-21).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b \
         --python tool/map_shape.py
@@ -7,24 +8,23 @@ of docs/mockups/karten, picked by the user 2026-12-18).
 (Blender is only used because it ships a Python; nothing here imports bpy.)
 Writes lib/features/settlement/data/water_cells.dart — the ONE list of water
 cells that both the rule ("you cannot build on water") and the painter
-(terrain_layer.dart) read — and a preview PNG next to the mock-ups.
+(terrain_layer.dart) read — plus water_kinds.dart and a preview PNG.
 
-── Why it is built from 5x5 blocks ──
-A Building Plot is 5x5 and snaps to multiples of 5 (snapPlacement). A coast that
-ignores that leaves every plot along it a random sliver of land. So the shape is
-first drawn on a 40x24 grid of plot-sized BLOCKS (every straight stretch of
-coast, the river's banks and the fords then lie on plot lines and the plots
-tile it exactly), and only afterwards softened: the block picture is blurred and
-re-thresholded, which rounds the corners and turns every one-block step into a
-gentle S-curve, plus a little noise so no shore is ruler-straight.
+── Plots tile the map EXACTLY ──
+A Building Plot is B x B (6x6: most buildings are 5-7 cells a side) and snaps
+to multiples of B (snapPlacement). So the map is drawn on a COLS/B x ROWS/B
+lattice of plot-sized BLOCKS, and every block is either entirely land or
+entirely water. There are no sliver plots, and — by user wish 2026-12-21 — the
+coast is buildable right up to the water: a land block on the shore is a whole
+plot like any other. The coast is therefore a staircase of blocks; the
+painter softens the steps with shore tiles.
 
 ── What must stay true ──
- * The starting plot (kInitialPlotX/Y/Size) and a margin round it is DRY — a new
-   player's castle is placed there, existing settlements stand there.
- * The river splits the island, so it has FORDS: land strips one plot wide
+ * The starting plot (kInitialPlotX/Y/Size) lies on the lattice and is DRY.
+ * The river splits the island, so it has FORDS: land strips two blocks wide
    across it. A plot may only be placed next to land you already own; without a
    ford the far bank could never be claimed.
- * Everything outside the island, and the whole rim of the grid, is sea.
+ * The outermost two blocks of the grid are sea.
 """
 import math
 import os
@@ -46,178 +46,128 @@ def dart_const(name):
 COLS, ROWS = dart_const('kGridCols'), dart_const('kGridRows')
 PX, PY, PS = (dart_const('kInitialPlotX'), dart_const('kInitialPlotY'),
               dart_const('kInitialPlotSize'))
-B = 5                                   # a Building Plot is B x B
-BW, BH = COLS // B, ROWS // B           # 40 x 24 blocks
+B = dart_const('kPlotSize')             # a Building Plot is B x B
+BW, BH = COLS // B, ROWS // B           # 60 x 36 blocks
+assert COLS % B == 0 and ROWS % B == 0 and PX % B == 0 and PY % B == 0 and PS % B == 0
 
-# ── 1. The island in blocks ─────────────────────────────────
-# Rounded rectangle, one radius per corner. The north-west corner (the grid's
-# top tip on screen) is where the start plot lives, so it stays nearly square;
-# the other three are the diamond's left, right and bottom tips and are rounded.
-I0, I1, J0, J1 = 3, 37, 2, 23           # land blocks [I0, I1) x [J0, J1)
-RADII = {"nw": 1.5, "ne": 9.0, "se": 11.0, "sw": 9.0}
-
-
-def in_island(i, j):
-    cx, cy = i + 0.5, j + 0.5
-    if not (I0 <= cx <= I1 and J0 <= cy <= J1):
-        return False
-    for key, (qx, qy, sx, sy) in {
-        'nw': (I0, J0, 1, 1), 'ne': (I1, J0, -1, 1),
-        'se': (I1, J1, -1, -1), 'sw': (I0, J1, 1, -1),
-    }.items():
-        r = RADII[key]
-        dx, dy = (cx - qx) * sx, (cy - qy) * sy
-        if dx < r and dy < r and math.hypot(r - dx, r - dy) > r:
-            return False
-    return True
+FORDS = (20, 42)                        # block columns that stay land (2 wide)
+LAKES = [(12, 28, 2.6), (46, 9, 2.4), (30, 7, 2.2), (50, 28, 2.0)]
+RIM = 2                                 # blocks of sea round the grid
 
 
 def river_j(i):
-    """The river's centre line, in blocks (y), at block column i."""
-    return 12.6 + 3.4 * math.sin(i * 0.205 + 0.55)
+    return 18.5 + 4.5 * math.sin(i * 0.14 + 0.55)
 
 
-POND = (21, 22, 23, 24, 33, 34)
-FORDS = (13, 27)                        # block columns that stay land
+def hash2(x, y):
+    h = math.sin(x * 127.1 + y * 311.7) * 43758.5453
+    return h - math.floor(h)
 
 
-def is_river(i, j):
-    if i in FORDS:
+def vnoise(x, y):
+    xi, yi = math.floor(x), math.floor(y)
+    xf, yf = x - xi, y - yi
+    u, v = xf * xf * (3 - 2 * xf), yf * yf * (3 - 2 * yf)
+    return (hash2(xi, yi) * (1 - u) * (1 - v) + hash2(xi + 1, yi) * u * (1 - v)
+            + hash2(xi, yi + 1) * (1 - u) * v + hash2(xi + 1, yi + 1) * u * v)
+
+
+def fbm(x, y):
+    return (vnoise(x * .12, y * .12) * .6 + vnoise(x * .26 + 9, y * .26 + 4) * .3
+            + vnoise(x * .55, y * .55) * .1)
+
+
+def island(i, j):
+    """Land before the river and lakes are cut out (a warped superellipse)."""
+    wx = i + (fbm(i, j) - .5) * 8
+    wy = j + (fbm(i + 50, j + 30) - .5) * 6
+    dx, dy = (wx - 31) / 27.0, (wy - 18.5) / 15.0
+    if dx ** 2 * 1.0 and abs(dx) ** 3.2 + abs(dy) ** 3.2 > 1 and not (3 <= i < 16 and 2 <= j < 14):
         return False
-    # Exactly two blocks wide in every column; neighbouring columns shift by at
-    # most one block, so the two always touch and the river never breaks.
-    j0 = round(river_j(i + 0.5) - 1.0)
-    extra = 1 if i in POND else 0          # the river swells to a pond here
-    return j0 - extra <= j <= j0 + 1 + extra
+    return True
 
 
-# Small islets off the coast: scenery and landmark ground, not reachable.
-ISLETS = [(b[0] + dx, b[1] + dy) for b in [(38, 3), (37, 18), (20, 22), (0, 17), (28, 0)]
-          for dx in (0, 1) for dy in (0, 1)]
+def river_band(i, j):
+    rj = river_j(i + .5) + (fbm(i, j + 80) - .5) * 3
+    return abs(j + .5 - rj) < 1.6 and not any(f <= i < f + 2 for f in FORDS)
 
 
-LAKE = {(9, 18), (10, 18), (10, 19), (9, 19), (11, 18), (29, 4), (30, 4), (29, 5), (30, 5), (31, 5)}
-
-
-def block_land(i, j):
-    if 0 <= i < BW and 0 <= j < BH:
-        if in_island(i, j) and not is_river(i, j) and (i, j) not in LAKE:
-            return True
-        if (i, j) in ISLETS:
-            return True
-    return False
-
-
-# ── 2. Blocks → cells, softened ─────────────────────────────
-SIGMA = 3.0
-WARP = 10.0                             # cells: how far the shores wander off the lattice
-RIM = 3                                 # the grid's own edge is always sea
-
-
-def noise(x, y, seed):
-    def h(a, b):
-        n = (a * 374761393 + b * 668265263 + seed * 2147483647) & 0xFFFFFFFF
-        n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
-        return ((n ^ (n >> 16)) & 0xFFFFFFFF) / 4294967296.0
-    i, j = math.floor(x), math.floor(y)
-    fx, fy = x - i, y - j
-    ux, uy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
-    a, b, c, d = h(i, j), h(i + 1, j), h(i, j + 1), h(i + 1, j + 1)
-    return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy
+def lake(i, j):
+    return any(math.hypot((i - x0) * .9 + (fbm(i, j) - .5) * 3, (j - y0) * 1.1) < r
+               for x0, y0, r in LAKES)
 
 
 def build():
-    # Upsample to cells, then separable gaussian blur.
-    pad = 12
-    W, H = COLS + 2 * pad, ROWS + 2 * pad
-    def warped(x, y):
-        gx, gy = x - pad, y - pad
-        wx = (noise(gx * 0.035, gy * 0.035, 3) - 0.5) * 2 * WARP + (noise(gx * 0.09, gy * 0.09, 5) - 0.5) * 5
-        wy = (noise(gx * 0.035, gy * 0.035, 4) - 0.5) * 2 * WARP + (noise(gx * 0.09, gy * 0.09, 6) - 0.5) * 5
-        return math.floor((gx + wx) / B), math.floor((gy + wy) / B)
-    base = [[1.0 if block_land(*warped(x, y)) else 0.0
-             for x in range(W)] for y in range(H)]
-    # (floor division of negatives keeps the pad as sea: block_land bounds-checks)
-    r = int(SIGMA * 3)
-    k = [math.exp(-(d * d) / (2 * SIGMA * SIGMA)) for d in range(-r, r + 1)]
-    s = sum(k)
-    k = [v / s for v in k]
+    """-> (land, kinds): land[y][x] cells, kinds {(x, y): 'river'|'pond'} for inland water."""
+    g = [[island(i, j) and not river_band(i, j) and not lake(i, j)
+          for i in range(BW)] for j in range(BH)]
+    tag = [[('pond' if lake(i, j) else 'river' if river_band(i, j) else None)
+            for i in range(BW)] for j in range(BH)]
+    for j in range(BH):                  # sea round the rim
+        for i in range(BW):
+            if i < RIM or j < RIM or i >= BW - RIM or j >= BH - RIM:
+                g[j][i] = False
+    for j in range(PY // B, (PY + PS) // B):          # the start plot is dry
+        for i in range(PX // B, (PX + PS) // B):
+            g[j][i] = True
 
-    def blur_rows(m):
-        out = [[0.0] * W for _ in range(H)]
-        for y in range(H):
-            row = m[y]
-            for x in range(W):
-                acc = 0.0
-                for t, kv in enumerate(k):
-                    xx = x + t - r
-                    if 0 <= xx < W:
-                        acc += row[xx] * kv
-                out[y][x] = acc
-        return out
+    def nb(i, j):
+        return sum(1 for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                   if 0 <= j + b < BH and 0 <= i + a < BW and g[j + b][i + a])
+    start = {(i, j) for j in range(PY // B, (PY + PS) // B)
+             for i in range(PX // B, (PX + PS) // B)}
+    for _ in range(3):                   # no one-block spikes or pinholes
+        h = [r[:] for r in g]
+        for j in range(BH):
+            for i in range(BW):
+                n = nb(i, j)
+                if g[j][i] and n <= 1 and (i, j) not in start:
+                    h[j][i] = False
+                if (not g[j][i] and n >= 3 and RIM <= i < BW - RIM
+                        and RIM <= j < BH - RIM and tag[j][i] is None):
+                    h[j][i] = True
+        g = h
 
-    tmp = blur_rows(base)
-    # transpose, blur again, transpose back
-    tr = [[tmp[y][x] for y in range(H)] for x in range(W)]
-    W, H = H, W
-    tr = blur_rows(tr)
-    W, H = H, W
-    soft = [[tr[x][y] for x in range(W)] for y in range(H)]
+    def touches_sea(i0, j0):
+        # flood through this pond's own blocks; true if one borders untagged water
+        seen, todo = {(i0, j0)}, [(i0, j0)]
+        while todo:
+            i, j = todo.pop()
+            for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                ni, nj = i + a, j + b
+                if not (0 <= ni < BW and 0 <= nj < BH) or g[nj][ni]:
+                    continue
+                if tag[nj][ni] is None:
+                    return True
+                if tag[nj][ni] == 'pond' and (ni, nj) not in seen:
+                    seen.add((ni, nj))
+                    todo.append((ni, nj))
+        return False
 
-    land = [[False] * COLS for _ in range(ROWS)]
-    for y in range(ROWS):
-        for x in range(COLS):
-            v = soft[y + pad][x + pad]
-            # a little noise on the shore, never more than about a cell
-            v += (noise(x * 0.10, y * 0.10, 7) - 0.5) * 0.45 + (noise(x * 0.25, y * 0.25, 8) - 0.5) * 0.2
-            land[y][x] = v > 0.5 and RIM <= x < COLS - RIM and RIM <= y < ROWS - RIM
-    # The start plot and a margin round it: always land.
-    for y in range(PY - 4, PY + PS + 4):
-        for x in range(PX - 4, PX + PS + 4):
-            land[y][x] = True
-    return land
-
-
-def classify(land):
-    """Which kind of water each water cell is: 'river' (the channel), 'pond'
-    (the swellings and the two small lakes) or sea (everything else). Read off
-    the same warped block lattice the island was cut from; cells the blur added
-    next to a river/pond block take that block's kind (within 3 cells)."""
-    pad = 12
-    def warped(x, y):
-        gx, gy = x, y
-        wx = (noise(gx * 0.035, gy * 0.035, 3) - 0.5) * 2 * WARP + (noise(gx * 0.09, gy * 0.09, 5) - 0.5) * 5
-        wy = (noise(gx * 0.035, gy * 0.035, 4) - 0.5) * 2 * WARP + (noise(gx * 0.09, gy * 0.09, 6) - 0.5) * 5
-        return math.floor((gx + wx) / B), math.floor((gy + wy) / B)
-    kind = {}
-    for y in range(ROWS):
-        for x in range(COLS):
-            if land[y][x]:
+    land = [[g[y // B][x // B] for x in range(COLS)] for y in range(ROWS)]
+    kinds = {}
+    for j in range(BH):
+        for i in range(BW):
+            k = tag[j][i]
+            if g[j][i] or k is None:
                 continue
-            i, j = warped(x, y)
-            if not in_island(i, j):
-                continue                    # the river band runs on past the island: that is sea
-            if (i, j) in LAKE or (is_river(i, j) and i in POND):
-                kind[(x, y)] = 'pond'
-            elif is_river(i, j):
-                kind[(x, y)] = 'river'
-    out = dict(kind)
-    for y in range(ROWS):
-        for x in range(COLS):
-            if land[y][x] or (x, y) in out:
-                continue
-            best = None
-            for d in range(1, 4):
-                for dy in range(-d, d + 1):
-                    for dx in range(-d, d + 1):
-                        k = kind.get((x + dx, y + dy))
-                        if k and best is None:
-                            best = k
-                if best:
-                    break
-            if best:
-                out[(x, y)] = best
-    return out
+            if k == 'river':             # only where land lies close on both banks
+                col = [g[jj][i] for jj in range(BH)]
+                if not (any(col[max(0, j - 4):j]) and any(col[j + 1:j + 5])):
+                    continue
+                # ...and the channel has banks upstream/downstream too: where it
+                # runs out into the open sea it is sea, not a pale rectangle
+                def bank(i0, i1):
+                    return any(g[jj][ii] for ii in range(max(0, i0), min(BW, i1))
+                               for jj in range(max(0, j - 2), min(BH, j + 3)))
+                if not (bank(i - 4, i) and bank(i + 1, i + 5)):
+                    continue
+            if k == 'pond' and touches_sea(i, j):
+                continue                 # a lake that opens to the sea is sea
+            for y in range(j * B, (j + 1) * B):
+                for x in range(i * B, (i + 1) * B):
+                    kinds[(x, y)] = k
+    return land, kinds
 
 
 def kind_runs(kinds, which):
@@ -237,8 +187,7 @@ def kind_runs(kinds, which):
     return out
 
 
-def emit_kinds(land, path):
-    kinds = classify(land)
+def emit_kinds(kinds, path):
     def block(name, which, doc):
         runs = kind_runs(kinds, which)
         body = ',\n'.join('  [' + ', '.join(map(str, r)) + ']' for r in runs)
@@ -278,7 +227,7 @@ def emit_dart(land, path):
         '// GENERATED by tool/map_shape.py \u2014 do not edit by hand.\n'
         '//\n'
         '// An island cut in two by a river with two fords (map 5 of\n'
-        '// docs/mockups/karten). Shores follow the 5x5 Building Plot lattice, see\n'
+        '// docs/mockups/karten). Shores follow the 6x6 Building Plot lattice, see\n'
         '// the script. This ONE list is both the rule (no building on water) and\n'
         '// what terrain_layer.dart paints, so the coast you see and the coast you\n'
         '// can build against cannot drift apart.\n'
@@ -342,15 +291,14 @@ def preview(land, path, scale=5):
 
 
 def main():
-    land = build()
-    # Hard rule: the start plot is dry.
+    land, kinds = build()
     assert all(land[y][x] for y in range(PY, PY + PS) for x in range(PX, PX + PS))
     n = emit_dart(land, os.path.join(
         ROOT, 'lib', 'features', 'settlement', 'data', 'water_cells.dart'))
-    rv, pd = emit_kinds(land, os.path.join(
+    rv, pd = emit_kinds(kinds, os.path.join(
         ROOT, 'lib', 'features', 'settlement', 'data', 'water_kinds.dart'))
     print(f'river {rv}, pond {pd}')
-    preview(land, os.path.join(ROOT, 'docs', 'mockups', 'karten', 'shape.png'))
+    preview(land, os.path.join(ROOT, 'docs', 'mockups', 'karten', 'shape.png'), scale=3)
     dry = COLS * ROWS - n
     print(f'water {n}, land {dry} of {COLS * ROWS} ({100 * dry // (COLS * ROWS)} %)')
 

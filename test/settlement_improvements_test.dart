@@ -265,11 +265,12 @@ void main() {
     });
 
     test(
-      'building lifetime cap is 10; slots are flat without explicit steps',
+      'building lifetime cap is 80; slots are flat without explicit steps',
       () {
         // User 2026-07-25: the automatic "+1 slot every 3 levels" rule is gone.
         // A role with no slotSteps keeps a flat count across every level.
-        expect(kMaxBuildingLevel, 10);
+        // Lifetime cap 10 → 80 (user 2026-12-22, docs/balancing.md §14).
+        expect(kMaxBuildingLevel, 80);
         const role = WorkshopRole(
           stat: CreatureStat.production,
           resource: 'wood',
@@ -343,8 +344,8 @@ void main() {
             'region-1 buildings remain buildable once granted '
             '(user answer 8)',
       );
-      // Era II is in reserve (kReservedEras, 2026-12-20): granted, reached, still hidden.
-      expect(inRegion2, isNot(contains('clay_camp_e2')));
+      // Era II is switched on (kReservedEras empty, 2026-12-24): granted + reached = buildable.
+      expect(inRegion2, contains('clay_camp_e2'));
       // ...and region-2 buildings are NOT offered while still in region 1,
       // even though the SAME node already granted them — the region gate
       // is a second, independent condition.

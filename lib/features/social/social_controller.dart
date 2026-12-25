@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/supabase/supabase_client.dart';
+import '../arena/arena_service.dart';
 import 'models/activity.dart';
 import 'models/friend.dart';
 import 'models/message.dart';
@@ -86,6 +87,16 @@ class SocialController extends ChangeNotifier {
   /// What is waiting on me in PvP — the PvP tab's badge.
   int get pvpAttention => _pvpWatch.attention;
 
+  /// Arena attacks I have not read plus a season reward waiting — the Arena
+  /// tab's badge. Set by [_loadAll] and by the Arena pane once it has shown them.
+  int arenaAttention = 0;
+
+  void setArenaAttention(int n) {
+    if (arenaAttention == n) return;
+    arenaAttention = n;
+    _notify();
+  }
+
   SocialController() {
     _pvpWatch.addListener(_onPvpChanged);
   }
@@ -166,6 +177,8 @@ class SocialController extends ChangeNotifier {
     final recent = results[0] as List<ChatMessage>;
     final board = results[1] as List<PvpStats>;
     final feed = results[2] as List<FriendActivity>;
+
+    arenaAttention = (await ArenaService.status())?.attention ?? 0;
 
     final byOther = _groupByOther(recent);
     final ids = <String>{

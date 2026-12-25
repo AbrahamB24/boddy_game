@@ -1,0 +1,578 @@
+{
+ "infernoclaw | Aktiv (Ziel-Spieler)": {
+  "bossMedian": 7.9,
+  "bossP10": 6.5,
+  "bossP90": 11.8,
+  "fights": 28,
+  "losses": 10,
+  "activeMinPerDay": 26,
+  "goldSkip": 0,
+  "firstTry": {
+   "3": {
+    "win": 1,
+    "lv": 4
+   },
+   "4": {
+    "win": 1,
+    "lv": 4.5
+   },
+   "5": {
+    "win": 0.47,
+    "lv": 5
+   },
+   "6": {
+    "win": 0.63,
+    "lv": 6.5
+   },
+   "7": {
+    "win": 0.47,
+    "lv": 7.1
+   },
+   "8": {
+    "win": 0.63,
+    "lv": 7.9
+   },
+   "9": {
+    "win": 0.8,
+    "lv": 8.6
+   },
+   "10": {
+    "win": 0.8,
+    "lv": 9.2
+   },
+   "11": {
+    "win": 0.4,
+    "lv": 9.6
+   },
+   "12": {
+    "win": 0.57,
+    "lv": 10
+   },
+   "13": {
+    "win": 0.47,
+    "lv": 10
+   },
+   "14": {
+    "win": 0.5,
+    "lv": 10
+   },
+   "15": {
+    "win": 0.6,
+    "lv": 10
+   },
+   "16": {
+    "win": 0.37,
+    "lv": 9.5
+   },
+   "17": {
+    "win": 0.6,
+    "lv": 9.6
+   },
+   "18": {
+    "win": 0.67,
+    "lv": 9.8
+   },
+   "19": {
+    "win": 0.9,
+    "lv": 10
+   },
+   "20": {
+    "win": 0.57,
+    "lv": 10
+   }
+  },
+  "buildings": {
+   "d3": {
+    "l5": 1,
+    "l10": 0,
+    "n": 19,
+    "sumL": 46
+   },
+   "d5": {
+    "l5": 3,
+    "l10": 0,
+    "n": 19,
+    "sumL": 72
+   },
+   "d6": {
+    "l5": 8,
+    "l10": 0,
+    "n": 19,
+    "sumL": 82
+   },
+   "d7": {
+    "l5": 9,
+    "l10": 0,
+    "n": 19,
+    "sumL": 91
+   }
+  },
+  "firstBuilds": [
+   {
+    "t": "scout_post",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "fish_shop",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_wood_camp",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_house",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_house",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_house",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "builder_camp",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_house",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_wood_camp",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_quarry",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_quarry",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "scout_post",
+    "L": 2,
+    "min": 4
+   }
+  ],
+  "levelsD7": [
+   "healing_hut:6",
+   "scout_post:9",
+   "fish_shop:5",
+   "small_wood_camp:4",
+   "small_house:6",
+   "small_house:6",
+   "small_house:6",
+   "builder_camp:4",
+   "small_house:6",
+   "small_wood_camp:4",
+   "small_quarry:4",
+   "small_quarry:4",
+   "gold_vault:6",
+   "storehouse:5",
+   "storehouse:5",
+   "combat_school:7",
+   "hatchery:5",
+   "breeding_hut:5",
+   "large_house:4"
+  ]
+ },
+ "tidelord | Aktiv (Ziel-Spieler)": {
+  "bossMedian": 6.5,
+  "bossP10": 5.5,
+  "bossP90": 8.5,
+  "fights": 26,
+  "losses": 8,
+  "activeMinPerDay": 27,
+  "goldSkip": 0,
+  "firstTry": {
+   "3": {
+    "win": 0.97,
+    "lv": 4
+   },
+   "4": {
+    "win": 0.97,
+    "lv": 4.5
+   },
+   "5": {
+    "win": 0.7,
+    "lv": 5
+   },
+   "6": {
+    "win": 0.5,
+    "lv": 6
+   },
+   "7": {
+    "win": 0.67,
+    "lv": 7.1
+   },
+   "8": {
+    "win": 0.6,
+    "lv": 7.7
+   },
+   "9": {
+    "win": 0.63,
+    "lv": 8.4
+   },
+   "10": {
+    "win": 0.57,
+    "lv": 9
+   },
+   "11": {
+    "win": 0.6,
+    "lv": 9.6
+   },
+   "12": {
+    "win": 0.63,
+    "lv": 9.9
+   },
+   "13": {
+    "win": 0.73,
+    "lv": 10
+   },
+   "14": {
+    "win": 0.67,
+    "lv": 10
+   },
+   "15": {
+    "win": 0.57,
+    "lv": 10
+   },
+   "16": {
+    "win": 0.53,
+    "lv": 9.3
+   },
+   "17": {
+    "win": 0.63,
+    "lv": 9.5
+   },
+   "18": {
+    "win": 0.63,
+    "lv": 9.7
+   },
+   "19": {
+    "win": 0.67,
+    "lv": 9.9
+   },
+   "20": {
+    "win": 0.83,
+    "lv": 10
+   }
+  },
+  "buildings": {
+   "d3": {
+    "l5": 1,
+    "l10": 0,
+    "n": 19,
+    "sumL": 46
+   },
+   "d5": {
+    "l5": 3,
+    "l10": 0,
+    "n": 19,
+    "sumL": 73
+   },
+   "d6": {
+    "l5": 8,
+    "l10": 0,
+    "n": 19,
+    "sumL": 84
+   },
+   "d7": {
+    "l5": 10,
+    "l10": 0,
+    "n": 19,
+    "sumL": 92
+   }
+  },
+  "firstBuilds": [
+   {
+    "t": "scout_post",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "fish_shop",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_wood_camp",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_house",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_house",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_house",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "builder_camp",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_house",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_wood_camp",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "gold_vault",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "storehouse",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "storehouse",
+    "L": 1,
+    "min": 1
+   }
+  ],
+  "levelsD7": [
+   "healing_hut:6",
+   "scout_post:9",
+   "fish_shop:5",
+   "small_wood_camp:4",
+   "small_house:6",
+   "small_house:6",
+   "small_house:6",
+   "builder_camp:4",
+   "small_house:6",
+   "small_wood_camp:4",
+   "gold_vault:5",
+   "storehouse:5",
+   "storehouse:5",
+   "small_quarry:4",
+   "combat_school:7",
+   "small_quarry:4",
+   "hatchery:5",
+   "breeding_hut:5",
+   "large_house:4"
+  ]
+ },
+ "vineguard | Aktiv (Ziel-Spieler)": {
+  "bossMedian": 7.8,
+  "bossP10": 5.9,
+  "bossP90": 9.9,
+  "fights": 30,
+  "losses": 12,
+  "activeMinPerDay": 28,
+  "goldSkip": 0,
+  "firstTry": {
+   "3": {
+    "win": 1,
+    "lv": 4
+   },
+   "4": {
+    "win": 1,
+    "lv": 4.5
+   },
+   "5": {
+    "win": 0.83,
+    "lv": 5
+   },
+   "6": {
+    "win": 0.53,
+    "lv": 5.7
+   },
+   "7": {
+    "win": 0.8,
+    "lv": 6.9
+   },
+   "8": {
+    "win": 0.77,
+    "lv": 7.5
+   },
+   "9": {
+    "win": 0.5,
+    "lv": 8.2
+   },
+   "10": {
+    "win": 0.47,
+    "lv": 8.9
+   },
+   "11": {
+    "win": 0.5,
+    "lv": 9.6
+   },
+   "12": {
+    "win": 0.8,
+    "lv": 9.9
+   },
+   "13": {
+    "win": 0.67,
+    "lv": 10
+   },
+   "14": {
+    "win": 0.5,
+    "lv": 10
+   },
+   "15": {
+    "win": 0.4,
+    "lv": 10
+   },
+   "16": {
+    "win": 0.47,
+    "lv": 9.3
+   },
+   "17": {
+    "win": 0.53,
+    "lv": 9.6
+   },
+   "18": {
+    "win": 0.53,
+    "lv": 9.7
+   },
+   "19": {
+    "win": 0.67,
+    "lv": 9.9
+   },
+   "20": {
+    "win": 0.5,
+    "lv": 10
+   }
+  },
+  "buildings": {
+   "d3": {
+    "l5": 1,
+    "l10": 0,
+    "n": 19,
+    "sumL": 46
+   },
+   "d5": {
+    "l5": 3,
+    "l10": 0,
+    "n": 19,
+    "sumL": 72
+   },
+   "d6": {
+    "l5": 8,
+    "l10": 0,
+    "n": 19,
+    "sumL": 83
+   },
+   "d7": {
+    "l5": 9,
+    "l10": 0,
+    "n": 19,
+    "sumL": 91
+   }
+  },
+  "firstBuilds": [
+   {
+    "t": "scout_post",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "fish_shop",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_wood_camp",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_house",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_house",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_house",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "builder_camp",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_house",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "gold_vault",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "storehouse",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "storehouse",
+    "L": 1,
+    "min": 1
+   },
+   {
+    "t": "small_wood_camp",
+    "L": 1,
+    "min": 1
+   }
+  ],
+  "levelsD7": [
+   "healing_hut:6",
+   "scout_post:9",
+   "fish_shop:5",
+   "small_wood_camp:4",
+   "small_house:6",
+   "small_house:6",
+   "small_house:6",
+   "builder_camp:4",
+   "small_house:6",
+   "gold_vault:6",
+   "storehouse:5",
+   "storehouse:5",
+   "small_wood_camp:4",
+   "small_quarry:4",
+   "small_quarry:4",
+   "combat_school:6",
+   "hatchery:5",
+   "breeding_hut:5",
+   "large_house:4"
+  ]
+ }
+}

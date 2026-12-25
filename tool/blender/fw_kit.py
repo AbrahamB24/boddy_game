@@ -303,7 +303,12 @@ def window_w(w):
     return (7 if w < 0.15 else 12) * VOX
 
 
-def window(M, face, fixed, a, zc, w, h, shut='teal', glow=False, planter=None, ph=None):
+def _room_lit(face, fixed, zc):
+    key = f'{face}{round(fixed, 1)}:{int((zc - G) / 0.5)}'
+    return sum(ord(c) * (i + 3) for i, c in enumerate(key)) % 100 < 85
+
+
+def window(M, face, fixed, a, zc, w, h, shut='teal', glow=False, planter=None, ph=None, sill=True):
     """A framed window with a cross, stone sill, shutters, flower box.
 
     BUILT ON THE VOXEL GRID (user 2026-11-09: some lit windows came out wrong -
@@ -330,27 +335,30 @@ def window(M, face, fixed, a, zc, w, h, shut='teal', glow=False, planter=None, p
     else:
         c1 = (math.ceil(fixed / V - 0.5 - 1e-6) - 0.5) * V
     d1 = abs(c1 - fixed)
+    # LIT BY ROOM (user 2026-12-23): the windows of one wall and one storey belong to one room, so they are all lit or
+    # all dark, and most rooms are lit. The caller's `glow` no longer decides.
+    glow = _room_lit(face, fixed, zc)
     pane = M['pane_glow'] if glow else M['pane']
     # the pane fills ONLY the opening: under the frame its edge would tie with the
     # frame's outer face and light the rim (user 2026-11-09)
     rbox(P(face, fixed, a, zc, d1), D(face, w - 2 * nfr * V, 0.9 * V, h - 2 * nfr * V), (0, 0, 0), pane, bevel=0)
 
-    def part(u0, u1, v0, v1):                   # voxel units from the window's lower left
+    def part(u0, u1, v0, v1, dep=1.9):           # voxel units from the window's lower left
         uc = a - w / 2 + (u0 + u1) / 2 * V
         vc = zc - h / 2 + (v0 + v1) / 2 * V
-        rbox(P(face, fixed, uc, vc, d1 + V / 2), D(face, (u1 - u0) * V, 1.9 * V, (v1 - v0) * V),
+        rbox(P(face, fixed, uc, vc, d1 + (dep / 2 - 0.45) * V), D(face, (u1 - u0) * V, dep * V, (v1 - v0) * V),
              (0, 0, 0), M['timber'], bevel=0)
     part(0, nfr, 0, nh)
     part(nw - nfr, nw, 0, nh)
     part(nfr, nw - nfr, 0, nfr)
-    part(nfr, nw - nfr, nh - nfr, nh)
+    part(nfr, nw - nfr, nh - nfr, nh, 1.1)
     if not small:                               # the cross: as strong as the frame
         pw_ = (nw - 2 * nfr - ncr) // 2
         ph_ = (nh - 2 * nfr - ncr) // 2
         part(nfr + pw_, nfr + pw_ + ncr, nfr, nh - nfr)
         part(nfr, nw - nfr, nfr + ph_, nfr + ph_ + ncr)
-    sill = P(face, fixed, a, zc - h / 2 - 0.02, 0.03)
-    rbox(sill, D(face, w + 0.1, 0.07, 0.03), (0, 0, 0), M['stone'])
+    if sill:
+        rbox(P(face, fixed, a, zc - h / 2 - 0.02, 0.03), D(face, w + 0.1, 0.07, 0.03), (0, 0, 0), M['stone'])
     if shut:
         sw = w * 0.36
         for sgn in (-1, 1):
@@ -376,7 +384,7 @@ def _flowers(face, fixed, a, z, w, cols):
                   seg=8, rings=6)
 
 
-def door(M, face, fixed, a, w, h, z0, step="stone"):
+def door(M, face, fixed, a, w, h, z0, step="stone", lamps='pair'):
     """A plank door in a timber case, iron straps, ring handle, stone step.
 
     Everything stands on WHOLE voxels (user 2026-12-13: errors in the beams at
@@ -405,6 +413,11 @@ def door(M, face, fixed, a, w, h, z0, step="stone"):
     ellipsoid(c.x, c.y, c.z, 0.012, 0.012, 0.012, M['iron'], seg=8, rings=6)
     rbox(P(face, fixed, ac, z0 - 0.012, 0.09), D(face, w + 0.2, 0.18, 0.045),
          (0, 0, 0), M[step])
+    if lamps == 'pair':                      # a lantern each side, high, all at the same height (user 2026-12-23)
+        for sg in (-1, 1):
+            wall_lamp(M, face, fixed, ac + sg * (w / 2 + 5 * V + 0.06), z0 + h * 0.9)
+    elif lamps == 'top':                       # one over the middle
+        wall_lamp(M, face, fixed, ac, z0 + h + 0.2)
 
 
 # ── roofs ────────────────────────────────────────────────────
@@ -756,8 +769,25 @@ def _flower_patch(M, cx, cy, n, cols, seed, rx=0.18, ry=0.12):
                   rings=6)
 
 
+PLOT = None     # (W, H) of the plot, set by make_building: cobble paths end exactly at the tile border
+
+
+def _to_border(p, eps=0.16, inset=0.05):
+    if not PLOT:
+        return p
+    hx, hy = PLOT[0] / 2, PLOT[1] / 2
+    x, y = p
+    if abs(abs(x) - hx) < eps:
+        x = math.copysign(hx - inset, x)
+    if abs(abs(y) - hy) < eps:
+        y = math.copysign(hy - inset, y)
+    return (x, y)
+
+
 def cobble_path(M, pts, seed=5, width=0.27):
-    """Rounded cobbles along a polyline [(x, y), ...] at yard level."""
+    """Rounded cobbles along a polyline [(x, y), ...] at yard level. The ends that run to the plot
+    edge stop exactly at the tile border (user review 2026-12-23: the road starts there)."""
+    pts = [tuple(_to_border(tuple(p)) if i in (0, len(pts) - 1) else tuple(p)) for i, p in enumerate(pts)]
     rnd = random.Random(seed)
     half = width / 2
     for i in range(len(pts) - 1):
@@ -770,6 +800,9 @@ def cobble_path(M, pts, seed=5, width=0.27):
             for side in (-half, 0.0, half):
                 p = a + dirv * (L * k / max(n, 1)) + nrm * (side + rnd.uniform(-0.03, 0.03))
                 p += dirv * rnd.uniform(-0.03, 0.03)
+                if PLOT:                                                       # never past the tile border
+                    p.x = max(-PLOT[0] / 2 + 0.05, min(PLOT[0] / 2 - 0.05, p.x))
+                    p.y = max(-PLOT[1] / 2 + 0.05, min(PLOT[1] / 2 - 0.05, p.y))
                 sx = rnd.uniform(0.085, 0.135)
                 sy = rnd.uniform(0.085, 0.125)
                 ellipsoid(p.x, p.y, G + 0.004, sx * 0.62, sy * 0.62, 0.03,
@@ -777,7 +810,13 @@ def cobble_path(M, pts, seed=5, width=0.27):
                           tilt=(0, 0, rnd.uniform(0, 3.14)))
 
 
+DOOR_LAMPS = []    # (face, fixed, a) of the standard door lamps; ad-hoc lanterns next to them are skipped
+
+
 def lantern(M, face, fixed, a, z):
+    for (lf, lx, la) in DOOR_LAMPS:
+        if lf == face and abs(lx - fixed) < 0.12 and abs(la - a) < 0.45:
+            return
     beam(P(face, fixed, a, z + 0.05, 0.012), P(face, fixed, a, z + 0.05, 0.075),
          0.014, M['iron'], bevel=0)
     c = P(face, fixed, a, z, 0.085)
@@ -839,6 +878,7 @@ class anim:
 
 def reset_anims():
     ANIMS.clear()
+    DOOR_LAMPS.clear()
 
 
 # ── trees like the map's (user 2026-11-09) ───────────────────
@@ -975,3 +1015,25 @@ def entrance_turned(W, H, face, k, r):
 def snapc(a):
     """Snap a coordinate to the CENTRE of a voxel (for 3-voxel posts)."""
     return (round(a / VOX - 0.5) + 0.5) * VOX
+
+
+# ── wall lanterns at doors (user 2026-12-23: all on one height, high enough; most doors a pair, one each side,
+#    or one in the middle above) ──
+_WALL_LAMPS = [0]
+
+
+def wall_lamp(M, face, fixed, a, z):
+    """An iron bracket out of the wall carrying one lit lantern (centre height z), flicker material by count."""
+    DOOR_LAMPS.append((face, fixed, a))
+    if 'lampA' not in M:
+        import civic_kit
+        civic_kit.lamp_mats(M)
+    keys = ['lampA', 'lampB', 'lampC', 'lampD', 'lampE', 'lampF']
+    key = keys[_WALL_LAMPS[0] % len(keys)]
+    _WALL_LAMPS[0] += 1
+    V = VOX
+    a = round(a / V) * V
+    rbox(P(face, fixed, a, z + 0.06, 0.05), D(face, 0.03, 0.1, 0.03), (0, 0, 0), M['iron'], bevel=0)        # arm
+    rbox(P(face, fixed, a, z + 0.045, 0.1), D(face, 0.05, 0.05, 0.03), (0, 0, 0), M['iron'], bevel=0)       # cap
+    rbox(P(face, fixed, a, z, 0.1), D(face, 0.06, 0.06, 0.07), (0, 0, 0), M[key], bevel=0)                   # the flame
+    rbox(P(face, fixed, a, z - 0.045, 0.1), D(face, 0.05, 0.05, 0.02), (0, 0, 0), M['iron'], bevel=0)       # base

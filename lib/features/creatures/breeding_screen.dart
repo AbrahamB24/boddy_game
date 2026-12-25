@@ -123,7 +123,7 @@ class _BreedingPaneState extends State<BreedingPane> {
 
   /// Free to breed right now: not K.O., not already in a job.
   bool _available(CreatureInstance c) =>
-      !c.isKo && !_creatures.isBreeding(c.id);
+      !c.isKo && !_creatures.isBreeding(c.id) && !_creatures.isBoxed(c.id);
 
   /// Species you own an available male AND female of — the only ones worth
   /// offering, since anything else is a pick that cannot be completed.

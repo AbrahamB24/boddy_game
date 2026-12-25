@@ -79,11 +79,17 @@ void main() {
           greaterThanOrEqualTo(kCaptureHuntOptions.length));
     });
 
-    test('slots climb more slowly than hunts', () {
+    // Was "slots climb more slowly than hunts" (slots < hunt grants at L99).
+    // Since §14 (2026-12-22) the hunt ladder stops where the hunt lengths
+    // stop: four grants open all five, at L11. The slots keep climbing to the
+    // endgame (2 → 6 per post), still slower than one a level.
+    test('hunt lengths all open by L11; slots climb slowly to 6', () {
       final slots = effect('expeditionSlots');
       final hunts = effect('huntOptions');
-      expect(slots.valueAtLevel(99), greaterThan(slots.valueAtLevel(1)));
-      expect(slots.valueAtLevel(99), lessThan(hunts.valueAtLevel(99)));
+      expect(maxHuntOptionCount(hunts.valueAtLevel(11).round()),
+          greaterThanOrEqualTo(kCaptureHuntOptions.length));
+      expect(slots.valueAtLevel(80), greaterThan(slots.valueAtLevel(1)));
+      expect(slots.valueAtLevel(80), lessThanOrEqualTo(6));
     });
 
     test('the post is the WHOLE supply — no post, no expedition', () {

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'building_definitions.dart' show BuildingEffect, WorkshopRole;
 import 'goods_definitions.dart'
     show GoodsKind, kGoodsDefs, kMaxRegionOrder, resourceIdsOfRegion;
@@ -75,6 +77,66 @@ const double kWorkerLevelGrowth = 1.05;
 /// `building_defs.effects` (supabase/balance_aufbau_kurven_2026-11.sql, which
 /// supersedes the 0.5 of balance_aufbau_2026-11.sql).
 const double kWoodStonePostMult = 0.2;
+
+// ── Worker seats for 80 levels (user 2026-12-22) ───────────────────────────
+// "Alle Gebäude können bis maximal Level 80 gehen und maximal 20 Monster haben
+// … ich will nicht bei jedem Gebäude die genau gleiche Verteilung haben."
+// docs/balancing.md §14. Every work post climbs from 1 seat at level 1 to
+// [kMaxSeatsPerBuilding] at level 80 along one of three curves,
+//   seats(L) = round(1 + 19 · ((L − 1) / 79)^p),  monotone, at most +1 a level,
+// so a building fills up EARLY, EVENLY or LATE. A building with two posts (the
+// Trade Center) splits the 20 between them.
+
+/// Most monsters one building can station, at level 80.
+const int kMaxSeatsPerBuilding = 20;
+
+/// The three seat curves. End of each era (L10/20/…/80):
+///   early  6 / 9 / 11 / 13 / 15 / 17 / 19 / 20 — the producers: their seats
+///          ARE the output, and era I has to give a growing roster work.
+///   even   3 / 6 /  8 / 10 / 13 / 15 / 18 / 20 — the services (heal, breed,
+///          hatch, build, scout, craft, trade): a seat shortens a timer.
+///   late   2 / 4 /  6 /  8 / 11 / 14 / 17 / 20 — stores and training: room
+///          and XP that matter once the roster is big.
+enum SeatCurve {
+  early(0.6),
+  even(1.0),
+  late(1.4);
+
+  final double exponent;
+  const SeatCurve(this.exponent);
+
+  /// Seats at [level] (1..80) for a post that reaches [top] at level 80.
+  int seatsAt(int level, {int top = kMaxSeatsPerBuilding}) {
+    var prev = 1;
+    for (var l = 2; l <= level.clamp(1, 80); l++) {
+      final raw = (1 + (top - 1) * math.pow((l - 1) / 79, exponent)).round();
+      prev = raw.clamp(prev, prev + 1);
+    }
+    return prev;
+  }
+}
+
+/// The per-level seat increments ([WorkshopRole.slotSteps]) of [curve] —
+/// level 1 is the post's own `slots: 1`.
+Map<int, int> seatSteps(SeatCurve curve, {int top = kMaxSeatsPerBuilding}) {
+  final out = <int, int>{};
+  for (var l = 2; l <= 80; l++) {
+    final d = curve.seatsAt(l, top: top) - curve.seatsAt(l - 1, top: top);
+    if (d > 0) out[l] = d;
+  }
+  return out;
+}
+
+/// +[by] at each of [levels] — the shape every count ladder (slots, queues,
+/// hunt lengths, housing) is authored in.
+Map<int, double> stepsAt(List<int> levels, {double by = 1}) => {
+  for (final l in levels) l: by,
+};
+
+/// +[by] every [every] levels from [from] to [to] inclusive.
+Map<int, double> stepsEvery(int from, int to, int every, {double by = 1}) => {
+  for (var l = from; l <= to; l += every) l: by,
+};
 
 /// One building's authored effects, split the way BuildingDef stores them.
 class BuildingEffects {
@@ -269,13 +331,13 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         // made four numbers out of one. Room per point: a default species rolls
         // ~10 base +1/level, so a Lv-10 worker carries ~19 points ≈ +190 room
         // per resource against this store's own 500 at L1.
-        mults: {'wood': 10, 'stone': 10, 'fish': 10, 'meat': 10},
+        mults: {'wood': 10, 'stone': 10, 'fish': 10, 'meat': 10, 'clay': 10, 'frame': 10},
         // The fallback for a resource with no dial of its own — a later era's
         // goods added to the ceilings above but not here.
         mult: 10,
         slots: 1,
         levelFactor: 1.25,
-        slotSteps: {3: 1, 6: 1, 9: 1, 12: 1, 15: 1, 18: 1, 21: 1, 24: 1},
+        slotSteps: seatSteps(SeatCurve.late),
       ),
     ],
     effects: [
@@ -284,6 +346,14 @@ final Map<String, BuildingEffects> kBuildingEffects = {
       // a per-level curve.
       ..._storageFor(
         const ['wood', 'stone', 'fish', 'meat'],
+        atLevelOne: 500,
+        growthPerLevel: 1.25,
+      ),
+      // Era II (2026-12-24, storage rule: room >= the dearest single step): the
+      // Storehouse also holds clay and bricks, or a level-17 brick bill (~1 100)
+      // would not fit the Castle's 625.
+      ..._storageFor(
+        const ['clay', 'frame'],
         atLevelOne: 500,
         growthPerLevel: 1.25,
       ),
@@ -305,7 +375,7 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         mult: 40,
         slots: 1,
         levelFactor: 1.25,
-        slotSteps: {4: 1, 8: 1, 12: 1, 16: 1, 20: 1, 24: 1},
+        slotSteps: seatSteps(SeatCurve.late),
       ),
     ],
     effects: [
@@ -375,7 +445,8 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         mult: kWoodStonePostMult,
         slots: 1,
         levelFactor: kWorkerLevelGrowth,
-        slotSteps: {2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1},
+        // Early curve (§14): 6 seats at L10, 20 at L80.
+        slotSteps: seatSteps(SeatCurve.early),
       ),
     ],
   ),
@@ -387,13 +458,21 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         mult: kWoodStonePostMult,
         slots: 1,
         levelFactor: kWorkerLevelGrowth,
-        slotSteps: {2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1},
+        // Early curve (§14): 6 seats at L10, 20 at L80.
+        slotSteps: seatSteps(SeatCurve.early),
       ),
     ],
   ),
   'small_house': BuildingEffects(
     effects: [
-      BuildingEffect(type: 'housing', value: 2, levelSteps: {5: 1, 10: 1}),
+      // Era I unchanged (2, +1 at L5 and L10 → 4); then +1 every 5 levels →
+      // 18 at L80 (§14). Housing is not a work seat, so the 20-seat rule does
+      // not cap it; it follows the catch-and-breed flow instead.
+      BuildingEffect(
+        type: 'housing',
+        value: 2,
+        levelSteps: {...stepsAt(const [5, 10]), ...stepsEvery(15, 80, 5)},
+      ),
       // Gold 1 → 0.25 /h (gold balance pass 2026-11-02): houses are built by
       // the dozen, so a flat 1 /h each was a ~250 🪙/day income for doing
       // nothing — more than every earned source together.
@@ -411,7 +490,9 @@ final Map<String, BuildingEffects> kBuildingEffects = {
       BuildingEffect(
         type: 'housing',
         value: 5,
-        levelSteps: {4: 7, 7: 9, 10: 11},
+        // Era I unchanged (5 → 12 → 21 → 32 at L4/L7/L10), then +2 every 5
+        // levels → 60 at L80 (§14).
+        levelSteps: {4: 7, 7: 9, 10: 11, ...stepsEvery(15, 80, 5, by: 2)},
       ),
       // Gold 1 → 0.25 /h — see small_house.
       BuildingEffect(
@@ -419,6 +500,28 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         key: 'gold',
         value: 0.25,
         levelFactor: 1.1,
+      ),
+    ],
+  ),
+  // The era-II dwellings (§14). They had no effect, so their flat population
+  // (25 / 35) ran on the global +50 %/level curve — 1 000+ monsters per pen at
+  // level 80. An explicit ladder instead: L20 (end of era II) 40 / 55, L80
+  // 85 / 115 — denser per cell than the Large House (60 on 9 cells).
+  'pen_a_e2': BuildingEffects(
+    effects: [
+      BuildingEffect(
+        type: 'housing',
+        value: 25,
+        levelSteps: stepsEvery(4, 80, 4, by: 3),
+      ),
+    ],
+  ),
+  'pen_b_e2': BuildingEffects(
+    effects: [
+      BuildingEffect(
+        type: 'housing',
+        value: 35,
+        levelSteps: stepsEvery(4, 80, 4, by: 4),
       ),
     ],
   ),
@@ -430,19 +533,8 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         mult: 0.5,
         slots: 1,
         levelFactor: kWorkerLevelGrowth,
-        slotSteps: {2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1},
-      ),
-    ],
-  ),
-  'butcher_shop': BuildingEffects(
-    workshops: [
-      WorkshopRole(
-        stat: CreatureStat.production,
-        resource: 'meat',
-        mult: 0.5,
-        slots: 1,
-        levelFactor: kWorkerLevelGrowth,
-        slotSteps: {2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1},
+        // Early curve (§14): 6 seats at L10, 20 at L80.
+        slotSteps: seatSteps(SeatCurve.early),
       ),
     ],
   ),
@@ -454,35 +546,28 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         mult: 0.5,
         slots: 1,
         levelFactor: kWorkerLevelGrowth,
-        slotSteps: {
-          2: 1,
-          4: 1,
-          5: 1,
-          6: 1,
-          7: 1,
-          9: 1,
-          10: 1,
-          11: 1,
-          12: 1,
-          13: 1,
-          14: 1,
-          16: 1,
-          17: 1,
-          19: 1,
-          20: 1,
-          21: 1,
-          22: 1,
-          23: 1,
-          24: 1,
-        },
+        slotSteps: seatSteps(SeatCurve.even),
       ),
     ],
     effects: [
-      BuildingEffect(type: 'queueSlots', value: 0, levelSteps: {8: 1, 18: 1}),
+      // Queue places (§14): +1 at L8 (era I) and L18 (era II) as before,
+      // then L40 / L70 — 1 + 4 = 5 waiting in the endgame.
+      BuildingEffect(
+        type: 'queueSlots',
+        value: 0,
+        levelSteps: stepsAt(const [8, 18, 40, 70]),
+      ),
       // The second build slot comes with the Builder Camp ITSELF (was its
       // level 3; 2026-11-28b, docs/balancing.md §11): "1 slot at the start,
       // 2 early" — the camp unlocks at battle 4, i.e. on day 1–2.
-      BuildingEffect(type: 'buildSlots', value: 1, levelSteps: {15: 1}),
+      // Build sites (§14): +1 with the hall, +1 at L10 (end of era I), L30
+      // and L55 — with the base 2: 3 → 4 → 5 → 6. The hall is unique
+      // (maxCount 1), so this is the whole ladder.
+      BuildingEffect(
+        type: 'buildSlots',
+        value: 1,
+        levelSteps: stepsAt(const [10, 30, 55]),
+      ),
     ],
   ),
   'healing_hut': BuildingEffects(
@@ -490,42 +575,25 @@ final Map<String, BuildingEffects> kBuildingEffects = {
       WorkshopRole(
         stat: CreatureStat.medicine,
         resource: WorkshopRole.kHealSpeed,
-        mult: 0.00003,
+        mult: 0.002, // 2026-12-24 Stat-Hebel (was 0.00003 ≈ 0.1 %): an allrounder crew ≈ 25 %
         slots: 1,
         levelFactor: kWorkerLevelGrowth,
-        slotSteps: {
-          2: 1,
-          4: 1,
-          5: 1,
-          6: 1,
-          7: 1,
-          8: 1,
-          10: 1,
-          11: 1,
-          12: 1,
-          13: 1,
-          14: 1,
-          16: 1,
-          17: 1,
-          18: 1,
-          19: 1,
-          20: 1,
-          22: 1,
-          23: 1,
-          24: 1,
-        },
+        slotSteps: seatSteps(SeatCurve.even),
       ),
     ],
     effects: [
       BuildingEffect(
         type: 'healSlots',
         value: 1,
-        levelSteps: {3: 1, 6: 1, 9: 1, 12: 1, 15: 1, 18: 1, 21: 1, 24: 1},
+        // Beds track the party (§14): 4 by L9 for the era-I party of 4, then
+        // one per party seat / roster step — 4/5/6/7/7/8/9/9 by era.
+        levelSteps: stepsAt(const [3, 6, 9, 15, 25, 40, 55, 70]),
       ),
       BuildingEffect(
         type: 'healQueue',
         value: 0,
-        levelSteps: {2: 1, 5: 1, 8: 1, 11: 1, 14: 1, 17: 1, 20: 1, 23: 1},
+        // The line behind the beds: 3 in era I as before, 9 at L75.
+        levelSteps: stepsAt(const [2, 5, 8, 12, 20, 30, 45, 60, 75]),
       ),
     ],
   ),
@@ -537,20 +605,6 @@ final Map<String, BuildingEffects> kBuildingEffects = {
   // kind of change that re-rolls every creature's genes — not warranted
   // here. So an authored building always contributes its capacity, worked or
   // not.
-  'combat_school': BuildingEffects(
-    effects: [
-      BuildingEffect(
-        type: 'trainSlots',
-        value: 1,
-        levelSteps: {3: 1, 6: 1, 9: 1, 12: 1, 15: 1, 18: 1, 21: 1, 24: 1},
-      ),
-      BuildingEffect(
-        type: 'trainQueue',
-        value: 0,
-        levelSteps: {2: 1, 5: 1, 8: 1, 11: 1, 14: 1, 17: 1, 20: 1, 23: 1},
-      ),
-    ],
-  ),
   'trading_post': BuildingEffects(
     workshops: [
       WorkshopRole(
@@ -559,31 +613,8 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         mult: 0.00003,
         slots: 1,
         levelFactor: kWorkerLevelGrowth,
-        slotSteps: {
-          2: 1,
-          3: 1,
-          4: 1,
-          5: 1,
-          6: 1,
-          7: 1,
-          8: 1,
-          9: 1,
-          10: 1,
-          11: 1,
-          12: 1,
-          13: 1,
-          14: 1,
-          15: 1,
-          16: 1,
-          17: 1,
-          18: 1,
-          19: 1,
-          20: 1,
-          21: 1,
-          22: 1,
-          23: 1,
-          24: 1,
-        },
+        // Two posts share the 20 seats (§14): 10 each at L80.
+        slotSteps: seatSteps(SeatCurve.even, top: 10),
       ),
       // The TRANSPORT post (was the Caravanserai's): one seat count, a dial per
       // part — cargo reads `carry`, road time reads `speed`. No `goods` part:
@@ -594,40 +625,30 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         slots: 1,
         levelFactor: kWorkerLevelGrowth,
         mults: {'carry': 0.003, 'travel': 0.002},
-        slotSteps: {
-          2: 1,
-          3: 1,
-          4: 1,
-          5: 1,
-          6: 1,
-          7: 1,
-          8: 1,
-          9: 1,
-          10: 1,
-          11: 1,
-          12: 1,
-          13: 1,
-          14: 1,
-          15: 1,
-          16: 1,
-          17: 1,
-          18: 1,
-          19: 1,
-          20: 1,
-          21: 1,
-          22: 1,
-          23: 1,
-          24: 1,
-        },
+        // Two posts share the 20 seats (§14): 10 each at L80.
+        slotSteps: seatSteps(SeatCurve.even, top: 10),
       ),
     ],
     effects: [
-      BuildingEffect(type: 'trade', value: 5),
+      // Percentage points off the spread: 5 at L1, +0.25 per level → 9.75
+      // at L20 (its first era), 24.75 at L80. It ran on the global +50 %/level
+      // curve, which hit the 60 % ceiling (tradeMaxDiscount) at L23 and left
+      // every trader past that worthless (§14).
+      BuildingEffect(
+        type: 'trade',
+        value: 5,
+        levelSteps: stepsEvery(2, 80, 1, by: 0.25),
+      ),
       // TRANSPORT seats (user 2026-12-20: the Caravanserai is folded into the
       // Trade Center — "ein Gebäude, in welchem ich handle und die Waren
       // aussende"). Same ladder the Caravanserai had: 1 at L1, +1 at L4 and L8.
       // The effect key stays `caravanSlots` (live config + DB use it).
-      BuildingEffect(type: 'caravanSlots', value: 1, levelSteps: {4: 1, 8: 1}),
+      // Caravans on the road (§14): 1, +1 at L5 / 15 / 30 / 50 / 70 → 6.
+      BuildingEffect(
+        type: 'caravanSlots',
+        value: 1,
+        levelSteps: stepsAt(const [5, 15, 30, 50, 70]),
+      ),
     ],
   ),
   'breeding_hut': BuildingEffects(
@@ -638,34 +659,15 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         mult: 1,
         slots: 1,
         levelFactor: kWorkerLevelGrowth,
-        slotSteps: {
-          2: 1,
-          3: 1,
-          5: 1,
-          6: 1,
-          7: 1,
-          8: 1,
-          9: 1,
-          11: 1,
-          12: 1,
-          13: 1,
-          14: 1,
-          15: 1,
-          17: 1,
-          18: 1,
-          19: 1,
-          20: 1,
-          21: 1,
-          23: 1,
-          24: 1,
-        },
+        slotSteps: seatSteps(SeatCurve.even),
       ),
     ],
     effects: [
       BuildingEffect(
         type: 'breeding',
         value: 1,
-        levelSteps: {4: 1, 10: 1, 16: 1, 22: 1},
+        // Matings at once (§14): 3 in era I as before (L4, L10), then 8 at L80.
+        levelSteps: stepsAt(const [4, 10, 20, 35, 50, 65, 80]),
       ),
     ],
   ),
@@ -677,34 +679,15 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         mult: 1,
         slots: 1,
         levelFactor: kWorkerLevelGrowth,
-        slotSteps: {
-          2: 1,
-          3: 1,
-          4: 1,
-          6: 1,
-          7: 1,
-          8: 1,
-          9: 1,
-          10: 1,
-          12: 1,
-          13: 1,
-          14: 1,
-          15: 1,
-          16: 1,
-          18: 1,
-          19: 1,
-          20: 1,
-          21: 1,
-          22: 1,
-          24: 1,
-        },
+        slotSteps: seatSteps(SeatCurve.even),
       ),
     ],
     effects: [
       BuildingEffect(
         type: 'breeding',
         value: 1,
-        levelSteps: {5: 1, 11: 1, 17: 1, 23: 1},
+        // Incubators (§14): a level behind the Breeding Farm's matings — 8 at L80.
+        levelSteps: stepsAt(const [5, 11, 21, 36, 51, 66, 80]),
       ),
     ],
   ),
@@ -732,31 +715,7 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         slots: 1,
         levelFactor: kWorkerLevelGrowth,
         mults: {'travel': 0.0015, 'carry': 0.01, 'goods': 0},
-        slotSteps: {
-          2: 1,
-          3: 1,
-          4: 1,
-          5: 1,
-          6: 1,
-          7: 1,
-          8: 1,
-          9: 1,
-          10: 1,
-          11: 1,
-          12: 1,
-          13: 1,
-          14: 1,
-          15: 1,
-          16: 1,
-          17: 1,
-          18: 1,
-          19: 1,
-          20: 1,
-          21: 1,
-          22: 1,
-          23: 1,
-          24: 1,
-        },
+        slotSteps: seatSteps(SeatCurve.even),
       ),
     ],
     effects: [
@@ -764,7 +723,10 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         type: 'huntOptions',
         value: 1,
         levelFactor: 1,
-        levelSteps: {3: 1, 7: 1, 11: 1, 15: 1, 19: 1, 23: 1},
+        // There are only FIVE hunt lengths (kCaptureHuntOptions), so four
+        // grants open all of them: 500/1 000 at L1, 2 000 at L3, 5 000 at L7,
+        // 10 000 at L11 (era II). Steps past that bought nothing (§14).
+        levelSteps: stepsAt(const [3, 7, 11]),
       ),
       // TWO crews from level 1 (was one; 2026-11-28b, docs/balancing.md §11):
       // with a single trip slot the buildings made ~70–80 % of all wood and
@@ -775,7 +737,7 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         type: 'expeditionSlots',
         value: 2,
         levelFactor: 1,
-        levelSteps: {3: 1, 9: 1, 15: 1, 21: 1},
+        levelSteps: {4: 1, 20: 1, 40: 1, 60: 1},
       ),
     ],
   ),
@@ -784,8 +746,13 @@ final Map<String, BuildingEffects> kBuildingEffects = {
       WorkshopRole(
         stat: CreatureStat.production,
         resource: 'clay',
-        mult: 0.8,
-        slots: 6,
+        // ONE seat at L1 on the early curve (§14) instead of a flat 6; the
+        // mult is 6 × the old 0.8, so the idle base (L1 seats × mult) and a
+        // full L1 crew make exactly what they did.
+        mult: 4.8,
+        slots: 1,
+        levelFactor: kWorkerLevelGrowth,
+        slotSteps: seatSteps(SeatCurve.early),
       ),
     ],
   ),
@@ -794,8 +761,26 @@ final Map<String, BuildingEffects> kBuildingEffects = {
       WorkshopRole(
         stat: CreatureStat.production,
         resource: 'clay',
-        mult: 1.3,
-        slots: 10,
+        // 1 seat × 13 = the old 10 × 1.3 at L1, early curve (§14).
+        mult: 13,
+        slots: 1,
+        levelFactor: kWorkerLevelGrowth,
+        slotSteps: seatSteps(SeatCurve.early),
+      ),
+    ],
+  ),
+  // The Brickworks (era II, placeholder art, 2026-12-24): makes the era's building
+  // material from clay + wood 1:1 (goods_definitions.dart). Same seat curve as the
+  // camps, so one posted crew keeps up with one clay camp.
+  'refinery_e2': BuildingEffects(
+    workshops: [
+      WorkshopRole(
+        stat: CreatureStat.production,
+        resource: 'frame',
+        mult: 4.8,
+        slots: 1,
+        levelFactor: kWorkerLevelGrowth,
+        slotSteps: seatSteps(SeatCurve.early),
       ),
     ],
   ),
@@ -807,31 +792,7 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         mult: 40,
         slots: 1,
         levelFactor: kWorkerLevelGrowth,
-        slotSteps: {
-          2: 1,
-          3: 1,
-          4: 1,
-          5: 1,
-          6: 1,
-          7: 1,
-          8: 1,
-          9: 1,
-          10: 1,
-          11: 1,
-          12: 1,
-          13: 1,
-          14: 1,
-          15: 1,
-          16: 1,
-          17: 1,
-          18: 1,
-          19: 1,
-          20: 1,
-          21: 1,
-          22: 1,
-          23: 1,
-          24: 1,
-        },
+        slotSteps: seatSteps(SeatCurve.even),
       ),
     ],
     // THE BENCHES AND THE LINE (user 2026-07-30). Each bench runs at the full
@@ -841,12 +802,13 @@ final Map<String, BuildingEffects> kBuildingEffects = {
       BuildingEffect(
         type: 'craftSlots',
         value: 1,
-        levelSteps: {4: 1, 9: 1, 14: 1, 19: 1, 24: 1},
+        // Benches (§14): 4 at L20 (its first era), 8 at L80.
+        levelSteps: stepsAt(const [5, 12, 20, 35, 50, 65, 80]),
       ),
       BuildingEffect(
         type: 'craftQueue',
         value: 2,
-        levelSteps: {3: 1, 6: 1, 9: 1, 12: 1, 15: 1, 18: 1, 21: 1, 24: 1},
+        levelSteps: stepsAt(const [4, 10, 16, 25, 40, 55, 70]),
       ),
     ],
   ),
@@ -856,7 +818,24 @@ final Map<String, BuildingEffects> kBuildingEffects = {
         stat: CreatureStat.construction,
         resource: WorkshopRole.kTraining,
         mult: 0,
-        slots: 4,
+        // LATE curve (§14): 1 seat at L1, 4 at L20 (the old flat 4, reached by
+        // the end of its first era), 20 at L80. 250 XP/h a seat is the
+        // strongest XP tap in the game, so it opens last.
+        slots: 1,
+        slotSteps: seatSteps(SeatCurve.late),
+      ),
+    ],
+    // The Combat School is gone (user 2026-12-23): lessons are learned here now.
+    effects: [
+      BuildingEffect(
+        type: 'trainSlots',
+        value: 1,
+        levelSteps: stepsAt(const [5, 10, 20, 35, 50, 65, 80]),
+      ),
+      BuildingEffect(
+        type: 'trainQueue',
+        value: 0,
+        levelSteps: stepsAt(const [2, 6, 12, 25, 40, 60, 75]),
       ),
     ],
   ),

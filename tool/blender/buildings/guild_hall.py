@@ -26,6 +26,7 @@ import fw_kit as F
 import civic_kit as C
 import town_kit as T
 import era1_common as E
+import flag_fountain_kit as FK
 
 G = F.G
 V = F.VOX
@@ -313,13 +314,10 @@ def turret(m):
     guild_flag(px, py, G + ET + 1.13)
 
 
-def guild_flag(x, y, ztop, w=0.24, h=0.13):
-    """The guild's flag flying from a spire: a cloth hanging off the needle, waving. The cloth is the
-    guild colour (the game can tint it); the gold emblem is a placeholder like the sign's."""
-    with F.anim(f'gflag{x:+.2f}{y:+.2f}', 'sway', pivot=(x, y, ztop - h / 2), amp=0.4, period=2.0):
-        F.rbox((x + w / 2, y, ztop - h / 2), (w, 0.012, h), (0, 0, 0), M['banner'], bevel=0)
-        F.rbox((x + w / 2, y - 0.009, ztop - h / 2), (h * 0.42, 0.012, h * 0.42), (0, 0, 0.785), M['gold'], bevel=0)
-        F.rbox((x + w / 2, y - 0.009, ztop - h + 0.012), (w, 0.012, 0.016), (0, 0, 0), M['gold'], bevel=0)
+def guild_flag(x, y, ztop, w=0.5, h=0.3):
+    """The guild flag (standard 1, Klassisch): the pole stays, the cloth really waves (flip-book). The cloth is
+    the guild colour (the game can tint it); the emblem is a placeholder for the guild crest or the avatar."""
+    FK.wave_flag(M, f'gflag{x:+.2f}{y:+.2f}', x, y, ztop, L=w, h=h)
 
 
 def stair_flight(m):
@@ -479,7 +477,7 @@ def tower():
     F.beam((cx, cy, G + rz + 0.68), (cx, cy, G + rz + 1.25), 0.015, M['iron'], bevel=0)
     F.ellipsoid(cx, cy, G + rz + 1.27, 0.022, 0.022, 0.028, M['gold'], seg=8, rings=6)
     F.ellipsoid(cx, cy, G + rz + 0.9, 0.026, 0.026, 0.018, M['gold'], seg=8, rings=6)
-    guild_flag(cx, cy, G + rz + 1.22, 0.32, 0.17)
+    guild_flag(cx, cy, G + rz + 1.22, 0.6, 0.34)
 
 
 # ── the court ────────────────────────────────────────────────────────────────────────────
@@ -511,14 +509,9 @@ def fountain(x, y):
     F.cyl(x, y, G + 0.52, 0.22, 0.22, 0.026, M['water'], seg=16)
     F.cyl(x, y, G + 0.5, 0.06, 0.05, 0.16, M['stone'], seg=10)
     F.cyl(x, y, G + 0.64, 0.1, 0.07, 0.04, M['stone_lt'], seg=10)
-    with F.anim('fountain_jet', 'bob', pivot=(x, y, G + 0.66), amp=0.01, period=1.4):
-        F.cyl(x, y, G + 0.66, 0.022, 0.014, 0.2, M['water'], seg=8)
-        F.ellipsoid(x, y, G + 0.88, 0.03, 0.03, 0.03, M['water'], seg=8, rings=6)
-    for k in range(6):
-        a = k * math.pi / 3
-        with F.anim(f'fountain_drop{k}', 'bob', pivot=(x, y, G + 0.5), amp=0.012, period=1.1 + 0.13 * k):
-            F.ellipsoid(x + math.cos(a) * 0.12, y + math.sin(a) * 0.12, G + 0.56, 0.014, 0.014, 0.02, M['water'], seg=6, rings=4)
-            F.ellipsoid(x + math.cos(a) * 0.27, y + math.sin(a) * 0.27, G + 0.24, 0.012, 0.012, 0.016, M['water'], seg=6, rings=4)
+    # the water (standard 2, Zwei Schalen): a jet from the upper bowl, drops spilling over its rim into the lower basin
+    FK.spray(M, x, y, G + 0.55, [(0, 0, G + 0.7, 0, 0.04, 1.1, 12)], name='fjet')
+    FK.spray(M, x, y, G + 0.23, [(0.22 * math.cos(a), 0.22 * math.sin(a), G + 0.53, a, 0.09, 0.0, 3) for a in [k * math.pi / 5 for k in range(10)]], name='fspill')
 
 
 def horse(x, y, rot=0.0):

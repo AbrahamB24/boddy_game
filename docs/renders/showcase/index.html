@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><title>Flaggen und Brunnen – echte Renders</title>
+<style>
+body{margin:0;background:#23262b;color:#eee;font:14px system-ui}
+.bar{position:sticky;top:0;z-index:5;background:#2e3238;padding:8px 14px;display:flex;gap:14px;align-items:center}
+#wrap{overflow:auto;height:calc(100vh - 48px);background:#1b1d21}
+#img{display:block;transform-origin:0 0}
+button{padding:4px 12px}
+</style>
+<div class="bar">
+ <button id="play">Pause</button>
+ <label>Bild <input id="fr" type="range" min="0" max="5" value="0"> <span id="n">0</span></label>
+ <label>Tempo <input id="sp" type="range" min="1" max="12" value="5"></label>
+ <label>Zoom <input id="zm" type="range" min="30" max="250" value="70"> <span id="z">70%</span></label>
+ <span id="st" style="color:#aaa"></span>
+ <span style="color:#aaa">Flaggen hinten 1–10, Brunnen vorne 1–10 (von links nach rechts)</span>
+</div>
+<div id="wrap"><img id="img"></div>
+<script>
+const imgs=[0,1,2,3,4,5].map(i=>{const m=new Image();m.src='f'+i+'.png?'+Date.now();m.ok=false;m.onload=()=>{m.ok=true};return m});
+const img=document.getElementById('img');let i=0,playing=true,last=0;
+function avail(){return imgs.filter(m=>m.ok)}
+function show(k){const a=avail();if(!a.length){img.src='p20.png';return}i=k%a.length;img.src=a[i].src;document.getElementById('n').textContent=i;document.getElementById('fr').value=i;document.getElementById('fr').max=a.length-1;document.getElementById('st').textContent=a.length+' von 6 Bildern fertig'}
+function zoom(){const v=document.getElementById('zm').value;img.style.width=(3564*v/100)+'px';document.getElementById('z').textContent=v+'%'}
+document.getElementById('zm').oninput=zoom;zoom();
+document.getElementById('fr').oninput=e=>{playing=false;document.getElementById('play').textContent='Abspielen';show(+e.target.value)};
+document.getElementById('play').onclick=()=>{playing=!playing;document.getElementById('play').textContent=playing?'Pause':'Abspielen'};
+function loop(t){const dt=1000/document.getElementById('sp').value;if(playing&&t-last>dt){last=t;show(i+1)}requestAnimationFrame(loop)}
+show(0);requestAnimationFrame(loop);setInterval(()=>{if(!avail().length)show(0)},1500);
+</script>

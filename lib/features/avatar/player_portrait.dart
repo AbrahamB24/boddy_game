@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../creatures/models/species_def.dart';
 import '../creatures/widgets/creature_sprite.dart';
+import 'hero_look.dart';
 
 /// A player's picture: one stage of one monster line from their bestiary
 /// (user 2026-11-13: "wir nehmen dafür ein Portrait von den Monster").
@@ -9,14 +10,25 @@ import '../creatures/widgets/creature_sprite.dart';
 class PortraitRef {
   final String speciesId;
   final int stage;
-  const PortraitRef(this.speciesId, this.stage);
+  const PortraitRef(this.speciesId, this.stage) : hero = null;
 
-  String get code => '$speciesId:$stage';
+  /// A figure from the hero creator instead of a monster (user 2026-12-22).
+  PortraitRef.hero(HeroLook look)
+    : speciesId = 'hero',
+      stage = 0,
+      hero = look;
+
+  /// Set when this portrait is a creator figure, not a monster.
+  final HeroLook? hero;
+
+  String get code => hero?.code ?? '$speciesId:$stage';
 
   /// Null for anything that is not a known species and stage, so a species that
   /// is renamed or dropped later just falls back to the letter avatar.
   static PortraitRef? parse(Object? raw) {
     if (raw is! String) return null;
+    final look = HeroLook.parse(raw);
+    if (look != null) return PortraitRef.hero(look);
     final i = raw.lastIndexOf(':');
     if (i <= 0) return null;
     final stage = int.tryParse(raw.substring(i + 1));
@@ -29,7 +41,8 @@ class PortraitRef {
 
   SpeciesDef? get species => kSpeciesDefs[speciesId];
   String? get imageUrl => species?.stageAt(stage).imageUrl;
-  String get name => species?.stageAt(stage).name ?? speciesId;
+  String get name =>
+      hero != null ? 'Hero' : (species?.stageAt(stage).name ?? speciesId);
 
   @override
   bool operator ==(Object other) => other is PortraitRef && other.code == code;
@@ -47,6 +60,8 @@ class PortraitView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hero = ref.hero;
+    if (hero != null) return HeroView(look: hero, size: size, bust: true);
     final url = ref.imageUrl;
     return SizedBox(
       width: size,

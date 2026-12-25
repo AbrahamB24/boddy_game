@@ -1,0 +1,8 @@
+ok large_house
+ok breeding_hut
+ok training_grounds
+ok fish_shop
+ok building_plot
+ok castle
+ok gold_vault
+PREVDONE

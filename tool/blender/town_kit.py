@@ -93,7 +93,7 @@ def jetty(M, x0, x1, y0, y1, z, out=0.1, step=0.14, skip_e=(), skip_s=(), skip_w
             F.rbox((x0 - out / 2 + 0.01, y, z - 0.07), (out + 0.02, 0.04, 0.05), (0, 0, 0), M['timber'], bevel=0.003)
 
 
-def dormer(M, x, y, z, face='s', w=0.38, hgt=0.4, depth=0.32, oe=0.05, oh=0.05, back=0.0, pitch=None, main_pitch=None, reach=None):
+def dormer(M, x, y, z, face='s', w=0.38, hgt=0.4, depth=0.32, oe=0.10, oh=0.09, back=0.0, pitch=None, main_pitch=None, reach=None):
     """A dormer built like a tiny house (user 2026-12-12: the small bays must be worked
     out): plaster front with a timber frame and a real window with shutters, a gable
     triangle with its king post, a tiled gable roof of its own, side cheeks. (x, y) =
@@ -101,7 +101,7 @@ def dormer(M, x, y, z, face='s', w=0.38, hgt=0.4, depth=0.32, oe=0.05, oh=0.05, 
     stands `depth` out from the slope on the side `face` (s, n, e, w)."""
     if pitch is None:
         pitch = DORMER_PITCH
-    if DORMER_OE is not None and oe == 0.05:
+    if DORMER_OE is not None and oe == 0.10:
         oe = DORMER_OE
     # the dormer roof must run so far back that it MERGES into the main roof (user 2026-12-18,
     # for ALL dormers): its ridge is reached by the main slope after (hgt + rise) / tan(main pitch)
@@ -118,7 +118,7 @@ def dormer(M, x, y, z, face='s', w=0.38, hgt=0.4, depth=0.32, oe=0.05, oh=0.05, 
         cx, cy, ln, sp = x, y + sg * (depth - 0.08) / 2 - sg * 0.04, depth + 0.1, w
         cy -= sg * back / 2; ln += back          # the roof runs on up into the main roof
         if oe > 0.05:                            # a deep front overhang must not poke out behind: trim the back end
-            tr = oe + 0.06; cy += sg * tr / 2; ln -= tr
+            tr = oe - 0.05; cy += sg * tr / 2; ln -= tr
         F.box(cx, (y + fixed) / 2 - sg * 0.04, z - 0.1, w, depth + 0.08, hgt + 0.1, M['plaster'], bevel=0.005)
     else:
         fixed = x + sg * depth
@@ -126,7 +126,7 @@ def dormer(M, x, y, z, face='s', w=0.38, hgt=0.4, depth=0.32, oe=0.05, oh=0.05, 
         cx, cy, ln, sp = x + sg * (depth - 0.08) / 2 - sg * 0.04, y, depth + 0.1, w
         cx -= sg * back / 2; ln += back          # the roof runs on up into the main roof
         if oe > 0.05:
-            tr = oe + 0.06; cx += sg * tr / 2; ln -= tr
+            tr = oe - 0.05; cx += sg * tr / 2; ln -= tr
         F.box((x + fixed) / 2 - sg * 0.04, cy, z - 0.1, depth + 0.08, w, hgt + 0.1, M['plaster'], bevel=0.005)
     wd = F.DIM['window_small']
     ww = F.window_w(wd[0])
@@ -142,9 +142,8 @@ def banner(M, x, y, z0, h, w=0.3, mat='banner'):
     """A crest flag on a pole; the pole is still, only the cloth waves (two bands)."""
     F.beam((x, y, z0), (x, y, z0 + h), 0.016, M['timber'])
     F.ellipsoid(x, y, z0 + h + 0.015, 0.02, 0.02, 0.025, M['gold'])
-    for i, (dz, amp, per) in enumerate(((0.0, 0.34, 2.3), (-0.1, 0.42, 1.9))):
-        with anim(f'banner_{x:.2f}_{y:.2f}_{i}', 'sway', pivot=(x, y, z0 + h - 0.05 + dz), amp=amp, period=per):
-            F.rbox((x + w / 2, y, z0 + h - 0.06 + dz), (w, 0.012, 0.09), (0, 0, 0), M[mat], bevel=0.002)
+    import flag_fountain_kit as FK
+    FK.wave_flag(M, f'banner_{x:.2f}_{y:.2f}', x, y, z0 + h - 0.02, L=0.46, h=0.28, mat=mat)
 
 
 
@@ -238,9 +237,9 @@ def stone_window(M, face, fixed, a, zc):
     def part(u, v, w, h, mat, d=1.0, t=2.0):
         F.rbox(F.P(face, fixed, a + u, zc + v, d * V), F.D(face, w, t * V, h), (0, 0, 0), M[mat], bevel=0)
     part(0, 0, pw, ph, 'pane_glow', 0.7, 1.4)
-    part(-(pw + f) / 2, 0, f, ph, 'stone_dk')
-    part((pw + f) / 2, 0, f, ph, 'stone_dk')
-    part(0, (ph + f) / 2, pw + 4 * f, f + V, 'stone_dk', 1.1, 2.2)        # lintel, wider than the jambs
+    part(-(pw + f) / 2, V / 2, f, ph + V, 'stone_dk')
+    part((pw + f) / 2, V / 2, f, ph + V, 'stone_dk')
+    part(0, (ph + f) / 2 + V / 2, pw + 4 * f, f + 2 * V, 'stone_dk', 1.1, 3.0)    # lintel: deeper, wider than the jambs, sits on both (user review)
     part(0, -(ph + f) / 2, pw + 3 * f, f, 'stone_dk', 1.4, 2.8)           # sill, juts out
     part(0, 0, 2 * V, ph, 'iron', 1.1, 2.2)
 

@@ -130,8 +130,9 @@ def crane_big(M, x, y, z0):
     F.beam((x, y, z0 + 1.45), (x - 0.38, y, z0 + 1.5), 0.06, tm)                   # the counter-arm
     stone_block(M, x - 0.38, y, z0 + 1.36, (0.16, 0.14, 0.14), 0.0)                # with a stone weight
     F.beam((x, y, z0 + 1.5), (x, y, z0 + 1.6), 0.05, tm)
-    with F.anim('hoist', 'bob', pivot=tip, amp=0.05, period=2.6):
+    with F.anim('hoist_rope', 'frameRope', pivot=tip, amp=0.1, period=9.0, extra=(0, 1)):
         F.beam(tip, (tip[0], tip[1], z0 + 0.55), 0.016, ir, bevel=0)
+    with F.anim('hoist', 'frameLoad', pivot=tip, amp=0.1, period=9.0, extra=(0, 1)):
         F.box(tip[0], tip[1], z0 + 0.5, 0.06, 0.06, 0.05, ir, bevel=0.003)
         stone_block(M, tip[0], tip[1], z0 + 0.32, (0.24, 0.18, 0.18), 0.3)
 

@@ -345,10 +345,23 @@ class SettlementMapState extends State<SettlementMap>
     // player opened onto empty forest. The plot's centre may come at most
     // `inset + (home.dy - marginY) * s` down the screen, so this is the
     // smallest scale at which it can sit in the middle of the free band.
-    final marginY = isoCanvasSize.height * kMapEdgeInset;
+    const marginY = 0.0;
     final targetCy = inset + (view.height - inset) / 2;
     final reach = home.dy - marginY;
-    final needed = reach > 0 ? (targetCy - inset) / reach : minScale;
+    var needed = reach > 0 ? (targetCy - inset) / reach : minScale;
+    // On a TURNED map the plot can sit at the diamond's east/west/south
+    // corner, and the sea margin is narrower than half a screen at the
+    // zoomed-out scale: the clamp would push the castle to the edge instead of
+    // the middle (seen after a restart in view 1). Zoom in until the point has
+    // room to the middle on every side.
+    final canvas = isoCanvasSize;
+    for (final (room, half) in [
+      (home.dx, view.width / 2),
+      (canvas.width - home.dx, view.width / 2),
+      (canvas.height - home.dy, view.height - targetCy),
+    ]) {
+      if (room > 0) needed = math.max(needed, half / room);
+    }
     final scale = needed
         .clamp(minScale, math.max(minScale, kFocusZoom))
         .toDouble();
@@ -611,6 +624,7 @@ class SettlementMapState extends State<SettlementMap>
 
   @override
   void dispose() {
+    isoViewNotifier.removeListener(_onViewTurned);
     _edgeTimer?.cancel();
     _glide.dispose();
     _panCtrl.dispose();
@@ -621,9 +635,55 @@ class SettlementMapState extends State<SettlementMap>
     super.dispose();
   }
 
+  /// The view the map last drew, to know what it was turned from.
+  int _seenView = isoView;
+
+  /// [_txChanges] right after the camera was last sent home. While it still
+  /// equals [_txChanges] nobody (player or code) has moved the camera since, so
+  /// a turn or a first real window size may start over from home instead of
+  /// keeping a centre that was only an earlier, differently-sized home.
+  int _homeChanges = -1;
+
+  bool get _atHome => _homeChanges == _txChanges;
+
+  void _goHome(double minScale, Size view) {
+    _txCtrl.value = _homeTransform(minScale, view);
+    _homeChanges = _txChanges;
+  }
+
+  /// The map was turned (user 2026-12-24): the camera keeps looking at the
+  /// same spot of the WORLD, every tile is re-made for the new frame.
+  void _onViewTurned() {
+    final old = _seenView;
+    _seenView = isoView;
+    _tileCache.clear();
+    _lightCache.clear();
+    _keyedTiles.clear();
+    final view = _viewport;
+    if (view != null && _atHome) {
+      _goHome(minMapScale(view), view);
+    } else if (view != null) {
+      final scale = _txCtrl.value.getMaxScaleOnAxis();
+      final centre = _txCtrl.toScene(Offset(view.width / 2, view.height / 2));
+      final (wx, wy) = withIsoView(old, () => isoWorldPoint(centre));
+      final c = gridToScreen(wx, wy);
+      _txCtrl.value = clampMapTransform(
+        mapTransform(
+          scale,
+          view.width / 2 - c.dx * scale,
+          view.height / 2 - c.dy * scale,
+        ),
+        view,
+        topInset: widget.topInset,
+      );
+    }
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    isoViewNotifier.addListener(_onViewTurned);
     // The tween writes straight into the transform controller, so the pan runs
     // through the same matrix the player's own gestures use.
     _panCtrl.addListener(() {
@@ -1721,8 +1781,10 @@ class SettlementMapState extends State<SettlementMap>
 
   /// [w] inside [b], erased wherever [b] stands in front of its feet.
   Widget _insideWalkerView(PlacedBuilding b, RoadWalker w) {
-    final def = placedDefOf(b)!;
-    final iso = isoBounds(b.gridX, b.gridY, def.gridW, def.gridH);
+    final wd = placedDefOf(b)!;
+    // the picture as the turned map draws it (its depth map is in that frame)
+    final def = wd.viewDef;
+    final iso = isoBounds(b.gridX, b.gridY, wd.gridW, wd.gridH);
     final box = artBoxOf(def);
     final art = artPlacement(
       isoLocalBounds(def.gridW, def.gridH),
@@ -1741,6 +1803,8 @@ class SettlementMapState extends State<SettlementMap>
         gridY: b.gridY,
         gridW: def.gridW,
         gridH: def.gridH,
+        worldW: wd.gridW,
+        worldH: wd.gridH,
         walker: w,
         walkers: _walkers,
         child: _walkerView(w),
@@ -1802,9 +1866,9 @@ class SettlementMapState extends State<SettlementMap>
           gy,
           def.gridW,
           def.gridH,
-          baseWidth: artBoxOf(def).baseWidth,
-          anchorX: artBoxOf(def).anchorX,
-          lift: artBoxOf(def).lift,
+          baseWidth: artBoxOf(def.viewDef).baseWidth,
+          anchorX: artBoxOf(def.viewDef).anchorX,
+          lift: artBoxOf(def.viewDef).lift,
         );
 
   // ── Build ─────────────────────────────────────────────────
@@ -1865,7 +1929,7 @@ class SettlementMapState extends State<SettlementMap>
             _txInitialized = true;
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (!mounted) return;
-              _txCtrl.value = _homeTransform(minScale, view);
+              _goHome(minScale, view);
               _focusHealAnchorForTutorial();
             });
           } else if (resized) {
@@ -1876,6 +1940,10 @@ class SettlementMapState extends State<SettlementMap>
             // looking at the void beside it.
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (!mounted) return;
+              if (_atHome) {
+                _goHome(minScale, view);
+                return;
+              }
               final scale = _txCtrl.value.getMaxScaleOnAxis();
               if (scale >= minScale) {
                 _txCtrl.value = clampMapTransform(
@@ -2223,7 +2291,8 @@ class SettlementMapState extends State<SettlementMap>
         !b.isPaused &&
         !d.isRoad &&
         !d.isBuildPlot) {
-      final spec = animFor(d.artId, d.gridW, d.gridH);
+      final vd = d.viewDef;
+      final spec = animFor(vd.artId, vd.gridW, vd.gridH);
       if (spec != null &&
           spec.layers.any(
             (l) => l.kind == AnimKind.glow || l.kind == AnimKind.flicker,
@@ -2235,7 +2304,7 @@ class SettlementMapState extends State<SettlementMap>
           width: iso.width,
           height: iso.height,
           child: _NightLightsOf(
-            def: d,
+            def: vd,
             spec: spec,
             seed: b.id.hashCode,
             area: ambientAreaOf(iso),
@@ -2270,12 +2339,20 @@ class SettlementMapState extends State<SettlementMap>
     return keyed;
   }
 
-  Widget _noRoadBadgeAt(BuildingDef def) {
+  Widget _noRoadBadgeAt(PlacedBuilding b, BuildingDef def) {
     final es = entrancesFor(def.artId, def.gridW, def.gridH);
     var x = 17.0, y = 17.0;
     if (es != null && es.isNotEmpty) {
-      final (cx, cy, _, _) = es.first;
-      x = (def.gridH + cx - cy) * kIsoTileW / 2;
+      // The entrance in the VIEW's own frame (the map may be turned).
+      final (cx, cy, _, _) = entranceInView(
+        es.first,
+        b.gridX,
+        b.gridY,
+        def.gridW,
+        def.gridH,
+      );
+      final (_, _, _, vh) = viewFootprint(b.gridX, b.gridY, def.gridW, def.gridH);
+      x = (vh + cx - cy) * kIsoTileW / 2;
       y = (cx + cy + 1) * kIsoTileH / 2;
     }
     return Positioned(
@@ -2309,6 +2386,8 @@ class SettlementMapState extends State<SettlementMap>
     // the same thing only for a square footprint, and a 2×1 building placed
     // that way sits half a tile off its own ground.
     final iso = isoBounds(b.gridX, b.gridY, def.gridW, def.gridH);
+    // Everything drawn INSIDE the box speaks the map's view (turned by it).
+    final vdef = def.viewDef;
     final content = Stack(
       clipBehavior: Clip.none,
       children: [
@@ -2316,7 +2395,7 @@ class SettlementMapState extends State<SettlementMap>
         // [build]), and a layer per tile was ~640 layers to composite.
         if (def.isRoad)
           _BuildingTile(
-            def: def,
+            def: vdef,
             building: b,
             roadMask: roadMask,
             isDisconnected: isDisconnected,
@@ -2336,7 +2415,7 @@ class SettlementMapState extends State<SettlementMap>
             child: BuildPopFx(
               done: b.isComplete && !def.isRoad && !def.isBuildPlot,
               child: _BuildingTile(
-                def: def,
+                def: vdef,
                 building: b,
                 // Which junction this road is. Computed by the map rather
                 // than the tile because only the map can see the neighbours.
@@ -2354,7 +2433,7 @@ class SettlementMapState extends State<SettlementMap>
         if (b.isComplete && !b.isPaused && !def.isRoad && !def.isBuildPlot)
           Positioned.fill(
             child: _LifeOverlay(
-              def: def,
+              def: vdef,
               seed: b.id.hashCode,
               area: ambientAreaOf(iso),
               // Into the tile's own layer, see [tile] below.
@@ -2374,7 +2453,7 @@ class SettlementMapState extends State<SettlementMap>
           // On the building's own door (the gold entrance tile), not in a
           // corner of its box: the corner can lie next to a neighbour, and the
           // badge then reads as belonging to that one.
-          _noRoadBadgeAt(def),
+          _noRoadBadgeAt(b, def),
         // PAUSED, on the map (user 2026-08-01): a switch you cannot see
         // from the outside is one you forget you flipped — and a building
         // that has quietly produced nothing for a week looks exactly like a
@@ -2384,7 +2463,7 @@ class SettlementMapState extends State<SettlementMap>
         // (the ground included) and the 12 px ⏸ are gone.
         if (b.isPaused && b.isComplete && !def.isRoad && !def.isBuildPlot)
           Positioned.fill(
-            child: _SleepOverlay(def: def, seed: b.id.hashCode),
+            child: _SleepOverlay(def: vdef, seed: b.id.hashCode),
           ),
       ],
     );
@@ -2554,8 +2633,9 @@ class SettlementMapState extends State<SettlementMap>
               else
                 Builder(
                   builder: (_) {
-                    final local = isoLocalBounds(def.gridW, def.gridH);
-                    final box = artBoxOf(def);
+                    final vd = def.viewDef;
+                    final local = isoLocalBounds(vd.gridW, vd.gridH);
+                    final box = artBoxOf(vd);
                     final art = artPlacement(
                       local,
                       baseWidth: box.baseWidth,
@@ -2572,7 +2652,7 @@ class SettlementMapState extends State<SettlementMap>
                         bad: bad,
                         child: BuildingIcon(
                           imageUrl: def.imageUrl,
-                          defId: def.artId,
+                          defId: vd.artId,
                           width: art.width,
                           anchorBottomOverflowTop: true,
                         ),
@@ -2591,9 +2671,15 @@ class SettlementMapState extends State<SettlementMap>
                     child: IgnorePointer(
                       child: CustomPaint(
                         painter: _EntrancePainter(
-                          w: def.gridW,
-                          h: def.gridH,
-                          entrance: e,
+                          w: viewFootprint(gx, gy, def.gridW, def.gridH).$3,
+                          h: viewFootprint(gx, gy, def.gridW, def.gridH).$4,
+                          entrance: entranceInView(
+                            e,
+                            gx,
+                            gy,
+                            def.gridW,
+                            def.gridH,
+                          ),
                           hasRoad: () {
                             final (rx, ry) = entranceRoadCell(e, gx, gy);
                             return widget.ctrl.roadCells.contains(
@@ -3338,6 +3424,7 @@ class _BuildingTile extends StatelessWidget {
   Widget _livingArt(double width, bool done) {
     final id = def.artId;
     final spec = animFor(id, def.gridW, def.gridH);
+    final wd = placedDefOf(building) ?? def; // world footprint, for the map box
     final running = done && !building.isPaused;
     if (running && spec != null && buildingAsset(id) != null) {
       return AnimatedBuildingArt(
@@ -3346,7 +3433,7 @@ class _BuildingTile extends StatelessWidget {
         width: width,
         phaseSeed: building.id.hashCode,
         ambientArea: ambientAreaOf(
-          isoBounds(building.gridX, building.gridY, def.gridW, def.gridH),
+          isoBounds(building.gridX, building.gridY, wd.gridW, wd.gridH),
         ),
       );
     }

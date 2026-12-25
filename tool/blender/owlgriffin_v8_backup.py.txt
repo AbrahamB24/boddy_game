@@ -1,0 +1,459 @@
+"""Grove owl built on the GRIFFIN construction (tool/blender/griffin.py): same proportions, stance, wing frame, hind legs, tail root,
+but with an owl head (round face veil, phoenix-recipe eyes, small beak, ear tufts), olive plumage, cream chest, teal wing tips and tail,
+lotus, leaf crest, antlers (stage 3), moss, sprout (chick). Reuses griffin.py (not modified) and owlplant.py helpers.
+
+    blender --background --python tool/blender/owlgriffin.py -- --out <dir> [--stages 0,1,2] [--views front,q,side,back] --samples 12 --size 640 [--cached]
+    --views none   voxelise only and save <out>/vox_sN.blend;  --cached renders from that file (about 1 s per view)
+Stages: 0 = chick (user: Stufe 1), 1 = owl-griffin (Stufe 2), 2 = adult with antlers (Stufe 3).
+"""
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import griffin as G  # noqa: E402
+import owl as ow  # noqa: E402
+import owlplant as op  # noqa: E402
+import phoenix as ph  # noqa: E402
+import pro_kit as K  # noqa: E402
+import thunderwake_voxel as tw  # noqa: E402
+
+V = Vector
+SE = G.SE
+MID = '--mid' in sys.argv
+FAST = '--fast' in sys.argv or MID
+
+PAL = dict(
+    # owl names
+    body='#82a040', head='#8cac46', belly='#e6dba8', belly2='#cfc088', disc='#f0e6bc', disc2='#d8cc98', moss='#5c8a30',
+    leaf='#6aa83a', leaf2='#3e9a4e', teal='#3e9c88', teal2='#2a8a82', wood='#7a5a3c', wood2='#8a6a3a',
+    lotus='#f2a8c6', lotus2='#e478a8', lotus3='#f6d27a', fern='#5aa83a', fern2='#44963e', wing_e='#3d5524', teal_e='#1f6a66', rach='#d4e68c',
+    # griffin names (used by griffin.py helpers): cream chest, olive body, olive-green wings with teal tips
+    cream='#e6dba8', cream2='#efe6bc', cream3='#cfc088', brown='#7f9c3c', brown2='#6d8a34',
+    wing='#78a038', wing2='#a6c650', wing3='#5a8030', tip='#38aa90', gold='#d4e68c',
+    legc='#8c6a42', pink='#e8a0a0', beak='#8e866e', beak2='#5e5644', rim='#a89458', foot='#dcc28e', claw='#6a5236', dark='#2a2418', white='#ffffff', eyewhite='#e8b440', brow='#4a2f1a',
+)
+PALS = {0: dict(eyewhite='#f0e8c0', brow='#4a2f1a', body='#7f9a3a', head='#86a23e', brown='#7a9638', brown2='#6a8830'),
+        1: dict(brow='#4a2f1a'), 2: dict(brow='#4a2f1a', brown='#789640', body='#789640', head='#84a446', belly='#e2d8a4')}
+
+
+def pal_for(st):
+    p = dict(PAL)
+    p.update(PALS[st])
+    return p
+
+
+# ── owl pieces ───────────────────────────────────────────────────────────────────────────────────
+def foot_owl(b, x, y, s):
+    ow.foot(b, x, y, s, toes=3, claw=True, mat='foot')
+
+
+def hind_leg(b, sg, hip, thigh, x_ank, y, r, fs):
+    """Bird hind leg in the griffin stance: feathered thigh, knee backwards, brown tarsus forward to a big talon foot."""
+    b.grp = 'legh_' + ('p' if sg > 0 else 'n')
+    hx, hz = hip
+    b.E(hx, sg * y, hz, *thigh, 'brown')
+    kx, kz = hx - thigh[0] * .75, hz - thigh[2] * .85
+    b.E(kx, sg * y, kz + thigh[2] * .15, thigh[0] * .55, thigh[1] * .75, thigh[2] * .45, 'brown')                    # knee feathers
+    b.L((hx - thigh[0] * .1, sg * y, hz - thigh[2] * .2), (kx, sg * y, kz), r * 1.35, r * 1.05, 'brown', seg=8)
+    b.L((kx, sg * y, kz), (x_ank + .06, sg * y, .10 * fs), r * 1.0, r * .75, 'legc', seg=8)
+    ax = x_ank + .06
+    b.L((ax, sg * y, .10 * fs), (ax + .01, sg * y, .02), r * .62, r * .62, 'foot', seg=8)
+    foot_owl(b, ax + .01, sg * y, fs)
+
+
+def front_leg_owl(b, sg, top, x_ank, y, r, fs, rr=None, upper=None):
+    """Bird foreleg: feathered olive upper part, BROWN scaly lower leg, light talon foot."""
+    b.grp = 'legf_' + ('p' if sg > 0 else 'n')
+    if upper:
+        b.E(top[0], sg * y, top[2], *upper, 'brown2')
+    zy = .10 * fs
+    zm = top[2] * .55 + zy * .45
+    b.L((top[0], sg * y, top[2]), (top[0] + (x_ank - top[0]) * .5, sg * y, zm), r * 1.1, r, 'brown2', seg=8)
+    b.L((top[0] + (x_ank - top[0]) * .5, sg * y, zm), (x_ank, sg * y, zy), r * .95, (rr or r * .85) * .85, 'legc', seg=8)
+    b.L((x_ank, sg * y, zy + .01), (x_ank + .01, sg * y, .02), r * .62, r * .62, 'foot', seg=8)
+    ow.foot(b, x_ank + .01, sg * y, fs, toes=3, claw=True, mat='foot')
+
+
+def tail_owl(b, root, n, ln, spread, w, droop=1.0):
+    """Owl tail: broad olive base + 2 layers of long feathers (olive -> light green -> teal tip) hanging low behind the rump."""
+    b.grp = 'tail'
+    b.E(root[0] + .03, 0, root[2] - .01, .12 * ln / .8, .10 * ln / .8, .07 * ln / .8, 'brown')
+    for layer in range(2):
+        m = n - layer
+        for i in range(m):
+            u = (i - (m - 1) / 2) / max(1, (m - 1) / 2)
+            d = V((-1, u * spread, -.20 * droop - .12 * abs(u) + .05 * layer))
+            mats = ('wing3', 'wing', 'tip') if (i + layer) % 2 == 0 else ('wing3', 'wing3', 'teal2')
+            b.gfeather2(V((root[0], u * .03, root[2] + .012 * layer)), d.normalized(), ln * (1 - .12 * abs(u)) * (1 - .1 * layer), w * (1 - .15 * layer),
+                        mats, V((0, 0, 1)), (.5, .78))
+
+
+def ears_owl(b, c, r, tip_z, lat=1.0):
+    """Short TRIANGULAR feather ears on the top corners of the head: one front-facing triangle + one side-facing triangle per ear."""
+    b.grp = 'head'
+    h = (tip_z - c[2] - r[2] * .70)
+    for sg in (-1, 1):
+        p = V((c[0] - r[0] * .12, sg * r[1] * .56 * lat, c[2] + r[2] * .66))
+        d = V((-.18, sg * .30, .93))
+        G.tri_feather(b, p, d, V((0, 1, 0)), h * 1.0, r[1] * .30, r[2] * .10, 'head')
+        G.tri_feather(b, p + V((0, 0, -.01)), d, V((1, 0, 0)), h * .95, r[0] * .20, r[2] * .09, 'wing')
+        G.tri_feather(b, p + V((-r[0] * .12, sg * r[1] * .05, -.01)), V((-.55, sg * .25, .80)), V((0, 1, 0)), h * .80, r[1] * .22, r[2] * .09, 'wing3')
+
+
+def head_scales(b, c, r, nx=6, k=.6):
+    """Overlapping feather scales over the BACK and top of the head (not the face) so it does not read as a smooth frog/mask dome."""
+    for ix in range(nx):
+        s_ = -.88 + .98 * ix / max(1, nx - 1)
+        for ia in range(5):
+            ang = math.radians(15 + 150 / 5 * ia + (9 if ix % 2 else 0))
+            for sg in (-1, 1):
+                rr = math.sqrt(max(.02, 1 - s_ * s_))
+                u = (s_, sg * rr * math.sin(ang), rr * math.cos(ang))
+                op.surf_scale(b, c, r, u, (-1.0, 0, -.35), .115 * k, .046 * k / .6, ('head', 'brown')[(ix + ia) % 2], th=.018)
+
+
+def collar_owl(b, c, r, lk=1.0):
+    """Leaf-feather collar round the neck (olive/leaf greens, shingled triangles) - soft transition head -> chest."""
+    b.grp = 'head'
+    zc = c[2] - r[2] * .86
+    cx = c[0] - r[0] * .12
+    SE(b, cx, 0, zc + r[2] * .06, r[0] * .56, r[1] * .70, r[2] * .34, 'brown', e=.8)
+    rows = ((12, .72, .46, 59, .01, 0.0, 'leaf2'), (12, .78, .54, 63, -.08, .5, 'leaf'), (12, .84, .62, 67, -.17, 0.0, 'leaf2'))
+    for row, (n, rad, ln, drop, dz, off, mt) in enumerate(rows):
+        for i in range(n):
+            th = 2 * math.pi * (i + off) / n
+            ux, uy = math.cos(th), math.sin(th)
+            rx, ry = r[0] * rad, r[1] * rad * 1.08
+            p = V((cx + ux * rx, uy * ry, zc + r[2] * dz))
+            al = math.radians(drop)
+            d = V((ux * math.cos(al), uy * math.cos(al), -math.sin(al))).normalized()
+            across = V((-uy, ux, 0))
+            circ = 2 * math.pi * (rx + ry) / 2
+            L = r[1] * ln * 1.15 * lk * (1 - (.45 if lk >= 1 else .95) * max(0.0, ux))
+            G.tri_feather(b, p, d, across, L, circ / n * .56, r[2] * .08, ('leaf2', 'leaf', 'leaf')[(i + row) % 3] if row != 1 else ('leaf', 'leaf2', 'leaf')[i % 3])
+
+
+def owl_head(b, c, r, tip_z, st, ek=1.0):
+    """Owl head: round broad GREEN-feathered head (forehead, crown, rim, back scales); the face veil is only a cream HEART made of two flat
+    discs (darker rim) with big round phoenix-recipe eyes centred in them, small grey hooked beak between the discs; brown brows (stage 2+3),
+    short triangular ears, leaf collar."""
+    b.grp = 'head'
+    cx, cy, cz = c
+    rx, ry, rz = r
+    k = rz / .22
+    b.E(cx, 0, cz, rx * .95, ry * 1.0, rz * .92, 'head')
+    b.E(cx + rx * .12, 0, cz - rz * .22, rx * .80, ry * .92, rz * .66, 'head')
+    for sg in (-1, 1):
+        b.E(cx + rx * .60, sg * ry * .44, cz - rz * .02, rx * .36, ry * .53, rz * .73, 'rim', (sg * .25, 0, 0))     # darker rim of the disc
+        b.E(cx + rx * .68, sg * ry * .44, cz - rz * .02, rx * .38, ry * .46, rz * .64, 'disc', (sg * .25, 0, 0))     # cream disc
+        if st == 0:
+            b.E(cx + rx * .62, sg * ry * .74, cz - rz * .36, rx * .10, ry * .18, rz * .14, 'pink')                   # pink cheeks (chick)
+        if st >= 1:                                                                                              # swept brown brow: inner low, outer lifted
+            for jj, (yy, fz, ang, ln) in enumerate(((.28, .46, .03, .17), (.52, .55, .30, .16), (.74, .62, .58, .13))):
+                bx = .95 * math.sqrt(max(.04, 1 - yy * yy - fz * fz)) + .13
+                b.E(cx + rx * bx, sg * ry * yy, cz + rz * fz, rx * .10, ry * ln * 1.55, rz * .072, 'brow', (sg * ang, 0, 0))
+    b.E(cx + rx * .70, 0, cz - rz * .06, rx * .30, ry * .26, rz * .50, 'disc')                                    # bridge between the discs (one heart)
+    b.E(cx + rx * .78, 0, cz - rz * .34, rx * .28, ry * .15, rz * .36, 'disc')
+    b.E(cx + rx * .78, 0, cz - rz * .66, rx * .20, ry * .14, rz * .26, 'disc')                                    # pointed cream bib (beard) under the beak
+    G.tri_feather(b, V((cx + rx * .86, 0, cz - rz * .52)), V((-.30, 0, -1)), V((0, 1, 0)), rz * 1.0, ry * .20, rz * .07, 'disc')
+    body_rows(b, c, (rx * .97, ry * 1.01, rz * .97), .62 if st else .55, tones=('head', 'moss', 'head', 'brown2'), zlo=-.30, zhi=.86, front_t=.70 if st else .55, wr=1.7, accent=False)
+    ow.eyes(b, (cx + rx * 1.05, ry * .44, cz + rz * .04), .60 * k * ek * (1.2 if st else 1.0), wy=.0, tilt=.0, bk=.0 if st >= 1 else .35, bz=.13, pk=1.3)  # round open eyes, no lid
+    b.grp = 'head'
+    bs = .82 if st == 0 else .86
+    b.E(cx + rx * 1.06, 0, cz - rz * .12, rx * .16 * bs, ry * .15 * bs, rz * .17 * bs, 'beak')                                   # strong hooked beak: base ...
+    b.L((cx + rx * 1.12, 0, cz - rz * .10), (cx + rx * (1.12 + .14 * bs), 0, cz - rz * (.10 + .20 * bs)), .062 * k * bs, .040 * k * bs, 'beak', seg=8)
+    b.L((cx + rx * (1.12 + .14 * bs), 0, cz - rz * (.10 + .20 * bs)), (cx + rx * (1.11 + .13 * bs), 0, cz - rz * (.10 + .46 * bs)), .040 * k * bs, .010 * k * bs, 'beak2', seg=8)  # ... tip hooked DOWN
+    ears_owl(b, c, r, tip_z, lat=1.0)
+    collar_owl(b, c, r, 1.0 if st else .6)
+
+
+def lotus_crest(b, c, r, kk=1.0, crest_k=1.6):
+    cx, cy, cz = c
+    k = r[2] / .22
+    op.lotus(b, (cx - r[0] * .03, 0, cz + r[2] * .98), 1.15 * k * kk)
+    op.crest(b, cx - r[0] * .06, cz + r[2] * .78, crest_k * k * .8)
+
+
+def sprout_at(b, x, z):
+    b.grp = 'head'
+    b.L((x, 0, z), (x, 0, z + .09), .014, .011, 'leaf2', seg=5)
+    for sg in (-1, 1):
+        op.leaf(b, (x, 0, z + .09), (-.1, .8, .45), .15, .06, sg)
+
+
+def antlers(b, c, r, ak=1.15):
+    """Stage 3: brown antlers (curved beam, 3 forks) with hanging moss, as owlplant stage 3, scaled to this head."""
+    b.grp = 'head'
+    cx, cy, cz = c
+    ks = r[2] / .22 * .62
+    ay = 1.4
+    for sg in (-1, 1):
+        base = V((cx - .08 * ks, .15 * ks, cz + .24 * ks))
+        pts = [base, base + V((-.01, .08, .13)) * ak * ks, base + V((-.04, .15, .27)) * ak * ks, base + V((-.08, .20, .40)) * ak * ks, base + V((-.13, .22, .52)) * ak * ks]
+        pts = [V((p.x, p.y * ay * .8, p.z)) for p in pts]
+        for k_, (a0, a1) in enumerate(zip(pts, pts[1:])):
+            b.L((a0.x, sg * a0.y, a0.z), (a1.x, sg * a1.y, a1.z), (.05 - .006 * k_) * ks, (.044 - .006 * k_) * ks, 'wood', seg=6)
+        for ps, dv in ((1, V((.07, .11, .10))), (2, V((.08, .12, .09))), (3, V((.07, .10, .08))), (2, V((-.09, .09, .12)))):
+            q = pts[ps]
+            dv = V((dv.x * ak * ks, dv.y * ay * .8 * ak * ks, dv.z * ak * ks))
+            t = q + dv
+            b.L((q.x, sg * q.y, q.z), (t.x, sg * t.y, t.z), .034 * ks, .02 * ks, 'wood2', seg=5)
+            b.L((t.x, sg * t.y, t.z), (t.x + dv.x * .5, sg * (t.y + dv.y * .4), t.z + dv.z * .6), .016 * ks, .009 * ks, 'wood2', seg=5)
+        for q in (pts[3],):
+            op.moss_drip(b, (q.x + .01, q.y + .01, q.z), .28 * ks, sg)
+
+
+def body_scales(b, c, r, nx, k=1.0, rows=6, tones=('brown', 'head', 'brown2', 'head')):
+    """Flat overlapping body feathers (single shell each) in rows over an ellipsoid (c, r); mixed olive / yellow-green / brown-green / dark seam tones."""
+    for ix in range(nx):
+        s_ = -.84 + 1.68 * ix / max(1, nx - 1)
+        for ia in range(rows):
+            ang = math.radians(22 + (150 / rows) * ia + (9 if ix % 2 else 0))
+            for sg in (-1, 1):
+                rr = math.sqrt(max(.02, 1 - s_ * s_))
+                u = (s_, sg * rr * math.sin(ang), rr * math.cos(ang))
+                op.surf_scale(b, c, r, u, (-1.0, 0, -.35), .130 * k, .056, tones[(ix + ia) % len(tones)], th=.022)
+
+
+def body_rows(b, c, r, k=1.0, tones=('head', 'wing3'), zlo=-.50, zhi=.92, front_t=.55, wr=1.0, accent=True):
+    """ORDERED shingle: horizontal rows of overlapping feather scales (each row staggered, pointing down and a little back), top rows shortest."""
+    L, w = .16 * k, .066 * k * wr
+    dt = L * (.66 if FAST else .44) / r[2]
+    t = zlo
+    row = 0
+    while t <= zhi:
+        rr = math.sqrt(max(.02, 1 - t * t))
+        perim = 2 * math.pi * (r[0] + r[1]) / 2 * rr
+        n = max(6, int(perim / (2 * w * (1.3 if FAST else .90))))
+        for j in range(n):
+            az = 2 * math.pi * (j + .5 * (row % 2)) / n
+            if math.cos(az) > .45 and t < front_t:
+                continue
+            u = (rr * math.cos(az), rr * math.sin(az), t)
+            tn = tones[row % len(tones)]
+            if accent and (j * 7 + row * 3) % 9 == 0:
+                tn = 'wing2'                                                   # yellow-green accent feathers
+            op.surf_scale(b, c, r, u, (-.25, 0, -1.0), L, w, tn, th=.030)
+        t += dt
+        row += 1
+
+
+def wing_teeth(b, sg, roots, tips, n, half, ln=.12, dz=0.0):
+    """Serrated trailing edge: separate triangular feather tips along the tip line (teal / yellow-green alternating)."""
+    b.grp = 'wing_' + ('p' if sg > 0 else 'n')
+    def pol(pts, u):
+        k = u * (len(pts) - 1)
+        i = min(int(k), len(pts) - 2)
+        a, c_ = V(pts[i]), V(pts[i + 1])
+        return a + (c_ - a) * (k - i)
+    for i in range(n):
+        u = i / (n - 1)
+        pr, pt = pol(roots, u), pol(tips, u)
+        d = (pt - pr).normalized()
+        d = V((d.x, d.y * sg, d.z))
+        p = V((pt.x, pt.y * sg, pt.z)) - d * .06
+        across = d.cross(V((0, 1, 0))).normalized()
+        G.tri_feather(b, p, d, across, ln, half, .018, ('tip', 'wing2', 'tip', 'teal2')[i % 4])
+
+
+def torso(b, c, r, scales=True, nx=11, rows=6, k=1.0):
+    b.grp = 'body'
+    b.E(c[0], 0, c[2], *r, 'brown')
+    if scales:
+        body_rows(b, c, r, k * 1.0, tones=('head', 'wing3', 'brown', 'wing3', 'head', 'wood2'), front_t=.90, wr=1.25)
+
+
+def fern_back(b, x0, z0, n, sg_spread=.17, ln=.36, fe=1.3):
+    for sg in (-1, 1):
+        b.grp = 'body'
+        for i in range(n):
+            op.fern(b, (x0 - .09 * i, sg_spread, z0 - .01 * i), (-.2 - .08 * i, 1.0, (.6 - .08 * i) * fe), ln, sg, 9)
+
+
+def vines(b, c, r, sgs=(-1, 1)):
+    """Small leaves and hanging moss/vines at the sides of the head (stage 2 + 3)."""
+    b.grp = 'head'
+    cx, cy, cz = c
+    for sg in sgs:
+        for j in range(2):
+            op.leaf(b, (cx - r[0] * (.15 + .25 * j), r[1] * .92, cz + r[2] * (.35 - .3 * j)), (-.1, .9, .35 - .4 * j), .10, .045, sg, ('leaf', 'leaf', 'leaf2'), V((0, 0, 1)))
+        op.moss_drip(b, (cx - r[0] * .30, r[1] * .95, cz + r[2] * .05), .20, sg)
+
+
+def chest(b, c, r, st, rowsbase=0):
+    """Big cream chest: cream ellipsoid + overlapping staggered feather rows (single shells)."""
+    b.grp = 'body'
+    b.E(c[0], 0, c[2], *r, 'belly')
+    op.set_cfg(max(st, 1))
+    op.CF['scl'] = 1.0
+    op.chest_scales(b, c, r)
+
+
+# ── stages (proportions = griffin.py stage0/1/2) ────────────────────────────────────────────────
+def neck(b, c, r, z_lo, body_top=None, bx=None):
+    """Strong short neck + mantle: fills the hollow behind the neck so head -> collar -> chest -> back run in one mass (no ball on a stalk)."""
+    b.grp = 'body'
+    b.L((c[0] - r[0] * .20, 0, z_lo), (c[0] - r[0] * .06, 0, c[2] - r[2] * .62), r[1] * .92, r[1] * .84, 'brown', seg=12)
+    b.E(c[0] - r[0] * .02, 0, c[2] - r[2] * .86, r[0] * .70, r[1] * .86, r[2] * .40, 'brown')              # jowl/shoulder mass under the head
+    if body_top is not None:
+        z1 = c[2] - r[2] * .45
+        zc = (body_top + z1) / 2 - .02
+        rz_ = max(.06, (z1 - body_top) / 2 + .09)
+        mc, mr = (c[0] - r[0] * .62 if bx is None else bx, 0, zc), (r[0] * .95, r[1] * .98, rz_)
+        b.E(mc[0], 0, mc[2], *mr, 'brown')                                                                    # mantle behind the neck (closes the dip in the back)
+        body_rows(b, mc, mr, .9, tones=('head', 'wing3', 'brown', 'wing3'), zlo=-.2, zhi=.9, front_t=-1.0, wr=1.25)
+
+
+def stage0(b):
+    b.grp = 'body'
+    dz = .05
+    b.E(-.04, 0, .42, .31, .28, .30, 'brown')                      # egg-shaped body, raised: legs show underneath
+    b.E(-.04, 0, .36, .30, .27, .25, 'brown')
+    body_rows(b, (-.04, 0, .42), (.31, .28, .30), .9, tones=('head', 'wing3', 'brown', 'wing3'), front_t=.90, wr=1.25)
+    chest(b, (.16, 0, .43), (.17, .24, .22), 0)                    # light belly with feather pattern, compact
+    c, r = (.14, 0, .75), (.26, .25, .22)                         # broad round head, sitting higher
+    owl_head(b, c, r, 1.04, 0, ek=1.15)
+    neck(b, c, r, .62, body_top=.72)
+    sprout_at(b, c[0] - .02, c[2] + r[2] * .92)
+    for sg in (-1, 1):
+        front_leg_owl(b, sg, (.04, 0, .36), .06, .15, .095, 1.5)
+        hind_leg(b, sg, (-.30, .40), (.12, .09, .14), -.34, .15, .08, 1.5)
+        # small wings LAID AGAINST the body: root on the shoulder, feathers run down and back along the flank
+        G.edge_wing(b, sg, [(-.04, .26, .56), (-.14, .28, .58)], [(-.20, .31, .28), (-.30, .33, .32)], 6, .06, rows=1,
+                    norms=((0, 1, .15),), arm_r=.04, cut=(.42, .66))
+    tail_owl(b, (-.30, 0, .41), 5, .50, .28, .07, .8)
+
+
+def stage1(b):
+    dz = .12
+    torso(b, (-.13, 0, .47 + dz), (.52, .29, .24), nx=12, rows=6, k=1.05)
+    b.E(.20, 0, .48 + dz, .20, .27, .21, 'brown2')
+    chest(b, (.30, 0, .54 + dz), (.17, .25, .21), 1)
+    c, r = (.28, 0, 1.12), (.33, .29, .32)
+    owl_head(b, c, r, 1.60, 1)
+    neck(b, c, r, .70 + dz, body_top=.71 + dz)
+    lotus_crest(b, c, r, kk=.8, crest_k=.9)
+    vines(b, c, r)
+    for sg in (-1, 1):
+        front_leg_owl(b, sg, (.06, 0, .42), .05, .17, .115, 1.9, upper=(.12, .11, .13))
+        hind_leg(b, sg, (-.52, .50), (.16, .11, .20), -.56, .16, .105, 2.0)
+        # wing LAID on the flank: olive shoulder, broad rows of single feathers, tips back and down (light green -> teal)
+        G.edge_wing(b, sg, [(.10, .29, .74 + dz), (-.16, .32, .78 + dz), (-.42, .31, .74 + dz)], [(-.12, .36, .24 + dz), (-.46, .38, .22 + dz), (-.74, .34, .38 + dz)], 10, .16, rows=3,
+                    mats=[('wing3', 'wing2', 'tip'), ('wing', 'wing2', 'tip'), ('wing3', 'wing', 'wing2')],
+                    norms=((0, 1, .15), (0, 1, .10), (0, 1, .05)), arm_r=.06, cut=(.52, .80), row_k=.30)
+        wing_teeth(b, sg, [(.10, .29, .74 + dz), (-.16, .32, .78 + dz), (-.42, .31, .74 + dz)], [(-.12, .36, .24 + dz), (-.46, .38, .22 + dz), (-.74, .34, .38 + dz)], 12, .034, .12)
+    tail_owl(b, (-.62, 0, .50 + dz), 7, .9, .22, .06, 1.35)
+    fern_back(b, .05, .68 + dz, 3)
+
+
+def stage2(b):
+    dz = .12
+    torso(b, (-.04, 0, .68 + dz), (.62, .31, .33), nx=13, rows=6, k=1.1)
+    b.E(.38, 0, .70 + dz, .26, .29, .31, 'brown2')
+    chest(b, (.46, 0, .76 + dz), (.20, .29, .27), 2)
+    c, r = (.43, 0, 1.42), (.42, .34, .36)
+    owl_head(b, c, r, 2.00, 2)
+    neck(b, c, r, .90 + dz, body_top=1.01 + dz)
+    lotus_crest(b, c, r, kk=.9, crest_k=1.1)
+    antlers(b, c, r)
+    vines(b, c, r)
+    for sg in (-1, 1):
+        front_leg_owl(b, sg, (.32, 0, .64), .32, .24, .125, 2.5, upper=(.16, .14, .18))
+        hind_leg(b, sg, (-.50, .70), (.22, .15, .28), -.55, .24, .135, 2.8)
+        # wing LAID on the flank (bigger than stage 2): olive shoulder, 3 rows of single feathers, light green + teal tips pointing back/down
+        G.edge_wing(b, sg, [(.16, .31, .90 + dz), (-.16, .34, .94 + dz), (-.48, .33, .90 + dz)], [(-.20, .39, .32 + dz), (-.60, .41, .28 + dz), (-.92, .36, .46 + dz)], 11, .19, rows=3,
+                    mats=[('wing3', 'wing2', 'tip'), ('wing', 'wing2', 'tip'), ('wing3', 'wing', 'wing2')],
+                    norms=((0, 1, .15), (0, 1, .10), (0, 1, .05)), arm_r=.07, row_k=.30, cut=(.55, .82), wk=.62, rachis=True, stagger=.13)
+        wing_teeth(b, sg, [(.16, .31, .90 + dz), (-.16, .34, .94 + dz), (-.48, .33, .90 + dz)], [(-.20, .39, .32 + dz), (-.60, .41, .28 + dz), (-.92, .36, .46 + dz)], 13, .04, .14)
+    tail_owl(b, (-.70, 0, .66 + dz), 8, 1.15, .24, .065, 1.3)
+    fern_back(b, .12, .92 + dz, 4, ln=.42)
+
+
+STAGES = {0: stage0, 1: stage1, 2: stage2}
+
+
+def render_all(st, out, views, samples, size, cached=False):
+    blend = os.path.abspath(os.path.join(out, 'vox_s%d.blend' % st))
+    if cached:
+        bpy.ops.wm.open_mainfile(filepath=blend)
+        ob = bpy.data.objects['voxels']
+    else:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        tw.SMOOTH_MATS = True
+        tw.DEPTH = 8 if (MID or not FAST) else 7
+        b = ph.P(pal_for(st), 1.0)
+        op.REC = True                                      # ferns -> nature layer, not voxels
+        op.NAT.clear()
+        STAGES[st](b)
+        op.REC = False
+        ob = tw.voxelise(b.objs)
+        K.lighting(sky=0.9, sun=4.5)
+        K.rim_light(Vector((-0.6, 0.5, 0.7)))
+        if views == ['none']:
+            import json
+            json.dump(op.NAT, open(os.path.join(out, 'nat_s%d.json' % st), 'w'))
+            bpy.ops.wm.save_as_mainfile(filepath=blend)
+            return
+    sc = bpy.context.scene
+    corners = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
+    c = sum(corners, Vector()) / 8
+    sc.render.resolution_x = sc.render.resolution_y = size
+    sc.render.engine = 'CYCLES'
+    sc.cycles.device = 'CPU'
+    sc.cycles.samples = samples
+    sc.cycles.use_denoising = True
+    sc.render.film_transparent = True
+    sc.view_settings.view_transform = 'Standard'
+    nat = {} if cached else None
+    if cached and os.path.exists(os.path.join(out, 'nat_s%d.json' % st)):
+        import json
+        op.NAT[:] = json.load(open(os.path.join(out, 'nat_s%d.json' % st)))
+        nat = {}
+    for v in views:
+        cam = bpy.data.cameras.new('cam_' + v)
+        cam.type = 'ORTHO'
+        co = bpy.data.objects.new('cam_' + v, cam)
+        sc.collection.objects.link(co)
+        off = G.VIEWS[v] if v != 'q' else Vector((G.VIEWS[v].x, G.VIEWS[v].y, G.Q_Z[st]))
+        co.location = c + off
+        co.rotation_euler = (c - co.location).to_track_quat('-Z', 'Y').to_euler()
+        cam.ortho_scale = G.tight(co, corners)
+        sc.camera = co
+        bpy.context.view_layer.update()
+        if nat is not None:
+            nat[v] = op.export_nature(sc, co, cam, c, ob)
+        K.render(os.path.join(out, 'owlplant_s%d_%s.png' % (st, v)))
+    if nat:
+        import json
+        json.dump(dict(stage=st, size=size, views=nat), open(os.path.join(out, 'owlplant_s%d_nature.json' % st), 'w'))
+
+
+def main():
+    argv = sys.argv[sys.argv.index('--') + 1:]
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--stages', default='0,1,2')
+    ap.add_argument('--views', default='front')
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--samples', type=int, default=32)
+    ap.add_argument('--size', type=int, default=560)
+    ap.add_argument('--cached', action='store_true')
+    ap.add_argument('--fast', action='store_true')
+    ap.add_argument('--mid', action='store_true')
+    a = ap.parse_args(argv)
+    os.makedirs(a.out, exist_ok=True)
+    import traceback
+    for st in [int(s) for s in a.stages.split(',')]:
+        try:
+            render_all(st, a.out, a.views.split(','), a.samples, a.size, a.cached)
+        except Exception:
+            print('FAILED', st)
+            traceback.print_exc()
+
+
+if __name__ == '__main__':
+    main()

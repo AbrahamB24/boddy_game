@@ -375,15 +375,34 @@ class SettlementController extends ChangeNotifier {
   /// What the starter goals measure, as the settlement stands right now.
   StarterProgress get starterProgress {
     final byType = <String, int>{};
+    final levelByType = <String, int>{};
     final levels = <int>[];
     var maxLevel = 1;
+    var roads = 0;
     for (final b in buildings) {
       if (!b.isComplete) continue;
       final t = b.buildingTypeId;
-      if (t == 'castle' || t == 'road' || t == 'building_plot') continue;
+      if (t == 'road') {
+        if (!b.isStored) roads++;
+        continue;
+      }
+      if (t == 'castle' || t == 'building_plot') continue;
       byType[t] = (byType[t] ?? 0) + 1;
+      if (b.level > (levelByType[t] ?? 0)) levelByType[t] = b.level;
       levels.add(b.level);
       if (b.level > maxLevel) maxLevel = b.level;
+    }
+    // Posted monsters: assigned to a finished building that is standing.
+    final typeOf = {
+      for (final b in buildings)
+        if (b.isComplete && !b.isStored) b.id: b.buildingTypeId,
+    };
+    var posted = 0, camp = 0;
+    for (final c in CreaturesController().creatures) {
+      final t = typeOf[c.assignedBuildingId];
+      if (t == null) continue;
+      posted++;
+      if (t != 'healing_hut') camp++;
     }
     return StarterProgress(
       builtByType: byType,
@@ -391,6 +410,10 @@ class SettlementController extends ChangeNotifier {
       battlesCleared: battlesCleared,
       monsters: CreaturesController().creatures.length,
       buildingLevels: levels,
+      maxLevelByType: levelByType,
+      roads: roads,
+      workersPosted: posted,
+      campWorkers: camp,
     );
   }
 
@@ -497,6 +520,7 @@ class SettlementController extends ChangeNotifier {
       final profile = await profileF;
       isDev = await isDevF;
       dungeonMaxStage = profile['dungeon_max_stage'] ?? 1;
+      kStatCurveEra = dungeonMaxStage;
       expansionsUnlocked = profile['expansions_unlocked'] ?? 0;
       battlesCleared = profile['battles_cleared'] ?? 0;
       survivalBestFloor = profile['survival_best_floor'] ?? 0;
@@ -552,6 +576,31 @@ class SettlementController extends ChangeNotifier {
               if (toQueue.contains(b.id)) b.copyWith(isQueued: true) else b,
           ];
         }
+      }
+
+      // MUST come before the offline tick below: a building finishing while
+      // away reports daily progress, which saves the in-memory state — still the
+      // empty default at that point — over the stored one and wiped claimed
+      // starter goals and today's progress (found live 2026-12-24).
+      final loadNow = DateTime.now().toUtc();
+      // Daily tasks: restore today's saved progress, else keep the fresh roll.
+      // (A stored set from an earlier date is simply superseded.)
+      final storedTasks = await _svc.loadDailyTasks(settlement!.id);
+      if (storedTasks != null) {
+        final restored = DailyTasksState.fromJson(storedTasks);
+        // Today's saved progress if it is from today, else a fresh roll — but
+        // the streak lives on either way.
+        dailyTasks = restored.dateKey == dateKeyFor(loadNow)
+            ? restored
+            : rollDailyTasks(
+                loadNow,
+                carry: restored,
+                exclude: _impossibleDailyTasks,
+              );
+      } else {
+        // First load ever: the field's own initial roll happened before any
+        // building was known, so it could not filter. Roll again now.
+        dailyTasks = rollDailyTasks(loadNow, exclude: _impossibleDailyTasks);
       }
 
       // Apply offline production FIRST using the original lastUpdatedAt from Supabase.
@@ -658,26 +707,6 @@ class SettlementController extends ChangeNotifier {
             await assignCreatureToWorkshop(c.id, null, null);
           }
         }
-      }
-
-      // Daily tasks: restore today's saved progress, else keep the fresh roll.
-      // (A stored set from an earlier date is simply superseded.)
-      final storedTasks = await _svc.loadDailyTasks(settlement!.id);
-      if (storedTasks != null) {
-        final restored = DailyTasksState.fromJson(storedTasks);
-        // Today's saved progress if it is from today, else a fresh roll — but
-        // the streak lives on either way.
-        dailyTasks = restored.dateKey == dateKeyFor(now)
-            ? restored
-            : rollDailyTasks(
-                now,
-                carry: restored,
-                exclude: _impossibleDailyTasks,
-              );
-      } else {
-        // First load ever: the field's own initial roll happened before any
-        // building was known, so it could not filter. Roll again now.
-        dailyTasks = rollDailyTasks(now, exclude: _impossibleDailyTasks);
       }
 
       // 10s, not 5 (2026-09-12, chasing Chrome-debug responsiveness) — every
@@ -944,6 +973,20 @@ class SettlementController extends ChangeNotifier {
     return out;
   }
 
+  /// A finished Scout Post stands somewhere but no road reaches its door, so it
+  /// grants no expedition slots. The launch sheet says so instead of telling the
+  /// player to build one they already built (found live 2026-12-24).
+  bool get scoutPostWithoutRoad {
+    final connected = connectedBuildingIds;
+    return buildings.any(
+      (b) =>
+          b.isComplete &&
+          !b.isStored &&
+          b.buildingTypeId == 'scout_post' &&
+          !connected.contains(b.id),
+    );
+  }
+
   /// Extra concurrent expedition slots from functional buildings' per-era
   /// `expeditionSlots` effects — on top of [kBaseExpeditionSlots].
   int get buildingExpeditionSlots => _countEffectTotal('expeditionSlots');
@@ -1017,7 +1060,7 @@ class SettlementController extends ChangeNotifier {
     // Posted HEALERS speed treatment up (user 2026-07-25) — the `medicine`
     // stat's job. Only speed: what healing COSTS is the building's business.
     if (target == 'speed') {
-      total += workshopPower()[WorkshopRole.kHealSpeed] ?? 0;
+      total += (workshopPower()[WorkshopRole.kHealSpeed] ?? 0) / kEraStatScale;
     }
     // The ceiling is a DIAL since 2026-07-29 (Settlement → Heilen).
     return softCut(total, GameTuning.i.raw(Dials.healMaxCut));
@@ -1626,7 +1669,7 @@ class SettlementController extends ChangeNotifier {
 
   // Combines occupancy + territory rules for one building type at one spot —
   // used by the map's ghost preview as well as placeBuilding/moveBuilding.
-  /// Build plots snap to a clean 5×5 grid (user decision 2026-07-17): their
+  /// Build plots snap to a clean 6×6 grid (user decision 2026-07-17): their
   /// top-left is forced to a multiple of 5, so they tile the map evenly
   /// instead of landing at arbitrary offsets. Non-plots pass through
   /// unchanged. The map uses this for the ghost preview; placeBuilding and
@@ -1635,7 +1678,7 @@ class SettlementController extends ChangeNotifier {
     final def = kBuildingDefs[typeId];
     if (def == null || !def.isBuildPlot) return (x, y);
     int snap(int c, int span, int maxCells) =>
-        ((c / 5).round() * 5).clamp(0, maxCells - span);
+        ((c / kPlotSize).round() * kPlotSize).clamp(0, maxCells - span);
     return (snap(x, def.gridW, kGridCols), snap(y, def.gridH, kGridRows));
   }
 
@@ -2315,6 +2358,10 @@ class SettlementController extends ChangeNotifier {
     final creatures = CreaturesController();
     final creature = creatures.byId(creatureId);
     if (creature == null) return 'Creature not found';
+    // A boxed monster (over the housing capacity) cannot be posted.
+    if (buildingId != null && creatures.isBoxed(creatureId)) {
+      return '${creature.displayName} is in the box — build more housing or release a monster.';
+    }
 
     if (buildingId == null || stat == null) {
       _applyTick(DateTime.now().toUtc());
@@ -2438,6 +2485,47 @@ class SettlementController extends ChangeNotifier {
         if ((placedDefOf(b)?.isRoad ?? false) && !b.isStored)
           b.gridY * kGridCols + b.gridX,
     };
+    // Cells a road laid from the existing network (roads + the hall's gates)
+    // could reach within a few steps over legal road ground. A door whose cell
+    // is not in here would land the building cut off — the Scout Post that
+    // stood behind the Castle wall and the Wood Camp with its door on the moat
+    // (master run 2026-12-24). Computed once per call, not per candidate.
+    final reach = <int>{};
+    {
+      final queue = <(int, int, int)>[];
+      void seed(int x, int y) {
+        if (x < 0 || y < 0 || x >= kGridCols || y >= kGridRows) return;
+        if (reach.add(y * kGridCols + x)) queue.add((x, y, 0));
+      }
+      for (final cell in roadAt) {
+        seed(cell % kGridCols, cell ~/ kGridCols);
+      }
+      if (hall != null) {
+        final hd = placedDefOf(hall);
+        final hEntrances = hd == null
+            ? null
+            : entrancesFor(hd.artId, hd.gridW, hd.gridH);
+        for (final e in hEntrances ?? const []) {
+          final (gx, gy) = entranceRoadCell(e, hall.gridX, hall.gridY);
+          if (isPlacementValid('road', gx, gy)) seed(gx, gy);
+        }
+      }
+      for (var i = 0; i < queue.length; i++) {
+        final (x, y, d) = queue[i];
+        if (d >= 14) continue;
+        for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+          final nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= kGridCols || ny >= kGridRows) continue;
+          final k = ny * kGridCols + nx;
+          if (reach.contains(k)) continue;
+          if (roadAt.contains(k) || isPlacementValid('road', nx, ny)) {
+            reach.add(k);
+            queue.add((nx, ny, d + 1));
+          }
+        }
+      }
+    }
+
     int doorTier(int x, int y) {
       if (entrances == null || entrances.isEmpty) return 1;
       var best = 2;
@@ -2445,7 +2533,10 @@ class SettlementController extends ChangeNotifier {
         final (rx, ry) = entranceRoadCell(e, x, y);
         if (rx < 0 || ry < 0 || rx >= kGridCols || ry >= kGridRows) continue;
         if (roadAt.contains(ry * kGridCols + rx)) return 0;
-        if (isPlacementValid('road', rx, ry)) best = 1;
+        if (reach.contains(ry * kGridCols + rx) &&
+            isPlacementValid('road', rx, ry)) {
+          best = 1;
+        }
       }
       return best;
     }
@@ -2473,7 +2564,7 @@ class SettlementController extends ChangeNotifier {
     if (settlement == null || resources == null) return 'Not loaded';
     final def = defRotated(typeId, rotation);
     if (def == null) return 'Unknown building';
-    // Authoritative 5×5 snap for plots — the map ghost snaps too, this makes
+    // Authoritative 6×6 snap for plots — the map ghost snaps too, this makes
     // sure a non-snapped (x,y) can never slip in.
     (x, y) = snapPlacement(typeId, x, y);
 
@@ -3336,6 +3427,7 @@ class SettlementController extends ChangeNotifier {
     final next = stage + 1;
     if (next <= dungeonMaxStage) return;
     dungeonMaxStage = next;
+    kStatCurveEra = next;
     // The hall's level IS the region reached — unique + permanent, so it's
     // exempt from the normal upgrade flow and the successor model alike.
     final hallIdx = buildings.indexWhere(

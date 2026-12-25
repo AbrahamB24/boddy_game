@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:boddygame/features/settlement/data/building_definitions.dart'
     show kGridCols, kGridRows;
+import 'package:boddygame/features/settlement/data/iso_grid.dart' show setIsoView;
 import 'package:boddygame/features/settlement/data/road_tiles.dart';
 
 // ── Strassen passen sich selbst an (user 2026-08-09) ─────────
@@ -25,6 +26,7 @@ Set<int> _cells(List<(int, int)> xy) =>
     {for (final (x, y) in xy) roadCellKey(x, y)};
 
 void main() {
+  turnedRoadMaskTest();
   group('which bit is which direction', () {
     // Each direction on its own, against the screen direction it names.
     // iso_grid.dart: +x runs down-right and +y runs down-LEFT.
@@ -158,5 +160,17 @@ void main() {
       expect(File('pubspec.yaml').readAsStringSync(),
           contains('assets/images/roads/'));
     });
+  });
+}
+
+void turnedRoadMaskTest() {
+  test('a road connection turns with the map', () {
+    final cells = {roadCellKey(5, 5), roadCellKey(6, 5)}; // a run along +x
+    final expected = [kRoadPlusX, kRoadPlusY, kRoadMinusX, kRoadMinusY];
+    for (var v = 0; v < 4; v++) {
+      setIsoView(v);
+      expect(roadMask(cells, 5, 5), expected[v], reason: 'view $v');
+    }
+    setIsoView(0);
   });
 }

@@ -39,8 +39,19 @@ class _VisitSettlementMapState extends State<VisitSettlementMap> {
   final _txCtrl = TransformationController();
   bool _txInitialized = false;
 
+  void _turned() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    isoViewNotifier.addListener(_turned);
+  }
+
   @override
   void dispose() {
+    isoViewNotifier.removeListener(_turned);
     _txCtrl.dispose();
     super.dispose();
   }
@@ -166,8 +177,9 @@ class _VisitSettlementMapState extends State<VisitSettlementMap> {
     }
     if (def.isBuildPlot) return const SizedBox.shrink();
 
-    final bounds = isoLocalBounds(def.gridW, def.gridH);
-    final box = artBoxOf(def);
+    final vd = def.viewDef; // the picture as the turned map shows it
+    final bounds = isoLocalBounds(vd.gridW, vd.gridH);
+    final box = artBoxOf(vd);
     final art = artPlacement(
       bounds,
       baseWidth: box.baseWidth,
@@ -184,7 +196,7 @@ class _VisitSettlementMapState extends State<VisitSettlementMap> {
           bottom: bounds.height - art.bottom,
           child: BuildingGroundShadow(
             imageUrl: def.imageUrl,
-            defId: def.artId,
+            defId: vd.artId,
             width: art.width,
             dimmed: !b.isComplete,
           ),
@@ -195,7 +207,7 @@ class _VisitSettlementMapState extends State<VisitSettlementMap> {
           bottom: bounds.height - art.bottom,
           child: BuildingIcon(
             imageUrl: def.imageUrl,
-            defId: def.artId,
+            defId: vd.artId,
             width: art.width,
             anchorBottomOverflowTop: true,
             dimmed: !b.isComplete,

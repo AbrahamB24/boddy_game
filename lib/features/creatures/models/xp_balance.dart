@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import '../../../core/tuning/level_curve.dart';
+
 /// Dev-authorable XP tuning for MONSTERS (user 2026-07-26: a Species-Budget tab
 /// for the XP). Everything that decides how fast a monster levels lives here:
 /// the requirement curve, the two passive earn rates, and the per-era catch-up
@@ -92,8 +94,13 @@ class XpConfig {
 
   /// XP/h a post in a building of [buildingLevel] pays. Every building that
   /// stations monsters pays exactly this — see [workPerHour].
+  ///
+  /// Compounds over [lateLevelExponent] (docs/balancing.md §14): ×1.05^79 put
+  /// a level-80 post at 470 XP/h, above the Training Grounds' 250 — the
+  /// trickle would have become the way to level. Now L10 15.5/h, L80 ≈ 29/h.
   double workXpAt(int buildingLevel) =>
-      workPerHour * math.pow(workLevelGrowth, math.max(0, buildingLevel - 1));
+      workPerHour *
+      math.pow(workLevelGrowth, lateLevelExponent(buildingLevel)).toDouble();
 
   /// Hours at [ratePerHour] to get from [level] to level+1 — what makes a bare
   /// "+250 XP/h" honest in the UI.

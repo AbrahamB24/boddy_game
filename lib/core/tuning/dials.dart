@@ -19,6 +19,8 @@ abstract final class Dials {
   static const buildingLevelGrowth = 'buildingLevelGrowth';
   static const buildingCostGrowth = 'buildingCostGrowth';
   static const buildingTimeGrowth = 'buildingTimeGrowth';
+  static const lateLevelGrowthShare = 'lateLevelGrowthShare';
+  static const bandTimeStep = 'bandTimeStep';
   static const idleBasePoints = 'idleBasePoints';
   static const idleBaseGrowth = 'idleBaseGrowth';
   static const buildPointsForHalfTime = 'buildPointsForHalfTime';
@@ -246,6 +248,48 @@ final List<Dial> kDials = [
         'L5 ${_n(6 * math.pow(v, 4) / 60)} h · '
         'L10 ${_n(6 * math.pow(v, 9) / 60)} h',
   ),
+  // ── 80 levels (user 2026-12-22: "Alle Gebäude können bis maximal Level 80
+  // gehen … mit jedem Äraaufstieg werden die nächsten 10 Level
+  // freigeschaltet"), docs/balancing.md §14. Every compounding per-level
+  // factor (+30 % idle base, +25 % storage, +5 % per worker seat, house gold,
+  // work XP) keeps its exact era-I curve up to level 10 and grows by only this
+  // SHARE of its exponent per level beyond — ×1.3 becomes ×1.048/level, i.e.
+  // ~×1.6 per era, the successor-building step regionProductionMult names.
+  // Without it ×1.3^79 put a level-80 lumber camp at 4·10⁹ wood/h.
+  Dial(
+    id: Dials.lateLevelGrowthShare,
+    group: TuningGroup.settlement,
+    section: 'Gebäude-Level',
+    label: 'Wachstum ab Level 11 (Anteil)',
+    help:
+        'Ab Level 11 wächst jeder prozentuale Level-Effekt (Grundproduktion, '
+        'Lager, Arbeiter-Bonus, Hausgold, Arbeits-EP) nur noch mit diesem '
+        'Anteil seines Exponenten. Level 1–10 bleiben unverändert.',
+    def: 0.18,
+    kind: DialKind.percent,
+    min: 0,
+    felt: (v) =>
+        'Grundproduktion ×1,3/Lv → ×${_n(math.pow(1.3, v).toDouble())}/Lv ab '
+        'L11 · pro Ära ×${_n(math.pow(1.3, 10 * v).toDouble())}',
+  ),
+  // Build time restarts with each era band (L11, L21 … are quick again, like
+  // the costs, which restart in the new era's materials); each band starts
+  // this much slower than the one before.
+  Dial(
+    id: Dials.bandTimeStep,
+    group: TuningGroup.settlement,
+    section: 'Gebäude-Level',
+    label: 'Bauzeit × pro Ära-Band',
+    help:
+        'Jedes Ära-Band (Level 11–20, 21–30 …) beginnt wieder kurz und wächst '
+        'darin mit „Bauzeit × pro Level"; das Band selbst ist um diesen '
+        'Faktor langsamer als das vorige.',
+    def: 1.45,
+    min: 1,
+    felt: (v) =>
+        '6-min-Gebäude: L20 ${_n(6 * v * math.pow(1.8, 8) / 60)} h · '
+        'L80 ${_n(6 * math.pow(v, 7) * math.pow(1.8, 8) / 60)} h',
+  ),
   // ── Production without workers (user 2026-11-28b: "Produktion läuft immer
   // weiter, auch wenn kein Monster im Gebäude ist oder alle zugewiesenen
   // Monster K.O. sind") ──
@@ -289,7 +333,7 @@ final List<Dial> kDials = [
     // mult; raised here too so a single elite builder lands near the same
     // ~30 %, not ~35-40 %). At mult 0.5 a stat-114 worker makes 57 points;
     // 140 puts that at ≈29 %, and ten of them at ≈80 %, never free.
-    def: 17500, // was 140; 2026-11-30: a top monster at the max level ≈ 4.5 %, 20 of them ≈ 65 %
+    def: 300, // 2026-12-24 Stat-Hebel: was 17500 (a full crew cut ~0.5 %). Now an allrounder crew at the end of era I ≈ 16 %, a specialist crew ≈ 40 %. TODO: scale with the era (docs/aufbau_redesign_phase1_5.md §3)
     min: 1,
     felt: _halfAtK,
   ),
@@ -307,7 +351,7 @@ final List<Dial> kDials = [
     // thirds of the way to a free mating, and ten of them left almost
     // nothing of the timer. 260 puts one stat-114 breeder at ≈30 % and ten of
     // them at ≈81 %: a full Breeding Farm is dramatic, not instant.
-    def: 35000, // was 260; 2026-11-30: see buildPointsForHalfTime
+    def: 250, // 2026-12-24 Stat-Hebel: was 35000, see buildPointsForHalfTime
     min: 1,
     felt: _halfAtK,
   ),

@@ -4,6 +4,7 @@ import 'dart:ui';
 // Matrix4 only — this file stays projection maths, and the one transform it
 // hands out (mapTransform) is part of that: how a grid coordinate reaches the
 // screen is exactly what iso_grid is for.
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter/widgets.dart' show Matrix4;
 
 import 'building_definitions.dart' show kGridCols, kGridRows;
@@ -111,11 +112,30 @@ Matrix4 mapTransform(double scale, double tx, double ty) => Matrix4.identity()
 /// on screen.
 const double kMapEdgeInset = 0.08;
 
-/// [isoCanvasSize] shrunk by [kMapEdgeInset] on every side — what the camera
-/// treats as "the whole map" for both [minMapScale] and [clampMapTransform].
+/// Extra open sea on EVERY side of the diamond's bounding box, in canvas px
+/// (user 2026-12-24: "die Karte soll auf alle Seiten erweitert werden ... so
+/// dass ich weiter nach oben und seitlich scrollen kann. Sonst wird das Dorf
+/// manchmal vom UI überdeckt"). The camera may now pan right out to the
+/// canvas edge, so a village at the coast can be brought clear of the header
+/// and the quick pad. Everything out here is sea (terrain_layer.dart paints a
+/// sea backdrop outside the real grid).
+const double kMapSeaMargin = 700;
+
+/// Where the player's last map turn is saved (SharedPreferences, quarter turns).
+const String kMapViewPref = 'map_view_quarter_turns';
+
+/// The diamond's own bounding box, without the sea margin.
+Size get _isoGridBox => Size(
+  (kGridCols + kGridRows) * kIsoTileW / 2,
+  (kGridCols + kGridRows) * kIsoTileH / 2,
+);
+
+/// The old camera view — the grid box held in by [kMapEdgeInset] — still
+/// decides how far the map may be zoomed OUT ([minMapScale]), so the
+/// zoomed-out picture is unchanged; only the pan range grew.
 Size get _isoViewSize => Size(
-  isoCanvasSize.width * (1 - 2 * kMapEdgeInset),
-  isoCanvasSize.height * (1 - 2 * kMapEdgeInset),
+  _isoGridBox.width * (1 - 2 * kMapEdgeInset),
+  _isoGridBox.height * (1 - 2 * kMapEdgeInset),
 );
 
 /// The furthest the map may be zoomed OUT in a [viewport]: the scale at which
@@ -164,8 +184,10 @@ Matrix4 clampMapTransform(Matrix4 m, Size viewport, {double topInset = 0}) {
   // Never a gap: the map's near edge may not come inside the viewport, and its
   // far edge may not come short of it — both measured against [_isoViewSize],
   // [kMapEdgeInset] in from the canvas's own true edge.
-  final marginX = isoCanvasSize.width * kMapEdgeInset;
-  final marginY = isoCanvasSize.height * kMapEdgeInset;
+  // The canvas now ends in open sea ([kMapSeaMargin]), so the camera may reach
+  // its true edge.
+  const marginX = 0.0;
+  const marginY = 0.0;
   // The lower/upper bounds below are provably equal, not just close, when
   // `want` sits exactly on the ratio that set it (lo) — but each is its own
   // chain of multiplications, so they can land a float ULP apart. `math.max`
@@ -182,17 +204,88 @@ Matrix4 clampMapTransform(Matrix4 m, Size viewport, {double topInset = 0}) {
 
 /// How far right the whole map has to be pushed so nothing lands at a negative
 /// x: the westernmost point is the grid's south-west corner, at (0, rows).
-double get isoOriginX => kGridRows * kIsoTileW / 2;
+double get isoOriginX =>
+    (isoView.isOdd ? kGridCols : kGridRows) * kIsoTileW / 2 + kMapSeaMargin;
 
-/// The screen box the whole diamond needs.
+// ── The map turned in 90° steps (user 2026-12-24: "die Karte drehen") ──
+// The WORLD grid never changes — cells, saves, placement, roads all stay in
+// world coordinates. Only the PROJECTION turns: [isoView] quarter turns
+// clockwise on screen. Every world point goes through [worldToView] before
+// the iso formula, and back through [viewToWorld] when a tap is read, so the
+// callers that already speak world cells need no change.
+//
+//     view 1:  vx = rows − gy, vy = gx          (world +x runs down-LEFT)
+//     view 2:  vx = cols − gx, vy = rows − gy
+//     view 3:  vx = gy,        vy = cols − gx
+//
+// The canvas is the same size in every view ((cols+rows) tiles square).
+final ValueNotifier<int> isoViewNotifier = ValueNotifier<int>(0);
+int _isoViewRaw = 0;
+
+/// The current view: 0..3 quarter turns clockwise.
+int get isoView => _isoViewRaw;
+
+/// Turns the map to [view] (0..3) and tells everything listening.
+void setIsoView(int view) {
+  _isoViewRaw = view % 4;
+  isoViewNotifier.value = _isoViewRaw;
+}
+
+/// Runs [f] with the projection in [view], without announcing it — for work
+/// (the terrain plan) that belongs to one view while the map shows another.
+T withIsoView<T>(int view, T Function() f) {
+  final old = _isoViewRaw;
+  _isoViewRaw = view % 4;
+  try {
+    return f();
+  } finally {
+    _isoViewRaw = old;
+  }
+}
+
+/// World point → the point on the (turned) view grid.
+(double, double) worldToView(double gx, double gy) {
+  const c = kGridCols, r = kGridRows;
+  return switch (isoView) {
+    1 => (r - gy, gx),
+    2 => (c - gx, r - gy),
+    3 => (gy, c - gx),
+    _ => (gx, gy),
+  };
+}
+
+/// The inverse of [worldToView].
+(double, double) viewToWorld(double vx, double vy) {
+  const c = kGridCols, r = kGridRows;
+  return switch (isoView) {
+    1 => (vy, r - vx),
+    2 => (c - vx, r - vy),
+    3 => (c - vy, vx),
+    _ => (vx, vy),
+  };
+}
+
+/// A screen point → the WORLD point under it, not clamped, not floored.
+(double, double) isoWorldPoint(Offset p) {
+  final a = (p.dx - isoOriginX) / kIsoTileW;
+  final b = (p.dy - kMapSeaMargin) / kIsoTileH;
+  return viewToWorld(b + a, b - a);
+}
+
+/// The screen box the whole diamond needs, plus [kMapSeaMargin] of sea round it.
 Size get isoCanvasSize => Size(
-  (kGridCols + kGridRows) * kIsoTileW / 2,
-  (kGridCols + kGridRows) * kIsoTileH / 2,
+  _isoGridBox.width + 2 * kMapSeaMargin,
+  _isoGridBox.height + 2 * kMapSeaMargin,
 );
 
 /// Grid CORNER (gx, gy) → its point on screen.
-Offset gridToScreen(double gx, double gy) =>
-    Offset((gx - gy) * kIsoTileW / 2 + isoOriginX, (gx + gy) * kIsoTileH / 2);
+Offset gridToScreen(double gx, double gy) {
+  final (vx, vy) = worldToView(gx, gy);
+  return Offset(
+    (vx - vy) * kIsoTileW / 2 + isoOriginX,
+    (vx + vy) * kIsoTileH / 2 + kMapSeaMargin,
+  );
+}
 
 /// Screen point → the CELL under it, clamped to the map.
 ///
@@ -200,20 +293,16 @@ Offset gridToScreen(double gx, double gy) =>
 /// outside the diamond (clamped to the nearest edge) — a tap on the void beside
 /// the map is a tap on the map's edge, not an error the caller has to handle.
 (int, int) screenToGrid(Offset p) {
-  final a = (p.dx - isoOriginX) / kIsoTileW; // (gx − gy) / 2
-  final b = p.dy / kIsoTileH; // (gx + gy) / 2
-  final gx = (b + a).floor();
-  final gy = (b - a).floor();
+  final (wx, wy) = isoWorldPoint(p);
+  final gx = wx.floor();
+  final gy = wy.floor();
   return (gx.clamp(0, kGridCols - 1), gy.clamp(0, kGridRows - 1));
 }
 
 /// True when [p] is inside the map's diamond — what a tap has to pass before
 /// [screenToGrid]'s clamping turns it into a real cell.
 bool isoContains(Offset p) {
-  final a = (p.dx - isoOriginX) / kIsoTileW;
-  final b = p.dy / kIsoTileH;
-  final gx = b + a;
-  final gy = b - a;
+  final (gx, gy) = isoWorldPoint(p);
   return gx >= 0 && gy >= 0 && gx <= kGridCols && gy <= kGridRows;
 }
 
@@ -239,8 +328,16 @@ Path footprintPath(int x, int y, int w, int h) {
 /// sits off to one side. Anchoring art "bottom-centre" here is exactly the bug
 /// that put the placement outline a tile off (user 2026-08-01: "Dieser
 /// entspricht aber nicht den Kacheln").
-Offset spriteAnchor(int x, int y, int w, int h) =>
-    gridToScreen((x + w).toDouble(), (y + h).toDouble());
+Offset spriteAnchor(int x, int y, int w, int h) {
+  // The corner nearest the viewer is the lowest on screen — whichever world
+  // corner that is in the current view.
+  var best = gridToScreen(x.toDouble(), y.toDouble());
+  for (final (cx, cy) in [(x + w, y), (x + w, y + h), (x, y + h)]) {
+    final c = gridToScreen(cx.toDouble(), cy.toDouble());
+    if (c.dy > best.dy) best = c;
+  }
+  return best;
+}
 
 /// The screen box a footprint occupies: the bounding rectangle of its four
 /// corners. This is where a building's tile and its art go.
@@ -248,11 +345,16 @@ Offset spriteAnchor(int x, int y, int w, int h) =>
 /// Always 2:1 — (w + h) tiles wide and half that tall — whatever the footprint's
 /// own proportions are.
 Rect isoBounds(int x, int y, int w, int h) {
-  final north = gridToScreen(x.toDouble(), y.toDouble());
-  final east = gridToScreen((x + w).toDouble(), y.toDouble());
-  final south = gridToScreen((x + w).toDouble(), (y + h).toDouble());
-  final west = gridToScreen(x.toDouble(), (y + h).toDouble());
-  return Rect.fromLTRB(west.dx, north.dy, east.dx, south.dy);
+  final a = gridToScreen(x.toDouble(), y.toDouble());
+  final b = gridToScreen((x + w).toDouble(), y.toDouble());
+  final c = gridToScreen((x + w).toDouble(), (y + h).toDouble());
+  final d = gridToScreen(x.toDouble(), (y + h).toDouble());
+  return Rect.fromLTRB(
+    math.min(math.min(a.dx, b.dx), math.min(c.dx, d.dx)),
+    math.min(math.min(a.dy, b.dy), math.min(c.dy, d.dy)),
+    math.max(math.max(a.dx, b.dx), math.max(c.dx, d.dx)),
+    math.max(math.max(a.dy, b.dy), math.max(c.dy, d.dy)),
+  );
 }
 
 /// The footprint's outline in the coordinates of its own [isoBounds] — what a
@@ -260,7 +362,10 @@ Rect isoBounds(int x, int y, int w, int h) {
 ///
 /// A w×h area is a RHOMBUS only when w == h; otherwise it is a parallelogram,
 /// and a diamond drawn in its place covers the wrong tiles.
-Path footprintPathLocal(int w, int h) {
+Path footprintPathLocal(int worldW, int worldH) {
+  // An odd view turns the footprint's sides on screen.
+  final w = isoView.isOdd ? worldH : worldW;
+  final h = isoView.isOdd ? worldW : worldH;
   final a = kIsoTileW / 2;
   final b = kIsoTileH / 2;
   // Local corners, derived from the bounds: west sits at the left edge, north
@@ -278,7 +383,9 @@ Path footprintPathLocal(int w, int h) {
 /// wash the size of four.
 ///
 /// Each entry is a line from one edge of the footprint to the other.
-List<(Offset, Offset)> footprintSeams(int w, int h) {
+List<(Offset, Offset)> footprintSeams(int worldW, int worldH) {
+  final w = isoView.isOdd ? worldH : worldW;
+  final h = isoView.isOdd ? worldW : worldH;
   final a = kIsoTileW / 2;
   final b = kIsoTileH / 2;
   Offset corner(int gx, int gy) => Offset((h + gx - gy) * a, (gx + gy) * b);
@@ -343,8 +450,12 @@ Rect isoLocalBounds(int w, int h) =>
 /// and +y down-LEFT on a 2:1 diamond, so the four directions sit at ±26.6° and
 /// its supplements — nowhere near the up/down/left/right a square grid would
 /// have drawn.
-double isoScreenAngle(int dx, int dy) {
+double isoScreenAngle(int worldDx, int worldDy) {
   final a = math.atan2(kIsoTileH, kIsoTileW); // ≈ 26.57°
+  // The direction as the turned view draws it.
+  final (o1, o2) = worldToView(0, 0);
+  final (d1, d2) = worldToView(worldDx.toDouble(), worldDy.toDouble());
+  final dx = (d1 - o1).round(), dy = (d2 - o2).round();
   return switch ((dx, dy)) {
     (1, 0) => a,
     (-1, 0) => math.pi + a,
@@ -438,19 +549,58 @@ Rect isoArtBounds(
 /// Ties go to the one further east, so the order is total and therefore stable:
 /// an unstable sort makes two neighbours swap between frames and flicker.
 int isoDrawOrder(
-  int ax,
-  int ay,
-  int aw,
-  int ah,
-  int bx,
-  int by,
-  int bw,
-  int bh,
+  int worldAx,
+  int worldAy,
+  int worldAw,
+  int worldAh,
+  int worldBx,
+  int worldBy,
+  int worldBw,
+  int worldBh,
 ) {
+  // Depth is a question about the VIEW: what is "behind" turns with the map.
+  final (ax, ay, aw, ah) = viewFootprint(worldAx, worldAy, worldAw, worldAh);
+  final (bx, by, bw, bh) = viewFootprint(worldBx, worldBy, worldBw, worldBh);
   final aBehind = ax + aw <= bx || ay + ah <= by;
   final bBehind = bx + bw <= ax || by + bh <= ay;
   if (aBehind && !bBehind) return -1;
   if (bBehind && !aBehind) return 1;
   final byDepth = (ax + aw + ay + ah).compareTo(bx + bw + by + bh);
   return byDepth != 0 ? byDepth : ax.compareTo(bx);
+}
+
+/// A footprint at world (x, y) of w×h cells as the VIEW sees it: the top-left
+/// cell of the turned rectangle and its turned width and depth.
+(int, int, int, int) viewFootprint(int x, int y, int w, int h) {
+  final (ax, ay) = worldToView(x.toDouble(), y.toDouble());
+  final (bx, by) = worldToView((x + w).toDouble(), (y + h).toDouble());
+  return (
+    math.min(ax, bx).round(),
+    math.min(ay, by).round(),
+    (bx - ax).abs().round(),
+    (by - ay).abs().round(),
+  );
+}
+
+/// A world entrance (cell relative to the footprint's top-left, plus the
+/// direction it faces) of the footprint at world (x, y), w×h — turned into the
+/// view's own frame, relative to [viewFootprint]'s top-left. Derived by
+/// geometry, so it needs no second table of entrances per view.
+(int, int, int, int) entranceInView(
+  (int, int, int, int) e,
+  int x,
+  int y,
+  int w,
+  int h,
+) {
+  final (vx0, vy0, _, _) = viewFootprint(x, y, w, h);
+  final (cx, cy) = worldToView(x + e.$1 + 0.5, y + e.$2 + 0.5);
+  final (o1, o2) = worldToView(0, 0);
+  final (d1, d2) = worldToView(e.$3.toDouble(), e.$4.toDouble());
+  return (
+    (cx - vx0).floor(),
+    (cy - vy0).floor(),
+    (d1 - o1).round(),
+    (d2 - o2).round(),
+  );
 }

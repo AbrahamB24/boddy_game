@@ -363,7 +363,9 @@ int regionForBattle(int order) =>
 /// assumed. the content tables still appends nodes beyond this number and they
 /// merge on top of the seed exactly like any other row — this is where the
 /// bundled content ends, not where the path may.
-const int kLastPathBattle = 20;
+// 38 = two fallback regions of 19 (18 fights + boss): era I and era II (user
+// 2026-12-24, era II switched on). The path beyond is authored.
+const int kLastPathBattle = 38;
 
 /// The bundled fallback path — one node per battle up to [kLastPathBattle],
 /// seeded FROM the old formula (overworld_path.dart) + the current unlock
@@ -399,6 +401,7 @@ List<PathNode> _buildFallbackPath() {
         areaId: area?.id,
         isBoss: boss,
         rewards: PathRewards(
+          expansions: kPlotRewardBattles.contains(battle) ? 1 : 0,
           items: {
             // The consumables (potions, lures) and the RESOURCE PACKAGES that
             // replaced raw loot — both are items, so they travel together.
@@ -415,6 +418,13 @@ List<PathNode> _buildFallbackPath() {
   }
   return nodes;
 }
+
+/// Battles whose clear pays ONE Building Plot (6x6) — territory is a path REWARD,
+/// no rings (user 2026-12-24). Era I: 4, 7 (the building_plot unlock), 10, 13, 16,
+/// 19 (boss) = 6; era II: 23, 27, 31, 35, 38 (boss) = 5 — roughly 5 per era,
+/// see docs/aufbau_redesign_phase1_5.md §5. Node 7 pays through its building
+/// reward, so it is not listed here.
+const Set<int> kPlotRewardBattles = {4, 10, 13, 16, 19, 23, 27, 31, 35, 38};
 
 /// Bundled fallback path nodes, keyed by id (mirrors kFallbackBuildingDefs).
 final Map<String, PathNode> kFallbackPathNodes = {

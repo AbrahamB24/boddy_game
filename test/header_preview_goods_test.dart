@@ -14,11 +14,10 @@ import 'package:boddygame/features/settlement/data/goods_definitions.dart';
 // naming a building nobody generates unlocks NOTHING, and looks identical to a
 // node reward that works.
 void main() {
-  test('the Clay Refinery is deleted (2026-12-20), era I has none either', () {
+  test('the Brickworks (era II) is back as a placeholder (2026-12-24), era I has none', () {
     expect(kBuildingDefs.containsKey('refinery_e1'), isFalse);
     expect(elementForRegion(1), isNull);
-    expect(kBuildingDefs.containsKey('refinery_e2'), isFalse);
-    expect(kBuildingUnlockBattle.containsKey('refinery_e2'), isFalse);
+    expect(kBuildingDefs.containsKey('refinery_e2'), isTrue);
   });
 
   test('every seeded unlock names a building that exists', () {
@@ -31,13 +30,13 @@ void main() {
 
   test('no seeded unlock lands on or past the boss', () {
     for (final entry in kBuildingUnlockBattle.entries) {
-      expect(entry.value, lessThanOrEqualTo(18),
+      expect(entry.value, lessThanOrEqualTo(37),
           reason: '${entry.key} would land on or past the boss');
     }
   });
 
   test('a good is traced to the building that makes it', () {
-    expect(buildingProduces(kBuildingDefs['refinery_e3']!, 'wood'), isFalse,
+    expect(buildingProduces(kBuildingDefs['refinery_e2']!, 'wood'), isFalse,
         reason: 'wood is what a refinery EATS, not what it makes');
     expect(buildingProduces(kBuildingDefs['small_wood_camp']!, 'wood'), isTrue);
   });
@@ -60,8 +59,8 @@ void main() {
       ..clear()
       ..addAll(seeded);
 
-    // With the Clay Refinery gone nothing gates Timber Frame on the path.
-    expect(producerUnlockBattle('frame'), isNull);
+    // The Brickworks (refinery_e2, 2026-12-24) is the brick's producer, won at 22.
+    expect(producerUnlockBattle('frame'), 22);
     // Only ELEMENTS ever preview (see _previewedGoods), but the lookup itself
     // answers for anything a node gates — wood's bigger works is won at 9.
     // (Wood's large camp is gone since 2026-12-14; the small camp is free from the start.)

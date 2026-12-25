@@ -27,8 +27,11 @@ void main() {
   );
 
   group('maxBuildingLevelFor', () {
-    test('no per-era caps → the flat lifetime cap', () {
-      expect(maxBuildingLevelFor(def(), 1), kMaxBuildingLevel);
+    // No caps → era × 10 (user 2026-12-22, docs/balancing.md §14): the
+    // same band rule every roster building authors, 80 in era VIII.
+    test('no per-era caps → era × 10, the lifetime cap in era VIII', () {
+      expect(maxBuildingLevelFor(def(), 1), 10);
+      expect(maxBuildingLevelFor(def(), 3), 30);
       expect(maxBuildingLevelFor(def(), 8), kMaxBuildingLevel);
     });
 
@@ -52,7 +55,7 @@ void main() {
       // authoring form promise levels the game then refused to grant.
       final d = def(maxLevelPerEra: {1: 21});
       expect(maxBuildingLevelFor(d, 1), 21);
-      expect(21, greaterThan(kMaxBuildingLevel));
+      expect(21, greaterThan(buildingLevelCapForEra(1)));
     });
   });
 

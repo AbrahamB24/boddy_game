@@ -79,9 +79,11 @@ class TerrainLayer extends StatefulWidget {
   ///
   /// Never throws: a terrain that fails to load simply is not there, exactly
   /// as before.
-  static Future<void> preload(Set<int> buildableRegion) => _TerrainData.load(
-    buildableRegion,
-  ).then<void>((_) {}, onError: (Object _) {});
+  static Future<void> preload(Set<int> buildableRegion) =>
+      _TerrainData.load(buildableRegion, isoView).then<void>(
+        (_) {},
+        onError: (Object _) {},
+      );
 
   /// The seam levelling the ground tile goes through (see [_TerrainData
   /// ._levelled]), reachable so a test can hand it a picture.
@@ -118,7 +120,7 @@ class TerrainLayer extends StatefulWidget {
   @visibleForTesting
   static ({int props, int shadows, int waterVerts, int beachVerts})?
   debugFrameLoad(Set<int> buildableRegion, Rect? view) {
-    final d = _TerrainData.cached(buildableRegion);
+    final d = _TerrainData.cached(buildableRegion, isoView);
     final sway = d?.sway;
     final shadows = d?.shadowBatch;
     if (d == null || sway == null || shadows == null) return null;
@@ -150,7 +152,7 @@ class TerrainLayer extends StatefulWidget {
   /// CPU time stand-in: poses the props for [view] (null = all) once.
   @visibleForTesting
   static int debugPose(Set<int> buildableRegion, double t, Rect? view) {
-    final sway = _TerrainData.cached(buildableRegion)?.sway;
+    final sway = _TerrainData.cached(buildableRegion, isoView)?.sway;
     if (sway == null) return 0;
     final cover = view?.inflate(math.max(view.width, view.height) * 0.5);
     return sway.posed(t, cover).$1.length;
@@ -194,6 +196,7 @@ class _TerrainLayerState extends State<TerrainLayer> {
   void initState() {
     super.initState();
     _resolve();
+    isoViewNotifier.addListener(_onViewTurned);
     widget.visible?.addListener(_onVisible);
     _onVisible();
   }
@@ -232,6 +235,7 @@ class _TerrainLayerState extends State<TerrainLayer> {
 
   @override
   void dispose() {
+    isoViewNotifier.removeListener(_onViewTurned);
     _clock?.cancel();
     _tickerMode?.removeListener(_syncClock);
     _time.dispose();
@@ -263,15 +267,26 @@ class _TerrainLayerState extends State<TerrainLayer> {
   /// region), rather than the map going bare for a moment.
   void _resolve() {
     final region = widget.buildableRegion;
-    final ready = _TerrainData.cached(region);
+    final view = isoView;
+    final ready = _TerrainData.cached(region, view);
     if (ready != null) {
       _data = ready;
       return;
     }
-    _TerrainData.load(region).then((data) {
-      if (!mounted || !setEquals(widget.buildableRegion, region)) return;
+    _TerrainData.load(region, view).then((data) {
+      if (!mounted ||
+          !setEquals(widget.buildableRegion, region) ||
+          isoView != view) {
+        return;
+      }
       setState(() => _data = data);
     }, onError: (Object _) {});
+  }
+
+  /// The map was turned: the terrain of the new view, or nothing (never the
+  /// old view's picture under the new view's buildings) until it is ready.
+  void _onViewTurned() {
+    setState(_resolve);
   }
 
   @override
@@ -280,7 +295,7 @@ class _TerrainLayerState extends State<TerrainLayer> {
     // Nothing to paint yet (the assets load asynchronously) — a blank frame
     // for a few milliseconds beats guessing at a filler colour that would
     // itself have to be kept in sync with the tile.
-    if (data == null || data.images[_kGrass] == null) {
+    if (data == null || data.view != isoView || data.images[_kGrass] == null) {
       return const SizedBox.shrink();
     }
     // Two layers: the still ground (grass, sand, shadows) is drawn once and
@@ -499,6 +514,9 @@ const List<String> _kFaunaFiles = [
 /// repainted whenever the controller swapped in an equal-but-new region set.
 class _TerrainData {
   final Set<int> region;
+
+  /// The map's view (quarter turns) this terrain was planned for.
+  final int view;
   final List<ui.Image?> images;
   final _TerrainPlan plan;
 
@@ -513,6 +531,7 @@ class _TerrainData {
 
   _TerrainData(
     this.region,
+    this.view,
     this.images,
     this.plan, {
     this.shadows = const [],
@@ -628,34 +647,34 @@ class _TerrainData {
   }
 
   static final List<_TerrainData> _cache = [];
-  static final List<(Set<int>, Future<_TerrainData>)> _pending = [];
+  static final List<(Set<int>, int, Future<_TerrainData>)> _pending = [];
   static Future<List<ui.Image?>>? _imagesFuture;
   static Future<List<ui.Image?>>? _shadowsFuture;
   static Future<_TerrainSheets>? _sheetsFuture;
 
-  static _TerrainData? cached(Set<int> region) {
+  static _TerrainData? cached(Set<int> region, int view) {
     for (final d in _cache) {
-      if (setEquals(d.region, region)) return d;
+      if (d.view == view && setEquals(d.region, region)) return d;
     }
     return null;
   }
 
-  static Future<_TerrainData> load(Set<int> region) {
-    final hit = cached(region);
+  static Future<_TerrainData> load(Set<int> region, int view) {
+    final hit = cached(region, view);
     if (hit != null) return Future.value(hit);
-    for (final (r, f) in _pending) {
-      if (setEquals(r, region)) return f;
+    for (final (r, v, f) in _pending) {
+      if (v == view && setEquals(r, region)) return f;
     }
     final snapshot = Set<int>.of(region);
     late final Future<_TerrainData> future;
-    future = _build(snapshot).whenComplete(() {
-      _pending.removeWhere((p) => identical(p.$2, future));
+    future = _build(snapshot, view).whenComplete(() {
+      _pending.removeWhere((p) => identical(p.$3, future));
     });
-    _pending.add((snapshot, future));
+    _pending.add((snapshot, view, future));
     return future;
   }
 
-  static Future<_TerrainData> _build(Set<int> region) async {
+  static Future<_TerrainData> _build(Set<int> region, int view) async {
     final images = await (_imagesFuture ??= _loadImages());
     final available = Uint8List(_kGrass);
     for (var k = 0; k < _kGrass; k++) {
@@ -663,7 +682,7 @@ class _TerrainData {
     }
     final plan = await compute(
       _planTerrain,
-      _PlanRequest(region.toList(growable: false), available),
+      _PlanRequest(region.toList(growable: false), available, view),
     );
     final shadows = await (_shadowsFuture ??= _loadShadows(images));
     _TerrainSheets? sheets;
@@ -674,14 +693,15 @@ class _TerrainData {
     }
     final data = _TerrainData(
       region,
+      view,
       images,
       plan,
       shadows: shadows,
       sheets: sheets,
     );
-    data.warm();
+    withIsoView(view, data.warm);
     _cache.insert(0, data);
-    if (_cache.length > 3) _cache.removeLast();
+    if (_cache.length > 4) _cache.removeLast();
     return data;
   }
 
@@ -1130,7 +1150,8 @@ class _TerrainSheets {
 class _PlanRequest {
   final List<int> region;
   final Uint8List available;
-  const _PlanRequest(this.region, this.available);
+  final int view;
+  const _PlanRequest(this.region, this.available, this.view);
 }
 
 /// The terrain, worked out: what is painted where, as flat typed arrays that
@@ -1192,8 +1213,10 @@ double _hash01(String s) {
   return h / 0xFFFFFFFF;
 }
 
-_TerrainPlan _planTerrain(_PlanRequest request) =>
-    _TerrainPlanner(Set<int>.of(request.region), request.available).plan();
+_TerrainPlan _planTerrain(_PlanRequest request) => withIsoView(
+  request.view,
+  () => _TerrainPlanner(Set<int>.of(request.region), request.available).plan(),
+);
 
 /// Test hook: the plan for [region] with every prop kind available, computed
 /// synchronously.
@@ -1350,6 +1373,41 @@ class _TerrainPlanner {
       }
       return 0;
     });
+    // Where a river runs out into the sea its picture FADES into the sea's
+    // (user 2026-12-21: "übergang von Fluss zu Meer"): a river cell within
+    // [_kMouthFade] cells of open sea gets a growing alpha, and the sea mesh also
+    // lies under those cells, so the river dissolves instead of ending in a
+    // straight edge. Cells -> distance to the sea (1 = touching it).
+    final mouth = <int, int>{};
+    {
+      final todo = <int>[];
+      for (final k in riverKeys) {
+        final (cx, cy) = _cellFromKey(k);
+        for (final (dx, dy) in _kNeighbors8) {
+          final nk = _cellKey(cx + dx, cy + dy);
+          if (bands.water.contains(nk) &&
+              !riverKeys.contains(nk) &&
+              !pondKeys.contains(nk)) {
+            mouth[k] = 1;
+            todo.add(k);
+            break;
+          }
+        }
+      }
+      for (var h = 0; h < todo.length; h++) {
+        final k = todo[h];
+        final d = mouth[k]!;
+        if (d >= _kMouthFade) continue;
+        final (cx, cy) = _cellFromKey(k);
+        for (final (dx, dy) in _kNeighbors8) {
+          final nk = _cellKey(cx + dx, cy + dy);
+          if (riverKeys.contains(nk) && !mouth.containsKey(nk)) {
+            mouth[nk] = d + 1;
+            todo.add(nk);
+          }
+        }
+      }
+    }
     Color waterTint(int ring, int gx, int gy) {
       // The depth colour as a TINT for the voxel water tile, which is
       // rendered in the shallow colour: shallow water is the tile as it is,
@@ -1379,11 +1437,27 @@ class _TerrainPlanner {
     // cells, so they meet edge to edge and the coast is cut once.
     (Float32List, Int32List) waterOf(int kind) => _shoreMesh(
       bands.water,
-      (k, gx, gy) => waterTint(ringFor(k), gx, gy),
+      (k, gx, gy) {
+        final m = mouth[k];
+        if (kind == 0 && m != null) {
+          // the sea under a river mouth: the sea's own depth tint
+          return waterTint(
+            math.min(bands.waterRing[k] ?? _kWaterRingCap, 3),
+            gx,
+            gy,
+          );
+        }
+        final c = waterTint(ringFor(k), gx, gy);
+        if (kind == 1 && m != null) {
+          final f = ((m - 1) / (_kMouthFade - 1)).clamp(0.0, 1.0);
+          return c.withValues(alpha: f * f * (3 - 2 * f));
+        }
+        return c;
+      },
       // The smoothed edge bulges into land cells too: they take the shore tint.
       outside: (k, gx, gy) => waterTint(1, gx, gy),
       smoothRings: bands.waterRing,
-      keep: (k) => kindOf(k) == kind,
+      keep: (k) => kindOf(k) == kind || (kind == 0 && mouth.containsKey(k)),
     );
     final water = waterOf(0);
     final river = waterOf(1);
@@ -1611,6 +1685,9 @@ class _TerrainPlanner {
   // EXT_X0/EXT_X1/EXT_Y0/EXT_Y1 used for its now-retired baked background,
   // sized the same way: about half the far dimension beyond each rim, which
   // is as far as a diamond's corner ever reaches past its own bounding box.
+  /// How many cells a river takes to fade into the sea at its mouth.
+  static const int _kMouthFade = 12;
+
   static const int _extX0 = -80, _extX1 = kGridCols + 60;
   static const int _extY0 = -110, _extY1 = kGridRows + 110;
   static const int _extW = _extX1 - _extX0;
@@ -2900,11 +2977,21 @@ class _TerrainPainter extends CustomPainter {
   void paintWater(Canvas canvas, double t, [Rect? cover]) {
     // Three waters (user 2026-12-19: "13 meer, 14 fluss, 12 brunnen"): the sea
     // rolls its wave trains along, the river runs faster, the ponds barely move.
-    void one(int tileId, double speed, ui.Vertices mesh, _MeshChunks chunks) {
-      final tile = data.images.length > tileId ? data.images[tileId] : null;
+    // User 2026-12-24: ONE water look everywhere — the river and the ponds use
+    // the sea's own tile and wave motion, only the colour differs.
+    void one(
+      double speed,
+      ui.Vertices mesh,
+      _MeshChunks chunks, [
+      ColorFilter? tint,
+    ]) {
+      final tile = data.images.length > _kWaterTile
+          ? data.images[_kWaterTile]
+          : null;
       if (tile == null) return;
       final paint = Paint()
         ..isAntiAlias = false
+        ..colorFilter = tint
         ..shader = _tileShader(tile, t * speed, t * speed / 2);
       if (cover == null) {
         canvas.drawVertices(mesh, BlendMode.modulate, paint);
@@ -2913,9 +3000,86 @@ class _TerrainPainter extends CustomPainter {
       }
     }
 
-    one(_kWaterTile, 5.0, data.waterMesh, data.waterChunks);
-    one(_kWaterRiverTile, 8.0, data.riverMesh, data.riverChunks);
-    one(_kWaterPondTile, 1.5, data.pondMesh, data.pondChunks);
+    _paintSeaBackdrop(canvas, t, cover);
+    one(5.0, data.waterMesh, data.waterChunks);
+    one(8.0, data.riverMesh, data.riverChunks, _kRiverTint);
+    one(1.5, data.pondMesh, data.pondChunks, _kPondTint);
+  }
+
+  // The river a touch greener and clearer, the ponds murkier and greener still
+  // (the sea tile is teal; these only shift its channels).
+  static const ColorFilter _kRiverTint = ColorFilter.matrix(<double>[
+    0.86, 0.10, 0.00, 0, 0, //
+    0.00, 1.00, 0.04, 0, 0, //
+    0.00, 0.06, 0.90, 0, 0, //
+    0, 0, 0, 1, 0,
+  ]);
+  static const ColorFilter _kPondTint = ColorFilter.matrix(<double>[
+    0.70, 0.22, 0.00, 0, 0, //
+    0.00, 0.95, 0.00, 0, 0, //
+    0.00, 0.12, 0.62, 0, 0, //
+    0, 0, 0, 1, 0,
+  ]);
+
+  /// Open sea everywhere outside the real grid (the canvas's margin and the
+  /// bounding box's corners): the same tile, wave drift and deep tint as the
+  /// sea mesh, as one fill clipped to everything OUTSIDE the grid diamond
+  /// (taken in a few cells, so it overlaps the rim water that the mesh paints
+  /// over it).
+  void _paintSeaBackdrop(Canvas canvas, double t, Rect? cover) {
+    final tile = data.images.length > _kWaterTile
+        ? data.images[_kWaterTile]
+        : null;
+    if (tile == null) return;
+    const inset = 4.0;
+    final n = gridToScreen(inset, inset);
+    final e = gridToScreen(kGridCols - inset, inset);
+    final s = gridToScreen(kGridCols - inset, kGridRows - inset);
+    final w = gridToScreen(inset, kGridRows - inset);
+    final whole = Offset.zero & isoCanvasSize;
+    final area = cover == null ? whole : cover.intersect(whole);
+    if (area.isEmpty) return;
+    // Nothing to do while the camera sits wholly inside the diamond.
+    bool inside(Offset p) {
+      final (gx, gy) = isoWorldPoint(p);
+      return gx >= inset &&
+          gy >= inset &&
+          gx <= kGridCols - inset &&
+          gy <= kGridRows - inset;
+    }
+
+    if (inside(area.topLeft) &&
+        inside(area.topRight) &&
+        inside(area.bottomLeft) &&
+        inside(area.bottomRight)) {
+      return;
+    }
+    final c = _TerrainPlanner._waterColorForRing(3);
+    final sh = _TerrainPlanner._waterShallow;
+    final tint = Color.from(
+      alpha: 1,
+      red: (c.r / sh.r).clamp(0.0, 1.0),
+      green: (c.g / sh.g).clamp(0.0, 1.0),
+      blue: (c.b / sh.b).clamp(0.0, 1.0),
+    );
+    final outside = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(whole)
+      ..moveTo(n.dx, n.dy)
+      ..lineTo(e.dx, e.dy)
+      ..lineTo(s.dx, s.dy)
+      ..lineTo(w.dx, w.dy)
+      ..close();
+    canvas.save();
+    canvas.clipPath(outside);
+    canvas.drawRect(
+      area,
+      Paint()
+        ..isAntiAlias = false
+        ..colorFilter = ColorFilter.mode(tint, BlendMode.modulate)
+        ..shader = _tileShader(tile, t * 5.0, t * 5.0 / 2),
+    );
+    canvas.restore();
   }
 
   static Shader _tileShader(ui.Image tile, double dx, double dy) => ImageShader(

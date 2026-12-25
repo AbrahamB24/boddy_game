@@ -1,4 +1,4 @@
-﻿"""The Building Plot: a staked-out lot waiting for a house, tier S-ground (5 x 5 tiles).
+﻿"""The Building Plot: a staked-out lot waiting for a house, tier S-ground (6 x 6 tiles).
 
 Redone to the building standard (2026-12-17). Reads as: this ground is claimed, build here.
 
@@ -28,13 +28,13 @@ import camp_kit as CK
 import civic_kit as C
 
 ID = 'building_plot'
-W, H = 5, 5
-ROTATE = False                      # a plot has no front to turn
+W, H = 6, 6
+ROTATE = True                       # all four sides are baked (user 2026-12-24: no one-sided buildings)
 # ENTRANCE deliberately NOT set: a plot has no road requirement in the game; the gate is decorative.
 HEADROOM = 1.0
 
 VOX = F.VOX
-E = round(2.42 / VOX) * VOX         # the fence line, just inside the edge
+E = round((W / 2 - 0.08) / VOX) * VOX  # the fence line, just inside the edge
 
 
 def sn(v):
@@ -42,7 +42,7 @@ def sn(v):
     return round(v / VOX) * VOX
 
 
-POST_X = [-2.4 + 0.6 * k for k in range(9)]          # -2.4 .. 2.4, gate pillars at +-0.6
+POST_X = [E * (k - 5) / 5 for k in range(11)]          # -E .. E, gate pillars at +-0.6
 GATE = 0.6
 
 
@@ -50,9 +50,8 @@ def flag(M, name, x, y, z0, h, mat, w=0.30, amp=(0.34, 0.42), per=(2.3, 1.9)):
     """A pole that stays still; only the cloth (two bands, one hanging end) waves."""
     beam((x, y, z0), (x, y, z0 + h), 0.034, M['timber'], bevel=0)
     ellipsoid(x, y, z0 + h + 0.02, 0.03, 0.03, 0.034, M['gold'], seg=8, rings=6)
-    for i, dz in enumerate((0.0, -0.1)):
-        with F.anim(f'{name}_{i}', 'sway', pivot=(x, y, z0 + h - 0.05 + dz), amp=amp[i], period=per[i]):
-            rbox((x + w / 2 + 0.02, y, z0 + h - 0.06 + dz), (w, 0.022, 0.09), (0, 0, 0), M[mat], bevel=0)
+    import flag_fountain_kit as FK
+    FK.wave_flag(M, name, x, y, z0 + h - 0.02, L=max(0.4, w * 1.4), h=max(0.26, w * 0.9), mat=mat)
 
 
 def pillar(M, x, y, s, h):
@@ -137,7 +136,7 @@ def build():
     sl = [F.plain(k, c, rough=0.85, bump=0.35, bump_scale=30, vary=0.10, speck='#a89a7c')
           for k, c in (('pslab1', '#cfc2a4'), ('pslab2', '#b9ad96'), ('pslab3', '#d9ceb6'))]
     mort = F.plain('pmortar', '#6d5f4e', rough=0.95, bump=0.2, vary=0.06)
-    y_a, y_b = sn(-E - 0.1), sn(-0.75)
+    y_a, y_b = sn(-H / 2), sn(-0.9)                          # the path runs out to the tile border (user review)
     F.box(0, (y_a + y_b) / 2, G, 0.5, y_b - y_a, 0.0167, mort, bevel=0)
     rows = int(round((y_b - y_a) / 0.2))
     for r in range(rows):
@@ -150,7 +149,7 @@ def build():
     flag(M, 'gatebanner', 1.0, -E, G + 0.1, 0.95, 'purple' if 'purple' in M else 'mustard', w=0.5, amp=(0.3, 0.38), per=(2.6, 2.1))
 
     # â”€â”€ the notice board at the end of the path, facing the road â”€â”€
-    bx, by = 0.0, -0.45
+    bx, by = 0.0, -0.6
     for g in (-1, 1):
         F.box(bx + g * 0.2, by, G, 0.05, 0.05, 0.46, M['timber'], bevel=0.003)
     rbox((bx, by, G + 0.33), (0.5, 0.034, 0.3), (0, 0, 0), M['planks'], bevel=0.004)
@@ -158,8 +157,8 @@ def build():
     rbox((bx, by + 0.01, G + 0.5), (0.6, 0.067, 0.034), (0, 0, 0), M['roof2'], bevel=0.004)
 
     # â”€â”€ the staked-out footprint: four pegs with a cord, a flag on each peg â”€â”€
-    px = (-0.9, 0.9)
-    py = (0.2, 1.8)
+    px = (-1.1, 1.1)
+    py = (0.2, 2.2)
     for i, (x, y) in enumerate(((px[0], py[0]), (px[1], py[0]), (px[1], py[1]), (px[0], py[1]))):
         F.box(sn(x), sn(y), G, 0.05, 0.05, 0.24, M['timber'], bevel=0.003)
         with F.anim(f'stake{i}', 'sway', pivot=(x, y, G + 0.2), amp=0.5, period=1.4 + 0.1 * i):
@@ -169,24 +168,24 @@ def build():
         beam((x0, y0, G + 0.03), (x1, y1, G + 0.03), 0.025, M['straw_dk'], bevel=0)
 
     # â”€â”€ tools and goods: the south-west corner has the surveyor, the south-east the stores â”€â”€
-    tripod(M, -1.5, -1.6, 0.4)
-    rbox((-1.5, -1.6, G + 0.4), (0.07, 0.07, 0.05), (0, 0, 0), M['iron'], bevel=0.004)
-    cyl(-1.0, -1.85, G, 0.07, 0.07, 0.08, M['straw_dk'], seg=12)           # the cord reel
-    cyl(-1.0, -1.85, G + 0.08, 0.034, 0.034, 0.034, M['timber'], seg=8)
-    F.barrel(M, 1.75, -1.75)
-    F.barrel(M, 1.95, -1.5)
-    F.crate(M, 1.45, -1.95, 0.16, 0.2)
-    F.crate(M, 1.7, -1.3, 0.14, -0.3)
-    F.sack(M, 1.95, -1.95, 1.0, 0.4)
+    tripod(M, -1.8, -1.9, 0.4)
+    rbox((-1.8, -1.9, G + 0.4), (0.07, 0.07, 0.05), (0, 0, 0), M['iron'], bevel=0.004)
+    cyl(-1.2, -2.2, G, 0.07, 0.07, 0.08, M['straw_dk'], seg=12)           # the cord reel
+    cyl(-1.2, -2.2, G + 0.08, 0.034, 0.034, 0.034, M['timber'], seg=8)
+    F.barrel(M, 2.1, -2.1)
+    F.barrel(M, 2.35, -1.8)
+    F.crate(M, 1.75, -2.35, 0.16, 0.2)
+    F.crate(M, 2.05, -1.55, 0.14, -0.3)
+    F.sack(M, 2.35, -2.35, 1.0, 0.4)
     for x, y in ((-0.5, -0.4 + 0.0), (0.55, 0.0)):
         stone_block(M, x, y, s=(0.15, 0.12, 0.08), rot=0.3 + x)
 
     # â”€â”€ green: beds, bushes, two big trees at the back, nothing taller in the lot â”€â”€
-    F.flower_patch(M, -1.6, 0.4, 6, ['fl_pink', 'fl_white'], 4, rx=0.45, ry=0.35)
-    F.flower_patch(M, 1.6, 0.9, 6, ['fl_yel', 'fl_white'], 3, rx=0.45, ry=0.35)
-    F.flower_patch(M, 0.0, -1.4, 5, ['fl_red', 'fl_yel'], 6, rx=0.45, ry=0.2)
-    F.bush(M, 1.7, 0.1, 0.14, 3, ['fl_white'])
-    F.bush(M, -1.8, -0.5, 0.14, 5, ['fl_yel'])
-    F.bush(M, 0.0, 2.2, 0.16, 7, ['fl_pink'])
-    fir(M, -1.4, 2.0, 1.25, 'pine2')
-    CK.leafy(M, 1.5, 2.0, 1.5, 4)
+    F.flower_patch(M, -1.95, 0.5, 6, ['fl_pink', 'fl_white'], 4, rx=0.45, ry=0.35)
+    F.flower_patch(M, 1.95, 1.1, 6, ['fl_yel', 'fl_white'], 3, rx=0.45, ry=0.35)
+    F.flower_patch(M, 0.0, -1.7, 5, ['fl_red', 'fl_yel'], 6, rx=0.45, ry=0.2)
+    F.bush(M, 2.05, 0.1, 0.14, 3, ['fl_white'])
+    F.bush(M, -2.15, -0.6, 0.14, 5, ['fl_yel'])
+    F.bush(M, 0.0, 2.65, 0.16, 7, ['fl_pink'])
+    fir(M, -1.7, 2.4, 1.25, 'pine2')
+    CK.leafy(M, 1.8, 2.4, 1.5, 4)

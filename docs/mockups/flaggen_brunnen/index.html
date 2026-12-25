@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8">
+<title>Flaggen und Brunnen – Auswahl</title>
+<style>
+  body{margin:0;background:#2b2e33;color:#eee;font:14px system-ui,sans-serif}
+  h1{margin:14px 18px 0;font-size:20px}
+  h2{margin:22px 18px 6px;font-size:16px;color:#f2c14e}
+  .bar{margin:8px 18px;display:flex;gap:14px;align-items:center;color:#bbb}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;padding:0 18px 18px}
+  .card{background:#3a3e45;border-radius:6px;padding:6px;text-align:center}
+  canvas{width:100%;image-rendering:pixelated;background:#8fb8d8;border-radius:4px;display:block}
+  .brunnen canvas{background:#7da56a}
+  .n{font-weight:700;color:#f2c14e}
+  .d{font-size:12px;color:#bbb;min-height:30px}
+</style>
+<h1>Wehende Flaggen und Springbrunnen – Nummer nennen genügt</h1>
+<div class="bar">
+  Emblem auf den Flaggen:
+  <label><input type="radio" name="em" value="guild" checked> Gildenfahne</label>
+  <label><input type="radio" name="em" value="avatar"> Avatar</label>
+  <label><input type="checkbox" id="calm"> schwacher Wind</label>
+</div>
+<h2>Flaggen (Stoff weht, Stange bleibt starr, Fuss am Dach befestigt)</h2>
+<div class="grid" id="flags"></div>
+<h2>Springbrunnen (Strahl mit Schwerkraft, plätschert unten ins Becken, Ringwellen)</h2>
+<div class="grid brunnen" id="founts"></div>
+<script>
+const W=96,H=96;
+const wind=()=>document.getElementById('calm').checked?0.45:1;
+const emblem=()=>document.querySelector('input[name=em]:checked').value;
+const C={pole:'#6b4a2b',poleHi:'#8a6238',red:'#b8332b',redD:'#8c241f',gold:'#e4b43c',blue:'#2f5fa8',blueD:'#234880',cream:'#efe3c2',green:'#3f8a4a',dark:'#2a2018',
+ stone:'#9a9a94',stoneD:'#74746f',stoneL:'#bdbdb5',water:'#58a8e0',waterD:'#3a82c0',waterL:'#cfeeff'};
+function px(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
+// ----- Emblem: guild banner = shield with paw, avatar = round head -----
+function drawEmblem(g,cx,cy,s,col){
+  if(emblem()==='guild'){
+    px(g,cx-s,cy-s,2*s,2*s,C.dark);px(g,cx-s+1,cy-s+1,2*s-2,2*s-2,col||C.gold);
+    px(g,cx-1,cy-s+3,2,s,C.dark);px(g,cx-s+3,cy-1,2*s-6,2,C.dark);
+  }else{
+    px(g,cx-s+1,cy-s,2*s-2,2*s,C.dark);px(g,cx-s+2,cy-s+1,2*s-4,2*s-2,'#e8c39a');
+    px(g,cx-s+2,cy-s+1,2*s-4,3,'#5a3b20');px(g,cx-2,cy,1,1,C.dark);px(g,cx+1,cy,1,1,C.dark);
+  }
+}
+// cloth = columns following a travelling wave; amp grows away from the pole
+function cloth(g,t,x0,y0,w,h,o){
+  o=o||{};const A=(o.amp||5)*wind(),sp=o.sp||2.4,k=o.k||0.2;
+  for(let i=0;i<w;i++){
+    const f=i/w, off=Math.sin(t*sp-i*k)*A*f + (o.sag||0)*f*f*8*wind()*0+ (o.droop||0)*f*f;
+    const hh=o.shape?o.shape(f,h):h, top=o.shape?(h-hh)/2:0;
+    const col=((i>>2)&1)?(o.c2||C.red):(o.c1||C.red);
+    px(g,x0+i,y0+top+off,1,hh,o.stripe&&(Math.floor(i/(w/ o.stripe))%2)?o.c2:(o.c1||C.red));
+    // shading on wave crests
+    const sh=Math.cos(t*sp-i*k);if(sh>0.5)px(g,x0+i,y0+top+off,1,Math.max(1,hh>>3),'rgba(255,255,255,.25)');
+    if(sh<-0.5)px(g,x0+i,y0+top+off+hh-2,1,2,'rgba(0,0,0,.25)');
+  }
+  return function(f,hh){return Math.sin(t*sp-f*w*k)*A*f}
+}
+function pole(g,x,y0,y1){px(g,x,y0,2,y1-y0,C.pole);px(g,x,y0,1,y1-y0,C.poleHi);px(g,x-1,y0-2,4,3,C.gold)}
+function roof(g){px(g,0,84,W,12,'#8c3b2a');for(let i=0;i<W;i+=6)px(g,i,84,5,1,'#a64c37');px(g,0,84,W,1,'#5b231a')}
+const flags=[
+ ['Klassisch','Rechteck, Welle vom Mast zum Ende',(g,t)=>{pole(g,18,14,84);const o=cloth(g,t,20,18,52,28,{c1:C.red,amp:5});const dy=Math.sin(t*3-0.5*26)*5*wind()*.5;drawEmblem(g,46,32+dy,7,C.gold)}],
+ ['Schwalbenschwanz','Rechteck mit zweigeteiltem Ende',(g,t)=>{pole(g,18,14,84);cloth(g,t,20,18,56,30,{c1:C.blue,amp:5,shape:(f,h)=>h-(f>0.85?(f-0.85)*h*3.3:0)});drawEmblem(g,42,33+Math.sin(t*3-10)*3*wind(),7,C.gold)}],
+ ['Wimpel','Dreieck, läuft spitz aus',(g,t)=>{pole(g,18,14,84);cloth(g,t,20,18,58,26,{c1:C.green,amp:6,shape:(f,h)=>Math.max(2,h*(1-f))});drawEmblem(g,32,31+Math.sin(t*3-5)*2*wind(),6,C.cream)}],
+ ['Langer Doppelstreifen','zwei lange Bänder, hängende Enden',(g,t)=>{pole(g,18,14,84);cloth(g,t,20,18,70,10,{c1:C.red,amp:7,sp:2.8,k:.16});cloth(g,t+0.7,20,30,64,10,{c1:C.gold,amp:7,sp:2.8,k:.16});drawEmblem(g,34,28+Math.sin(t*3.4-8)*3*wind(),7,C.cream)}],
+ ['Hängendes Banner','vertikal an Querstange, schwingt',(g,t)=>{px(g,14,16,68,3,C.pole);px(g,46,16,4,68,C.pole);const sw=Math.sin(t*2)*3*wind();for(let j=0;j<42;j++){const f=j/42;px(g,32+sw*f,20+j,32,1,j%14<7?C.red:C.redD)}drawEmblem(g,48+sw*.5,34,9,C.gold);for(let j=0;j<4;j++)px(g,32+sw+j*10,62+Math.sin(t*3+j)*1.5,3,5,C.gold)}],
+ ['Gezackt','Zinnen-Rand, schwingt in Wellen',(g,t)=>{pole(g,18,14,84);cloth(g,t,20,18,52,30,{c1:C.red,amp:5,shape:(f,h)=>h-((Math.floor(f*52/5)%2)&&f>.8?5:0)});drawEmblem(g,42,33+Math.sin(t*3-9)*3*wind(),7,C.gold)}],
+ ['Rundbogen-Banner','vertikal, unten spitz',(g,t)=>{px(g,14,16,68,3,C.pole);const sw=Math.sin(t*2.2)*3*wind();for(let j=0;j<50;j++){const f=j/50;const w=j<36?30:30*(1-(j-36)/14);px(g,48-w/2+sw*f,20+j,w,1,j<4?C.dark:(C.blue))}drawEmblem(g,48+sw*.5,36,9,C.gold)}],
+ ['Doppelwimpel','zwei Wimpel übereinander',(g,t)=>{pole(g,18,12,84);cloth(g,t,20,16,52,18,{c1:C.red,amp:5,shape:(f,h)=>Math.max(2,h*(1-f))});cloth(g,t+0.8,20,38,42,16,{c1:C.gold,amp:5,shape:(f,h)=>Math.max(2,h*(1-f))});drawEmblem(g,30,25+Math.sin(t*3-3)*2*wind(),5,C.cream)}],
+ ['Mit Quasten','Saum und Goldquasten am Ende',(g,t)=>{pole(g,18,14,84);cloth(g,t,20,18,52,30,{c1:C.blue,amp:5});px(g,20,18,52,0,C.gold);for(let i=0;i<4;i++){const y=22+i*7+Math.sin(t*3-26*.5)*5*wind();px(g,72,y,4,3,C.gold)}drawEmblem(g,44,33+Math.sin(t*3-10)*3*wind(),7,C.gold)}],
+ ['Wappenschild-Flagge','Flagge mit grossem Emblem, ruhig wehend',(g,t)=>{pole(g,18,14,84);cloth(g,t,20,16,54,40,{c1:C.cream,amp:4,sp:2.4,k:.4});drawEmblem(g,46,36+Math.sin(t*2.4-8)*2*wind(),11,C.red);}]
+];
+// ---------------- Fountains: particles with gravity ----------------
+function mkFountain(spec){
+  const parts=[],rip=[];let last=0;
+  return function(g,t){
+    const dt=Math.min(0.05,t-last);last=t;
+    // basin + statue
+    spec.draw(g,t);
+    for(const e of spec.emit){const n=e.rate*dt*60/2.6;for(let i=0;i<n+(Math.random()<n%1?1:0);i++){
+      const a=e.ang+(Math.random()-.5)*e.spread;parts.push({x:e.x,y:e.y,vx:Math.sin(a)*e.v*(0.8+Math.random()*.4),vy:-Math.cos(a)*e.v*(0.9+Math.random()*.2),land:e.land})}}
+    for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.vy+=70*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+      if(p.y>=p.land&&p.vy>0){rip.push({x:p.x,y:p.land,r:0,life:1});if(Math.random()<.5)parts.push({x:p.x,y:p.land,vx:(Math.random()-.5)*14,vy:-14*Math.random(),land:p.land+1,small:1});parts.splice(i,1);continue}
+      {const z=p.small?1:2;px(g,p.x,p.y,z,z+(p.vy<-20?1:0),p.vy<0?C.waterL:C.water);if(!p.small)px(g,p.x,p.y+z,1,1,C.waterD)}}
+    for(let i=rip.length-1;i>=0;i--){const r=rip[i];r.r+=dt*14;r.life-=dt*1.6;if(r.life<=0){rip.splice(i,1);continue}
+      g.fillStyle='rgba(220,245,255,'+r.life*.8+')';for(let a=0;a<14;a++){const an=a/14*6.283;g.fillRect(Math.round(r.x+Math.cos(an)*r.r),Math.round(r.y+Math.sin(an)*r.r*.35),1,1)}}
+    if(parts.length>600)parts.splice(0,100);
+  }
+}
+function basin(g,cx,y,rw,rh,col){px(g,cx-rw,y,2*rw,rh,C.stoneD);px(g,cx-rw+2,y-2,2*rw-4,3,C.stoneL);px(g,cx-rw+4,y-1,2*rw-8,3,col||C.waterD)}
+function pillar(g,cx,y0,y1,w){px(g,cx-w/2,y0,w,y1-y0,C.stone);px(g,cx-w/2,y0,1,y1-y0,C.stoneL);px(g,cx+w/2-1,y0,1,y1-y0,C.stoneD)}
+const founts=[
+ ['Einfach','ein Strahl, rundes Becken',{draw:g=>{basin(g,48,76,34,12);pillar(g,48,66,76,6)},emit:[{x:48,y:66,ang:0,spread:.18,v:55,rate:12,land:76}]}],
+ ['Zwei Schalen','Etagenbrunnen, Wasser läuft über',{draw:g=>{basin(g,48,80,36,10);pillar(g,48,56,80,6);basin(g,48,58,16,5,C.water);},emit:[{x:48,y:44,ang:0,spread:.15,v:50,rate:10,land:57},{x:33,y:58,ang:-1.2,spread:.3,v:12,rate:5,land:79},{x:63,y:58,ang:1.2,spread:.3,v:12,rate:5,land:79}]}],
+ ['Drei Bögen','Strahl mittig und zwei seitliche Bögen',{draw:g=>{basin(g,48,78,38,12);pillar(g,48,64,78,8);px(g,36,70,6,8,C.stone);px(g,54,70,6,8,C.stone)},emit:[{x:48,y:62,ang:0,spread:.12,v:60,rate:10,land:78},{x:36,y:70,ang:-.7,spread:.15,v:40,rate:6,land:78},{x:60,y:70,ang:.7,spread:.15,v:40,rate:6,land:78}]}],
+ ['Vier Speier','vier Wasserspeier im Kranz',{draw:g=>{basin(g,48,78,36,12);pillar(g,48,60,78,10);for(const s of[-1,1]){px(g,48+s*7,64,4,4,C.stoneD)}},emit:[{x:41,y:66,ang:-1.1,spread:.2,v:32,rate:6,land:78},{x:57,y:66,ang:1.1,spread:.2,v:32,rate:6,land:78},{x:46,y:62,ang:-.5,spread:.2,v:40,rate:5,land:78},{x:52,y:62,ang:.5,spread:.2,v:40,rate:5,land:78}]}],
+ ['Mit Fisch','Fischfigur speit nach oben',{draw:g=>{basin(g,48,78,34,12);pillar(g,48,62,78,6);px(g,43,58,10,6,C.gold);px(g,52,56,4,3,C.gold);px(g,41,60,3,3,C.gold);px(g,50,59,1,1,C.dark)},emit:[{x:54,y:55,ang:.3,spread:.2,v:42,rate:9,land:78}]}],
+ ['Glocke','Wasser fällt als Vorhang vom Schirm',{draw:g=>{basin(g,48,80,36,10);pillar(g,48,58,80,5);px(g,30,52,36,5,C.stoneL);px(g,34,48,28,5,C.stone)},emit:[{x:31,y:57,ang:-.35,spread:.1,v:8,rate:10,land:79},{x:65,y:57,ang:.35,spread:.1,v:8,rate:10,land:79},{x:40,y:57,ang:-.15,spread:.1,v:6,rate:6,land:79},{x:56,y:57,ang:.15,spread:.1,v:6,rate:6,land:79},{x:48,y:46,ang:0,spread:.1,v:25,rate:5,land:52}]}],
+ ['Löwenkopf','Wandbrunnen, Strahl aus dem Maul',{draw:g=>{px(g,20,30,56,50,C.stone);px(g,20,30,56,3,C.stoneL);px(g,38,40,20,16,C.gold);px(g,42,52,12,4,C.dark);basin(g,48,82,34,10)},emit:[{x:48,y:54,ang:.0,spread:.1,v:10,rate:12,land:81}]}],
+ ['Düsenkranz','viele kleine Strahlen im Kreis',{draw:g=>{basin(g,48,78,38,12);px(g,40,70,16,6,C.stone)},emit:[...[-1.2,-.6,0,.6,1.2].map(a=>({x:48+Math.sin(a)*5,y:68,ang:a,spread:.1,v:38,rate:4,land:78}))]}],
+ ['Rinne','Wandrinne läuft in Becken',{draw:g=>{px(g,16,26,64,6,C.stone);px(g,16,32,64,2,C.stoneD);basin(g,48,82,34,10);for(let i=0;i<4;i++)px(g,24+i*16,32,6,4,C.stoneD)},emit:[24,40,56,72].map(x=>({x:x+3,y:36,ang:0,spread:.05,v:4,rate:6,land:81}))}],
+ ['Kaskade','drei Stufen, plätschert herab',{draw:g=>{px(g,56,32,26,12,C.stone);px(g,36,50,30,12,C.stone);px(g,16,68,34,12,C.stone);px(g,56,32,26,2,C.stoneL);px(g,36,50,30,2,C.stoneL);px(g,16,68,34,2,C.stoneL);basin(g,40,86,34,8)},emit:[{x:56,y:34,ang:-1.4,spread:.2,v:10,rate:8,land:50},{x:38,y:52,ang:-1.4,spread:.2,v:10,rate:8,land:68},{x:22,y:70,ang:-1.4,spread:.2,v:10,rate:8,land:84}]}]
+];
+function mount(id,list,fnMaker){
+  const root=document.getElementById(id);
+  list.forEach((e,i)=>{
+    const d=document.createElement('div');d.className='card';
+    d.innerHTML='<canvas width="'+W+'" height="'+H+'"></canvas><div><span class="n">'+(i+1)+'</span> '+e[0]+'</div><div class="d">'+e[1]+'</div>';
+    root.appendChild(d);const g=d.querySelector('canvas').getContext('2d');const f=fnMaker(e[2]);
+    e.run=t=>{g.clearRect(0,0,W,H);if(id==='flags')roof(g);f(g,t)};
+  });
+}
+mount('flags',flags,f=>f);
+mount('founts',founts,s=>mkFountain(s));
+function loop(ms){const t=ms/1000;flags.forEach(e=>e.run(t));founts.forEach(e=>e.run(t));requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>

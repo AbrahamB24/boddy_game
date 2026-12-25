@@ -46,9 +46,11 @@ def to_entrance(M, W, H, face, k, start, seed=3):
 
 
 def flag(M, x, y, z0, h=0.5, w=0.28, mat='banner'):
+    """The standard flag (user 2026-12-23, flag 1): pole still, cloth waves (flip-book), guild emblem placeholder."""
+    import flag_fountain_kit as FK
     F.beam((x, y, z0), (x, y, z0 + h), 0.02, M['timber'])
-    with F.anim(f'flag_{x:.2f}_{y:.2f}', 'sway', pivot=(x, y, z0 + h), amp=0.3, period=2.4):
-        F.rbox((x + w / 2, y, z0 + h - 0.09), (w, 0.012, 0.16), (0, 0, 0), M[mat], bevel=0.002)
+    F.ellipsoid(x, y, z0 + h + 0.02, 0.025, 0.025, 0.03, M['gold'], seg=8, rings=6)
+    FK.wave_flag(M, f'flag_{x:.2f}_{y:.2f}', x, y, z0 + h - 0.02, L=0.46, h=0.28, mat=mat)
 
 
 def posts(M, x0, x1, y0, y1, z0, z1, t=0.05, mid_x=(), mid_y=()):

@@ -10,6 +10,8 @@ import '../creatures/services/creatures_controller.dart';
 import '../social/services/friends_service.dart';
 import '../social/widgets/social_kit.dart';
 import 'avatar_service.dart';
+import 'hero_creator_screen.dart';
+import 'hero_look.dart';
 import 'player_portrait.dart';
 
 /// Choose the picture other players see next to your name: any stage of any
@@ -201,17 +203,52 @@ class _PortraitPickerScreenState extends State<PortraitPickerScreen> {
     );
   }
 
-  Widget _grid(List<PortraitRef> seen) {
-    if (seen.isEmpty) {
-      return Center(
-        child: Text(
-          _loaded
-              ? 'Catch a monster and it shows up here.'
-              : '…',
-          style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
+  /// The first tile: your own little voxel figure, built in the creator.
+  Widget _heroTile() {
+    final mine = _picked?.hero;
+    return Pressable(
+      onTap: () async {
+        final look = await pushMenu<HeroLook>(
+          context,
+          HeroCreatorScreen(start: mine),
+        );
+        if (look != null && mounted) {
+          setState(() {
+            _picked = PortraitRef.hero(look);
+            _note = '';
+          });
+        }
+      },
+      child: Container(
+        decoration: raisedTile(lit: mine != null),
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 3),
+        child: Column(
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) => HeroView(
+                  look: mine ?? HeroLook.wizard(),
+                  size: box.biggest.shortestSide,
+                ),
+              ),
+            ),
+            Text(
+              mine == null ? 'Create hero' : 'Edit hero',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: UiPalette.text,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ],
         ),
-      );
-    }
+      ),
+    );
+  }
+
+  Widget _grid(List<PortraitRef> seen) {
     return GridView.builder(
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 92,
@@ -219,9 +256,10 @@ class _PortraitPickerScreenState extends State<PortraitPickerScreen> {
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
       ),
-      itemCount: seen.length,
+      itemCount: seen.length + 1,
       itemBuilder: (context, i) {
-        final r = seen[i];
+        if (i == 0) return _heroTile();
+        final r = seen[i - 1];
         final on = _picked == r;
         return Pressable(
           onTap: () => setState(() {

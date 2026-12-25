@@ -51,7 +51,6 @@ const Set<String> kBundledBuildingArt = {
   'trading_post',
   'hatchery',
   'fish_shop',
-  'butcher_shop',
   'small_house_r1',
   'small_house_r2',
   'small_house_r3',
@@ -70,9 +69,6 @@ const Set<String> kBundledBuildingArt = {
   'fish_shop_r1',
   'fish_shop_r2',
   'fish_shop_r3',
-  'butcher_shop_r1',
-  'butcher_shop_r2',
-  'butcher_shop_r3',
   'storehouse_r1',
   'storehouse_r2',
   'storehouse_r3',
@@ -94,10 +90,6 @@ const Set<String> kBundledBuildingArt = {
   'builder_camp_r1',
   'builder_camp_r2',
   'builder_camp_r3',
-  'combat_school',
-  'combat_school_r1',
-  'combat_school_r2',
-  'combat_school_r3',
   'trading_post_r1',
   'trading_post_r2',
   'trading_post_r3',
@@ -108,6 +100,9 @@ const Set<String> kBundledBuildingArt = {
   'guild_hall_r1',
   'guild_hall_r2',
   'guild_hall_r3',
+  'building_plot_r1',
+  'building_plot_r2',
+  'building_plot_r3',
 };
 
 /// The three placement numbers to use for [def]: the ones the RENDERER

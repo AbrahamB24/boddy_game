@@ -434,9 +434,9 @@ void main() {
           ctrl.storageRoomPosted(ctrl.buildings.first, 'wood'),
           greaterThan(0),
         );
-        // And a resource this store does not hold gets nothing, even though the
+        // And a resource this store does not hold (ore) gets nothing, even though the
         // post's fallback dial would happily produce a number.
-        expect(ctrl.storageRoomPosted(ctrl.buildings.first, 'clay'), 0);
+        expect(ctrl.storageRoomPosted(ctrl.buildings.first, 'ore'), 0);
       });
     });
 

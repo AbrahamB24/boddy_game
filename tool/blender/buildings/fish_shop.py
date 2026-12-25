@@ -388,7 +388,7 @@ def build():
     M["fish_olt"] = F.plain("fish_olt", "#f2c07a", rough=0.5, bump=0.05, vary=0.08)
 
     pond(M)
-    ripples(M)
+    pass  # ripple streaks removed (user review 2026-12-23)
 
     # ── land ────────────────────────────────────────────────────────────────────
 
@@ -445,7 +445,7 @@ def build():
         F.barrel(M, 0.8, 0.66, r=0.1, h=0.24)
         basket(M, 1.42, 0.55)
         basket(M, 1.72, 0.52, r=0.07, h=0.08)
-        basket(M, 1.66, 1.1, r=0.085, h=0.11, fish=False)
+        basket(M, 1.66, 1.1, r=0.085, h=0.11, fish=True)
         F.bush(M, -1.8, 1.8, 0.14, 3, ['fl_white'])
         F.bush(M, 0.3, 1.78, 0.12, 4, ['fl_yel'])
 

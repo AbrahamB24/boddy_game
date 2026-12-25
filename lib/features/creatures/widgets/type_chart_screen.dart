@@ -109,11 +109,14 @@ class _TypeChartScreenState extends State<TypeChartScreen> {
           const SizedBox(height: 10),
         ],
         Expanded(
-          child: Row(
+          child: LayoutBuilder(
+            builder: (context, c) => Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // The ring scales to fit, so on a narrow phone it gives up the
+              // width the words need (UI pass 2026-12-24).
               SizedBox(
-                width: 392,
+                width: (c.maxWidth * 0.5).clamp(250.0, 392.0),
                 child: zoneBox(
                   padding: const EdgeInsets.all(6),
                   child: _Ring(
@@ -131,6 +134,7 @@ class _TypeChartScreenState extends State<TypeChartScreen> {
                 ),
               ),
             ],
+          ),
           ),
         ),
       ],

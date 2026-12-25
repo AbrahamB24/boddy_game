@@ -121,14 +121,14 @@ def head_bits(b, hx, hz, k, tilt=.05, bk=.2, bz=.14, ey=.125, ex=.25):
 D0 = dict(bx=-.10, bz=.27, brx=.26, bry=.31, brz=.26, hx=0.0, hz=.66, hrx=.27, hry=.31, hrz=.25, fk=1.0, ear_y=.20, ear_z=.88, ear_h=1.0, ear_o=1.0,
           wx=-.04, wy=.29, wz=.30, wl=.22, wdz=-.5, fx=.06, fy=.12, fs=1.4,
           tx=-.32, tz=.22, tn=5, tln=.55, tsp=.30, tw=.085, tdr=.12, tup=0.0, tvz=.15)
-DG = dict(big=1.12, blen=1.0, tox=-.24, toz=.50, trx=.44, try_=.21, trz=.19, hqx=-.44, hqz=.47, hqrx=.26, hqry=.19, hqrz=.17, cx=.14, cz=.55, crx=.20, cry=.20, crz=.22,
+DG = dict(big=1.12, blen=1.15, tox=-.24, toz=.50, trx=.44, try_=.21, trz=.19, hqx=-.44, hqz=.47, hqrx=.26, hqry=.19, hqrz=.17, cx=.14, cz=.55, crx=.20, cry=.20, crz=.22,
           lfx=.20, lfy=.13, lhx=-.52, lhy=.16, lh=1.4, lfs=1.4, lft=1.0, lht=1.0,
-          hx=.31, hz=.93, hk=1.15, hw=1.0, hh=1.0, hl=1.0, lot_dx=-.01, lot_dz=.26, lot_k=1.15, crest_dx=-.02, crest_dz=.23, crest_k=1.6, ear_k=1.0, ear_up=1.0,
-          wsx=.02, wsy=.20, wsz=.68, wax=-.05, way=.40, waz=.22, wda_x=-.8, wda_z=-.7, wdb_x=-.45, wdb_y=.6, wdb_z=-.85, wl1=.50, wl2=.32, ww1=.055, ww2=.05, wnx=.6, wny=.6, wnz=.4, wn1=8, w_back=1.0,
+          hx=.31, hz=.93, hk=1.0, hw=.92, hh=1.0, hl=1.0, lot_dx=-.01, lot_dz=.26, lot_k=1.15, crest_dx=-.02, crest_dz=.23, crest_k=1.6, ear_k=1.0, ear_up=1.0,
+          wsx=.02, wsy=.20, wsz=.68, wax=-.05, way=.40, waz=.22, wda_x=-.9, wda_z=-.45, wdb_x=-.25, wdb_y=.55, wdb_z=-.9, wl1=.50, wl2=.32, ww1=.07, ww2=.062, wnx=.7, wny=.7, wnz=.15, wn1=8, w_back=1.0,
           fl=1.15, fe=1.5, fz=.12, fyy=0.0, sl=1.0, se=1.0,
           tx=-.66, tz=.50, tn=7, tln=.9, tsp=.22, tw=.04, tdr=.9, tup=0.0, tvz=.15,
           ak=1.0, ay=1.4, az=0.0, ax=0.0, scl=1.0)
-D2 = dict(DG, big=1.25, hx=.34, hz=1.05, hk=1.2, lot_k=1.25, crest_k=2.0, way=.60, waz=.35, wdb_y=.7, wdb_z=-.85, wl1=.62, wl2=.38, wn1=9, fl=1.3, tx=-.70, tz=.62, tn=8, tln=1.1, tsp=.26, tw=.045, tdr=1.0, ak=1.15)
+D2 = dict(DG, big=1.25, hx=.34, hz=1.05, hk=1.05, lot_k=1.25, crest_k=2.0, way=.60, waz=.35, wdb_y=.6, wdb_z=-.9, wl1=.62, wl2=.38, wn1=9, fl=1.3, tx=-.70, tz=.62, tn=8, tln=1.1, tsp=.26, tw=.045, tdr=1.0, ak=1.15)
 DEF = {0: D0, 1: DG, 2: D2}
 CF = dict(D0)
 
@@ -185,10 +185,13 @@ def griffin_body(b, mane=True):
     E(tox, 0, g('toz') * big / 1.0 if False else g('toz') * big, g('trx') * bl, g('try_') * big, g('trz') * big, 'body')             # torso
     E(g('hqx') * bl, 0, g('hqz') * big, g('hqrx') * bl, g('hqry') * big, g('hqrz') * big, 'body')             # hind quarters
     E(cx, 0, g('cz') * big, g('crx'), g('cry') * big, g('crz') * big, 'body')              # chest/shoulder
+    E(cx - .06, 0, (g('cz') + .07) * big, g('crx') * .85, g('cry') * big * .92, g('crz') * big * .8, 'body')              # raised shoulder / withers
+    for sg in (-1, 1):                                                                                         # round haunch (thigh) on each side of the hind quarters
+        E(g('hqx') * bl + .02, sg * g('hqry') * big * .95, (g('hqz') - .03) * big, g('hqrx') * bl * .78, g('hqry') * big * .62, g('hqrz') * big * 1.05, 'body')
     xf = max(cx + .09, tox + g('trx') * bl - .09)
     E(xf, 0, (g('cz') - .06) * big, .17, g('cry') * big * .85, g('crz') * big * .95, 'belly')           # cream chest
     E(tox + .08 * bl, 0, g('toz') * big - .05 * big, g('trx') * .86 * bl, g('try_') * big * .76, g('trz') * big * .63, 'belly2')           # cream underside
-    cream_scallops(b, xf + .12, (g('cz') + .08) * big, 4, .14, .06 * big)
+    chest_scales(b, (xf, 0, (g('cz') - .06) * big), (.17, g('cry') * big * .85, g('crz') * big * .95))
     dx = cx - .14
     dzz = (g('cz') - .43) * big
     for i in range(2):                                          # leafy V collar on the chest, outer edge only
@@ -200,25 +203,53 @@ def griffin_body(b, mane=True):
                 leaf(b, (.12 + dx, .10 + .03 * i, .56 * big - .045 * i + dzz), (.3, .9, -.3), .12, .045, sg, ('leaf', 'leaf', 'leaf2'), V((0, 0, 1)))
 
 
-def flank_scales(b):
-    """Feather scales over the torso/hind quarters (sheet: layered olive scallops, light-green accents)."""
+def surf_scale(b, c, r, u, pref, L, w, m, th=.012, inset=0.0):
+    """One flat feather scale lying on the ellipsoid (centre c, radii r) at unit direction u, pointing along pref projected onto the surface (single shell)."""
+    u = V(u).normalized()
+    p = V((c[0] + r[0] * u.x, c[1] + r[1] * u.y, c[2] + r[2] * u.z))
+    n = V((u.x / r[0], u.y / r[1], u.z / r[2])).normalized()
+    d = V(pref) - n * V(pref).dot(n)
+    if d.length < 1e-4:
+        return
+    d = d.normalized()
+    eul = mr.basis_euler(d, n)
+    q = p + d * L * .42 + n * (th * .6 - inset)
+    E_lo(b, q.x, q.y, q.z, L * .55, w, th, m, eul)
+
+
+def chest_scales(b, c, r):
+    """Overlapping cream breast feathers in staggered rows (sheet: scalloped cream breast)."""
+    k = g('scl')
+    if k <= 0:
+        return
+    tones = ('belly', 'belly2', 'belly', 'disc2')
+    rows = 7
+    for ri in range(rows):
+        el = math.radians(40 - ri * 14)
+        nc = 7 if ri % 2 == 0 else 6
+        for ci in range(nc):
+            az = math.radians((ci - (nc - 1) / 2) * 20)
+            u = (math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el))
+            surf_scale(b, c, r, u, (0, 0, -1), .10 * k, .042, tones[(ri + ci) % 4], th=.018)
+
+
+def body_feathers(b):
+    """Flat overlapping body feathers (one shell each) in rows over torso, shoulder and hind quarters (sheet: layered olive scallops, light accents)."""
     k = g('scl')
     if k <= 0:
         return
     big, bl = g('big'), g('blen')
-    b.grp = 'body'
-    for (cx_, cz_, rx, ry, rz, nx) in ((g('tox') * bl, g('toz') * big, g('trx') * bl, g('try_') * big, g('trz') * big, 10), (g('hqx') * bl, g('hqz') * big, g('hqrx') * bl, g('hqry') * big, g('hqrz') * big, 5)):
+    tones = ('body', 'head', 'wing', 'leaf')
+    parts = ((g('tox') * bl, g('toz') * big, g('trx') * bl, g('try_') * big, g('trz') * big, 13, 1.0),
+             (g('hqx') * bl, g('hqz') * big, g('hqrx') * bl, g('hqry') * big, g('hqrz') * big, 5, .9))
+    for pi, (cx_, cz_, rx, ry, rz, nx, amax) in enumerate(parts):
         for ix in range(nx):
-            s_ = -.8 + 1.6 * ix / (nx - 1)
-            q = math.sqrt(1 - s_ * s_)
-            for ia in range(6):
-                ang = math.radians(20 + 22 * ia)
+            s_ = -.82 + 1.64 * ix / (nx - 1)
+            for ia in range(7):
+                ang = math.radians(15 + 20 * ia + (10 if ix % 2 else 0))
                 for sg in (-1, 1):
-                    p = V((cx_ + rx * s_ + .012 * (ia % 2), sg * ry * q * math.sin(ang) * 1.0, cz_ + rz * q * math.cos(ang)))
-                    n = V((s_ / rx, sg * q * math.sin(ang) / ry, q * math.cos(ang) / rz)).normalized()
-                    d = (V((-.9, 0, -.45)) + n * .5).normalized()
-                    m = ('wing', 'head', 'leaf')[(ix * 2 + ia + (1 if sg > 0 else 0)) % 3]
-                    b.gfeather2(p, d, .085 * k, .038 * k, (m, m, m), n, (.5, .78))
+                    u = (s_, sg * math.sqrt(max(.02, 1 - s_ * s_)) * math.sin(ang), math.sqrt(max(.02, 1 - s_ * s_)) * math.cos(ang))
+                    surf_scale(b, (cx_, 0, cz_), (rx, ry, rz), u, (-1.0, 0, -.35), .105 * k, .046, tones[(ix * 3 + ia * 2 + (1 if sg > 0 else 0)) % 4], th=.02)
 
 
 def griffin_legs(b):
@@ -228,15 +259,18 @@ def griffin_legs(b):
         sd = 'p' if sg > 0 else 'n'
         b.grp = 'leg_f' + sd
         fx, fy = g('lfx'), g('lfy')
-        E(fx, sg * fy, .22 * big * lh, .075 * g('lft'), .07 * g('lft'), .17 * big * lh, 'body')            # front: feathered owl leg
-        L((fx, sg * (fy - .01), .14 * big * lh), (fx + .03, sg * (fy - .01), .04), .05, .04, 'foot', seg=6)
-        foot(b, fx + .05, sg * fy, g('lfs'))
+        E(fx, sg * fy, .32 * big * lh, .10 * g('lft'), .09 * g('lft'), .17 * big * lh, 'body')                      # front: strong feathered upper leg
+        E(fx + .01, sg * fy, .20 * big * lh, .075 * g('lft'), .07 * g('lft'), .09 * big * lh, 'body')
+        L((fx, sg * (fy - .005), .15 * big * lh), (fx + .035, sg * (fy - .005), .045), .075, .055, 'foot', seg=7)   # brown lower leg
+        foot(b, fx + .06, sg * fy, g('lfs') * 1.2)
         b.grp = 'leg_h' + sd
         hx, hy = g('lhx'), g('lhy')
-        E(hx, sg * hy, .22 * big * lh, .11 * g('lht'), .085 * g('lht'), .17 * big * lh, 'body')           # hind: thigh + shin
-        L((hx + .02, sg * hy, .14 * big * lh), (hx + .04, sg * hy, .04), .05, .04, 'foot', seg=6)
-        foot(b, hx + .07, sg * hy, g('lfs'))
-
+        E(hx + .03, sg * hy, .36 * big * lh, .16 * g('lht'), .125 * g('lht'), .17 * big * lh, 'body', (0, -.35, 0))                 # hind: real thigh, leaning forward
+        kx = hx - .13
+        E(kx + .02, sg * hy, .20 * big * lh, .085 * g('lht'), .08 * g('lht'), .09 * big * lh, 'body')                              # knee feathers
+        L((hx + .01, sg * hy, .33 * big * lh), (kx, sg * hy, .20 * big * lh), .12, .085, 'body', seg=8)                            # thigh to the knee (backwards)
+        L((kx, sg * hy, .20 * big * lh), (hx + .10, sg * hy, .05), .085, .052, 'foot', seg=8)                                     # brown lower leg, curved forward
+        foot(b, hx + .12, sg * hy, g('lfs') * 1.35)
 
 def owl_head(b, brow_leaf=True):
     E = b.E
@@ -347,13 +381,26 @@ def wing_backing(b):
 
 
 def tail_g(b):
-    tail_fan(b, (g('tx'), 0, g('tz') * g('big') / g('big')), int(g('tn')), g('tln'), g('tsp'), g('tw'), ('wing', 'teal', 'teal2'), g('tdr'), g('tvz'))
+    """Tail = broad feathered base + two layers of long single feathers (olive at the root, light green, teal tips) with quills, drooping low."""
+    b.grp = 'tail'
+    root = V((g('tx'), 0, g('tz')))
+    b.E(root.x + .06, 0, root.z - .01, .14, .11, .075, 'body')
+    n, ln, sp, dr, vz = int(g('tn')), g('tln'), g('tsp'), g('tdr'), g('tvz')
+    for layer in range(2):
+        m = n - layer
+        for i in range(m):
+            u = (i - (m - 1) / 2) / max(1, (m - 1) / 2)
+            d = V((-1, u * sp, -.25 * dr - vz * abs(u) + .05 * layer))
+            mats = ('wing', 'leaf', 'teal') if (i + layer) % 2 == 0 else ('wing', 'wing', 'teal2')
+            L = ln * (1 - .12 * abs(u)) * (1 - .12 * layer)
+            pfeather(b, root + V((0, u * .03, .015 * layer)), d, L, .05 - .008 * layer, mats, V((0, 0, 1)), 'teal_e')
+
 
 
 def stage1(b):
     big = g('big')
     griffin_body(b)
-    flank_scales(b)
+    body_feathers(b)
     griffin_legs(b)
     owl_head(b)
     hx, hz = g('hx'), g('hz')
@@ -375,7 +422,7 @@ def stage1(b):
 def stage2(b):
     big = g('big')
     griffin_body(b)
-    flank_scales(b)
+    body_feathers(b)
     griffin_legs(b)
     owl_head(b)
     hx, hz = g('hx'), g('hz')

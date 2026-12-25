@@ -138,8 +138,7 @@ def nave(M):
         T.dormer(M, xm - d, a, zd, 'w', oe=0.17)
     F.chimney(M, CHIMNEY[0], CHIMNEY[1], ridge - 0.5, 0.6)
     F.chimney(M, CHIMNEY[0], 1.8, ridge - 0.5, 0.6)                 # the second chimney
-    with F.anim('flag_nave', 'sway', pivot=(xm, 0.8, ridge + 0.05), amp=0.06, period=3.4):
-        cross_flag(M, xm, 0.8, ridge + 0.05, 0.9, 0.3)
+    cross_flag(M, xm, 0.8, ridge + 0.05, 0.9, 0.3, name='flag_nave')
     return ridge
 
 
@@ -452,7 +451,7 @@ def garden(M):
     M['fl_purple'] = plain('fl_purple', '#8a55c8', rough=0.6, bump=0.0, vary=0.1)
     wx, wy = 1.1, -0.2
     cyl(wx, wy, G, 0.4, 0.4, 0.02, M['cobble'], seg=20)
-    well(M, wx, wy)
+    well(M, wx, wy, name="well")
     well_extras(M, wx, wy)
     # flagstones: a ring round the well, a walk along the nave wall, a landing in front of the arcade
     ring = [(wx + 0.19 * i, wy + 0.19 * j) for i in range(-4, 5) for j in range(-4, 5)
@@ -507,8 +506,7 @@ def build():
     gate_arch(M)
     court_ivy(M)
     fx, fy, fz = WX1 - 0.3, (WY0 + WY1) / 2, ridge_w + 0.05
-    with F.anim('flag_wing', 'sway', pivot=(fx, fy, fz), amp=0.06, period=3.2):
-        cross_flag(M, fx, fy, fz, 0.9, 0.3)
+    cross_flag(M, fx, fy, fz, 0.9, 0.3, name='flag_wing')
     F.road_apron(M, W, H, *ENTRANCE, depth=0.11)
     for tx, ty, kind in ((-2.85, -2.4, 'conifer'), (2.9, -2.45, 'broadleaf'),
                          (2.85, 2.35, 'conifer')):

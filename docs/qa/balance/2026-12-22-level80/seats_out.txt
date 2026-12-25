@@ -1,0 +1,63 @@
+## Plätze je Kurve an Level 1/5/10/20/30/40/50/60/70/80
+frueh   L1:1 L2:2 L3:3 L5:4 L10:6 L20:9 L30:11 L40:13 L50:15 L60:17 L70:19 L80:20
+gleich  L1:1 L2:1 L3:1 L5:2 L10:3 L20:6 L30:8 L40:10 L50:13 L60:15 L70:18 L80:20
+spaet   L1:1 L2:1 L3:1 L5:1 L10:2 L20:4 L30:6 L40:8 L50:11 L60:14 L70:17 L80:20
+
+## Ära I: Plätze gesamt vs. Monster (aktiver Spieler, 5–8 Fänge/Tag + Zucht)
+Stand            | heute | Var. A (Builder/Scout früh) | Var. B (Builder/Scout gleich) | Monster (gerechnet)
+Tag 3 (~45 % L)   |    32 |                          27 |                            24 | 15–22
+Tag 5 (~70 % L)   |    43 |                          38 |                            33 | 25–32
+Tag 7 (Endstand)  |    62 |                          45 |                            40 | 33–45
+
+## Effekt-Leitern am Ära-Ende (Level 10/20/…/80), erstes Level je Schritt
+Effekt           Ä1  Ä2  Ä3  Ä4  Ä5  Ä6  Ä7  Ä8
+buildSlots_camp    2   2   3   3   3   4   4   4
+queueSlots_camp    1   2   2   3   3   3   4   4
+healSlots          4   5   6   7   7   8   9   9
+healQueue          3   5   6   6   7   8   8   9
+trainSlots         3   4   4   5   6   6   7   8
+trainQueue         2   3   4   5   5   6   6   7
+craftSlots         2   4   4   5   6   6   7   8
+craftQueue         4   5   6   7   7   8   9   9
+breeding           3   4   4   5   6   6   7   8
+hatching           2   3   4   5   5   6   7   8
+expeditionSlots    3   4   4   5   5   6   6   6
+huntOptions        3   4   4   4   4   4   4   4
+caravanSlots       2   3   4   4   5   5   6   6
+smallHouse         4   6   8  10  12  14  16  18
+largeHouse        32  36  40  44  48  52  56  60
+penA              31  40  46  55  61  70  76  85
+penB              43  55  63  75  83  95 103 115
+
+## Kleiner Holzfäller: Kosten (Holz), Bauzeit, Grundrate, Lager (Lagerhaus) — alt (durchgehend) vs. neu
+Lv | Holz alt (1,35^(L-1)) | Holz neu | Bauzeit alt | Bauzeit neu | Grundrate alt | neu | Lager alt | neu
+1 | 1.20e+2 | 120 | 1.0 min | 1.0 min | 4.00e+0 | 4/h | 5.00e+2 | 500
+5 | 3.99e+2 | 399 | 35.0 min | 35.0 min | 1.14e+1 | 11/h | 1.22e+3 | 1221
+10 | 1.79e+3 | 1787 | 11.0 h | 11.0 h | 4.24e+1 | 42/h | 3.73e+3 | 3725
+11 | 2.41e+3 | 168 | 19.8 h | 7.5 min | 5.51e+1 | 44/h | 4.66e+3 | 3878
+15 | 8.01e+3 | 558 | 8.7 d | 43.7 min | 1.57e+2 | 54/h | 1.14e+4 | 4554
+20 | 3.59e+4 | 2502 | 163.9 d | 13.8 h | 5.85e+2 | 68/h | 3.47e+4 | 5567
+21 | 4.85e+4 | 235 | 295.1 d | 9.4 min | 7.60e+2 | 71/h | 4.34e+4 | 5795
+30 | 7.23e+5 | 3500 | 58535.4 d | 17.2 h | 8.06e+3 | 109/h | 3.23e+5 | 8318
+40 | 1.45e+7 | 4900 | 20899887.7 d | 21.5 h | 1.11e+5 | 175/h | 3.01e+6 | 12430
+50 | 2.92e+8 | 6866 | 7462236401.5 d | 1.1 d | 1.53e+6 | 281/h | 2.80e+7 | 18574
+60 | 5.87e+9 | 9606 | 2664367050889.1 d | 1.4 d | 2.11e+7 | 450/h | 2.61e+8 | 27756
+70 | 1.18e+11 | 13464 | 951303523489630.9 d | 1.8 d | 2.91e+8 | 721/h | 2.43e+9 | 41475
+80 | 2.37e+12 | 18841 | 339659805319166272.0 d | 2.2 d | 4.01e+9 | 1157/h | 2.26e+10 | 61976
+
+## Weitere Faktoren bei Level 80 (alt → neu)
+Hausgold Klein 0,25×1,12   1.93e+3 → 2.89  (L10: 0.69)
+Hausgold Gross 0,25×1,1    4.66e+2 → 1.96  (L10: 0.59)
+Arbeiter-Bonus ×1,05       4.72e+1 → 2.87  (L10: 1.55)
+Arbeits-XP 10×1,05         4.72e+2 → 28.69  (L10: 15.51)
+Goldlager 2000×1,25        9.06e+10 → 247905.57  (L10: 14901.16)
+
+## Ära-Ende: Plätze (typische Siedlung, Level = 70 % der Kappe bzw. Kappe) vs. Monster-Nachschub (gerechnet)
+Ä1 (Kappe L10) | Plätze 70 %: 41 | Plätze voll: 51 | Monster kumuliert: ~51 | Grosse Häuser nötig (L70 %): 3
+Ä2 (Kappe L20) | Plätze 70 %: 113 | Plätze voll: 152 | Monster kumuliert: ~118 | Grosse Häuser nötig (L70 %): 4
+Ä3 (Kappe L30) | Plätze 70 %: 152 | Plätze voll: 196 | Monster kumuliert: ~191 | Grosse Häuser nötig (L70 %): 5
+Ä4 (Kappe L40) | Plätze 70 %: 184 | Plätze voll: 240 | Monster kumuliert: ~265 | Grosse Häuser nötig (L70 %): 7
+Ä5 (Kappe L50) | Plätze 70 %: 218 | Plätze voll: 296 | Monster kumuliert: ~345 | Grosse Häuser nötig (L70 %): 8
+Ä6 (Kappe L60) | Plätze 70 %: 262 | Plätze voll: 345 | Monster kumuliert: ~426 | Grosse Häuser nötig (L70 %): 9
+Ä7 (Kappe L70) | Plätze 70 %: 291 | Plätze voll: 401 | Monster kumuliert: ~506 | Grosse Häuser nötig (L70 %): 11
+Ä8 (Kappe L80) | Plätze 70 %: 318 | Plätze voll: 440 | Monster kumuliert: ~594 | Grosse Häuser nötig (L70 %): 12

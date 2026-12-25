@@ -240,17 +240,49 @@ void main() {
       expect(effectiveHuntSteps(o, timeScale: 0.001), greaterThanOrEqualTo(1));
     });
 
-    test('longer variants: more steps, more finds', () {
+    test('longer variants: more steps, better rarity + level, 1-3 finds', () {
       var prevSteps = 0;
       var prevFinds = 0;
+      var prevBias = 0.0;
+      var prevLevel = -1;
       for (final o in kCaptureHuntOptions) {
         expect(o.steps, greaterThan(prevSteps),
             reason: 'step target strictly increases');
-        expect(o.finds, greaterThan(prevFinds),
-            reason: 'finds strictly increase');
+        expect(o.finds, greaterThanOrEqualTo(prevFinds));
+        expect(o.finds, inInclusiveRange(1, 3));
+        expect(o.rarityBias, greaterThanOrEqualTo(prevBias));
+        expect(o.levelBonus, greaterThanOrEqualTo(prevLevel));
         prevSteps = o.steps;
         prevFinds = o.finds;
+        prevBias = o.rarityBias;
+        prevLevel = o.levelBonus;
       }
+      expect(kCaptureHuntOptions.last.rarityBias,
+          greaterThan(kCaptureHuntOptions.first.rarityBias));
+      expect(kCaptureHuntOptions.last.levelBonus, greaterThan(0));
+    });
+
+    test('rarityBias shifts the rolled rarity up (or down)', () {
+      kSpeciesDefs
+        ..clear()
+        ..addAll({
+          for (final r in CreatureRarity.values
+              .where((r) => r != CreatureRarity.legendary))
+            r.name: _species(r.name, r),
+        });
+      double rareShare(double bias) {
+        final rng = math.Random(7);
+        var n = 0;
+        const rolls = 4000;
+        for (var i = 0; i < rolls; i++) {
+          final s = rollEncounter(rng, dungeonMaxStage: 0, rarityBias: bias);
+          if (s != null && s.rarity.index >= CreatureRarity.rare.index) n++;
+        }
+        return n / rolls;
+      }
+
+      expect(rareShare(2.2), greaterThan(rareShare(1.0)));
+      expect(rareShare(1.0), greaterThan(rareShare(0.8)));
     });
 
     // 'every hunt sends exactly ONE monster' (added 2026-07-30, removed
@@ -260,10 +292,10 @@ void main() {
     // follows the same growing teamSizeCap Gather already uses — see
     // kCaptureHuntOptions's own comment.
 
-    test('the five variants match the user spec (500..10000, finds 1..8)', () {
+    test('the five variants match the user spec (500..10000, finds 1..3)', () {
       expect(kCaptureHuntOptions.map((o) => o.steps),
           [500, 1000, 2000, 5000, 10000]);
-      expect(kCaptureHuntOptions.map((o) => o.finds), [1, 2, 3, 5, 8]);
+      expect(kCaptureHuntOptions.map((o) => o.finds), [1, 1, 2, 2, 3]);
     });
 
     test('a longer hunt never pays MORE per step than the shortest', () {

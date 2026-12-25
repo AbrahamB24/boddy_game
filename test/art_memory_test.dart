@@ -62,7 +62,7 @@ import 'package:boddygame/features/settlement/data/building_art.dart';
 /// The Castle ships wider (user 2026-11-03): it spans 20 tile-widths where a
 /// house spans 4, and at 960 px it would be half as sharp as everything
 /// around it. One building, placed once (in any of its four turns).
-bool _wide(String id) => RegExp(r'^(castle|trading_post)(_r[1-3])?$').hasMatch(id);
+bool _wide(String id) => RegExp(r'^(castle|trading_post|scout_post)(_r[1-3])?$').hasMatch(id);
 int _maxW(String id) => _wide(id) ? 2048 : 960;
 int _maxBytes(String id) => _wide(id) ? 16 << 20 : 7 << 20;
 

@@ -420,6 +420,7 @@ def main():
     rb.clear()
     K._mats.clear()
     fw_kit.reset_anims()
+    fw_kit.PLOT = (mod.W, mod.H)
     mod.build()
     lower_to_yard()
     if args.overlaps:

@@ -91,10 +91,10 @@ void main() {
       expect(buildingYieldFactor(5), 3.0);
       // Raised 2026-09-28 (a lone stat-114 monster was already −66 % breeding
       // / on its way there in construction): see the dials' own comments.
-      expect(kBuildPointsForHalfTime, 17500);
-      expect(buildTimeCut(17500), closeTo(0.5, 1e-9));
-      expect(kBreedingK, 35000);
-      expect(breedingTimeCut(35000), closeTo(0.5, 1e-9));
+      expect(kBuildPointsForHalfTime, 300); // Stat-Hebel 2026-12-24 (was 17500)
+      expect(buildTimeCut(300), closeTo(0.5, 1e-9));
+      expect(kBreedingK, 250); // Stat-Hebel 2026-12-24 (was 35000)
+      expect(breedingTimeCut(250), closeTo(0.5, 1e-9));
       expect(kEnergyFullSteps, 5000);
       expect(kEnergyFloorMultiplier, closeTo(0.0, 1e-9));
       expect(kEnergyBoostPerThousandSteps, closeTo(0.05, 1e-9));

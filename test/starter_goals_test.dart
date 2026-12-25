@@ -59,6 +59,54 @@ void main() {
     expect(old.goalsClaimed, isEmpty);
   });
 
+  test('the opening is dense: every early step is a goal, stone-heavy', () {
+    // What a new player sees first: the four next goals are things they do
+    // anyway (user 2026-12-24).
+    final first = visibleStarterGoals({}).map((g) => g.id).toList();
+    expect(first, [
+      'build_wood_camp',
+      'build_stone_camp',
+      'build_fish_shop',
+      'roads_10',
+    ]);
+    // Stone is the wall after the tutorial, so the opening pays at least as
+    // much stone as wood.
+    final opening = kStarterGoals.take(9);
+    final wood = opening.fold<double>(0, (a, g) => a + (g.reward['wood'] ?? 0));
+    final stone = opening.fold<double>(0, (a, g) => a + (g.reward['stone'] ?? 0));
+    expect(stone, greaterThanOrEqualTo(wood));
+    // The tutorial's own Hospital worker must not finish "first worker".
+    const afterTutorial = StarterProgress(
+      builtByType: {'healing_hut': 1},
+      workersPosted: 1,
+      campWorkers: 0,
+      maxLevelByType: {'healing_hut': 1},
+      monsters: 2,
+      battlesCleared: 2,
+    );
+    expect(claimableStarterGoals(afterTutorial, {}), 0);
+    const grown = StarterProgress(
+      builtByType: {'small_wood_camp': 1, 'small_quarry': 1, 'fish_shop': 1},
+      maxLevelByType: {'small_wood_camp': 2, 'small_quarry': 1, 'fish_shop': 1},
+      roads: 12,
+      workersPosted: 2,
+      campWorkers: 1,
+    );
+    final done = kStarterGoals.where((g) => g.doneFor(grown)).map((g) => g.id);
+    expect(
+      done,
+      containsAll([
+        'build_wood_camp',
+        'build_stone_camp',
+        'build_fish_shop',
+        'roads_10',
+        'first_worker',
+        'wood_camp_l2',
+      ]),
+    );
+    expect(done, isNot(contains('stone_camp_l2')));
+  });
+
   test('the level ladder counts buildings per level (docs/balancing.md §13)', () {
     final town = StarterProgress(
       builtByType: const {'small_wood_camp': 4, 'small_quarry': 4},

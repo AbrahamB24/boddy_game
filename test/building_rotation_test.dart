@@ -54,9 +54,9 @@ void main() {
   });
 
   test('a building without turned pictures cannot turn', () {
-    final old = kBuildingDefs['warehouse']!;
+    final old = kBuildingDefs['workshop']!;
     expect(old.canRotate, isFalse);
-    expect(defRotated('warehouse', 1), same(old));
+    expect(defRotated('workshop', 1), same(old));
   });
 
   test('the entrance turns with the building', () {
