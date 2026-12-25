@@ -37,11 +37,19 @@ Widget pickerCompareRow(
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        // "Production" is wider than the old 68 px at this size and broke into
+        // "Productio/n" (master run F17): one line, shrunk to fit if need be.
         SizedBox(
-          width: 68,
-          child: Text(
-            label,
-            style: Ui.dim(size: 14).copyWith(color: UiPalette.textSoft),
+          width: 72,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: Ui.dim(size: 14).copyWith(color: UiPalette.textSoft),
+            ),
           ),
         ),
         if (from != null) ...[

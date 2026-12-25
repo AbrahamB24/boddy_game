@@ -1,0 +1,40 @@
+LEVEL 8
+  common: avg 39%
+  epic: avg 63%
+  uncommon: avg 44%
+  rare: avg 50%
+  legendary: avg 87%
+  top: solarion 87, terraking 86, shadowmouse 80, droplet 79, vineguard 69
+  bottom: frostpup 16, snowmote 20, emberkit 23, sparkit 25, blazeling 29
+  terraking 86
+  solarion 87
+LEVEL 20
+  common: avg 36%
+  epic: avg 67%
+  uncommon: avg 50%
+  rare: avg 56%
+  legendary: avg 56%
+  top: vineguard 76, permafrost 71, infernoclaw 70, thunderwake 69, umbros 67
+  bottom: emberkit 22, snowmote 27, sparkit 28, frostpup 30, pebblet 35
+  terraking 57
+  solarion 54
+LEVEL 40
+  common: avg 47%
+  epic: avg 45%
+  uncommon: avg 68%
+  rare: avg 33%
+  legendary: avg 78%
+  top: umbros 86, solarion 81, terraking 75, mossgator 74, blazeling 70
+  bottom: thornwood 15, tidewhisker 26, tidelord 29, prismalynx 31, snowmote 32
+  terraking 75
+  solarion 81
+LEVEL 60
+  common: avg 32%
+  epic: avg 63%
+  uncommon: avg 51%
+  rare: avg 54%
+  legendary: avg 93%
+  top: terraking 95, solarion 92, infernoclaw 72, umbros 71, monolith 66
+  bottom: snowmote 13, zappuppy 16, droplet 17, sparkit 24, glacielle 26
+  terraking 95
+  solarion 92

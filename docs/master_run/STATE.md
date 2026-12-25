@@ -100,3 +100,61 @@ Gestartet: 2026-12-24. Regeln: siehe Masteragent-Prompt. Frühere Messwerte zäh
 - Voller Test nach F23-Fix: test_after3.txt
 - F15/F23 Ursachenfix (Code): firstFreeSpotFor (settlement_controller.dart) prueft jetzt bei "Tuer kann Strasse nehmen" zusaetzlich, ob die Tuerzelle vom Strassennetz (Strassen + Burgtore) ueber <=14 legale Strassenzellen erreichbar ist (BFS einmal pro Aufruf). Vorher landete der Scout Post (32,13) hinter Burg/eigenem Fussabdruck ohne erreichbaren Anschluss. Analyse laeuft; Live-Pruefung (neuer Account/Reset noetig, sonst Bestand) offen.
 - Test auto_placement_test.dart: neuer Test 'door of the auto spot can reach the castle gates by road' (gruen). Auto-Platz-Fix kompiliert, 12 Platzierungstests gruen.
+
+## Entscheide des Users (2026-12-25)
+- F21 Lager-Kappe 500: bleibt wie sie ist (bewusst knapp).
+- Gold-Kappe der Burg: 400 ist richtig (Gedaechtnis "2000" falsch) -> keine Aenderung am Spiel.
+- F14/F20 Strassen-UI: "Ziehen zum Bauen" gewuenscht. Umgesetzt in settlement_map.dart (_chainPointerDown/Move, _chainFollow; Kamera-Pan waehrend einer Kette aus, Pinch bleibt). analyze: nur 1 alte Info (Zeile 860), nicht von mir. LIVE NOCH NICHT GEPRUEFT (naechster Web-Build).
+- Gebaeude-Review (fish_shop/gold_vault/healing_hut, 5 Punkte): User sagte "stopp, ignorieren" und danach "Ignorieren, kein Auftrag". Nichts angefasst.
+- Web-Build qaweb (08:30) enthaelt die Auto-Platzierung (BFS), aber noch NICHT das Ziehen.
+
+## Live-Pruefung Auto-Platzierung (2026-12-25, qaweb 08:30)
+- Zweites small_wood_camp per Auto-Platz gebaut (Kosten 120/80 abgezogen, Slot belegt). DB: Camps bei (35,22) und (21,17); (35,22) ueberdeckt die Strassenzelle des Ost-Tors (35,23) -> vermutlich das alte Tutorial-Camp, (21,17) das neue. Nicht eindeutig (placed_buildings hat keine created_at-Spalte), Sichtpruefung auf der Karte bei Standard-Zoom nicht moeglich (Strassenzellen ~6 px).
+- Scout Post (32,13) bleibt ohne Strasse; Tor-N-Strasse (29,18),(30,18) -> Tuerzelle (35,19) waeren ~6 Strassen, per UI-Kette im aktuellen Build nur mit Zoom machbar. Ziehen-zum-Bauen kommt erst im naechsten Build.
+
+## Live-Pruefung Ziehen + Auto-Platz Scout Post (2026-12-25, qaweb 2. Build)
+- ZIEHEN ZUM BAUEN LIVE OK: Strassen-Session -> erstes Feld bestaetigt -> ein Fingerzug von (465,215) nach (530,250) legte 4 Strassen ("5 laid"), Kamera blieb stehen. DB: Strassen (37..41,31).
+- Auto-Platz Scout Post (2.): landet bei (21,30) rot 0, Tuerzelle (24,36). Weg von den Strassen (27,29)->(27,36)->(24,36) ~10 Zellen, also innerhalb der BFS-Reichweite 14 (der alte bei (32,13) hinter der Burg war unerreichbar). Anschluss per Strasse noch nicht gelegt: Ghost startet in Bildmitte, Zoom-Stufe macht Zellen ~6 px -> Anbindung per UI bleibt Fummelei.
+- Offen: Scout Post anbinden (Ghost nach Zug mit Kamera nahe Tuerzelle starten), dann Bereich 6 (Expedition) spielen.
+- F24 (selbst gefunden, behoben): Ziehen ueber BESTEHENDE Strassen loeschte sie (alte "Zurueck loescht"-Regel der Pfeile) -> Nordtor-Strasse (29,18) war weg. Mit der Kette-✗ zurueckgenommen (DB wieder ok). Fix: _chainStep(drag: true) laeuft ueber alte Strassen ohne Loeschen; nur Strassen DIESES Zugs werden beim Zurueckziehen genommen. Neuer Build laeuft, live noch zu pruefen.
+- F24 live bestaetigt behoben: Ziehen ueber alte Strassen (28..31,18) loescht nichts mehr. Zug nach Westen endet bei "Space is occupied" (24,18): das neue Holzlager (21,17) belegt x21-24,y17-20. Zug nach Osten endet bei (31,18): Scout Post (32,13) belegt x32-37,y13-18, Burg x25-34,y19-28, altes Holzlager (35,22) belegt die Ost-Tor-Zelle. Scout Post 1 (32,13) ist auf dieser Insel wirklich nicht anbindbar (nur per Umbaumodus verschieben). Stroke mit ✗ zurueckgenommen, Nordtor-Strassen (29,18),(30,18) intakt.
+- F25: auf diesem QA-Konto ist die Burg von Gebaeuden eingekesselt -> Expedition erst nach Umbau; Bereich 6 per Sim/Test statt Live.
+
+## Bereich 5 Monster (2026-12-25, Live-Daten species_defs, nur gelesen)
+- Unit-Tests xp_balance/species_budget/species_balance/level_growth/stat_budget: 51 gruen.
+- 30 Arten. Summe der 4 Kampfwerte (hp+atk+def+spd) Stufe 1 / Stufe 3, Mittel je Seltenheit: common 123/-, uncommon 140, rare 140, epic 159, legendary 156 (nur 2 Arten: terraking 168/262, solarion 145/226).
+- F26: Rohsumme ist kein Mass fuer Staerke (Archetyp-Budget, hp billig), aber Auffaelligkeiten: Solarion (legendary) Stufe 3 = 226 liegt UNTER Sparkit (common, tank) 252, Glacielle (uncommon) 273, Nightblade (rare) 280; Epic Infernoclaw/Vineguard 296. Legendary Mittel (156) < Epic (159), Rare = Uncommon (140). Evo-Level passt (common 7-15/25-36 ... legendary 26/51).
+- Entscheid noetig: sollen Legendary im Kampf sichtbar ueber Epic liegen (Kampfsonde mit Live-Daten + Budget-Anhebung), oder reicht der Archetyp-Mix? Nichts geaendert.
+- Kampfsonde (Live-Daten, Round-Robin 30 Arten, gleiche Stufe, 12 Laeufe/Paar; Skript docs/master_run/probe_round_robin_test.dart.txt, Ergebnis probe_round_robin_2026-12-25.txt): Siegquote je Seltenheit bei L60 (alle entwickelt): common 32 < uncommon 51 < rare 54 < epic 63 < legendary 93. Legendary sind also im Kampf klar am staerksten (L8 87, L20 56, L40 78, L60 93); die Rohsumme taeuschte. Einbruch bei L20 (56%) und Rare/Epic bei L40 schwach (33/45%) sind Evolutions-Timing (Rare/Epic entwickeln erst bei 41-45, Legendary 26/51).
+- F26 geschlossen: KEINE Anhebung noetig. Kleinigkeit: rare (54) kaum ueber uncommon (51) bei L60.
+
+## Bereich 7 Zucht/Brut + 8 Items/Heilung (2026-12-25, Live-game_config nur gelesen)
+- Zucht: breedHours/hatchHours common 16 / uncommon 32 / rare 64 / epic 128 (= Doku 16/32/64/128), breedingK 35000 (= Doku), breedGoods 10/18/30/60/90. Legendary 24 h ist absichtlich (Legendaere paaren nicht: breeding_controller.dart:231, "Legendary creatures cannot breed."). Keine Abweichung.
+- Fang: catchRate 1.2/1.05/0.9/0.75/0.6, catchHits 1/2/3/4/5 stimmen mit Code-Default ueberein.
+- Heilung: heal_balance koMultiplier 2, healSecondsPerHp 25/30/40/55/75, healGoodsPerHp .2/.25/.3/.35/.4 (steigend, plausibel). healMaxCut 0.9.
+- Items: Live-Tabelle item_defs ist LEER -> Code-Defaults gelten (item_definitions.dart). Preise streng steigend: minor_potion 40HP 20g, potion 100HP 45g, revive 70g; Koeder 20g(+5%) ... 420g(+40%), Verkauf ~30% vom Kauf. Fruehe Goldquelle 1 g/h -> ein Trank = 20 h Gold: gewollte Goldknappheit (Gold-Balance 2026-12-16). Keine Abweichung, nichts geaendert.
+- F27 (Hinweis): game_config.baseGoldStorage = 100 (Start); die Burg hebt auf 400 bei Lv1 -> deckt sich mit "400 ist richtig".
+
+## Bereich 9-11 (2026-12-25, Live-DB gelesen + Tests)
+- Pfad: 38 Knoten; 1-20 Era I (Gebiet verdant_hollow, Gegner-Stufe 1->15, Boss auf 20 mit Training Grounds + 2 Erweiterungen), 21-38 Era II OHNE Gebiet/Gegner (ne=0): reine Belohnungs-Huelle, bekannt (Aufbau-Redesign, Ära II zuerst Konzept). Era-II-Kosten 1000 Holz + 800 Stein (> Basislager 500, braucht Storehouse-Ausbau; Doku Lager-Tabelle deckt das). Knoten 2 und 8 schenken beide scout_post (2. Posten erlaubt, maxCount 2) -> gewollt.
+- Tests gruen: arena_rules, daily_tasks_reachable, daily_tasks_v2, guild_boss, guild_tower, guild_studs, pvp_determinism, survival_run (32).
+- Keine Aenderung, keine neue SQL.
+
+## Bereich 12-16 (2026-12-25)
+- 12 Sonderressourcen/Shop/Avatar: nur ueber Tests (portrait_test, workshop_role_effects, Voll-Suite 1735 gruen), nicht live gespielt.
+- 13 Zeit-Tore Ära I: Doku §13.4/13b bleibt der Stand (Aktiv 6,8-8,8 Tage, Optimierer 2,9-5,5, Heil-Skip x5). Offener User-Entscheid "harte Untergrenze 5 Tage braucht Zeit-Tor" besteht weiter, keine neue Mechanik gebaut. Neue Start-Ziele (dichter Anfang) aendern nur den Anfang (Ressourcengeschenke), nicht die Kampf-/Pfadkurve.
+- 14 UI kleine Screens: ui_responsive_smoke_test (105 Faelle bis 568x320) + mobile/overworld/ui_layout_kit/portrait gruen.
+- 15 Audio: sfx_gate_test, ambient_gate_test gruen; Hoerprobe nicht moeglich (headless).
+- 16 Performance: Web-Build 3x erfolgreich (~470-630 s), main.dart.js ~6,0 MB; keine Profilmessung in diesem Lauf.
+
+## Durchgang 2 (2026-12-25)
+- F17 behoben: pickerCompareRow (picker_stage.dart) – Label jetzt 72 px, FittedBox scaleDown, 1 Zeile ("Production" brach als "Productio/n"). analyze ohne neue Befunde, Picker-/Responsive-/Karten-Tests gruen (61). Live nicht gesehen.
+- F13 geschlossen: Holz ueber Kappe ist Absicht (Ziel-Belohnungen werden "ueber dem Lager-Limit gutgeschrieben", balancing.md 1498).
+- F11/F12 durch die neuen Start-Ziele (Fischladen-Ziel, Stein-/Holzlager-Ziele mit Ressourcen) entschaerft; kein Eingriff.
+- Offen: F8, F10 (Siegbildschirm-Chips, beim naechsten Sieg ansehen), F19, F20, Live-Pruefung Expeditionen/Fang.
+
+- Live (Build 2026-12-25 17:2x): F17 bestaetigt, "Production" im Worker-Picker einzeilig. Volle Suite 1736 gruen.
+- Expeditionen/Fang live: nicht spielbar, weil die Scout Posts des QA-Kontos ohne Strasse sind (Karte klein, Zeilen in der Arbeitsliste nicht antippbar). Abdeckung nur per Tests + Probe. F10/F19/F20 bleiben offen.
+- F19 behoben: Ziel-Chip maxWidth 380 -> 440 (laengster Titel 39 Zeichen). Analyze sauber, Tests gruen, live nicht gesehen.
+- F20 geschlossen (gewollt): Vorschau wird am Gebaeude gezogen (_ghostScale*), Tippen daneben setzt um, Ziehen auf freier Flaeche schwenkt die Karte.
+- Rest offen: F8, F10 (echter Sieg noetig), Expeditionen/Fang live (frisches QA-Konto), Zeit-Tore (neue Mechanik), Audio, Performance.

@@ -1,0 +1,63 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:boddygame/features/creatures/models/ability_def.dart';
+import 'package:boddygame/features/creatures/models/species_def.dart';
+import 'package:boddygame/features/creatures/services/species_balance.dart';
+
+dynamic _num(dynamic v) {
+  if (v is String) {
+    final n = num.tryParse(v);
+    return (n != null && RegExp(r"^-?\d+(\.\d+)?$").hasMatch(v)) ? n : v;
+  }
+  if (v is List) return v.map(_num).toList();
+  if (v is Map) return v.map((k, x) => MapEntry(k, _num(x)));
+  return v;
+}
+
+void main() {
+  test('probe', () {
+    const sp = 'C:/Users/hirschi/AppData/Local/Temp/claude/s/062657885228/scratchpad';
+    kAbilityDefs.clear();
+    kSpeciesDefs.clear();
+    for (final l in File('$sp/abilities.jsonl').readAsLinesSync()) {
+      if (l.trim().isEmpty) continue;
+      final a = AbilityDef.fromDefRow((_num(jsonDecode(l)) as Map).cast<String, dynamic>());
+      kAbilityDefs[a.id] = a;
+    }
+    for (final l in File('$sp/species.jsonl').readAsLinesSync()) {
+      if (l.trim().isEmpty) continue;
+      final s = SpeciesDef.fromDefRow((_num(jsonDecode(l)) as Map).cast<String, dynamic>());
+      kSpeciesDefs[s.id] = s;
+    }
+    final all = kSpeciesDefs.values.toList();
+    final out = StringBuffer();
+    for (final level in [8, 20, 40, 60]) {
+      final wr = <String, double>{};
+      for (final a in all) {
+        var sum = 0.0;
+        for (final b in all) {
+          if (a.id == b.id) continue;
+          sum += simulatePairing(a, b, level: level, runs: 12).aWinRate;
+        }
+        wr[a.id] = sum / (all.length - 1);
+      }
+      final byR = <String, List<double>>{};
+      for (final s in all) {
+        byR.putIfAbsent(s.rarity.name, () => []).add(wr[s.id]!);
+      }
+      out.writeln('LEVEL $level');
+      for (final e in byR.entries) {
+        final v = e.value;
+        out.writeln('  ${e.key}: avg ${(v.reduce((x, y) => x + y) / v.length * 100).round()}%');
+      }
+      final sorted = wr.entries.toList()..sort((x, y) => y.value.compareTo(x.value));
+      out.writeln('  top: ${sorted.take(5).map((e) => '${e.key} ${(e.value * 100).round()}').join(', ')}');
+      out.writeln('  bottom: ${sorted.reversed.take(5).map((e) => '${e.key} ${(e.value * 100).round()}').join(', ')}');
+      for (final id in ['terraking', 'solarion']) {
+        out.writeln('  $id ${(wr[id]! * 100).round()}');
+      }
+    }
+    File('$sp/probe_out.txt').writeAsStringSync(out.toString());
+  }, timeout: const Timeout(Duration(minutes: 8)));
+}
