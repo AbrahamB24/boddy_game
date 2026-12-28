@@ -1,0 +1,64 @@
+VORHER (Wanderer 4 Monster, Level = eigenes, unabhaengig von der Wertung)
+5|6v4   Ende Median 3208 (p10 3064, p90 3328) | Bronze 0% Silver 0% Jade 0% Sapphire 0% Diamond 100% | Gold/Saison 800 | Diamant 100% ab Tag 4
+10|6v4  Ende Median 3520 (p10 3448, p90 3592) | Bronze 0% Silver 0% Jade 0% Sapphire 0% Diamond 100% | Gold/Saison 800 | Diamant 100% ab Tag 4
+20|6v4  Ende Median 3520 (p10 3448, p90 3592) | Bronze 0% Silver 0% Jade 0% Sapphire 0% Diamond 100% | Gold/Saison 800 | Diamant 100% ab Tag 4
+5|3v4   Ende Median 12 (p10 0, p90 136) | Bronze 100% Silver 0% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 100 | Diamant 0% ab Tag -
+10|3v4  Ende Median 36 (p10 0, p90 232) | Bronze 100% Silver 0% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 100 | Diamant 0% ab Tag -
+20|3v4  Ende Median 2008 (p10 1816, p90 2224) | Bronze 0% Silver 0% Jade 0% Sapphire 0% Diamond 100% | Gold/Saison 800 | Diamant 100% ab Tag 9
+NACHHER (Wanderer = generierte Verteidigung, eigene Teamgroesse, +1 Level je 25 Wertung ueber 1000)
+5|era1|2v2   Ende Median 1024 (p10 976, p90 1072) | Bronze 10% Silver 89% Jade 1% Sapphire 0% Diamond 0% | Gold/Saison 191 | Diamant 0%
+5|era1|3v3   Ende Median 1000 (p10 952, p90 1048) | Bronze 35% Silver 65% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 165 | Diamant 0%
+5|era1|6v6   Ende Median 952 (p10 880, p90 976) | Bronze 91% Silver 9% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 109 | Diamant 0%
+5|any|2v2    Ende Median 1000 (p10 952, p90 1048) | Bronze 38% Silver 62% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 162 | Diamant 0%
+5|any|3v3    Ende Median 1000 (p10 952, p90 1048) | Bronze 30% Silver 70% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 170 | Diamant 0%
+5|any|6v6    Ende Median 1000 (p10 952, p90 1024) | Bronze 36% Silver 64% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 164 | Diamant 0%
+10|era1|2v2  Ende Median 1048 (p10 1000, p90 1096) | Bronze 3% Silver 95% Jade 3% Sapphire 0% Diamond 0% | Gold/Saison 201 | Diamant 0%
+10|era1|3v3  Ende Median 1048 (p10 1000, p90 1072) | Bronze 3% Silver 97% Jade 1% Sapphire 0% Diamond 0% | Gold/Saison 199 | Diamant 0%
+10|era1|6v6  Ende Median 1048 (p10 1024, p90 1072) | Bronze 1% Silver 98% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 199 | Diamant 0%
+10|any|2v2   Ende Median 1000 (p10 952, p90 1048) | Bronze 33% Silver 67% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 167 | Diamant 0%
+10|any|3v3   Ende Median 1000 (p10 976, p90 1048) | Bronze 23% Silver 77% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 177 | Diamant 0%
+10|any|6v6   Ende Median 1000 (p10 976, p90 1048) | Bronze 22% Silver 78% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 178 | Diamant 0%
+20|era1|2v2  Ende Median 1048 (p10 976, p90 1096) | Bronze 15% Silver 76% Jade 9% Sapphire 0% Diamond 0% | Gold/Saison 198 | Diamant 0%
+20|era1|3v3  Ende Median 1024 (p10 976, p90 1072) | Bronze 18% Silver 82% Jade 1% Sapphire 0% Diamond 0% | Gold/Saison 183 | Diamant 0%
+20|era1|6v6  Ende Median 976 (p10 952, p90 1000) | Bronze 71% Silver 29% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 129 | Diamant 0%
+20|any|2v2   Ende Median 1024 (p10 976, p90 1048) | Bronze 22% Silver 78% Jade 1% Sapphire 0% Diamond 0% | Gold/Saison 179 | Diamant 0%
+20|any|3v3   Ende Median 1024 (p10 976, p90 1072) | Bronze 12% Silver 87% Jade 2% Sapphire 0% Diamond 0% | Gold/Saison 191 | Diamant 0%
+20|any|6v6   Ende Median 1024 (p10 976, p90 1048) | Bronze 16% Silver 84% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 184 | Diamant 0%
+NACHHER (Wanderer = generierte Verteidigung, eigene Teamgroesse, +1 Level je 40 Wertung ueber 1000)
+5|era1|2v2   Ende Median 1048 (p10 1000, p90 1096) | Bronze 8% Silver 88% Jade 5% Sapphire 0% Diamond 0% | Gold/Saison 200 | Diamant 0%
+5|era1|3v3   Ende Median 1000 (p10 952, p90 1048) | Bronze 35% Silver 65% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 165 | Diamant 0%
+5|era1|6v6   Ende Median 928 (p10 856, p90 976) | Bronze 95% Silver 5% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 105 | Diamant 0%
+5|any|2v2    Ende Median 1000 (p10 952, p90 1048) | Bronze 40% Silver 60% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 161 | Diamant 0%
+5|any|3v3    Ende Median 1000 (p10 952, p90 1048) | Bronze 30% Silver 70% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 171 | Diamant 0%
+5|any|6v6    Ende Median 1000 (p10 952, p90 1048) | Bronze 35% Silver 65% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 165 | Diamant 0%
+10|era1|2v2  Ende Median 1048 (p10 1024, p90 1120) | Bronze 3% Silver 85% Jade 13% Sapphire 0% Diamond 0% | Gold/Saison 216 | Diamant 0%
+10|era1|3v3  Ende Median 1048 (p10 1024, p90 1096) | Bronze 2% Silver 91% Jade 7% Sapphire 0% Diamond 0% | Gold/Saison 209 | Diamant 0%
+10|era1|6v6  Ende Median 1072 (p10 1024, p90 1120) | Bronze 1% Silver 87% Jade 12% Sapphire 0% Diamond 0% | Gold/Saison 218 | Diamant 0%
+10|any|2v2   Ende Median 1000 (p10 952, p90 1048) | Bronze 33% Silver 67% Jade 1% Sapphire 0% Diamond 0% | Gold/Saison 168 | Diamant 0%
+10|any|3v3   Ende Median 1024 (p10 976, p90 1048) | Bronze 23% Silver 77% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 178 | Diamant 0%
+10|any|6v6   Ende Median 1024 (p10 976, p90 1048) | Bronze 19% Silver 81% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 181 | Diamant 0%
+20|era1|2v2  Ende Median 1048 (p10 976, p90 1144) | Bronze 14% Silver 66% Jade 19% Sapphire 1% Diamond 0% | Gold/Saison 217 | Diamant 0%
+20|era1|3v3  Ende Median 1024 (p10 976, p90 1096) | Bronze 17% Silver 79% Jade 4% Sapphire 0% Diamond 0% | Gold/Saison 189 | Diamant 0%
+20|era1|6v6  Ende Median 976 (p10 928, p90 1000) | Bronze 77% Silver 23% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 123 | Diamant 0%
+20|any|2v2   Ende Median 1024 (p10 976, p90 1072) | Bronze 20% Silver 79% Jade 2% Sapphire 0% Diamond 0% | Gold/Saison 183 | Diamant 0%
+20|any|3v3   Ende Median 1048 (p10 1000, p90 1120) | Bronze 8% Silver 82% Jade 10% Sapphire 0% Diamond 0% | Gold/Saison 207 | Diamant 0%
+20|any|6v6   Ende Median 1024 (p10 976, p90 1072) | Bronze 15% Silver 84% Jade 1% Sapphire 0% Diamond 0% | Gold/Saison 187 | Diamant 0%
+NACHHER (Wanderer = generierte Verteidigung, eigene Teamgroesse, +1 Level je 60 Wertung ueber 1000)
+5|era1|2v2   Ende Median 1072 (p10 1024, p90 1144) | Bronze 4% Silver 72% Jade 24% Sapphire 0% Diamond 0% | Gold/Saison 232 | Diamant 0%
+5|era1|3v3   Ende Median 1000 (p10 952, p90 1048) | Bronze 37% Silver 63% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 164 | Diamant 0%
+5|era1|6v6   Ende Median 904 (p10 832, p90 952) | Bronze 98% Silver 2% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 102 | Diamant 0%
+5|any|2v2    Ende Median 1000 (p10 928, p90 1048) | Bronze 42% Silver 57% Jade 1% Sapphire 0% Diamond 0% | Gold/Saison 160 | Diamant 0%
+5|any|3v3    Ende Median 1024 (p10 952, p90 1072) | Bronze 28% Silver 70% Jade 1% Sapphire 0% Diamond 0% | Gold/Saison 174 | Diamant 0%
+5|any|6v6    Ende Median 1000 (p10 952, p90 1048) | Bronze 35% Silver 65% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 166 | Diamant 0%
+10|era1|2v2  Ende Median 1096 (p10 1024, p90 1144) | Bronze 1% Silver 64% Jade 33% Sapphire 1% Diamond 0% | Gold/Saison 253 | Diamant 0%
+10|era1|3v3  Ende Median 1096 (p10 1048, p90 1144) | Bronze 1% Silver 68% Jade 31% Sapphire 0% Diamond 0% | Gold/Saison 246 | Diamant 0%
+10|era1|6v6  Ende Median 1120 (p10 1048, p90 1168) | Bronze 0% Silver 45% Jade 54% Sapphire 0% Diamond 0% | Gold/Saison 283 | Diamant 0%
+10|any|2v2   Ende Median 1000 (p10 952, p90 1072) | Bronze 38% Silver 60% Jade 2% Sapphire 0% Diamond 0% | Gold/Saison 165 | Diamant 0%
+10|any|3v3   Ende Median 1024 (p10 976, p90 1072) | Bronze 22% Silver 77% Jade 1% Sapphire 0% Diamond 0% | Gold/Saison 180 | Diamant 0%
+10|any|6v6   Ende Median 1024 (p10 976, p90 1072) | Bronze 20% Silver 79% Jade 1% Sapphire 0% Diamond 0% | Gold/Saison 182 | Diamant 0%
+20|era1|2v2  Ende Median 1072 (p10 976, p90 1168) | Bronze 11% Silver 56% Jade 27% Sapphire 5% Diamond 0% | Gold/Saison 248 | Diamant 2%
+20|era1|3v3  Ende Median 1048 (p10 976, p90 1120) | Bronze 16% Silver 70% Jade 14% Sapphire 0% Diamond 0% | Gold/Saison 206 | Diamant 0%
+20|era1|6v6  Ende Median 952 (p10 904, p90 1000) | Bronze 87% Silver 13% Jade 0% Sapphire 0% Diamond 0% | Gold/Saison 113 | Diamant 0%
+20|any|2v2   Ende Median 1048 (p10 976, p90 1096) | Bronze 14% Silver 76% Jade 10% Sapphire 0% Diamond 0% | Gold/Saison 200 | Diamant 0%
+20|any|3v3   Ende Median 1072 (p10 1000, p90 1144) | Bronze 8% Silver 66% Jade 25% Sapphire 1% Diamond 0% | Gold/Saison 234 | Diamant 0%
+20|any|6v6   Ende Median 1024 (p10 976, p90 1096) | Bronze 13% Silver 82% Jade 6% Sapphire 0% Diamond 0% | Gold/Saison 196 | Diamant 0%

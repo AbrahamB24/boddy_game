@@ -229,7 +229,7 @@ def wing(m):
             ya = a + s * 0.12
             zb = zd - 0.1
             p0, p1 = mp(xw, ya, m), mp(xf - 0.02, ya, m)
-            F.beam((p0[0], p0[1], zb - 0.24), (p1[0], p1[1], zb - 0.02), 0.04, M['timber'], bevel=0.002)
+            F.beam((p0[0], p0[1], zb - 0.38), (p1[0], p1[1], zb - 0.02), 0.04, M['timber'], bevel=0.002)
             F.beam((p1[0], p1[1], zb - 0.02), (p0[0], p0[1], zb - 0.02), 0.03, M['timber'], bevel=0)
     return r
 
@@ -429,14 +429,17 @@ def tower():
     bx(x0, x1 - 0.15, y0 - 0.05, y1, 0.1, EAVE, 'stone')              # closes the gap to the west wing
     bx(x0, x1, y0 + 0.15, y1, 0.1, EAVE, 'stone')                      # and to the north wing (the inner corner itself stays free)
     bx(x0, x1, y0, y1, EAVE, TZ - 0.12, 'stone')
-    # quoins up the SE corner edge, alternating long / short
-    z, j = EAVE, 0
-    while z < TZ - 0.2:
-        lx, ly = (0.16, 0.09) if j % 2 == 0 else (0.09, 0.16)
-        bx(x1 - lx, x1 + 0.012, y0 - 0.012, y0 + 0.0, z, z + 0.095, 'stone_lt', 0.004)
-        bx(x1, x1 + 0.012, y0, y0 + ly, z, z + 0.095, 'stone_lt', 0.004)
-        z += 0.105
-        j += 1
+    # quoins up ALL four corner edges, alternating long / short (review 2026-12-23)
+    for cx, cy, dx, dy in ((x1, y0, -1, 1), (x1, y1, -1, -1), (x0, y1, 1, -1), (x0, y0, 1, 1)):
+        z, j = EAVE, 0
+        while z < TZ - 0.2:
+            lx, ly = (0.16, 0.09) if j % 2 == 0 else (0.09, 0.16)
+            bx(min(cx - dx * 0.012, cx + dx * lx), max(cx - dx * 0.012, cx + dx * lx),
+               min(cy - dy * 0.012, cy), max(cy - dy * 0.012, cy), z, z + 0.095, 'stone_lt', 0.004)
+            bx(min(cx - dx * 0.012, cx), max(cx - dx * 0.012, cx),
+               min(cy, cy + dy * ly), max(cy, cy + dy * ly), z, z + 0.095, 'stone_lt', 0.004)
+            z += 0.105
+            j += 1
     # cornice with corbels
     bx(x0 - 0.05, x1 + 0.05, y0 - 0.05, y1 + 0.05, TZ - 0.12, TZ, 'stone_dk')
     for f, fx, a0, a1 in (('s', y0, x0, x1), ('e', x1, y0, y1)):
@@ -504,14 +507,16 @@ def fountain(x, y):
         a = k * math.pi / 12
         F.rbox((x + math.cos(a) * 0.435, y + math.sin(a) * 0.435, G + 0.225), (0.07, 0.125, 0.05), (0, 0, a), M["stone_lt"], bevel=0.004)
     F.cyl(x, y, G + 0.2, 0.4, 0.4, 0.03, M['water'], seg=20)
+    FK.ripple_water(M, 'round', f'gfbasin{x:+.1f}', x, y, G + 0.233, 0.4, 0.4, seed=21, n=14, period=18.0)
     F.cyl(x, y, G + 0.2, 0.1, 0.07, 0.30, M['stone'], seg=12)
     F.cyl(x, y, G + 0.46, 0.16, 0.25, 0.06, M['stone_lt'], seg=16)
     F.cyl(x, y, G + 0.52, 0.22, 0.22, 0.026, M['water'], seg=16)
+    FK.ripple_water(M, 'round', f'gfbowl{x:+.1f}', x, y, G + 0.548, 0.22, 0.22, seed=22, n=7, period=14.0)
     F.cyl(x, y, G + 0.5, 0.06, 0.05, 0.16, M['stone'], seg=10)
     F.cyl(x, y, G + 0.64, 0.1, 0.07, 0.04, M['stone_lt'], seg=10)
     # the water (standard 2, Zwei Schalen): a jet from the upper bowl, drops spilling over its rim into the lower basin
-    FK.spray(M, x, y, G + 0.55, [(0, 0, G + 0.7, 0, 0.04, 1.1, 12)], name='fjet')
-    FK.spray(M, x, y, G + 0.23, [(0.22 * math.cos(a), 0.22 * math.sin(a), G + 0.53, a, 0.09, 0.0, 3) for a in [k * math.pi / 5 for k in range(10)]], name='fspill')
+    FK.spray(M, x, y, G + 0.55, [(0, 0, G + 0.7, 0, 0.0, 1.15, 26)] + [(0.0, 0.0, G + 0.7, a, 0.05, 1.0, 9) for a in (0.0, 1.57, 3.14, 4.71)], name='fjet', poses=10, size=0.04)
+    FK.spray(M, x, y, G + 0.23, [(0.22 * math.cos(a), 0.22 * math.sin(a), G + 0.53, a, 0.09, 0.0, 6) for a in [k * math.pi / 8 for k in range(16)]], name='fspill', poses=10, size=0.036)
 
 
 def horse(x, y, rot=0.0):

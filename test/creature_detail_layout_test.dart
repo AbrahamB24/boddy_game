@@ -31,7 +31,8 @@ void main() {
     ],
   );
 
-  setUpAll(() {    kSpeciesDefs[species.id] = species;
+  setUpAll(() {
+    kSpeciesDefs[species.id] = species;
     kAbilityDefs['attack'] = const AbilityDef(
       id: 'attack',
       name: 'Attack',
@@ -76,6 +77,15 @@ void main() {
       MaterialApp(home: CreatureDetailScreen(previewCreature: c)),
     );
     await t.pump(const Duration(milliseconds: 200));
+  }
+
+  /// Opens a tab and lets the cross-fade (FxSwap) finish, so the old tab is
+  /// gone before anything is looked up.
+  Future<void> openTab(WidgetTester t, String tab) async {
+    await t.tap(find.text(tab));
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
   }
 
   testWidgets('the header carries name, level, power, rarity and element', (
@@ -123,8 +133,7 @@ void main() {
     t,
   ) async {
     await show(t, monster());
-    await t.tap(find.text('Stats'));
-    await t.pump(const Duration(milliseconds: 200));
+    await openTab(t, 'Stats');
     expect(find.text('COMBAT'), findsOneWidget);
     expect(find.text('WORK'), findsOneWidget);
     expect(find.text('EXPEDITION'), findsOneWidget);
@@ -145,8 +154,7 @@ void main() {
     'Abilities: four slots, Attack is an ordinary one, empty ones are "+"',
     (t) async {
       await show(t, monster(equipped: ['attack', 'tide']));
-      await t.tap(find.text('Abilities'));
-      await t.pump(const Duration(milliseconds: 200));
+      await openTab(t, 'Abilities');
       // Slot 0 is Attack, slot 1 the equipped move, slots 2 and 3 are empty.
       expect(find.text('Attack'), findsOneWidget);
       expect(find.text('Tide Crash'), findsOneWidget);
@@ -179,8 +187,7 @@ void main() {
   testWidgets('Evolution: the line uses the width, and a button waits for the '
       'level', (t) async {
     await show(t, monster(level: 1));
-    await t.tap(find.text('Evolution'));
-    await t.pump(const Duration(milliseconds: 200));
+    await openTab(t, 'Evolution');
     expect(find.text('LINE'), findsOneWidget);
     expect(find.text('Level too low'), findsOneWidget);
     // Since 2026-12-05 every form is its own trading card, named; a form you
@@ -208,7 +215,19 @@ void main() {
 
   testWidgets('the tab rail is centred on the screen height', (t) async {
     await show(t, monster());
-    // A key's symbol and word together sit at its centre.    double keyY(String symbol, String word) =>        (t.getCenter(find.text(symbol)).dy + t.getCenter(find.text(word)).dy) / 2;    final first = keyY('❤️', 'General');    final last = keyY('⚔️', 'Abilities');    expect((first + last) / 2, moreOrLessEquals(215, epsilon: 3));
+    // The four keys as one block sit in the middle of the screen.
+    double keyY(String word) => t
+        .getCenter(
+          find
+              .ancestor(
+                of: find.text(word).first,
+                matching: find.byType(AnimatedContainer),
+              )
+              .first,
+        )
+        .dy;
+    final middle = (keyY('General') + keyY('Abilities')) / 2;
+    expect(middle, moreOrLessEquals(215, epsilon: 3));
     expect(t.takeException(), isNull);
   });
 
@@ -216,8 +235,7 @@ void main() {
     t,
   ) async {
     await show(t, monster());
-    await t.tap(find.text('Stats'));
-    await t.pump(const Duration(milliseconds: 200));
+    await openTab(t, 'Stats');
     Rect box(String title) => t.getRect(
       find
           .ancestor(of: find.text(title), matching: find.byType(Container))

@@ -225,8 +225,21 @@ class _ArenaPaneState extends State<ArenaPane> {
         ),
       );
     }
+    // The pane shares the screen with the conversation list: on a small phone
+    // it gets ~250 px, so the hero and the opponent rows stack/shrink below
+    // [_narrowBelow].
+    return LayoutBuilder(builder: (context, box) {
+      _narrow = box.maxWidth < _narrowBelow;
+      return _page(s);
+    });
+  }
+
+  static const double _narrowBelow = 520;
+  bool _narrow = false;
+
+  Widget _page(ArenaStatus s) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      padding: EdgeInsets.fromLTRB(_narrow ? 10 : 14, 12, _narrow ? 10 : 14, 14),
       children: [
         _hero(s),
         const SizedBox(height: 10),
@@ -263,6 +276,56 @@ class _ArenaPaneState extends State<ArenaPane> {
   Widget _hero(ArenaStatus s) {
     final lg = arenaLeagueIndex(s.rating);
     final next = lg + 1 < kArenaLeagues.length ? kArenaLeagueFloor[lg + 1] : null;
+    final info = <Widget>[
+      gt(
+        'Attack ${s.wins}W ${s.losses}L · Defence ${s.defWins}W ${s.defLosses}L',
+        size: 11.5,
+      ),
+      gt(
+        next == null
+            ? 'Top league — ${kArenaLeagueGold[lg]} gold at season end.'
+            : '${next - s.rating} to ${kArenaLeagues[lg + 1]} · '
+                  '${kArenaLeagueGold[lg]} gold at season end.',
+        size: 10.5,
+        dim: true,
+      ),
+    ];
+    if (_narrow) {
+      return flexTile(
+        pad: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const GameIcon('trophy', size: 36),
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    microLabel('${kArenaLeagues[lg]} league'),
+                    goldText('${s.rating}', size: 26),
+                  ],
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: goldChip('#${s.rank} this season'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            gt(_left(s.endsAt), size: 11, dim: true),
+            ...info,
+          ],
+        ),
+      );
+    }
     return flexTile(
       pad: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       child: Row(
@@ -289,18 +352,7 @@ class _ArenaPaneState extends State<ArenaPane> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                gt(
-                  'Attack ${s.wins}W ${s.losses}L · Defence ${s.defWins}W ${s.defLosses}L',
-                  size: 11.5,
-                ),
-                gt(
-                  next == null
-                      ? 'Top league — ${kArenaLeagueGold[lg]} gold at season end.'
-                      : '${next - s.rating} to ${kArenaLeagues[lg + 1]} · '
-                            '${kArenaLeagueGold[lg]} gold at season end.',
-                  size: 10.5,
-                  dim: true,
-                ),
+                ...info,
               ],
             ),
           ),
@@ -378,6 +430,43 @@ class _ArenaPaneState extends State<ArenaPane> {
   Widget _opponentRow(ArenaStatus s, ArenaOpponent o) {
     final stakes = arenaStakes(s.rating, o.rating);
     final ghosts = o.team().take(4).toList();
+    if (_narrow) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: socialRow(
+          height: 58,
+          child: Row(
+            children: [
+              SocialAvatar(o.name, size: 30),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    gt(o.name, size: 12.5, lines: 1),
+                    gt(
+                      '${o.rating} · +${stakes.win} / −${stakes.loss}',
+                      size: 10.5,
+                      dim: true,
+                      lines: 1,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              GoldButton(
+                'Attack',
+                height: 34,
+                onTap: (_busy || !s.hasDefense || s.attemptsLeft <= 0)
+                    ? null
+                    : () => _attack(o),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: socialRow(
@@ -395,7 +484,7 @@ class _ArenaPaneState extends State<ArenaPane> {
                   gt(o.name, size: 12.5, lines: 1),
                   gt(
                     o.isWanderer
-                        ? '${o.rating} · wanderer'
+                        ? '${o.rating} · wanderer Lv ${o.level}'
                         : '${o.rating} · power ${o.power}',
                     size: 10.5,
                     dim: true,

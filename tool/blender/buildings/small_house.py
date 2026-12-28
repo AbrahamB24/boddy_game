@@ -233,7 +233,7 @@ def build():
 
     # a small attic window in the south and north gable, like the reference
     rise = (span / 2) * math.tan(math.radians(PITCH))
-    zwin = eave + rise * 0.45 - 0.09 - DIM["window_small"][1] / 2      # the standard attic-window height
+    zwin = eave + rise * 0.45 - 0.01 - DIM["window_small"][1] / 2      # clear ABOVE the plate (review 2026-12-23)
     for face, fixed in (('s', F.on_grid(Y0)), ('n', F.on_grid(Y1))):
         F.window(M, face, fixed, xm, zwin, *DIM['window_small'], None, True)
 
@@ -269,7 +269,8 @@ def build():
     barrel(M, X1 + 0.1, -0.3, r=0.07, h=0.17)
     barrel(M, X0 - 0.1, -0.3, r=0.07, h=0.17)
     veg_bed(M, 0.35, 0.95, -0.95, -0.62)
-    fence(M, [(0.31, -0.99), (0.99, -0.99), (0.99, -0.62)])      # west side removed (user review 2026-12-23)
+    fence(M, [(0.31, -0.99), (0.31, -0.62)])             # the front (south) side is open (user review 2026-12-23)
+    fence(M, [(0.99, -0.99), (0.99, -0.62)])
     washing_line(M, (-0.55, 0.88), (0.15, 0.88))
     woodpile(M, X0 - 0.115, 0.1, 0.34)
     bush(M, 0.9, 0.85, 0.15, 1, ['fl_white', 'fl_pink'])

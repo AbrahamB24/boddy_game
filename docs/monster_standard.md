@@ -5,11 +5,15 @@ ist der **Standard für jedes Monster**, bestehende und künftige. Dieses Dokume
 sammelt alle Regeln, die zu seiner Ausführung geführt haben. Jeder Chat und jeder
 Agent, der ein Monster baut, animiert, backt oder einbaut, hält sich daran.
 
+**Neue Voxel-Monster aus Gemini-Bildern (ab 2026-12-27): zuerst Abschnitt 8 lesen.**
+Er ersetzt dort, wo er abweicht, die Abschnitte 1–6 (Referenz: Kindlet).
+
 Stufen: der User zählt **Stufe 1–3**, im Code/Dateinamen heissen sie `s0`–`s2`.
 
-## 1. Fantastisches Element (Pflicht für jedes Monster)
+## 1. Fantastisches Element (Live-Effekt optional)
 
-Jedes Monster hat **ein** prägendes fantastisches Element: Flammen, Rauch, Leuchten,
+Jedes Monster hat ein fantastisches Element im Design. Ein **Live-Effekt** dazu ist
+möglich, aber nicht Pflicht (User, 2026-12-26). Beispiele: Flammen, Rauch, Leuchten,
 Pulsieren, Funken, Nebel, Blitze, Spiegelglanz, Sporen usw. Es muss **nicht** Voxel sein.
 
 - Es wird **live in Flutter gezeichnet** (Partikel, Glow, Pulsieren), nicht in den
@@ -32,12 +36,23 @@ Pulsieren, Funken, Nebel, Blitze, Spiegelglanz, Sporen usw. Es muss **nicht** Vo
 
 ## 2. Modell (Blender, Voxel)
 
+- **Ein Voxel = eine Farbe** (User, 2026-12-27, gilt für alle Monster): jede Fläche eines
+  Voxels hat dieselbe Farbe. Nur Licht und Schatten dürfen den Ton ändern.
+- **Der Körper besteht aus genau gleich grossen Voxeln** (User, 2026-12-27, gilt für alle
+  Monster): ein Raster, keine skalierten, gestauchten oder feineren Voxel am Körper.
+  **Ausnahme** für Details wie Blätter, Blumen oder Flammen: dort darf abgewichen werden,
+  damit es gut aussieht.
+- **Krallen wie im Original** (User, 2026-12-27, gilt für alle Monster; ersetzt die frühere Regel
+  „rund/gebogen“): Krallen sind **Voxel**. Form, Farbe und Anzahl je Pfote genau wie im
+  Referenzbild übernehmen (meist stufig: aus der Zehe heraus, ein Schritt nach vorn und hinunter
+  bis zum Boden). Zeigt die Vorlage keine Krallen (oft Stufe 1), gibt es keine.
+
 - Starte aus dem Muster des Tigers: ein Skript pro Linie, 3 Stufen, Gruppen pro
   Körperteil (body, head, jaw, ear, eye, leg f/h p/n, tail …).
 - **1:1-Kopie des Referenzbogens** des Users; mit Silhouetten-IoU messen
   (`tiger_ov.py`) und Farben/Streifen per Projektion malen (`tiger_paint.py`).
-- **Augen immer wie beim Phönix** (`owl.eyes()` / `face()`), Patch aussen,
-  Braue, höchstens 1 Highlight-Voxel pro Auge. Nie vereinfachen.
+- **Augen**: Patch aussen, Braue, höchstens 1 Highlight-Voxel pro Auge; bei neuen
+  Monstern nach deren Referenzbild und über alle Stufen zusammenpassend (Abschnitt 8).
 - **Nichts schwebt** am Körper: jede Voxelgruppe hängt am Körper.
 - Der Voxeliser darf nicht überlastet werden: wenige, grosse Formen (Tiger-Mähne
   stürzte bei zu vielen dünnen Flammen mit 10–23 GB ab).
@@ -51,8 +66,13 @@ Clips je Stufe: `calm` (40 f @12, Loop), `idle` (40 f @12, einmalig),
   Kopfdrift, Schwanz, Ohrenzucken, Gewichtsverlagerung). **Kein** Aufblasen,
   kein Ganzkörper-Auf-und-ab. Der Player spielt `calm` im Loop und wechselt nach
   2.5–8 s an der Loop-Grenze einmal in `idle` (`MonsterSheetPlayer._twoTier`).
-- **Ein eigenes Spezial-Idle pro Stufe**, passend zum Charakter, alle drei verschieden
-  (Tiger: Stufe 1 neugierig, Stufe 2 Pirsch, Stufe 3 Brüllen).
+- **Ein eigenes Spezial-Idle pro Stufe**, alle drei verschieden. Es muss **zum Tier passen,
+  für das Tier typisch sein und darf nicht langweilig sein** (User, 2026-12-27): zuerst
+  überlegen, was man an diesem echten Tier sofort erkennt (roter Panda: stellt sich mit
+  erhobenen Pfoten auf die Hinterbeine; Katze: putzt und streckt sich), und das deutlich
+  und mit ganzem Körper spielen. Umschauen, Wippen oder ein kleiner Hüpfer genügen nicht.
+  Dazu passt der Charakter der Stufe (1 verspielt, 2 frech, 3 mächtig).
+  Die Idle-Ideen dem User vor dem Render kurz nennen.
 - **Kampf** mit Antizipation, Schlag, Nachschwung, Erholung, ganzer Körper; eigene
   Treffer-Reaktion. **Gehen** mit echtem Gang, Füsse am Boden.
 - **Füsse bleiben stehen** (`pin_feet`, Gate `--slide`).
@@ -107,3 +127,106 @@ Frames 560×448 (Karte 544×435), 8 Spalten, WebP q92.
 - Commit/Deploy nur auf ausdrücklichen Befehl ("gitpush" = Commit + Push).
 - Kein `Stop-Process` auf alle Blender-Prozesse; lange Renders im Hintergrund,
   Speicherbedarf beachten (Stufe 3 bis ~23 GB).
+
+## 8. Voxel-Monster aus Gemini-Bildern (Erkenntnisse aus Kindlet, 2026-12-27)
+
+Vorbild: `tool/blender/kindlet.py` (Modell), `kindlet_anim.py` (Animation + Karte),
+`kindlet_night.cmd` (Nacht-Render). Neue Linie = diese drei Dateien als Vorlage kopieren.
+
+### 8.1 Was der User will (nicht erneut erfragen)
+
+- Stil der Gemini-Bilder **so nah wie möglich**: ruhige, grosse Farbflächen, klare Formen.
+- Stufe 1 süss (Baby), Stufe 2 jugendlich und grösser, Stufe 3 mächtig erwachsen. Die
+  Unterschiede müssen deutlich sein.
+- **Körper aus genau gleich grossen Voxeln**; nur Details (Blätter, Blumen, Flammen)
+  dürfen abweichen. Ein Voxel = eine Farbe.
+- **Krallen**: Voxel, Form, Farbe und Anzahl genau wie im Referenzbild (`Model.claws`).
+- **Augen**: eine Familie über alle 3 Stufen (gleiche Bauart als Bitmap, `Model.eyes`):
+  schwarz, 1 weisses Glanzlicht auf derselben Seite beider Augen, eine schmale Farbzeile.
+  Stufe 3 schmaler und ernster. Kein Rouge auf den Wangen.
+- **Kein Clipping** (User, 2026-12-27): Blätter, Blumen, Äste und Beeren dürfen sich nicht
+  durchschneiden und nicht in Körper, Gesicht oder Panzer stecken (Vorbild `settle()` in
+  `tool/blender/hedgehog.py`).
+- **Gesicht plastisch** (Schnauze steht deutlich vor, Brauen und Wangen als Relief), nie flach.
+- **Keine animierten Live-Flammen** bei Kindlet (getestet: Voxel, "echt", 20 Mockups; verworfen).
+  Flammen sind Teil des Modells. Ein Live-Effekt bei anderen Monstern nur auf Wunsch.
+- Von Kindlet entfernt, weil störend: Flammen an Hals, Ohren und Füssen, rote Flecken vorne
+  auf der Brust. Im Zweifel weniger Anbauteile.
+- Rumpf nicht zu breit (Kritik an Stufe 3), Kopf nicht zu hoch (Kritik an Stufe 2).
+
+### 8.2 Bauen
+
+- Referenzbilder nach `docs/reference/<name>/`: `s<N>_stil.jpg` (3/4 vorne + hinten) und
+  `s<N>_plan.jpg` (vorne, Seite, hinten, oben auf Magenta).
+- Modell **aus Formen** in Bild-Pixelkoordinaten bauen (Superellipsoide, Segmente, Pixel-Art).
+- **Nicht** die Plan-Bilder automatisch Voxel für Voxel scannen (`kindlet_scan.py`, getestet,
+  klar schlechter): vier flache Ansichten sagen nichts über die Tiefe, Flammen und Panzer
+  werden zu Blöcken. Von den Bildern nur Masse, Farben und Muster übernehmen.
+- Form mit Silhouetten-Überdeckung prüfen (`kindlet.py ... check`), aber das Auge entscheidet.
+- Fell glätten (`smooth_fur`): einzelne Höcker und Löcher weg, Flammen/Gesicht/Zehen nicht.
+- Grosse Körperformen als Relief zeigen (z. B. `thighs`: Hinterschenkel).
+- **Flammen**: gebogene Blätter (`Model.tongue`), jedes mit rotem Rand und roter Spitze,
+  orange, Gold-Herz, Gelb nur an der Wurzel. Blätter **parallel** nach hinten, sonst kreuzen
+  sie sich wie ein Gitter. Deutlich heller als das Fell.
+- **Panzer/Rüstung**: gewölbt und voluminös, gestaffelte Lamellen, dunkel mit schmalen
+  Goldkanten, hebt sich klar vom Fell ab.
+- Nacken von hinten in Fellfarbe, sonst wirkt der Kopf abgetrennt.
+- Kopf höher/tiefer setzen: Block zwischen `m.v, m.ground = m.v - d, m.ground - d` und zurück;
+  **danach in `*_anim.py` `CFG` (Halsgelenk und Augenbox) um dasselbe d mitziehen.**
+- `drop_floating` muss "floating voxels removed: 0" melden.
+
+### 8.3 Farben und Licht (abgenommen)
+
+- Fell `c24e22 / a03a18 / 802713`, Creme `f0d8b6 / d6b48c`, Braun `45211a / 2c1410`.
+- Farben gegen das Referenzbild **messen** (Helligkeits-Perzentile), nicht schätzen.
+- Harter Hauptschein von oben links, wenig Aufhellung, dunkle Fugen: `SUNS`, `WORLD = .22`,
+  `AO_FLOOR = .26`, Sonnenwinkel 10°, View-Transform "Standard". Der User wollte zweimal
+  **mehr** Kontrast. Stills und Animation teilen sich diese Konstanten.
+
+### 8.4 Animation und Ansichten
+
+- Teile: body, head, tail, 4 Beine (starr). Unsichtbarer Zapfen im Rumpf, damit sich kein
+  Bein löst. Clips: calm, idle (je Stufe eigen), attack, hurt, **flee** (Seitenansicht,
+  Blick nach links) und walk (Trab).
+- Kampf: 560×448, Kamera 28°, Drehung vorne −40°, hinten −136°, Flucht −72°.
+- **Karte nicht vergessen** (Modus `map`): se/ne/nw/sw × walk (8) + calm (40), 544×435,
+  Kamera 30°, Drehung = Richtung + 45°, Pfotenmitte bei 66 % Höhe, Sprite-Grösse
+  (Wurzel aus Breite × Höhe) 107 / 146 / 165 px. Die Arena benutzt diese Karten-Sheets.
+- Schatten darf den Bildrand nur blass berühren, die Figur nie.
+
+- **Mund öffnen** (abgenommen als Teil des Renders, 2026-12-28): Unterkiefer als eigenes Teil
+  `jaw` am Kopf (`CFG` `jaw=(Mundlinie, Kinn, Gelenk, halbe Breite)`). Nur Voxel, die bei
+  geschlossenem Mund verdeckt sind, werden Mundhöhle/Zunge, so sieht das Gesicht zu gleich aus.
+  Zähne ab Stufe 2. Mund in attack, hurt, flee (Hecheln) und im idle.
+- **Aufrichten**: Pose `rear` dreht alles ausser den Hinterbeinen um die Hinterhüfte. Prüfen,
+  dass nichts oben aus dem Bild ragt (Stufe 1: Kopf etwas einziehen).
+- **Pfote ans Gesicht**: seitlich am Kopf vorbei führen, sonst verschwindet sie im grossen Kopf.
+- **Gehen ohne Kopf-/Körperwippen**: auf der Karte kleiner als ein Bildpunkt, es flimmert nur
+  (2–3,4 % im Flacker-Test, ohne Wippen 0,5–0,9 %).
+- Testbilder vor dem grossen Render: `kindlet_anim.py ... strip` (jedes 2. Bild, ca. 35 Min)
+  oder `probe` (4 Einzelbilder, ca. 2 Min).
+
+### 8.5 Einbau
+
+- `monster_sheet.dart`: eigener Block wie "Kindlet line", Eintrag in `hasBaked`, `battle`,
+  `forUrl`, `map`. Anim `flee` nur in der Front; der Fangscreen (`FleeingFigure`) nimmt sie
+  automatisch.
+- Assets nach `assets/images/monsters/<name>_s0..2/`, `pubspec.yaml` anpassen, alten Ordner
+  dort austragen. Umbenennung als SQL-Datei (`supabase/<name>_....sql`), nie selbst anwenden.
+
+### 8.6 Ablauf und Zeiten
+
+1. Nur **Standbilder** iterieren (alle 3 Stufen ca. 4 Min), bis der User zufrieden ist.
+   Immer Vorlage, vorher und nachher nebeneinander zeigen, unter **neuem Dateinamen**.
+2. Bei Gefallen an Details Varianten anbieten (Schulterpanzer: 6 Stück, eine Wahl).
+3. Erst nach der Abnahme animieren: Kampf ca. 2–3 h, Karte ca. 1–2 h. **Alles zusammen 4–5 h,
+   in die Nacht legen** (`.cmd` mit `resume`, überspringt Fertiges). Jede Modelländerung
+   macht alle Sheets ungültig.
+4. Danach Player (`docs/renders/monsters/<name>/player.html`), Flacker-Prüfung, Tests,
+   Commit nur auf Befehl.
+
+Flacker-Test bei Kindlet (2026-12-28, ohne Deflicker): alles unter 1,2 % ausser zwei Idles
+(1,31 % Stufe 2 vorne, 1,21 % Stufe 3 hinten), im Bereich abgenommener Monster.
+`flicker_check.py` braucht `meta_*.json` neben den Sheets.
+Noch offen bei Kindlet: Prüfung im laufenden Spiel.
+

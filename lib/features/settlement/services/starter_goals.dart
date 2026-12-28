@@ -62,8 +62,7 @@ class StarterProgress {
   int built(String typeId) => builtByType[typeId] ?? 0;
 
   /// How many buildings stand at [level] or higher.
-  int atLeastLevel(int level) =>
-      buildingLevels.where((l) => l >= level).length;
+  int atLeastLevel(int level) => buildingLevels.where((l) => l >= level).length;
 }
 
 class StarterGoal {
@@ -114,6 +113,7 @@ final List<StarterGoal> kStarterGoals = [
     target: 1,
     measure: (p) => p.built('small_wood_camp'),
     reward: {'wood': 60, 'stone': 80},
+    items: {'catch_lure': 2},
   ),
   StarterGoal(
     id: 'build_stone_camp',
@@ -121,6 +121,7 @@ final List<StarterGoal> kStarterGoals = [
     target: 1,
     measure: (p) => p.built('small_quarry'),
     reward: {'wood': 60, 'stone': 80},
+    items: {'pack_steps_500': 1},
   ),
   StarterGoal(
     id: 'build_fish_shop',
@@ -128,6 +129,7 @@ final List<StarterGoal> kStarterGoals = [
     target: 1,
     measure: (p) => p.built('fish_shop'),
     reward: {'wood': 60, 'stone': 80},
+    items: {'pack_fish_10': 1},
   ),
   StarterGoal(
     id: 'roads_10',
@@ -142,6 +144,7 @@ final List<StarterGoal> kStarterGoals = [
     target: 1,
     measure: (p) => p.campWorkers,
     reward: {'wood': 40, 'stone': 50, 'gold': 5},
+    items: {'catch_lure': 2},
   ),
   StarterGoal(
     id: 'wood_camp_l2',
@@ -149,6 +152,7 @@ final List<StarterGoal> kStarterGoals = [
     target: 2,
     measure: (p) => p.levelOf('small_wood_camp'),
     reward: {'wood': 120, 'stone': 120},
+    items: {'pack_steps_500': 1},
   ),
   StarterGoal(
     id: 'stone_camp_l2',
@@ -156,6 +160,7 @@ final List<StarterGoal> kStarterGoals = [
     target: 2,
     measure: (p) => p.levelOf('small_quarry'),
     reward: {'wood': 120, 'stone': 120},
+    items: {'catch_lure': 2},
   ),
   StarterGoal(
     id: 'fish_shop_l2',
@@ -163,6 +168,7 @@ final List<StarterGoal> kStarterGoals = [
     target: 2,
     measure: (p) => p.levelOf('fish_shop'),
     reward: {'wood': 100, 'stone': 100},
+    items: {'pack_fish_10': 1},
   ),
   StarterGoal(
     id: 'hospital_l2',
@@ -170,6 +176,7 @@ final List<StarterGoal> kStarterGoals = [
     target: 2,
     measure: (p) => p.levelOf('healing_hut'),
     reward: {'wood': 80, 'stone': 80},
+    items: {'minor_potion': 2},
   ),
   // ── The first long steps ────────────────────────────────────────────────
   StarterGoal(
@@ -178,6 +185,7 @@ final List<StarterGoal> kStarterGoals = [
     target: 1,
     measure: (p) => p.built('builder_camp'),
     reward: {'wood': 250, 'stone': 150},
+    items: {'pack_steps_500': 1},
   ),
   StarterGoal(
     id: 'win_3',
@@ -185,7 +193,7 @@ final List<StarterGoal> kStarterGoals = [
     target: 3,
     measure: (p) => p.battlesCleared,
     reward: {'wood': 200, 'stone': 120},
-    items: {'potion': 1},
+    items: {'potion': 1, 'catch_lure': 2},
   ),
   StarterGoal(
     id: 'build_scout_post',
@@ -193,6 +201,15 @@ final List<StarterGoal> kStarterGoals = [
     target: 1,
     measure: (p) => p.built('scout_post'),
     reward: {'wood': 300, 'stone': 180},
+    items: {'pack_steps_500': 2},
+  ),
+  StarterGoal(
+    id: 'houses_2',
+    title: 'Build 2 Small Houses',
+    target: 2,
+    measure: (p) => p.built('small_house'),
+    reward: {'wood': 100, 'stone': 80},
+    items: {'catch_lure': 2},
   ),
   StarterGoal(
     id: 'monsters_3',
@@ -200,7 +217,7 @@ final List<StarterGoal> kStarterGoals = [
     target: 3,
     measure: (p) => p.monsters,
     reward: {'gold': 30},
-    items: {'catch_lure': 1},
+    items: {'catch_lure': 2},
   ),
   StarterGoal(
     id: 'upgrade_2',
@@ -215,6 +232,7 @@ final List<StarterGoal> kStarterGoals = [
     target: 3,
     measure: (p) => p.workersPosted,
     reward: {'wood': 80, 'stone': 80},
+    items: {'catch_lure': 2},
   ),
   StarterGoal(
     id: 'wood_camp_l3',
@@ -222,6 +240,7 @@ final List<StarterGoal> kStarterGoals = [
     target: 3,
     measure: (p) => p.levelOf('small_wood_camp'),
     reward: {'wood': 200, 'stone': 200},
+    items: {'pack_steps_500': 1, 'pack_fish_10': 1},
   ),
   StarterGoal(
     id: 'stone_camp_l3',
@@ -337,15 +356,24 @@ final List<StarterGoal> kStarterGoals = [
   ),
 ];
 
-/// The goals the dialog lists: the first [kStarterGoalsShown] not yet claimed, in
-/// chain order. A finished-but-unclaimed goal keeps its place until it is taken.
-List<StarterGoal> visibleStarterGoals(Set<String> claimed) => [
-  for (final g in kStarterGoals)
-    if (!claimed.contains(g.id)) g,
-].take(kStarterGoalsShown).toList();
+/// The goals the dialog lists: every finished, unclaimed one first (user
+/// 2026-12-26: "abgeschlossene immer zu oberst"), then the open ones in chain
+/// order until [kStarterGoalsShown] rows are filled.
+List<StarterGoal> visibleStarterGoals(
+  Set<String> claimed, [
+  StarterProgress progress = const StarterProgress(),
+]) {
+  final done = <StarterGoal>[];
+  final open = <StarterGoal>[];
+  for (final g in kStarterGoals) {
+    if (claimed.contains(g.id)) continue;
+    (g.doneFor(progress) ? done : open).add(g);
+  }
+  final free = kStarterGoalsShown - done.length;
+  return [...done, if (free > 0) ...open.take(free)];
+}
 
 /// Goals that are done and waiting to be claimed — drives the badge on the
 /// goals button. Counts every one, not only the visible four.
-int claimableStarterGoals(StarterProgress p, Set<String> claimed) => kStarterGoals
-    .where((g) => !claimed.contains(g.id) && g.doneFor(p))
-    .length;
+int claimableStarterGoals(StarterProgress p, Set<String> claimed) =>
+    kStarterGoals.where((g) => !claimed.contains(g.id) && g.doneFor(p)).length;

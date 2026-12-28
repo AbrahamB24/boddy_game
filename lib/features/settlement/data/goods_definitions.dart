@@ -212,7 +212,13 @@ const kGoodsDefs = <String, GoodsDef>{
     emoji: '🪚',
     regionOrder: 2,
     kind: GoodsKind.element,
-    refinedFrom: {'clay': 1, 'wood': 1},
+    // Wood 0.25, not 1 (balance-tester 2026-12-25, docs/balancing.md §16): a
+    // Brickworks makes ~7× the UNITS per hour of a same-level Woodcutter (era
+    // scale in the post mult), and it drains the wood STOCK every tick. At 1:1
+    // half of all era-II wood became Brick that then sat at the store cap
+    // (~700 h in 14 sim days) while wood stayed near 0 and nothing that costs
+    // wood was affordable. Still a pyramid: Brick eats clay AND wood.
+    refinedFrom: {'clay': 1, 'wood': 0.25},
   ),
   'daub': GoodsDef(
     id: 'daub',

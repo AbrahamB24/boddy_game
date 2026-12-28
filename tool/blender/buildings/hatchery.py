@@ -79,7 +79,7 @@ def materials():
     for k, (a, b) in eggs.items():
         M['egg_' + k] = plain('egg_' + k, a, rough=0.32, bump=0.05,
                               bump_scale=90, vary=0.07, speck=b, emit=a, emit_strength=0.7)
-    M['water'] = plain('water', '#5db0e0', rough=0.08, bump=0.0, vary=0.02)
+    M['water'] = plain('water', '#2fa6cc', rough=0.08, bump=0.0, vary=0.02)
     M['hen_w'] = plain('hen_w', '#f1ead8', rough=0.9, bump=0.5, bump_scale=70)
     M['hen_r'] = plain('hen_r', '#b5622c', rough=0.9, bump=0.5, bump_scale=70)
     M['comb'] = plain('comb', '#cc2a24', rough=0.6, bump=0.0)
@@ -409,11 +409,11 @@ def build():
     gz = z0 + 0.12                                           # the gallery floor and its doors a little higher
 
     # ── main house (tall, ridge along y, gable and door to the south) ───────────────────
-    ridge_m = T.wing(M, MX0, MX1, MY0, MY1, 'y', doors=[('s', DOOR_X, 0.26, 0.44)], tall=1.0, wstep=0.8,
+    ridge_m = T.wing(M, MX0, MX1, MY0, MY1, 'y', door_lamps=True, doors=[('s', DOOR_X, 0.26, 0.44)], tall=1.0, wstep=0.8,
                      jstep=0.2, oh=0.12, win_dz=0.4, dormers=[(1.0, 'e')], dormer_drop=0.2, dormer_back=0.0,
                      dormer_h=0.26, snap_wins=True, skip=[('e', GY, 0.35)], skip_up=SU)
     # ── wing (lower, ridge along x, gable to the east) ──────────────────────────────────
-    ridge_w = T.wing(M, WX0, WX1, WY0, WY1, 'x', tall=0.7, wstep=0.8, jstep=0.2, oh=0.12, win_dz=0.4,
+    ridge_w = T.wing(M, WX0, WX1, WY0, WY1, 'x', door_lamps=True, tall=0.7, wstep=0.8, jstep=0.2, oh=0.12, win_dz=0.4,
                      dormers=[], doors=[('n', 1.5, 0.26, 0.44), ('s', 0.75, 0.26, 0.44)], snap_wins=True, skip=[('w', GY, 0.35)], skip_up=SU)
     xc_m = (MX0 + MX1) / 2
     F.chimney(M, xc_m, 1.6, ridge_m - 0.45, 0.8)
@@ -440,7 +440,6 @@ def build():
     F.cobble_path(M, [(sx - rr, sy), (-1.9, -1.625)], seed=9)               # ring -> pen gate
     # the wing's front door, in the strip between the main house's gallery and the glasshouse
     F.cobble_path(M, chaikin([(sx + rr, sy), (0.18, -0.4), (0.18, 0.4), (0.75, 0.4), (0.75, WY0 - 0.02)]), seed=12)
-    F.lantern(M, 's', WY0, 0.75 + 0.2, G + 0.3)
     # the back door of the wing: straight out onto the street behind (the second connection)
     bx, by = F.entrance_point(W, H, *ENTRANCE[1])
     F.cobble_path(M, [(bx, WY1 + 0.02), (bx, by)], seed=11)
@@ -471,7 +470,6 @@ def build():
     # lanterns at the gallery doors
     F.lantern(M, 'e', MX1, GY + 0.17, gz + 0.3)
     F.lantern(M, 'w', WX0, GY + 0.17, gz + 0.3)
-    F.lantern(M, 'n', WY1, 1.5 + 0.2, G + 0.3)
     C.climber(M, 'w', MX0, 1.1, 0.5, 1)
     C.climber(M, 's', MY0 + 0.1, -2.0, 0.5, 2)
     CHIMNEY = (xc_m, 1.6, chim_top)

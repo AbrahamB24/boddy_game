@@ -1,6 +1,7 @@
 import '../../core/theme/voxel_kit.dart' show VoxelBackdrop;
 import 'package:flutter/material.dart' hide Text;
 
+import '../../core/ui/kit_pager.dart';
 import '../../core/theme/ui_theme.dart';
 import '../../core/theme/ui_kit.dart';
 import 'creature_detail_screen.dart';
@@ -165,20 +166,12 @@ class _BestiaryScreenState extends State<BestiaryScreen> {
                   // Two lines of species side by side — a landscape screen has
                   // the width, and a line is only ~440 px of it.
                   Expanded(
-                    child: GridView.builder(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      gridDelegate:
-                          const SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 452,
-                            // Card padding (24) + header row (~18) + gap (8) +
-                            // the square stage tiles (as wide as a 452-column
-                            // allows, so ~137 tall at aspect 1) + gap (3) +
-                            // stage name line (~13) — 156 was too short and
-                            // clipped the bottom row (user-reported overflow).
-                            mainAxisExtent: 214,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                          ),
+                    child: KitPagedGrid(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      maxItemWidth: 452,
+                      itemHeight: 214,
+                      spacing: 12,
+                      runSpacing: 12,
                       itemCount: species.length,
                       itemBuilder: (_, i) => _speciesRow(species[i]),
                     ),

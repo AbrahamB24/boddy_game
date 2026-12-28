@@ -26,6 +26,7 @@ import '../creatures/widgets/creature_family.dart' show SockelAvatar;
 import 'profile_overview.dart';
 import 'data/building_definitions.dart';
 import 'settlement_controller.dart';
+import 'widgets/day_night.dart';
 import '../../core/theme/voxel_kit.dart' show vr;
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
@@ -378,6 +379,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
           onChanged: (v) {
             Feel.setMusicVolume(v);
             setState(() {});
+          },
+        ),
+        const SizedBox(height: 8),
+        _switchRow(
+          icon: Icons.dark_mode_outlined,
+          title: 'Night mode',
+          subtitle: 'The village darkens in the evening, by your clock.',
+          value: nightModeOn.value,
+          onChanged: (v) async {
+            await setNightMode(v);
+            if (mounted) setState(() {});
           },
         ),
         const SizedBox(height: 8),

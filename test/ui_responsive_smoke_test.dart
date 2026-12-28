@@ -71,7 +71,11 @@ import 'package:boddygame/features/creatures/egg_detail_screen.dart';
 import 'package:boddygame/features/creatures/pvp_lobby_screen.dart';
 import 'package:boddygame/features/settlement/widgets/building_carousel.dart';
 
+import 'package:boddygame/features/dev/fx_lab_screen.dart';
+import 'package:boddygame/features/onboarding/intro_card_panel.dart';
+
 import 'ui_smoke_fixture.dart';
+import 'ui_smoke_seeds.dart';
 
 /// Opens a dialog on the first frame over an empty menu ground.
 class _DialogHost extends StatefulWidget {
@@ -260,6 +264,34 @@ void main() {
       return AssignWorkersScreen(ctrl: s, building: b, role: role);
     },
   };
+
+  cases['arena'] = () => SocialScreen(
+    controller: SmokeSocialController()..loading = false,
+    startPane: 'arena',
+    arenaSeed: smokeArenaSeed(),
+  );
+  cases['arena_empty'] = () => SocialScreen(
+    controller: SmokeSocialController()..loading = false,
+    startPane: 'arena',
+    arenaSeed: smokeArenaSeed(empty: true),
+  );
+  cases['fx_lab'] = () => const FxLabScreen();
+  cases['reset_password'] = () => ResetPasswordScreen(onDone: () {});
+  cases['intro_card'] = () => Scaffold(
+    body: Stack(children: [
+      const Positioned.fill(child: MenuGround()),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: IntroCardPanel(ctrl: SettlementController(), onNavigate: (_) {}),
+      ),
+    ]),
+  );
+  seedGuildSingletons();
+  for (final tab in ['overview', 'tower', 'members', 'chat', 'help', 'board', 'boss', 'ranking', 'requests', 'manage']) {
+    cases['guild_$tab'] = () => GuildScreen(seed: smokeGuildSeed(tab));
+  }
+  cases['guild_nogang'] = () => GuildScreen(seed: smokeNoGuildSeed());
+  cases['guild_found'] = () => const GuildScreen(seed: smokeCreateGuildSeed);
 
   // The fight and its preparation.
   List<Combatant> foes() => [

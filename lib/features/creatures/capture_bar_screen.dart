@@ -12,11 +12,12 @@ import 'models/combatant.dart';
 import 'models/creature_enums.dart';
 import 'services/capture_math.dart';
 import 'widgets/battle_scene.dart' show BattleScene;
-import 'widgets/creature_family.dart' show CreatureFigure;
+import 'widgets/creature_family.dart' show CreatureFigure, HideCreatureArt;
 import 'widgets/fight_cinema.dart';
 import 'widgets/catch_success_fx.dart';
+import 'widgets/fleeing_figure.dart';
+import 'widgets/monster_sheet.dart' show MonsterSheetPlayer, MonsterSheets;
 import 'services/creatures_controller.dart' show CreaturesController;
-import '../../core/theme/voxel_kit.dart' show vr;
 import '../../core/ui/feel.dart';
 import '../../core/ui/game_text.dart';
 
@@ -83,6 +84,11 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
   Duration? _lastTick;
   bool? _caught;
 
+  /// Ticker seconds (the gait of the fleeing wild) and, after a miss, how far
+  /// (in track widths) it has bolted out of sight.
+  double _clock = 0;
+  double _escape = 0;
+
   /// First catch of its species — decided the moment the roll lands, before the
   /// battle banks the new monster (user 2026-12-01).
   bool _firstOfSpecies = false;
@@ -101,7 +107,9 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
     _turnProb = barTurnProb(rarity);
     _durationMs = barDurationMs(rarity);
     _halfW = barWidthFraction(widget.catcher.stat(CreatureStat.catchRate)) / 2;
-    _targetPos = 0.3 + widget.rng.nextDouble() * 0.4;
+    // Always starts in the middle, with the bar already under it (user
+    // 2026-12-26) — only its direction is left to chance.
+    _targetPos = 0.5;
     _targetDir = widget.rng.nextBool() ? 1 : -1;
     // Not started yet — see [_startRound]. The scene sits still until the
     // player taps Ready (user 2026-10-04: "es braucht noch einen Ready
@@ -122,6 +130,8 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
     _lastTick = elapsed;
     if (dt <= 0) return;
     if (dt > 0.1) dt = 0.1; // guard a stalled frame (e.g. app resumed)
+    _clock = elapsed.inMicroseconds / 1e6;
+    if (_gotAway && _escape < 1.5) _escape += dt * 1.3;
 
     if (_phase == _Phase.running) {
       _targetPos += _targetDir * _speed * dt;
@@ -136,6 +146,7 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
       if (widget.rng.nextDouble() < _turnProb * (dt * 60)) {
         _targetDir = -_targetDir;
       }
+      _fleeFromZone();
 
       _barVel *= math.pow(0.86, dt * 60).toDouble();
       _barPos += _barVel * dt;
@@ -163,6 +174,19 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
     }
     setState(() {});
   }
+
+  /// The wild runs AWAY from the zone (user 2026-12-27): coming up on it from
+  /// outside turns it round, as long as there is room to run — cornered, it
+  /// darts past. Under the zone it keeps its own erratic course.
+  void _fleeFromZone() {
+    final gap = _targetPos - _barPos;
+    if (gap.abs() <= _halfW || gap.abs() > _halfW + 0.12) return;
+    final away = gap > 0 ? 1.0 : -1.0;
+    final room = away > 0 ? _targetPos < 0.84 : _targetPos > 0.16;
+    if (room) _targetDir = away;
+  }
+
+  bool get _gotAway => _phase == _Phase.done && !(_caught ?? false);
 
   /// Leaves [_Phase.ready] and starts the ticker — nothing moves or
   /// accumulates before this.
@@ -248,102 +272,147 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
         left: false,
         right: false,
         child: Stack(
-        children: [
-          Positioned.fill(child: _body()),
-          if (_countdownOn)
-            Positioned.fill(
-              child: CatchCountdown(
-                onGo: _go,
-                onDone: () {
-                  if (mounted) setState(() => _countdownOn = false);
-                },
+          children: [
+            Positioned.fill(child: _body()),
+            if (_countdownOn)
+              Positioned.fill(
+                child: CatchCountdown(
+                  onGo: _go,
+                  onDone: () {
+                    if (mounted) setState(() => _countdownOn = false);
+                  },
+                ),
               ),
-            ),
-          if (_phase == _Phase.done && (_caught ?? false) && !_catchFxDone)
-            Positioned.fill(
-              child: CatchSuccessFx(
-                wild: widget.wild,
-                isNew: _firstOfSpecies,
-                onDone: () {
-                  if (mounted) setState(() => _catchFxDone = true);
-                },
+            if (_phase == _Phase.done && (_caught ?? false) && !_catchFxDone)
+              Positioned.fill(
+                child: CatchSuccessFx(
+                  wild: widget.wild,
+                  isNew: _firstOfSpecies,
+                  onDone: () {
+                    if (mounted) setState(() => _catchFxDone = true);
+                  },
+                ),
+              )
+            else if (_phase == _Phase.done && !(_caught ?? false))
+              Positioned.fill(
+                child: CatchStamp(
+                  label: (_caught ?? false) ? 'CAUGHT!' : 'GOT AWAY',
+                  good: _caught ?? false,
+                ),
               ),
-            )
-          else if (_phase == _Phase.done && !(_caught ?? false))
-            Positioned.fill(
-              child: CatchStamp(
-                label: (_caught ?? false) ? 'CAUGHT!' : 'GOT AWAY',
-                good: _caught ?? false,
-              ),
-            ),
-        ],
+          ],
         ),
       ),
     ),
   );
 
-  // "Wiese" (mockup 1, user pick 2026-12-12): the catch screen is the same
-  // forest clearing the fights are played in; the catch bar is a gold ring on
-  // the grass and the wild walks above it.
+  // "Daumenecken" (mock-up 1 of docs/mockups/fangscreen, user pick
+  // 2026-12-27): the forest clearing fills the screen, two round timber keys sit
+  // in the bottom corners, name / chance / time along the top.
   Widget _body() => Stack(
     children: [
-      Positioned.fill(
-        child: const BattleScene(),
-      ),
-      Positioned.fill(child: _controls()),
+      const Positioned.fill(child: BattleScene()),
+      Positioned.fill(child: _hud()),
     ],
   );
 
   static const _shadow = [
     Shadow(color: Color(0xFF2A1A14), offset: Offset(0, 2)),
   ];
+  static const _ink = Color(0xFF2A1A14);
+  static const _cream = Color(0xFFF6E7C4);
 
-  Widget _controls() => Padding(
-    padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
-    // "Daumenhälften" layout (user pick no. 7, 2026-11-05): the left and
-    // right slabs of the screen ARE the controls — hold anywhere on them
-    // — and the percentage, track and Ready button sit in the middle.
-    child: Row(
+  Widget _hud() => LayoutBuilder(
+    builder: (context, c) {
+      // The scene runs under a notch; keys and plates stay clear of it.
+      final inset = MediaQuery.paddingOf(context);
+      final keySize = (c.maxHeight * 0.22).clamp(64.0, 96.0);
+      final side = (c.maxWidth * 0.18).clamp(110.0, 160.0);
+      // The strip between the keys: hint, Ready and Done. The wild's feet rest
+      // on top of it in every phase, so nothing jumps when the round starts.
+      const footH = 84.0;
+      final keyLane = 22 + keySize + 8;
+      return Stack(
+        children: [
+          Positioned(
+            left: inset.left + keyLane,
+            right: inset.right + keyLane,
+            bottom: footH,
+            height: (c.maxHeight * 0.42).clamp(96.0, 190.0),
+            child: _track(),
+          ),
+          Positioned(
+            left: inset.left + 14,
+            right: inset.right + 14,
+            top: 8,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: side,
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: _namePlate(),
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 340),
+                      child: _percentReadout(),
+                    ),
+                  ),
+                ),
+                SizedBox(width: side, child: _timePlate()),
+              ],
+            ),
+          ),
+          Positioned(
+            left: inset.left + keyLane,
+            right: inset.right + keyLane,
+            bottom: 6,
+            height: footH - 8,
+            child: Align(alignment: Alignment.bottomCenter, child: _footer()),
+          ),
+          Positioned(
+            left: inset.left + 22,
+            bottom: 20,
+            child: _arrowKey(-1, keySize),
+          ),
+          Positioned(
+            right: inset.right + 22,
+            bottom: 20,
+            child: _arrowKey(1, keySize),
+          ),
+        ],
+      );
+    },
+  );
+
+  Widget _plate(Widget child) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: UiPalette.well.withValues(alpha: 0.82),
+      border: Border.all(color: UiPalette.tanShadow, width: 2),
+    ),
+    child: child,
+  );
+
+  Widget _namePlate() => _plate(
+    Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          flex: 3,
-          child: FractionallySizedBox(
-            heightFactor: 0.7,
-            child: _thumbZone('◀️', -1),
-          ),
+        FitText(
+          widget.wild.name,
+          style: Ui.title(size: 15).copyWith(color: UiPalette.text),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          flex: 14,
-          child: Column(
-            children: [
-              _wildHeader(),
-              const SizedBox(height: 4),
-              // The percentage sits ABOVE the catch bar (user 2026-10-04:
-              // "die Prozentzahl soll über dem Fangbalken gross stehen").
-              _percentReadout(),
-              const SizedBox(height: 10),
-              Expanded(child: _track()),
-              const SizedBox(height: 10),
-              _footer(),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          flex: 3,
-          child: FractionallySizedBox(
-            heightFactor: 0.7,
-            child: _thumbZone('▶️', 1),
-          ),
+        FitText(
+          '${_rarityLabel(widget.wild.rarity)} · Lv ${widget.wild.level}',
+          style: Ui.dim(size: 11).copyWith(color: UiPalette.textSoft),
         ),
       ],
     ),
-  );
-
-  Widget _wildHeader() => Text(
-    '${widget.wild.name} · ${_rarityLabel(widget.wild.rarity)}',
-    style: Ui.title(size: 15).copyWith(color: UiPalette.text, shadows: _shadow),
   );
 
   String _rarityLabel(CreatureRarity r) => switch (r) {
@@ -354,101 +423,150 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
     CreatureRarity.legendary => 'Legendary',
   };
 
-  Widget _track() => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      if (_phase == _Phase.ready || _phase == _Phase.running) _durationBar(),
-      const SizedBox(height: 6),
-      Expanded(
-        child: LayoutBuilder(
-          builder: (context, c) {
-            final w = c.maxWidth;
-            final h = c.maxHeight;
-            // The zone is a translucent band laid BEHIND the wild, as tall as
-            // the wild itself (user 2026-12-12) — the monster stands in it
-            // or beside it.
-            final figH = (h - 6).clamp(48.0, 130.0);
-            final figW = figH * 1.15;
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  left: _barPos * w - _halfW * w,
-                  top: h - figH,
-                  width: _halfW * 2 * w,
-                  height: figH,
-                  child: CustomPaint(painter: _ZonePainter(on: _onTarget)),
-                ),
-                Positioned(
-                  left: (_targetPos * w - figW / 2).clamp(0, w - figW),
-                  top: h - figH,
-                  width: figW,
-                  height: figH,
-                  child: Transform.scale(
-                    scaleX: _targetDir > 0 ? -1 : 1,
-                    child: CreatureFigure(
-                      imageUrl: widget.wild.imageUrl,
-                      element: widget.wild.element,
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
+  Widget _timePlate() {
+    final remain = (1 - _elapsed.inMilliseconds / _durationMs).clamp(0.0, 1.0);
+    return _plate(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'TIME',
+            textAlign: TextAlign.center,
+            style: Ui.title(size: 11).copyWith(color: UiPalette.text),
+          ),
+          const SizedBox(height: 3),
+          VoxelBar(
+            value: remain,
+            height: 10,
+            block: 8,
+            color: remain < 0.25 ? UiPalette.warn : UiPalette.better,
+          ),
+        ],
       ),
-    ],
+    );
+  }
+
+  /// The zone band lies BEHIND the wild, as tall as the wild's box — the monster
+  /// stands in it or beside it.
+  Widget _track() => LayoutBuilder(
+    builder: (context, c) {
+      final w = c.maxWidth;
+      final h = c.maxHeight;
+      final figW = math.min(h * 1.15, w);
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          if (!_gotAway)
+            Positioned(
+              left: _barPos * w - _halfW * w,
+              top: 0,
+              width: _halfW * 2 * w,
+              height: h,
+              child: CustomPaint(painter: _ZonePainter(on: _onTarget)),
+            ),
+          Positioned(
+            // After a miss it bolts off past the edge of the screen.
+            left:
+                (_targetPos * w - figW / 2).clamp(0, w - figW) +
+                _targetDir * _escape * MediaQuery.sizeOf(context).width,
+            top: 0,
+            width: figW,
+            height: h,
+            child: Transform.scale(
+              scaleX: _targetDir > 0 ? -1 : 1,
+              child: _runner(context),
+            ),
+          ),
+        ],
+      );
+    },
   );
 
-  Widget _durationBar() {
-    final remain = (1 - _elapsed.inMilliseconds / _durationMs).clamp(0.0, 1.0);
-    return VoxelBar(
-      value: remain,
-      height: 8,
-      block: 7,
-      color: remain < 0.25 ? UiPalette.warn : UiPalette.better,
+  /// The wild itself. A species with a baked 'flee' sheet gallops on that while
+  /// it runs; the others get the hop of [FleeingFigure].
+  Widget _runner(BuildContext context) {
+    final running = _phase == _Phase.running || _gotAway;
+    final baked = MonsterSheets.forUrl(widget.wild.imageUrl);
+    final run =
+        running &&
+            !HideCreatureArt.of(context) &&
+            baked != null &&
+            baked.set.anims.containsKey('flee')
+        ? baked.set
+        : null;
+    return FleeingFigure(
+      time: _clock,
+      running: running,
+      panic: _onTarget || _gotAway,
+      gallop: run == null,
+      child: run == null
+          ? CreatureFigure(
+              imageUrl: widget.wild.imageUrl,
+              element: widget.wild.element,
+            )
+          : LayoutBuilder(
+              builder: (context, c) => Align(
+                alignment: Alignment.bottomCenter,
+                child: MonsterSheetPlayer(
+                  set: run,
+                  anim: 'flee',
+                  height: math.min(c.maxWidth, c.maxHeight),
+                ),
+              ),
+            ),
     );
   }
 
   bool get _onTarget => (_targetPos - _barPos).abs() <= _halfW;
 
-  double _heldDir = 0; // which thumb slab is down (for the pressed look)
+  double _heldDir = 0; // which key is down (for the pressed look)
 
-  /// A full-height timber slab that is the hold control for one direction.
-  Widget _thumbZone(String arrow, double dir) {
+  /// A round timber key that is the hold control for one direction.
+  Widget _arrowKey(double dir, double size) {
     final down = _heldDir == dir;
-    return Listener(
-      onPointerDown: (_) {
-        _heldDir = dir;
-        _startHold(dir);
-        setState(() {});
-      },
-      onPointerUp: (_) {
-        _heldDir = 0;
-        _stopHold();
-        setState(() {});
-      },
-      onPointerCancel: (_) {
-        _heldDir = 0;
-        _stopHold();
-        setState(() {});
-      },
-      child: Container(
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: dir < 0 ? Alignment.centerLeft : Alignment.centerRight,
-            end: dir < 0 ? Alignment.centerRight : Alignment.centerLeft,
-            colors: down
-                ? [UiPalette.gold, UiPalette.goldDeep]
-                : [UiPalette.tileTop, UiPalette.tileBottom],
+    void release() {
+      _heldDir = 0;
+      _stopHold();
+      setState(() {});
+    }
+
+    return Semantics(
+      button: true,
+      label: dir < 0 ? 'Move left' : 'Move right',
+      child: Listener(
+        onPointerDown: (_) {
+          _heldDir = dir;
+          _startHold(dir);
+          setState(() {});
+        },
+        onPointerUp: (_) => release(),
+        onPointerCancel: (_) => release(),
+        child: Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: down
+                  ? [UiPalette.gold, UiPalette.goldDeep]
+                  : [UiPalette.tileTop, UiPalette.tileBottom],
+            ),
+            border: Border.all(color: _ink, width: 3),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0x88000000),
+                offset: Offset(0, down ? 2 : 5),
+              ),
+            ],
           ),
-          // Square corners: nothing else in the kit is rounded (user 2026-12-12).
-          border: Border.all(color: UiPalette.tanShadow, width: 2),
-        ),
-        child: Text(
-          arrow,
-          style: Ui.title(size: 40).copyWith(color: const Color(0xFFF6E7C4)),
+          child: CustomPaint(
+            size: Size(size * 0.32, size * 0.46),
+            painter: _ChevronPainter(dir, down ? _ink : _cream),
+          ),
         ),
       ),
     );
@@ -461,104 +579,74 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
       UiPalette.better,
       ((pct - 50) / 50).clamp(0.0, 1.0),
     );
-    // Forced to the FULL width (not just as wide as "38%" wants to be) —
-    // a bare Column child only gets as much width as its widest child asks
-    // for, and the text alone is narrow. This is what actually makes the
-    // bar "breit genug" underneath it.
-    return SizedBox(
-      width: double.infinity,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            '${pct.round()}%',
-            textAlign: TextAlign.center,
-            style: Ui.title(size: 38).copyWith(color: color, shadows: _shadow),
-          ),
-          const SizedBox(height: 6),
-          // Tall enough to read as the headline meter it is (user
-          // 2026-10-04: "der Balken soll breit/hoch genug sein") — this is
-          // the ONLY progress indicator on screen now that it sits above
-          // the track instead of a thin strip underneath it.
-          VoxelBar(
-            value: pct / 100,
-            height: 18,
-            block: 12,
-            color: color ?? UiPalette.better,
-          ),
-        ],
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          '${pct.round()}%',
+          textAlign: TextAlign.center,
+          style: Ui.title(size: 34).copyWith(color: color, shadows: _shadow),
+        ),
+        const SizedBox(height: 4),
+        VoxelBar(
+          value: pct / 100,
+          height: 18,
+          block: 14,
+          color: color ?? UiPalette.better,
+        ),
+      ],
     );
   }
 
-  Widget _footer() => DecoratedBox(
-    decoration: BoxDecoration(
-      // No dark bar behind the verdict (user 2026-12-12).
-      color: _phase == _Phase.done
-          ? null
-          : UiPalette.well.withValues(alpha: 0.62),
-      borderRadius: vr(8),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      child: _footerBody(),
-    ),
-  );
-
-  Widget _footerBody() {
+  /// Nothing while the round runs: the clearing stays free.
+  Widget _footer() {
+    Widget line(String text, TextStyle style) => Text(
+      text,
+      textAlign: TextAlign.center,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: style.copyWith(shadows: _shadow),
+    );
+    Widget stack(Widget top, Widget button) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: top),
+        const SizedBox(height: 4),
+        SizedBox(width: 180, child: button),
+      ],
+    );
+    final title = Ui.title(size: 15).copyWith(color: UiPalette.text);
     switch (_phase) {
       case _Phase.ready when _countdownOn:
-        return Text(
-          'Get ready …',
-          style: Ui.title(size: 14).copyWith(color: UiPalette.text),
-        );
+        return line('Get ready …', title);
       case _Phase.ready:
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              MediaQuery.sizeOf(context).width < 700
-                  ? 'Hold ◀️ ▶️ to slide the bar under it, then Ready.'
-                  : widget.guaranteedCatch
-                  ? 'Hold ◀️ or ▶️ to slide the bar under the monster. This is a '
-                        'practice throw — it cannot get away.'
-                  : 'Hold ◀️ or ▶️ to slide the bar under the wild, then press '
-                        'Ready.',
-              textAlign: TextAlign.center,
-              style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
-            ),
-            const SizedBox(height: 10),
-            GoldButton('Ready!', height: 40, onTap: _startRound),
-          ],
+        return stack(
+          line(
+            widget.guaranteedCatch
+                ? 'Practice throw: hold the arrows to keep the zone on it.'
+                : 'Hold the arrows to keep the zone on it.',
+            Ui.dim(size: 12).copyWith(color: UiPalette.text),
+          ),
+          GoldButton('Ready!', height: 40, expand: true, onTap: _startRound),
         );
       case _Phase.running:
-        return Text(
-          'Hold ◀️ ▶️ to keep the bar over the wild.',
-          style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
-        );
+        return const SizedBox.shrink();
       case _Phase.rolling:
-        return Text(
-          'Rolling …',
-          style: Ui.title(size: 14).copyWith(color: UiPalette.text),
-        );
+        return line('Rolling …', title);
       case _Phase.done:
         final caught = _caught ?? false;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              caught ? 'Caught!' : 'Got away.',
-              style: Ui.title(
-                size: 16,
-              ).copyWith(color: caught ? UiPalette.better : UiPalette.warn),
-            ),
-            const SizedBox(height: 10),
-            GoldButton(
-              'Done',
-              height: 40,
-              onTap: () => Navigator.of(context).pop(caught),
-            ),
-          ],
+        return stack(
+          line(
+            caught ? 'Caught!' : 'Got away.',
+            title.copyWith(color: caught ? UiPalette.better : UiPalette.warn),
+          ),
+          GoldButton(
+            'Done',
+            height: 40,
+            expand: true,
+            onTap: () => Navigator.of(context).pop(caught),
+          ),
         );
     }
   }
@@ -601,4 +689,26 @@ class _ZonePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ZonePainter old) => old.on != on;
+}
+
+/// A blocky voxel chevron, five rows of squares; [dir] -1 points left.
+class _ChevronPainter extends CustomPainter {
+  const _ChevronPainter(this.dir, this.color);
+  final double dir;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final u = size.height / 5;
+    final paint = Paint()..color = color;
+    for (var row = 0; row < 5; row++) {
+      final k = 2 - (row - 2).abs();
+      final x = dir > 0 ? k * u * 0.75 : size.width - k * u * 0.75 - u * 2;
+      canvas.drawRect(Rect.fromLTWH(x, row * u, u * 2, u + 0.5), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ChevronPainter old) =>
+      old.dir != dir || old.color != color;
 }

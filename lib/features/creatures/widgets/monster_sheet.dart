@@ -1,5 +1,6 @@
 import 'dart:convert' show jsonDecode;
 import 'dart:math' as math;
+import 'dart:typed_data' show Float32List;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -7,9 +8,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
+import 'aura_overlay.dart';
 import 'fire_overlay.dart';
 import 'ice_overlay.dart';
 import 'lamp_overlay.dart';
+import 'live_styles.dart';
 
 /// One animation inside a baked sprite sheet (tool/blender/monster_anim_pro.py
 /// and monster_walk.py write them): [frames] cells laid out left-to-right,
@@ -73,6 +76,13 @@ class MonsterSheetSet {
   final String lampView;
   final LampStyle lampStyle;
 
+  /// Live element over named anchors (dragon, owl, griffin, gorilla lines): the
+  /// json the bake wrote (aura.json, tool/blender/std_anim.py --aura), which view
+  /// this set is ('front' | 'back' | map heading) and the look. Null = none.
+  final String? auraAsset;
+  final String auraView;
+  final AuraStyle auraStyle;
+
   const MonsterSheetSet({
     required this.frameW,
     required this.frameH,
@@ -91,6 +101,9 @@ class MonsterSheetSet {
     this.lampAsset,
     this.lampView = 'front',
     this.lampStyle = const LampStyle(),
+    this.auraAsset,
+    this.auraView = 'front',
+    this.auraStyle = const AuraStyle(),
   });
 
   double get aspect => frameW / frameH;
@@ -138,35 +151,64 @@ abstract final class MonsterSheets {
   static final MonsterSheetSet _titanFront = _evo(2, false, 1.4);
   static final MonsterSheetSet _titanBack = _evo(2, true, 1.4);
 
-  /// The fire tiger line (3 stages): calm (always-on soft loop) + idle (the
-  /// special that comes now and then) + attack + hurt, baked WITHOUT fire; the
-  /// fire is live (see [FireLayered]'s sibling code in the player). Folders:
-  /// assets/images/monsters/tiger_s[stage]/ with front_*/back_*.webp + fire.json.
-  /// Not mapped to a species until the replace-the-starter decision is made.
-  static MonsterSheetSet fireTiger(int stage, {bool back = false}) {
-    final d = 'assets/images/monsters/tiger_s$stage';
+  /// A line baked to the fire tiger standard by tool/blender/std_bake_queue.sh
+  /// (shipped with tool/blender/std_ship.sh): calm (always-on soft loop) +
+  /// idle (the special that comes now and then) + attack + hurt in BOTH
+  /// battle views, the live element ([LiveStyles]) over fire.json.
+  /// Folder: assets/images/monsters/[folder]_s[stage]/.
+  static MonsterSheetSet std(
+    String folder,
+    int stage, {
+    required bool back,
+    required double scale,
+    required FireStyle style,
+    int idleFrames = 40,
+  }) {
+    final d = 'assets/images/monsters/${folder}_s$stage';
     final v = back ? 'back' : 'front';
-    const intensity = [.45, .7, 1.0];
-    const headR = [.36, .38, .31];
-    const scales = [1.0, 1.1, 1.2];
     return MonsterSheetSet(
       frameW: 560,
       frameH: 448,
       decodeScale: _battleDecode,
-      scale: scales[stage],
+      scale: scale,
       anims: {
         'calm': SheetAnim('$d/${v}_calm.webp', 40, 12),
-        'idle': SheetAnim('$d/${v}_idle.webp', 40, 12, loop: false),
+        'idle': SheetAnim('$d/${v}_idle.webp', idleFrames, 12, loop: false),
         'attack': SheetAnim('$d/${v}_attack.webp', 26, 16, loop: false),
         'hurt': SheetAnim('$d/${v}_hurt.webp', 10, 14, loop: false),
       },
       fireAsset: '$d/fire.json',
       fireView: v,
-      fireStyle: FireStyle(
-        intensity: intensity[stage],
-        headRadius: headR[stage],
-      ),
+      fireStyle: style,
     );
+  }
+
+  /// The map headings of a [std] line: walk + calm, the live element too.
+  static Map<String, MonsterSheetSet> stdWalk(
+    String folder,
+    int stage, {
+    required double scale,
+    required FireStyle style,
+    double frameW = 544,
+    double frameH = 435,
+  }) {
+    final d = 'assets/images/monsters/${folder}_s$stage';
+    return {
+      for (final h in const ['se', 'ne', 'nw', 'sw'])
+        h: MonsterSheetSet(
+          frameW: frameW,
+          frameH: frameH,
+          decodeScale: 0.5,
+          scale: scale,
+          anims: {
+            'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
+            'idle': SheetAnim('$d/${h}_calm.webp', 40, 12),
+          },
+          fireAsset: '$d/fire.json',
+          fireView: h,
+          fireStyle: style,
+        ),
+    };
   }
 
   static final Map<String, MonsterSheetSet> _isoCache = {};
@@ -206,6 +248,12 @@ abstract final class MonsterSheets {
         lampAsset: base.lampAsset,
         lampView: base.lampView,
         lampStyle: base.lampStyle,
+        auraAsset: base.auraAsset,
+        auraView: base.auraView,
+        auraStyle: base.auraStyle,
+        fireAsset: base.fireAsset,
+        fireView: base.fireView,
+        fireStyle: base.fireStyle,
         anims: {'idle': idle, 'walk': walk, 'attack': walk, 'hurt': idle},
       );
     });
@@ -257,31 +305,50 @@ abstract final class MonsterSheets {
     for (var s = 0; s < 3; s++) _ggWalkSets(s),
   ];
 
-  // ── Fire tiger line (tool/blender/tiger_anim.py, docs/monster_standard.md) ──
-  // The fire starter: species id 'infernoclaw', the epic fire species
-  // (supabase/fire_starter_tiger_infernoclaw.sql renames it to Emberkit /
-  // Flameprowl / Infernotiger). The phoenix line lives on 'blazeling'.
-  // Body baked WITHOUT fire; the fire is live (see fireTiger). Calm loop plus
-  // a special idle now and then, attack, hurt; map: calm + walk.
-  static const String _tigerId = 'infernoclaw';
-  static const List<double> _tgMapScale = [1.0, 1.1, 1.2];
+  // ── Kindlet line (tool/blender/kindlet.py + kindlet_anim.py) ──
+  // The fire starter, a voxel red panda: Kindlet, Blazepaw, Pyrelord. Wired to
+  // the species id 'infernoclaw' (supabase/kindlet_fire_starter.sql sets the
+  // names). The flames are part of the body: no live overlay. Calm loop + a
+  // special idle now and then, attack, hurt, and 'flee' (side view, facing
+  // left) for the catch screen; map: calm + walk.
+  // Folders: assets/images/monsters/kindlet_s<stage>/.
+  static const String _kindletId = 'infernoclaw';
+  static const List<double> _kdScale = [1.0, 1.1, 1.2];
 
-  static final List<MonsterSheetSet> _tgFront = [
-    for (var s = 0; s < 3; s++) fireTiger(s),
+  static MonsterSheetSet _kdView(int stage, bool back) {
+    final d = 'assets/images/monsters/kindlet_s$stage';
+    final v = back ? 'back' : 'front';
+    return MonsterSheetSet(
+      frameW: 560,
+      frameH: 448,
+      decodeScale: _battleDecode,
+      scale: _kdScale[stage],
+      anims: {
+        'calm': SheetAnim('$d/${v}_calm.webp', 40, 12),
+        'idle': SheetAnim('$d/${v}_idle.webp', 40, 12, loop: false),
+        'attack': SheetAnim('$d/${v}_attack.webp', 26, 16, loop: false),
+        'hurt': SheetAnim('$d/${v}_hurt.webp', 10, 14, loop: false),
+        if (!back) 'flee': SheetAnim('$d/side_flee.webp', 8, 14),
+      },
+    );
+  }
+
+  static final List<MonsterSheetSet> _kdFront = [
+    for (var s = 0; s < 3; s++) _kdView(s, false),
   ];
-  static final List<MonsterSheetSet> _tgBack = [
-    for (var s = 0; s < 3; s++) fireTiger(s, back: true),
+  static final List<MonsterSheetSet> _kdBack = [
+    for (var s = 0; s < 3; s++) _kdView(s, true),
   ];
 
-  static Map<String, MonsterSheetSet> _tgWalkSets(int stage) {
-    final d = 'assets/images/monsters/tiger_s$stage';
+  static Map<String, MonsterSheetSet> _kdWalkSets(int stage) {
+    final d = 'assets/images/monsters/kindlet_s$stage';
     return {
       for (final h in const ['se', 'ne', 'nw', 'sw'])
         h: MonsterSheetSet(
           frameW: 544,
           frameH: 435,
           decodeScale: 0.5,
-          scale: _tgMapScale[stage],
+          scale: _kdScale[stage],
           anims: {
             'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
             'idle': SheetAnim('$d/${h}_calm.webp', 40, 12),
@@ -290,8 +357,8 @@ abstract final class MonsterSheets {
     };
   }
 
-  static final List<Map<String, MonsterSheetSet>> _tgMap = [
-    for (var s = 0; s < 3; s++) _tgWalkSets(s),
+  static final List<Map<String, MonsterSheetSet>> _kdMap = [
+    for (var s = 0; s < 3; s++) _kdWalkSets(s),
   ];
 
   // ── Phoenix line (tool/blender/phoenix_anim.py, phoenix_anim12.py) ──
@@ -1062,7 +1129,7 @@ abstract final class MonsterSheets {
   static bool hasBaked(String? speciesId) =>
       speciesId == 'tidelord' ||
       speciesId == 'glimmergnaw' ||
-      speciesId == _tigerId ||
+      speciesId == _kindletId ||
       speciesId == _phoenixId ||
       speciesId == _dragonId ||
       speciesId == _duckId ||
@@ -1125,8 +1192,8 @@ abstract final class MonsterSheets {
     if (speciesId == 'glimmergnaw' && stage >= 0 && stage < 3) {
       return (back ? _ggBack : _ggFront)[stage];
     }
-    if (speciesId == _tigerId && stage >= 0 && stage < 3) {
-      return (back ? _tgBack : _tgFront)[stage];
+    if (speciesId == _kindletId && stage >= 0 && stage < 3) {
+      return (back ? _kdBack : _kdFront)[stage];
     }
     if (speciesId == _phoenixId && stage >= 0 && stage < 3) {
       return (back ? _pxBack : _pxFront)[stage];
@@ -1201,11 +1268,11 @@ abstract final class MonsterSheets {
       if (url.contains('creature-images/glimmergnaw_$s.png')) {
         return (set: _ggFront[s], back: false);
       }
-      if (url.contains('creature-images/${_tigerId}_${s}_back.png')) {
-        return (set: _tgBack[s], back: true);
+      if (url.contains('creature-images/${_kindletId}_${s}_back.png')) {
+        return (set: _kdBack[s], back: true);
       }
-      if (url.contains('creature-images/${_tigerId}_$s.png')) {
-        return (set: _tgFront[s], back: false);
+      if (url.contains('creature-images/${_kindletId}_$s.png')) {
+        return (set: _kdFront[s], back: false);
       }
       if (url.contains('creature-images/${_phoenixId}_${s}_back.png')) {
         return (set: _pxBack[s], back: true);
@@ -1298,8 +1365,8 @@ abstract final class MonsterSheets {
     if (speciesId == 'glimmergnaw' && stage >= 0 && stage < _ggMap.length) {
       return _ggMap[stage][heading];
     }
-    if (speciesId == _tigerId && stage >= 0 && stage < _tgMap.length) {
-      return _tgMap[stage][heading];
+    if (speciesId == _kindletId && stage >= 0 && stage < _kdMap.length) {
+      return _kdMap[stage][heading];
     }
     if (speciesId == _phoenixId && stage >= 0 && stage < _pxMap.length) {
       return _pxMap[stage][heading];
@@ -1847,6 +1914,59 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     _fireTick.value++;
   }
 
+  // ── Live aura (dragon / owl / griffin / gorilla lines) ──
+  AuraSim? _aura;
+  String? _auraFor;
+  AuraData? _auraData;
+
+  void _ensureAura() {
+    final set = widget.set;
+    final asset = set.auraAsset;
+    if (asset == null) {
+      _aura = null;
+      _auraData = null;
+      _auraFor = null;
+      return;
+    }
+    final key = '$asset#${set.auraView}';
+    if (_auraFor == key) return;
+    _auraFor = key;
+    _auraData = null;
+    _aura = AuraSim(style: set.auraStyle);
+    AuraSim.init().then((_) {
+      if (mounted) setState(() {});
+    }, onError: (_) {});
+    loadAura(asset, set.auraView).then((d) {
+      if (mounted && _auraFor == key) _auraData = d;
+    }, onError: (_) {});
+  }
+
+  /// The anchors of the frame that is showing, or null (not loaded / no clip).
+  (AuraData, Float32List)? _auraNow() {
+    final d = _auraData;
+    if (d == null) return null;
+    final list = d.clips[_animKey] ?? d.clips['calm'] ?? d.clips['idle'];
+    if (list == null || list.isEmpty) return null;
+    return (d, list[_frame.value.clamp(0, list.length - 1)]);
+  }
+
+  void _auraStep(Duration elapsed) {
+    final sim = _aura;
+    if (sim == null) return;
+    final dt = (elapsed - _fireLast).inMicroseconds / 1e6;
+    _fireLast = elapsed;
+    final key = _animKey;
+    // the element flares on the strong moves
+    sim.boostTarget =
+        widget.set.anims.containsKey('attack') &&
+            (key == 'attack' || (key == 'idle' && _twoTier))
+        ? 1.0
+        : 0.0;
+    final n = _auraNow();
+    sim.step(dt, n?.$1, n?.$2);
+    _fireTick.value++;
+  }
+
   // ── Live ice (frost otter line) ──
   IceSim? _ice;
   String? _iceFor;
@@ -1929,6 +2049,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     _ensureFire();
     _ensureIce();
     _ensureLamp();
+    _ensureAura();
   }
 
   @override
@@ -1948,6 +2069,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
       _ensureFire();
       _ensureIce();
       _ensureLamp();
+      _ensureAura();
     }
   }
 
@@ -2104,6 +2226,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     if (_fire != null) _fireStep(elapsed);
     if (_ice != null) _iceStep(elapsed);
     if (_lamp != null) _lampStep(elapsed);
+    if (_aura != null) _auraStep(elapsed);
   }
 
   void _tickClip(Duration elapsed) {
@@ -2242,6 +2365,8 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
               iceNow: _iceNow,
               lamp: _lamp,
               lampNow: _lampNow,
+              aura: _aura,
+              auraNow: _auraNow,
             ),
           ),
         ),
@@ -2277,6 +2402,8 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
             iceNow: _iceNow,
             lamp: _lamp,
             lampNow: _lampNow,
+            aura: _aura,
+            auraNow: _auraNow,
           ),
         ),
       ),
@@ -2326,6 +2453,8 @@ class _SheetPainter extends CustomPainter {
   final (IceData, List<double>)? Function()? iceNow;
   final LampSim? lamp;
   final List<double>? Function()? lampNow;
+  final AuraSim? aura;
+  final (AuraData, Float32List)? Function()? auraNow;
   final Rect? crop;
   final bool tight;
   final double? normH;
@@ -2348,11 +2477,33 @@ class _SheetPainter extends CustomPainter {
     this.iceNow,
     this.lamp,
     this.lampNow,
+    this.aura,
+    this.auraNow,
     Listenable? fireTick,
   }) : super(repaint: Listenable.merge([frame, breath, ?fireTick]));
 
-  void _behind(Canvas c, Rect dst) =>
-      fire?.paintBehind(c, dst, Size(set.frameW, set.frameH));
+  void _behind(Canvas c, Rect dst) {
+    _auraBehind(c, dst);
+    final a = fireAnchors?.value;
+    if (a != null) fire?.paintHalo(c, dst, Size(set.frameW, set.frameH), a);
+    fire?.paintBehind(c, dst, Size(set.frameW, set.frameH));
+  }
+
+  void _auraBehind(Canvas c, Rect dst) {
+    final a = aura;
+    if (a != null) {
+      final n = auraNow?.call();
+      a.paintBehind(c, dst, Size(set.frameW, set.frameH), n?.$1, n?.$2);
+    }
+  }
+
+  void _auraOver(Canvas c, Rect dst) {
+    final a = aura;
+    if (a != null) {
+      final n = auraNow?.call();
+      a.paintOver(c, dst, Size(set.frameW, set.frameH), n?.$1, n?.$2);
+    }
+  }
 
   void _iceDraw(Canvas c, Rect dst) {
     final s = ice;
@@ -2419,6 +2570,7 @@ class _SheetPainter extends CustomPainter {
       _glow(canvas, dstT);
       _iceDraw(canvas, dstT);
       _lampDraw(canvas, dstT);
+      _auraOver(canvas, dstT);
       if (b != 0) canvas.restore();
       return;
     }
@@ -2455,6 +2607,7 @@ class _SheetPainter extends CustomPainter {
       _glow(canvas, dstN);
       _iceDraw(canvas, dstN);
       _lampDraw(canvas, dstN);
+      _auraOver(canvas, dstN);
       if (bN != 0) canvas.restore();
       return;
     }
@@ -2482,6 +2635,7 @@ class _SheetPainter extends CustomPainter {
     _glow(canvas, dst);
     _iceDraw(canvas, dst);
     _lampDraw(canvas, dst);
+    _auraOver(canvas, dst);
     if (b != 0) canvas.restore();
   }
 

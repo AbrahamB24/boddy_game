@@ -1,0 +1,128 @@
+arena2 after
+lv attacker NvN offset | win med-act hp-loss
+Lv 5 era1 2v2 off  -2 |  73%  10 55%
+Lv 5 era1 2v2 off   0 |  59%  10 73%
+Lv 5 era1 2v2 off   2 |  45%   9 77%
+Lv 5 era1 2v2 off   4 |  22%   8 89%
+Lv 5 era1 2v2 off   6 |  12%   6 96%
+Lv 5 era1 2v2 off   8 |   3%   4 99%
+Lv 5 era1 2v2 off  10 |   1%   3 100%
+Lv 5 era1 3v3 off  -2 |  64%  14 65%
+Lv 5 era1 3v3 off   0 |  52%  16 76%
+Lv 5 era1 3v3 off   2 |  29%  11 88%
+Lv 5 era1 3v3 off   4 |  14%   8 94%
+Lv 5 era1 3v3 off   6 |   4%   6 99%
+Lv 5 era1 3v3 off   8 |   1%   5 100%
+Lv 5 era1 3v3 off  10 |   0%   3 100%
+Lv 5 era1 6v6 off  -2 |  56%  33 78%
+Lv 5 era1 6v6 off   0 |  33%  28 89%
+Lv 5 era1 6v6 off   2 |  11%  23 96%
+Lv 5 era1 6v6 off   4 |   3%  17 99%
+Lv 5 era1 6v6 off   6 |   0%  12 100%
+Lv 5 era1 6v6 off   8 |   0%  10 100%
+Lv 5 era1 6v6 off  10 |   0%   7 100%
+Lv 5 any  2v2 off  -2 |  67%  11 62%
+Lv 5 any  2v2 off   0 |  49%   9 74%
+Lv 5 any  2v2 off   2 |  36%   7 81%
+Lv 5 any  2v2 off   4 |  18%   6 92%
+Lv 5 any  2v2 off   6 |   9%   5 98%
+Lv 5 any  2v2 off   8 |   5%   4 97%
+Lv 5 any  2v2 off  10 |   1%   3 100%
+Lv 5 any  3v3 off  -2 |  65%  15 63%
+Lv 5 any  3v3 off   0 |  53%  15 73%
+Lv 5 any  3v3 off   2 |  34%  13 85%
+Lv 5 any  3v3 off   4 |  12%   8 95%
+Lv 5 any  3v3 off   6 |   5%   6 98%
+Lv 5 any  3v3 off   8 |   4%   5 99%
+Lv 5 any  3v3 off  10 |   1%   4 100%
+Lv 5 any  6v6 off  -2 |  69%  35 70%
+Lv 5 any  6v6 off   0 |  51%  33 81%
+Lv 5 any  6v6 off   2 |  28%  29 92%
+Lv 5 any  6v6 off   4 |   7%  21 98%
+Lv 5 any  6v6 off   6 |   1%  15 100%
+Lv 5 any  6v6 off   8 |   0%  13 100%
+Lv 5 any  6v6 off  10 |   0%   9 100%
+Lv10 era1 2v2 off  -2 |  85%  10 45%
+Lv10 era1 2v2 off   0 |  64%   9 63%
+Lv10 era1 2v2 off   2 |  45%   9 76%
+Lv10 era1 2v2 off   4 |  36%   7 84%
+Lv10 era1 2v2 off   6 |  19%   6 91%
+Lv10 era1 2v2 off   8 |   5%   4 99%
+Lv10 era1 2v2 off  10 |   6%   4 97%
+Lv10 era1 3v3 off  -2 |  84%  14 45%
+Lv10 era1 3v3 off   0 |  66%  15 62%
+Lv10 era1 3v3 off   2 |  44%  14 76%
+Lv10 era1 3v3 off   4 |  29%  11 87%
+Lv10 era1 3v3 off   6 |  11%   7 96%
+Lv10 era1 3v3 off   8 |   4%   6 99%
+Lv10 era1 3v3 off  10 |   1%   5 100%
+Lv10 era1 6v6 off  -2 |  96%  33 45%
+Lv10 era1 6v6 off   0 |  68%  34 70%
+Lv10 era1 6v6 off   2 |  50%  32 81%
+Lv10 era1 6v6 off   4 |  18%  23 95%
+Lv10 era1 6v6 off   6 |   4%  17 99%
+Lv10 era1 6v6 off   8 |   2%  13 100%
+Lv10 era1 6v6 off  10 |   0%  10 100%
+Lv10 any  2v2 off  -2 |  68%   9 56%
+Lv10 any  2v2 off   0 |  50%   9 72%
+Lv10 any  2v2 off   2 |  38%   8 81%
+Lv10 any  2v2 off   4 |  19%   6 92%
+Lv10 any  2v2 off   6 |   9%   5 96%
+Lv10 any  2v2 off   8 |   3%   4 99%
+Lv10 any  2v2 off  10 |   2%   3 99%
+Lv10 any  3v3 off  -2 |  73%  15 52%
+Lv10 any  3v3 off   0 |  53%  15 72%
+Lv10 any  3v3 off   2 |  34%  13 84%
+Lv10 any  3v3 off   4 |  14%   9 94%
+Lv10 any  3v3 off   6 |   7%   6 97%
+Lv10 any  3v3 off   8 |   3%   5 100%
+Lv10 any  3v3 off  10 |   1%   4 100%
+Lv10 any  6v6 off  -2 |  90%  35 50%
+Lv10 any  6v6 off   0 |  53%  32 77%
+Lv10 any  6v6 off   2 |  31%  28 89%
+Lv10 any  6v6 off   4 |  15%  20 95%
+Lv10 any  6v6 off   6 |   1%  15 100%
+Lv10 any  6v6 off   8 |   1%  12 100%
+Lv10 any  6v6 off  10 |   0%  10 100%
+Lv20 era1 2v2 off  -2 |  69%  10 62%
+Lv20 era1 2v2 off   0 |  53%   9 74%
+Lv20 era1 2v2 off   2 |  48%   9 78%
+Lv20 era1 2v2 off   4 |  44%   8 80%
+Lv20 era1 2v2 off   6 |  35%   8 84%
+Lv20 era1 2v2 off   8 |  15%   6 93%
+Lv20 era1 2v2 off  10 |  11%   5 95%
+Lv20 era1 3v3 off  -2 |  73%  15 59%
+Lv20 era1 3v3 off   0 |  53%  12 76%
+Lv20 era1 3v3 off   2 |  44%  12 80%
+Lv20 era1 3v3 off   4 |  31%  10 85%
+Lv20 era1 3v3 off   6 |  23%   9 92%
+Lv20 era1 3v3 off   8 |  16%   7 95%
+Lv20 era1 3v3 off  10 |   7%   7 97%
+Lv20 era1 6v6 off  -2 |  70%  28 65%
+Lv20 era1 6v6 off   0 |  37%  25 87%
+Lv20 era1 6v6 off   2 |  27%  25 91%
+Lv20 era1 6v6 off   4 |  19%  20 93%
+Lv20 era1 6v6 off   6 |  13%  17 96%
+Lv20 era1 6v6 off   8 |   3%  14 99%
+Lv20 era1 6v6 off  10 |   1%  12 100%
+Lv20 any  2v2 off  -2 |  66%   9 62%
+Lv20 any  2v2 off   0 |  55%   9 72%
+Lv20 any  2v2 off   2 |  40%   9 79%
+Lv20 any  2v2 off   4 |  31%   6 85%
+Lv20 any  2v2 off   6 |  21%   6 91%
+Lv20 any  2v2 off   8 |  16%   6 93%
+Lv20 any  2v2 off  10 |  14%   5 94%
+Lv20 any  3v3 off  -2 |  76%  14 53%
+Lv20 any  3v3 off   0 |  56%  13 71%
+Lv20 any  3v3 off   2 |  46%  12 78%
+Lv20 any  3v3 off   4 |  35%  12 83%
+Lv20 any  3v3 off   6 |  22%   9 91%
+Lv20 any  3v3 off   8 |  16%   8 94%
+Lv20 any  3v3 off  10 |   5%   6 99%
+Lv20 any  6v6 off  -2 |  75%  28 64%
+Lv20 any  6v6 off   0 |  56%  29 76%
+Lv20 any  6v6 off   2 |  37%  27 86%
+Lv20 any  6v6 off   4 |  28%  23 90%
+Lv20 any  6v6 off   6 |  11%  19 97%
+Lv20 any  6v6 off   8 |   9%  17 97%
+Lv20 any  6v6 off  10 |   4%  15 99%

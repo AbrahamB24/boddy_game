@@ -399,6 +399,10 @@ String authMessage(AuthException e) {
   if (m.contains('invalid') && m.contains('email')) {
     return 'That email address does not look right.';
   }
+  // The app only signs in with email, so never mention "phone".
+  if (m.contains('missing email') || m.contains('missing')) {
+    return 'Please enter your email address.';
+  }
   final t = e.message.trim();
   if (t.isEmpty) return kOfflineMessage;
   return t[0].toUpperCase() + t.substring(1) + (t.endsWith('.') ? '' : '.');

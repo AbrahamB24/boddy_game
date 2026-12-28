@@ -388,17 +388,9 @@ class ExpeditionController extends ChangeNotifier {
     }
   }
 
-  /// Sends a capture expedition. [finds] picks the hunt length (see
-  /// kCaptureHuntOptions) — every find is rolled NOW from the area's pool
-  /// (rarity odds shift with the area's danger) and stored hidden in the
-  /// payload; they're all fielded together in ONE continuous battle once the
-  /// trip lands (2026-09-11 — see CombatEngine.catchEnemy), not played back
-  /// one at a time.
-  /// Starts a hunt. [option] picks the duration/find count; the TEAM follows
-  /// the same growing cap Gather already uses (CreaturesController
-  /// .teamSizeCap, 2026-09-11) rather than a fixed count tied to the variant
-  /// — a longer/rarer hunt is gated by campaign progress (the Scout Post
-  /// check below), not by roster size.
+  /// Starts a hunt: ONE monster goes out and ONE is found (user 2026-12-26).
+  /// The find is rolled NOW, with the [option]'s rarity odds, and stored hidden
+  /// in the payload until the trip lands.
   /// Returns null on success or a user-facing error.
   Future<String?> startCapture({
     required AreaDef area,
@@ -410,7 +402,7 @@ class ExpeditionController extends ChangeNotifier {
     // No more energy gate here (user 2026-09-14) — see startGather's own
     // comment; [_energyTimeScale] lengthens the hunt instead.
     if (slotBlockReason != null) return slotBlockReason;
-    if (members.isEmpty) return 'Pick at least one hunter.';
+    if (members.length != 1) return 'Pick one hunter.';
     // Scouting gate (user 2026-07-26: "jagdt an scout"): longer variants are
     // opened by the settlement's `huntOptions` — the Scout Post and its level
     // — plus whatever the authored path itself grants (user 2026-09-14, see
@@ -437,16 +429,13 @@ class ExpeditionController extends ChangeNotifier {
     // EVERY species is in the pool (user 2026-07-27) — not a per-area guest
     // list. Only the legendaries are gated, and only by having been beaten.
     final stage = SettlementController().dungeonMaxStage;
-    final rolled = <String>[
-      for (var i = 0; i < option.finds; i++)
-        if (rollEncounter(
-              _rng,
-              dungeonMaxStage: stage,
-              rarityBias: option.rarityBias,
-            )
-            case final found?)
-          found.id,
-    ];
+    final found = rollEncounter(
+      _rng,
+      dungeonMaxStage: stage,
+      rarityBias: option.rarityBias,
+    );
+    // A list, because a payload from before may still carry several finds.
+    final rolled = <String>[if (found != null) found.id];
     if (rolled.isEmpty) {
       return 'Nothing lives here yet.';
     }

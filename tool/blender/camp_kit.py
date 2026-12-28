@@ -329,8 +329,11 @@ def crane(M, x, y, h, jib_to, hang_h, load='block'):
     beam((x, y, G + h - 0.05), tip, 0.045, M['timber'])
     top = Vector((x, y, G + h))
     beam((x, y, G + h * 0.55), top.lerp(tip, 0.5), 0.035, M["timber"])
-    with F.anim("hoist", "bob", pivot=(tip.x, tip.y, tip.z), amp=0.05, period=2.6):
+    # the rope's top stays tied to the jib and pays out; only the load goes up and down, slowly
+    # (user rule 2026-12-16/12-23 for every crane: same as small_quarry / builder_camp)
+    with F.anim("hoist_rope", "frameRope", pivot=(tip.x, tip.y, tip.z), amp=0.08, period=9.0, extra=(0, 1)):
         beam(tip, (tip.x, tip.y, G + hang_h + 0.02), 0.014, M["iron"], bevel=0)
+    with F.anim("hoist", "frameLoad", pivot=(tip.x, tip.y, tip.z), amp=0.08, period=9.0, extra=(0, 1)):
         if load == "block":
             stone_block(M, tip.x, tip.y, G + hang_h - 0.12, (0.17, 0.13, 0.12), 0.4)
         else:

@@ -32,8 +32,8 @@ Widget gt(
 );
 
 /// The pale gold of gold-as-writing (numbers, ratings).
-Widget goldText(String s, {double size = 12}) =>
-    gt(s, size: size, color: UiPalette.goldInk);
+Widget goldText(String s, {double size = 12, int? lines}) =>
+    gt(s, size: size, color: UiPalette.goldInk, lines: lines);
 
 /// A caps micro label.
 Widget microLabel(String s) => gt(s.toUpperCase(), size: 10, color: UiPalette.accent);
@@ -54,6 +54,7 @@ Widget gChip(
   child: Text(
     text,
     maxLines: 1,
+    overflow: TextOverflow.ellipsis,
     style: Ui.dim(size: size).copyWith(color: ink ?? UiPalette.textSoft),
   ),
 );
@@ -159,6 +160,10 @@ class RailItem extends StatelessWidget {
   final int badge;
   final VoidCallback onTap;
 
+  /// Icon only (a COMPACT page): the label becomes a tooltip and the badge a
+  /// corner dot, so the rail shrinks to the width of a finger.
+  final bool compact;
+
   const RailItem({
     super.key,
     required this.label,
@@ -166,6 +171,7 @@ class RailItem extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.badge = 0,
+    this.compact = false,
   });
 
   // A tab like KitTabs: the press travels down, and changing the page clicks
@@ -178,10 +184,26 @@ class RailItem extends StatelessWidget {
       onTap();
     },
     child: Container(
-      height: 30,
-      padding: const EdgeInsets.symmetric(horizontal: 9),
+      height: compact ? UiTouch.minLow : 34,
+      padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 9),
       decoration: selected ? selectedTab() : null,
-      child: Row(
+      child: compact
+          ? Tooltip(
+              message: label,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  GameIcon(iconName, size: 20),
+                  if (badge > 0)
+                    Positioned(
+                      right: 4,
+                      top: 2,
+                      child: _RailBadge(badge),
+                    ),
+                ],
+              ),
+            )
+          : Row(
         children: [
           GameIcon(iconName, size: 18),
           const SizedBox(width: 8),

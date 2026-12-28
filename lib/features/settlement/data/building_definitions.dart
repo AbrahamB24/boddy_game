@@ -113,8 +113,14 @@ const double kSameEraBandCostStep = 1.4;
 /// docs/balancing.md §13 — was 24 s, which read as "done at once").
 const double kFirstBuildCapSeconds = 60;
 
-/// Same for the level-1 → 2 upgrade: 4 min real (was 96 s).
-const double kSecondLevelCapSeconds = 240;
+/// Same for the level-1 → 2 upgrade: 2 min real (was 4 min).
+const double kSecondLevelCapSeconds = 120;
+
+/// Levels 3 and 4 are capped too (first-hour pass 2026-12-26): the goal is a
+/// few buildings on level 4 after one hour of play, and the uncapped curve
+/// (11 and 19 min for a 6-minute building) allowed about three.
+const double kThirdLevelCapSeconds = 240;
+const double kFourthLevelCapSeconds = 420;
 
 /// The stat value an EMPTY production building works with per level-1 seat
 /// (BuildingDef.idleProductionAt). 0 switches the idle base off.
@@ -655,7 +661,6 @@ double energyAfterSteps(double percent, int steps) {
 /// Max simultaneous active construction sites, before any building adds more.
 int get kBaseBuildSlots => GameTuning.i.count(Dials.baseBuildSlots);
 
-
 // ── Construction points (user 2026-07-24, reworked 2026-07-26) ─────────────
 // Build speed is measured in plain CONSTRUCTION POINTS, all equal. Every source
 // is authored in that one unit and counts 1:1 — a point is a point:
@@ -805,11 +810,9 @@ BuildingDef get _healingHutDef =>
 // cell more (same as north, since the Castle sits centred in the plot), so
 // nothing here is safe to change without re-deriving it from the actual
 // footprints again — never reintroduce a literal offset.
-int get kTutorialRoadX =>
-    kMainHallStartX + _mainHallDef.gridW ~/ 2;
+int get kTutorialRoadX => kMainHallStartX + _mainHallDef.gridW ~/ 2;
 int get kTutorialRoadY => kMainHallStartY + _mainHallDef.gridH;
-int get kTutorialHealingHutX =>
-    kTutorialRoadX - _healingHutDef.gridW ~/ 2;
+int get kTutorialHealingHutX => kTutorialRoadX - _healingHutDef.gridW ~/ 2;
 int get kTutorialHealingHutY => kTutorialRoadY + 1;
 
 /// The Hospital's door (kBuildingEntrance['healing_hut'] = south side) has to
@@ -937,8 +940,7 @@ class BuildingEffect {
   /// Like [levelScale] but returns 1.0 when no [levelFactor] is set — for
   /// effects the runtime historically did NOT level-scale (expeditionSlots,
   /// heal, resource): they stay flat unless a factor is explicitly authored.
-  double levelScaleExplicit(int level) =>
-      levelFactor == null
+  double levelScaleExplicit(int level) => levelFactor == null
       ? 1.0
       : math.pow(levelFactor!, lateLevelExponent(level)).toDouble();
 
@@ -1497,7 +1499,10 @@ class BuildingDef {
       // The curve restarts at the later of: this band's first level, or the
       // first level of the region's own cap band (an authored cap that does
       // not sit on a multiple of ten keeps its old restart point).
-      final start = math.max(firstLevelOfBand(band), firstLevelOfRegion(region));
+      final start = math.max(
+        firstLevelOfBand(band),
+        firstLevelOfRegion(region),
+      );
       final f = math.pow(costFactor, level - start).toDouble();
       // Nearest defined band at or below this region, else the lowest one.
       final base =
@@ -1517,9 +1522,7 @@ class BuildingDef {
     }
     // No per-era materials: one price list for every band, each band
     // [kSameEraBandCostStep] dearer than the last.
-    final f = math
-        .pow(costFactor, level - firstLevelOfBand(band))
-        .toDouble();
+    final f = math.pow(costFactor, level - firstLevelOfBand(band)).toDouble();
     final step = math.pow(kSameEraBandCostStep, band - 1).toDouble();
     return {for (final e in resourceCost.entries) e.key: e.value * f * step};
   }
@@ -1546,7 +1549,11 @@ class BuildingDef {
     }
     final band = levelBandOf(level);
     if (band == 1) {
-      return constructionSeconds * math.pow(timeFactor, level - 2).toDouble();
+      final full =
+          constructionSeconds * math.pow(timeFactor, level - 2).toDouble();
+      if (level == 3) return math.min(full, kThirdLevelCapSeconds);
+      if (level == 4) return math.min(full, kFourthLevelCapSeconds);
+      return full;
     }
     final idx = level - firstLevelOfBand(band);
     return constructionSeconds *
@@ -1917,11 +1924,18 @@ const double kEraCostStep = 1.9;
 /// fresh raw and the previous era's material (goods_definitions.dart,
 /// element(N) = element(N−1) + raw(N), 1:1). The fresh raw is no longer a
 /// separate price line, so every older producer keeps feeding the newest era.
-Map<String, double> _rosterCost(int era, double k) {
+///
+/// [bootstrap] (balance-tester 2026-12-25, era-II softlock): the two buildings
+/// that START an era's pyramid — its small raw camp and its refinery — cannot
+/// cost the element they are the only way to make. Before this, every era-II
+/// building cost Brick, the Brickworks was the sole Brick producer, and no node
+/// before boss 38 paid Brick: era II had nothing buildable at all. A bootstrap
+/// building pays its intro era's price in wood and stone only (same total).
+Map<String, double> _rosterCost(int era, double k, {bool bootstrap = false}) {
   final c = <String, double>{};
   final s = k * math.pow(kEraCostStep, era - 1);
   final el = elementForRegion(era);
-  if (el == null) {
+  if (el == null || bootstrap) {
     c['wood'] = (120 * s).roundToDouble();
     c['stone'] = (80 * s).roundToDouble();
     return c;
@@ -1955,8 +1969,13 @@ Map<int, int> _rosterCapEra(int intro) => {
 };
 Map<int, int> _rosterCapCivic(int intro) => _rosterCapEra(intro);
 Map<int, int> _rosterCapMaterial(int intro) => _rosterCapEra(intro);
-Map<int, Map<String, double>> _rosterCostPerEra(Map<int, int> cap, double k) =>
-    {for (final e in cap.keys) e: _rosterCost(e, k)};
+Map<int, Map<String, double>> _rosterCostPerEra(
+  Map<int, int> cap,
+  double k, {
+  int? bootstrapEra,
+}) => {
+  for (final e in cap.keys) e: _rosterCost(e, k, bootstrap: e == bootstrapEra),
+};
 
 String _luxWord(String id) =>
     const {
@@ -2114,14 +2133,21 @@ List<BuildingDef> _buildRoster() {
             // quarry was 5 x 4, measured against
             // the hand-edited .blend, 2026-08-23). small_wood_camp is 3 x 3
             // (user 2026-08-23).
-            gridW: 4, // small_wood_camp and small_quarry are 4 x 4 yards (user 2026-12-14)
+            gridW:
+                4, // small_wood_camp and small_quarry are 4 x 4 yards (user 2026-12-14)
             gridH: (large || isSmallWoodCamp || isSmallQuarry) ? 4 : 3,
-            resourceCost: _rosterCost(era, k),
+            // The SMALL camp of an era's fresh raw starts the pyramid, so it
+            // pays its intro era without the element ([_rosterCost] bootstrap).
+            resourceCost: _rosterCost(era, k, bootstrap: !large),
             constructionHours: _eraBuildHours(large ? 600 : 360, era),
             eraIds: ['era_$era'],
             maxCount: 0,
             maxLevelPerEra: matCap,
-            costPerEra: _rosterCostPerEra(matCap, k),
+            costPerEra: _rosterCostPerEra(
+              matCap,
+              k,
+              bootstrapEra: large ? null : era,
+            ),
           ),
         );
       }
@@ -2137,12 +2163,13 @@ List<BuildingDef> _buildRoster() {
           color: const Color(0xFF5C6BC0),
           gridW: 4,
           gridH: 4,
-          resourceCost: _rosterCost(era, 1.4),
+          // The element's only producer: it cannot cost the element (bootstrap).
+          resourceCost: _rosterCost(era, 1.4, bootstrap: true),
           constructionHours: _eraBuildHours(720, era),
           eraIds: ['era_$era'],
           maxCount: 0,
           maxLevelPerEra: matCap,
-          costPerEra: _rosterCostPerEra(matCap, 1.4),
+          costPerEra: _rosterCostPerEra(matCap, 1.4, bootstrapEra: era),
         ),
       );
     }
@@ -2317,7 +2344,7 @@ List<BuildingDef> _buildRoster() {
           resourceCost: _rosterCost(1, 0.7),
           constructionHours: _eraBuildHours(300, 1),
           eraIds: const ['era_1'],
-          maxCount: 2,
+          maxCount: 1, // one per settlement (user 2026-12-26)
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 0.7),
         ),
@@ -2347,7 +2374,7 @@ List<BuildingDef> _buildRoster() {
           eraIds: const ['era_1'],
           // Several, so more room is a thing you BUILD as well as a thing you
           // level — the same shape as the housing huts.
-          maxCount: 4,
+          maxCount: 0, // no limit (user 2026-12-26)
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 0.9),
         ),
@@ -2364,7 +2391,7 @@ List<BuildingDef> _buildRoster() {
           resourceCost: _rosterCost(1, 0.7),
           constructionHours: _eraBuildHours(300, 1),
           eraIds: const ['era_1'],
-          maxCount: 2,
+          maxCount: 0, // no limit (user 2026-12-26)
           maxLevelPerEra: civCap,
           costPerEra: _rosterCostPerEra(civCap, 0.7),
         ),
@@ -2533,10 +2560,6 @@ const Map<String, (double, double)> kChimneyAnchor = {
   // anchorY — correct, not a bug: Clip.none all the way up this Stack lets
   // the smoke paint above the box exactly where the beacon really is.
   'refinery_e2': (0.231, 0.732),
-  'castle': (0.530, 0.501),
-  'castle_r1': (0.741, 0.609),
-  'castle_r2': (0.470, 0.693),
-  'castle_r3': (0.259, 0.585),
   'small_house': (0.551, 0.217),
   'small_house_r1': (0.659, 0.270),
   'small_house_r2': (0.449, 0.343),
@@ -2547,56 +2570,60 @@ const Map<String, (double, double)> kChimneyAnchor = {
   'large_house_r3': (0.480, 0.212),
   'small_wood_camp': (0.573, 0.302),
   'small_wood_camp_r1': (0.798, 0.450),
-  'small_wood_camp_r2': (0.427, 0.541),
+  'small_wood_camp_r2': (0.427, 0.540),
   'small_wood_camp_r3': (0.202, 0.392),
   'small_quarry': (0.640, 0.446),
   'small_quarry_r1': (0.683, 0.576),
   'small_quarry_r2': (0.360, 0.593),
   'small_quarry_r3': (0.317, 0.463),
-  'storehouse': (0.583, 0.538),
-  'storehouse_r1': (0.608, 0.614),
-  'storehouse_r2': (0.417, 0.624),
-  'storehouse_r3': (0.392, 0.548),
   'fish_shop': (0.635, 0.355),
   'fish_shop_r1': (0.696, 0.487),
   'fish_shop_r2': (0.365, 0.511),
   'fish_shop_r3': (0.304, 0.379),
-  'hatchery': (0.412, 0.466),
-  'hatchery_r1': (0.821, 0.458),
-  'hatchery_r2': (0.588, 0.687),
-  'hatchery_r3': (0.179, 0.534),
-  'breeding_hut': (0.647, 0.447),
-  'breeding_hut_r1': (0.661, 0.570),
-  'breeding_hut_r2': (0.353, 0.576),
-  'breeding_hut_r3': (0.339, 0.453),
   'healing_hut': (0.337, 0.582),
   'healing_hut_r1': (0.635, 0.572),
   'healing_hut_r2': (0.663, 0.688),
   'healing_hut_r3': (0.365, 0.702),
   'builder_camp': (0.470, 0.452),
-  'builder_camp_r1': (0.754, 0.542),
+  'builder_camp_r1': (0.754, 0.541),
   'builder_camp_r2': (0.530, 0.655),
-  'builder_camp_r3': (0.246, 0.566),
-  'scout_post': (0.496, 0.520),
-  'scout_post_r1': (0.795, 0.637),
-  'scout_post_r2': (0.504, 0.756),
-  'scout_post_r3': (0.205, 0.640),
+  'builder_camp_r3': (0.246, 0.565),
   'trading_post': (0.496, 0.486),
   'trading_post_r1': (0.831, 0.617),
   'trading_post_r2': (0.504, 0.752),
   'trading_post_r3': (0.169, 0.621),
-  'training_grounds': (0.861, 0.575),
-  'training_grounds_r1': (0.595, 0.757),
-  'training_grounds_r2': (0.139, 0.651),
-  'training_grounds_r3': (0.405, 0.468),
-  'gold_vault': (0.694, 0.388),
-  'gold_vault_r1': (0.739, 0.563),
-  'gold_vault_r2': (0.306, 0.580),
-  'gold_vault_r3': (0.261, 0.406),
   'guild_hall': (0.808, 0.553),
   'guild_hall_r1': (0.575, 0.706),
   'guild_hall_r2': (0.192, 0.613),
   'guild_hall_r3': (0.425, 0.460),
+  'hatchery': (0.412, 0.466),
+  'hatchery_r1': (0.821, 0.458),
+  'hatchery_r2': (0.588, 0.687),
+  'hatchery_r3': (0.179, 0.534),
+  'castle': (0.530, 0.501),
+  'castle_r1': (0.741, 0.609),
+  'castle_r2': (0.470, 0.693),
+  'castle_r3': (0.259, 0.585),
+  'storehouse': (0.582, 0.538),
+  'storehouse_r1': (0.607, 0.614),
+  'storehouse_r2': (0.418, 0.624),
+  'storehouse_r3': (0.393, 0.548),
+  'breeding_hut': (0.647, 0.447),
+  'breeding_hut_r1': (0.661, 0.570),
+  'breeding_hut_r2': (0.353, 0.576),
+  'breeding_hut_r3': (0.339, 0.453),
+  'scout_post': (0.496, 0.520),
+  'scout_post_r1': (0.795, 0.637),
+  'scout_post_r2': (0.504, 0.756),
+  'scout_post_r3': (0.205, 0.640),
+  'gold_vault': (0.694, 0.388),
+  'gold_vault_r1': (0.739, 0.563),
+  'gold_vault_r2': (0.306, 0.580),
+  'gold_vault_r3': (0.261, 0.406),
+  'training_grounds': (0.861, 0.575),
+  'training_grounds_r1': (0.595, 0.757),
+  'training_grounds_r2': (0.139, 0.651),
+  'training_grounds_r3': (0.405, 0.468),
 };
 
 const Map<String, int> kBuildingUnlockBattle = {
@@ -2711,13 +2738,13 @@ List<BuildingDef> availableBuildings(
             (b.id == kGuildHallBuildingId
                 ? inGuild
                 : (!b.isMainBuilding &&
-            !b.isRoad &&
-            regionReached(b) &&
-            // A Building Plot is governed by expansionsUnlocked/
-            // buildPlotLimit, not by a path reward — it stays exempt from
-            // this gate the way it already is from the battle number.
-            (b.isBuildPlot || buildingHasPathReward(b.id)) &&
-            battlesCleared >= buildingUnlockBattle(b.id))),
+                      !b.isRoad &&
+                      regionReached(b) &&
+                      // A Building Plot is governed by expansionsUnlocked/
+                      // buildPlotLimit, not by a path reward — it stays exempt from
+                      // this gate the way it already is from the battle number.
+                      (b.isBuildPlot || buildingHasPathReward(b.id)) &&
+                      battlesCleared >= buildingUnlockBattle(b.id))),
       )
       .toList();
 }

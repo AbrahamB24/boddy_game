@@ -13,7 +13,8 @@ CreatureInstance _mob({int hp = 60, int? currentHp}) {
     speciesId: 's',
     gender: CreatureGender.male,
     statBase: {CreatureStat.hp: hp.toDouble()},
-    statSlope: const {},
+    level: kHealFullPriceLevel,
+    statSlope: {CreatureStat.hp: 0},
   );
   if (currentHp != null) c.currentHp = currentHp;
   return c;

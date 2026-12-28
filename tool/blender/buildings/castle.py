@@ -34,7 +34,20 @@ from mathutils import Matrix, Vector
 from fw_kit import *  # noqa: F401,F403
 import pro_kit as K  # noqa: F401
 import civic_kit as C
+import flag_fountain_kit as FK
 import bmesh
+import fw_kit as _F
+
+
+def gable_wall(M, face, fixed, a0, a1, z_base, **kw):
+    """Every Castle gable gets one lit attic window (user review 2026-12-23: bare gables)."""
+    apex = _F.gable_wall(M, face, fixed, a0, a1, z_base, **kw)
+    rise = apex - z_base
+    wd = DIM["window_small"]
+    zc = z_base + rise * 0.45 - 0.09 - wd[1] / 2
+    if zc >= z_base + 0.08:
+        window(M, face, fixed, (a0 + a1) / 2, zc, *wd, None, True)
+    return apex
 
 ID = 'castle'
 W, H = 10, 10
@@ -75,7 +88,7 @@ def materials():
     M['roofcone'] = tex_mat('roofcone_c', 'clay_roof_tiles_02',
                             tint=(1.0, 0.82, 0.70), sat=1.1, val=1.1, nstr=1.5,
                             vary=0.05, uv_scale=(4.0, 1.4))
-    M['water'] = plain('water', '#3d7fa6', rough=0.1, bump=0.0, vary=0.0)
+    M['water'] = plain('water', '#2fa6cc', rough=0.1, bump=0.0, vary=0.0)
     # the ocean's per-block tones (terrain_voxel.WATER): the moat is the same sea
     for i, c in enumerate(OCEAN):
         M[f'sea{i}'] = plain(f'sea{i}', c, rough=0.35, bump=0.0, vary=0.0)
@@ -105,17 +118,21 @@ def _rot(p, quarter):
 
 
 # ── parts ──
-def merlons(M, x0, x1, y, z, along='x', step=0.30, w=0.16, t=0.14, h=0.20, skip=None):
-    """A row of merlons (the teeth of a crenellation) on a wall top."""
+def merlons(M, x0, x1, y, z, along='x', step=0.33, w=0.20, t=0.14, h=0.17, skip=None):
+    """A row of merlons on a wall top, in the Gold Vault's standard (user 2026-12-25): wide teeth, each with a
+    lighter cap, the same depth as the wall course they stand on."""
+    cap = M['stone_lt'] if 'stone_lt' in M else M['stone']
     n = int((x1 - x0) / step)
     for i in range(n + 1):
         a = x0 + (x1 - x0) * i / max(n, 1)
         if skip and any(lo < a < hi for lo, hi in ([skip] if isinstance(skip[0], (int, float)) else skip)):
             continue
         if along == 'x':
-            box(a, y, z, w, t, h, M['stone'], bevel=0.008)
+            box(a, y, z, w, t, h, M['stone'], bevel=0.004)
+            box(a, y, z + h, w + 0.016, t + 0.016, 0.03, cap, bevel=0.004)
         else:
-            box(y, a, z, t, w, h, M['stone'], bevel=0.008)
+            box(y, a, z, t, w, h, M['stone'], bevel=0.004)
+            box(y, a, z + h, t + 0.016, w + 0.016, 0.03, cap, bevel=0.004)
 
 
 def climb(M, x0, x1, y, seed, avoid=()):
@@ -374,11 +391,14 @@ def round_tower(M, x, y, name, roofed=False, siege=False):
 
 def pennant(M, x, y, z, along, name, mat='banner'):
     """A cloth hanging from an arm, swaying from its top edge."""
-    with anim(name, 'sway', pivot=(x, y, z), amp=0.35, period=2.2):
+    def pose(ph):
+        a = 0.2 * math.sin(ph)                  # an even, endless swing (no ping-pong stop)
+        dz, ds = -0.17 * math.cos(a), 0.17 * math.sin(a)
         if along == 'x':
-            rbox((x, y, z - 0.17), (0.22, 0.02, 0.32), (0, 0, 0), M[mat], bevel=0.004)
+            rbox((x, y + ds, z + dz), (0.22, 0.02, 0.32), (a, 0, 0), M[mat], bevel=0.004)
         else:
-            rbox((x, y, z - 0.17), (0.02, 0.22, 0.32), (0, 0, 0), M[mat], bevel=0.004)
+            rbox((x + ds, y, z + dz), (0.02, 0.22, 0.32), (0, a, 0), M[mat], bevel=0.004)
+    FK.cycle(name, pose, (x, y, z), poses=8, period=3.0)
 
 
 # The castle's heraldry is its monsters (user 2026-11-30: banners and flags
@@ -445,12 +465,12 @@ def monster_flag(M, x, y, z0, h, w, name, cloth='banner', anim_name=None,
     # upper and a lower, that flutter at different speeds, so the folds shift.
     amp_y = min(0.07, 0.13 * cw)
 
-    def warp(u):
+    def warp(u, ph=0.0):
         t = max(0.0, min(1.0, u / cw))
-        dy = amp_y * t * math.sin(2 * math.pi * 1.2 * t)
+        k = 2 * math.pi * 1.2
+        dy = amp_y * t * math.sin(k * t - ph)
         dz = -0.10 * ch * t * t
-        sl = (amp_y / cw) * (math.sin(2 * math.pi * 1.2 * t)
-                             + t * 2 * math.pi * 1.2 * math.cos(2 * math.pi * 1.2 * t))
+        sl = (amp_y / cw) * (math.sin(k * t - ph) + t * k * math.cos(k * t - ph))
         return dy, dz, math.atan(sl)
 
     n = max(7, int(round(cw / 0.034)))
@@ -463,10 +483,10 @@ def monster_flag(M, x, y, z0, h, w, name, cloth='banner', anim_name=None,
     rows = EMBLEMS[name]
     nr, nc = len(rows), len(rows[0])
     for bname, zlo, zhi, zpiv, amp, per in bands:
-        with anim(bname, 'sway', pivot=(x, y, zpiv), amp=amp, period=per):
+        def cloth_pose(ph):
             for i in range(n):
                 u = 0.004 + (i + 0.5) * sw
-                dy, dz, rot = warp(u)
+                dy, dz, rot = warp(u, ph)
                 rbox((x + u, y + dy, (zlo + zhi) / 2 + dz),
                      (sw * 1.25, 0.012, zhi - zlo + 0.004), (0, 0, rot),
                      M[cloth], bevel=0.002)
@@ -479,9 +499,11 @@ def monster_flag(M, x, y, z0, h, w, name, cloth='banner', anim_name=None,
                     for side in (-1, 1):
                         cu = (c - (nc - 1) / 2) * px * (1 if side < 0 else -1)
                         u = cw / 2 + cu
-                        dy, dz, rot = warp(u)
+                        dy, dz, rot = warp(u, ph)
                         rbox((x + u, y + dy + side * 0.018, zc + dz), (px, 0.024, px),
                              (0, 0, rot), M['gold'], bevel=0)
+        # a steady, endlessly repeating ripple (user 2026-12-25), no ping-pong
+        FK.cycle(bname, cloth_pose, (x, y, G), poses=8, period=per * 1.4)
 
 
 def wall_banner(M, x, y, name, mat='banner', mon='dragon'):
@@ -495,21 +517,21 @@ def wall_banner(M, x, y, name, mat='banner', mon='dragon'):
     cw, body, foot = 0.32, 0.66, 0.16
     n = int(round((body + foot) / rowh))
 
-    def bulge(t):                              # outward (-y) only: never into the wall
-        return -0.045 * min(1.0, t * 3.0) * (0.5 + 0.5 * math.sin(2 * math.pi * 1.6 * t))
+    def bulge(t, ph=0.0):                      # outward (-y) only: never into the wall
+        return -0.045 * min(1.0, t * 3.0) * (0.5 + 0.5 * math.sin(2 * math.pi * 1.6 * t - ph))
     rows = EMBLEMS[mon]
     nr, nc = len(rows), len(rows[0])
     px = 0.036
     bands = ((0, n, 0.14, 2.6),)              # ONE layer: separate bands tore the cloth
     for k, (r0, r1, amp, per) in enumerate(bands):
         zp = z - r0 * rowh
-        with anim(f'{name}', 'sway', pivot=(x, y - 0.02, zp), amp=amp, period=per):
+        def banner_pose(ph, r0=r0, r1=r1):
             for i in range(r0, r1):
                 zc = z - (i + 0.5) * rowh
                 t = (i + 0.5) / n
                 v = (i + 0.5) * rowh
                 w = cw if v < body else cw * max(0.08, 1 - (v - body) / foot)
-                rbox((x, y - 0.02 + bulge(t), zc), (w, 0.02, rowh * 1.1), (0, 0, 0),
+                rbox((x, y - 0.02 + bulge(t, ph), zc), (w, 0.02, rowh * 1.1), (0, 0, 0),
                      M[mat], bevel=0.002)
             zc0 = z - 0.33
             for r, line in enumerate(rows):
@@ -521,8 +543,9 @@ def wall_banner(M, x, y, name, mat='banner', mon='dragon'):
                     if not (r0 <= i < r1):
                         continue
                     u = (c - (nc - 1) / 2) * px
-                    box(x + u, y - 0.03 + bulge((z - zz - px / 2) / (n * rowh)) - 0.012, zz,
+                    box(x + u, y - 0.03 + bulge((z - zz - px / 2) / (n * rowh), ph) - 0.012, zz,
                         px, 0.024, px, M['gold'], bevel=0)
+        FK.cycle(name, banner_pose, (x, y, G), poses=8, period=per * 1.4)
 
 
 YO, YI = -WALL - 0.42, -WALL + 0.42       # the gate's outer and inner faces
@@ -978,10 +1001,10 @@ def rim_ring(M, rad, z, h, n, w):
              (w, 2 * math.pi * rad / n * 1.12, h), (0, 0, a), M['stone'], bevel=0.004)
 
 
-def plaza(M):
-    """The assembly square where the four gate roads meet, a fountain in it."""
-    cobble_path(M, [(-1.2, 0.0), (1.2, 0.0)], seed=61, width=1.5)
-    cobble_path(M, [(0.0, -1.0), (0.0, 1.0)], seed=62, width=1.0)
+def fountain(M):
+    """The assembly square's fountain: two bowls, a column, streams that flow (pale beads run along them),
+    ripples drifting on both water surfaces. Built at the origin."""
+    FK.std_water(M)
     # the fountain, big enough to read from the camera (user 2026-11-30: "den
     # Brunnen sieht man fast nicht"): a wide basin, a tall column, a second
     # bowl and a gold finial with a jet of water
@@ -991,15 +1014,17 @@ def plaza(M):
     cyl(0, 0, G, r + 0.05, r + 0.05, 0.06, M['stone_dk'], seg=32)
     cyl(0, 0, G + 0.05, r, r, 0.19, M['stone'], seg=32)               # floor, to G+0.24
     rim_ring(M, r - 0.05, G + 0.24, 0.13, 28, 0.10)                    # rim top G+0.37
-    cyl(0, 0, G + 0.23, r - 0.09, r - 0.09, 0.09, M['sea2'], seg=32)   # water to G+0.32
-    cyl(0, 0, G + 0.23, 0.32, 0.32, 0.095, M['sea0'], seg=28)          # a deeper tone near the column
+    cyl(0, 0, G + 0.23, r - 0.09, r - 0.09, 0.09, M['water_std'], seg=32)   # water to G+0.32
+    cyl(0, 0, G + 0.23, 0.32, 0.32, 0.095, M['water_std'], seg=28)          # a deeper tone near the column
+    FK.ripple_water(M, 'round', 'cfbasin', 0, 0, G + 0.338, r - 0.09, r - 0.09, seed=11, n=18, period=18.0)
     cyl(0, 0, G + 0.31, 0.15, 0.11, 0.50, M['stone'], seg=20)
     # upper bowl: body, rim ring, water inside
     cyl(0, 0, G + 0.74, 0.34, 0.27, 0.06, M['stone'], seg=26)
     rim_ring(M, 0.285, G + 0.79, 0.09, 20, 0.07)
-    cyl(0, 0, G + 0.78, 0.24, 0.24, 0.08, M['sea2'], seg=24)           # water to G+0.86
+    cyl(0, 0, G + 0.78, 0.24, 0.24, 0.08, M['water_std'], seg=24)           # water to G+0.86
+    FK.ripple_water(M, 'round', 'cfbowl', 0, 0, G + 0.865, 0.24, 0.24, seed=12, n=8, period=14.0)
     cyl(0, 0, G + 0.83, 0.055, 0.04, 0.28, M['stone'], seg=12)
-    cyl(0, 0, G + 1.08, 0.04, 0.012, 0.16, M['sea4'], seg=10)     # the jet
+    cyl(0, 0, G + 1.08, 0.04, 0.012, 0.16, M['water_std'], seg=10)     # the jet
     ellipsoid(0, 0, G + 1.26, 0.06, 0.06, 0.06, M['gold'], egg=0.2)
     # Spraying water (user 2026-12-12): CONTINUOUS jets, not droplets ("bitte
     # kontinuierliche Wasserstrahle"): every arc is one unbroken tube of
@@ -1014,15 +1039,20 @@ def plaza(M):
             rr = r0 + (r1 - r0) * t
             zz = G + z0 + (z1 - z0) * t + lift * 4 * t * (1 - t)
             pts.append((math.cos(ang) * rr, math.sin(ang) * rr, zz))
-        with anim(f'fountain_{tag}', 'bob', amp=amp, period=per):
-            for j, (p, q) in enumerate(zip(pts, pts[1:])):
-                beam(p, q, th, M['sea4'] if j % 3 else M['sea2'], bevel=0.004)
+        FK.flow(M, f'fountain_{tag}', pts, th, poses=6, period=per * 1.6, base=lambda j: 'water_std')
     for i in range(6):
         arc(0.03, 0.21, 1.23, 0.84, 0.22, math.pi * i / 3 + 0.2, f'a{i}',
             1.3 + 0.11 * i, 0.006 + 0.0015 * (i % 3))
     for i in range(6):
         arc(0.31, 0.50, 0.83, 0.30, 0.14, math.pi * i / 3 + 0.5, f'b{i}',
             1.5 + 0.13 * i, 0.005 + 0.0015 * (i % 2))
+
+
+def plaza(M):
+    """The assembly square where the four gate roads meet, a fountain in it."""
+    cobble_path(M, [(-1.2, 0.0), (1.2, 0.0)], seed=61, width=1.5)
+    cobble_path(M, [(0.0, -1.0), (0.0, 1.0)], seed=62, width=1.0)
+    fountain(M)
     for i in range(4):
         a = math.pi / 4 + math.pi / 2 * i
         if i == 1:

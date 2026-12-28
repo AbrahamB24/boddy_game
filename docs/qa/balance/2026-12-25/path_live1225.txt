@@ -1,0 +1,42 @@
+path live1225  dials=-
+node party foes | moves | win med-act hp | per starter win
+ 1  1v1 Lv1.0 team 1 | kit    |  83% 4 42% | inf 100% tid 49% vin 100%
+ 2  1v1 Lv2.0 team 2 | kit    | 100% 6 27% | inf 100% tid 99% vin 100%
+ 3  1v1 Lv4.0 team 4 | kit    |  99% 14 32% | inf 99% tid 99% vin 100%
+ 4  1v1 Lv5.0 team 5 | kit    | 100% 14 30% | inf 100% tid 100% vin 100%
+ 5  1v2 Lv5.5 team 6 | kit    |  68% 6 69% | inf 47% tid 69% vin 88%
+ 6  2v2 Lv8.5 team 9 | kit    |  84% 6 42% | inf 87% tid 87% vin 77%
+ 7  2v2 Lv8.5 team 9 | kit    |  79% 8 49% | inf 63% tid 84% vin 90%
+ 8  2v2 Lv9.5 team 10 | kit    |  90% 6 45% | inf 89% tid 86% vin 94%
+ 9  2v2 Lv10.5 team 10 | kit    |  92% 9 32% | inf 96% tid 90% vin 89%
+10  2v2 Lv9.5 team 10 | kit    |  79% 15 55% | inf 74% tid 89% vin 74%
+11  2v2 Lv10.5 team 10 | kit    |  55% 11 65% | inf 45% tid 82% vin 39%
+12  2v2 Lv12.5 team 10 | kit    |  77% 12 51% | inf 66% tid 79% vin 85%
+13  2v2 Lv12.5 team 10 | kit    |  60% 11 61% | inf 56% tid 70% vin 53%
+14  2v2 Lv11.5 team 10 | kit    |  57% 6 60% | inf 51% tid 70% vin 49%
+15  2v2 Lv12.5 team 10 | kit    |  55% 14 72% | inf 64% tid 54% vin 48%
+16  3v3 Lv11.7 team 10 | kit    |  79% 23 55% | inf 79% tid 86% vin 72%
+17  3v3 Lv10.7 team 10 | kit    |  74% 13 58% | inf 80% tid 79% vin 63%
+18  3v3 Lv10.7 team 10 | kit    |  73% 10 59% | inf 71% tid 78% vin 69%
+19  3v3 Lv10.7 team 10 | kit    |  76% 19 56% | inf 76% tid 75% vin 78%
+20B 3v2 Lv13.5 team 10 | kit    |  54% 12 70% | inf 43% tid 70% vin 48%
+ 1  1v1 Lv1.0 team 1 | naive  |  82% 3 49% | inf 96% tid 49% vin 100%
+ 2  1v1 Lv2.0 team 2 | naive  | 100% 5 28% | inf 100% tid 100% vin 100%
+ 3  1v1 Lv4.0 team 4 | naive  | 100% 10 27% | inf 100% tid 100% vin 100%
+ 4  1v1 Lv5.0 team 5 | naive  | 100% 10 26% | inf 99% tid 100% vin 100%
+ 5  1v2 Lv5.5 team 6 | naive  |  46% 5 77% | inf 44% tid 7% vin 86%
+ 6  2v2 Lv8.5 team 9 | naive  |  82% 6 40% | inf 98% tid 72% vin 75%
+ 7  2v2 Lv8.5 team 9 | naive  |  77% 6 56% | inf 89% tid 53% vin 88%
+ 8  2v2 Lv9.5 team 10 | naive  |  85% 5 52% | inf 89% tid 70% vin 96%
+ 9  2v2 Lv10.5 team 10 | naive  |  86% 8 40% | inf 91% tid 85% vin 82%
+10  2v2 Lv9.5 team 10 | naive  |  76% 12 56% | inf 87% tid 65% vin 77%
+11  2v2 Lv10.5 team 10 | naive  |  82% 13 48% | inf 84% tid 72% vin 90%
+12  2v2 Lv12.5 team 10 | naive  |  62% 9 62% | inf 52% tid 53% vin 80%
+13  2v2 Lv12.5 team 10 | naive  |  55% 10 67% | inf 51% tid 57% vin 57%
+14  2v2 Lv11.5 team 10 | naive  |  51% 6 73% | inf 60% tid 51% vin 42%
+15  2v2 Lv12.5 team 10 | naive  |  58% 12 73% | inf 74% tid 52% vin 49%
+16  3v3 Lv11.7 team 10 | naive  |  70% 20 61% | inf 75% tid 69% vin 67%
+17  3v3 Lv10.7 team 10 | naive  |  51% 11 74% | inf 55% tid 48% vin 51%
+18  3v3 Lv10.7 team 10 | naive  |  52% 9 71% | inf 60% tid 45% vin 52%
+19  3v3 Lv10.7 team 10 | naive  |  67% 16 63% | inf 60% tid 61% vin 79%
+20B 3v2 Lv13.5 team 10 | naive  |  47% 12 75% | inf 42% tid 49% vin 49%

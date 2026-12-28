@@ -1,0 +1,20 @@
+{
+ "doneDay": null,
+ "era2Built": 6.52,
+ "era1L10": null,
+ "idleSlotH": 665,
+ "capH": {
+  "wood": 0,
+  "stone": 121.5,
+  "clay": 643.75,
+  "frame": 434.5
+ },
+ "frameStarvedH": 0,
+ "woodToFrame": 24194.6,
+ "woodMade": 89185.56,
+ "woodExtra": 8665,
+ "woodEra2": 28297,
+ "woodEra1": 28739,
+ "buildings": 34,
+ "levels": "small_wood_camp:8 small_wood_camp:8 small_quarry:8 small_quarry:8 fish_shop:9 healing_hut:9 scout_post:8 builder_camp:7 storehouse:9 storehouse:9 gold_vault:8 small_house:8 small_house:8 small_house:8 small_house:8 large_house:7 hatchery:8 breeding_hut:8 small_wood_camp:6 small_wood_camp:6 small_wood_camp:6 small_wood_camp:6 small_quarry:6 clay_camp_e2:6 clay_camp_e2:6 refinery_e2:5 refinery_e2:5 trading_post:6 pen_a_e2:7 pen_a_e2:7 clay_works_e2:7 pen_b_e2:6 workshop:6 training_grounds:6"
+}

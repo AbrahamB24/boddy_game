@@ -15,7 +15,7 @@ import fw_kit as F
 def hall(M, x0, x1, y0, y1, eave, axis='y', roof='roof', doors=(), wins=(),
          pitch=F.PITCH, oh=0.1, oe=0.1, lanterns=True, mid=False, z_base=None,
          win_dz=None, wins_up=(), extra_holes=(), mid_through=False,
-         planters=True, beds=True, plinth=True, over=(), body=True):
+         planters=True, beds=True, plinth=True, over=(), body=True, braces=True):
     """A one-storey hall. Ridge along `axis`; its two gables are plain plaster
     triangles with the king-post frame. Doors and windows are cut out of the
     frame so no timber crosses a pane."""
@@ -44,7 +44,7 @@ def hall(M, x0, x1, y0, y1, eave, axis='y', roof='roof', doors=(), wins=(),
         holes[f].append((a, w))
     for f, (fx, a0, a1) in faces.items():
         nb = max(2, round((a1 - a0) / 0.3))
-        F.wall_frame(M, f, fx, a0, a1, zpl, eave, nb, braces=(0, nb - 1), mid=mid,
+        F.wall_frame(M, f, fx, a0, a1, zpl, eave, nb, braces=(0, nb - 1) if braces else (), mid=mid,
                      holes=holes[f], mid_through=mid_through, mid_over=(f in over))
     for f, a, w, h in doors:
         F.door(M, f, faces[f][0], a, w, h, zpl)
@@ -176,6 +176,9 @@ def well(M, x, y, s=1.8, name=None):
         rbox((x + 0.08 * s * math.cos(a), y + 0.08 * s * math.sin(a), G + 0.05 * s),
              (0.07 * s, 0.04 * s, 0.1 * s), (0, 0, a + math.pi / 2), M['stone'], bevel=0.008)
     cyl(x, y, G + 0.065 * s, 0.07 * s, 0.07 * s, 0.012, M['water'], seg=14)   # a little below the rim (user 2026-11-09)
+    if name:
+        import flag_fountain_kit as FK
+        FK.ripple_water(M, "round", name + "_rip", x, y, G + 0.065 * s + 0.014, 0.06 * s, 0.06 * s, seed=3, n=5, period=14.0)
     for g in (-1, 1):
         beam((x + g * 0.09 * s, y, G), (x + g * 0.09 * s, y, G + 0.33 * s), 0.02 * s, M['timber'])
     beam((x - 0.09 * s, y, G + 0.30 * s), (x + 0.09 * s, y, G + 0.30 * s), 0.022 * s, M['timber'])
@@ -210,23 +213,49 @@ def cross_flag(M, x, y, z0, h, w, name=None):
     beam((x, y, z0), (x, y, z0 + h), pt, M['timber'], bevel=0.002)
     ellipsoid(x, y, z0 + h + 0.012, pt * 0.8, pt * 0.8, pt * 0.8, M['gold'], seg=8, rings=5)
     cw, ch = w, w * 1.25
-    import contextlib
-    cm = F.anim(name, 'sway', pivot=(x, y, z0 + h), amp=0.1, period=3.4) if name else contextlib.nullcontext()
-    with cm:
+    if name:
+        import flag_fountain_kit as FK
+        FK.cycle(name, lambda ph: _cross_cloth(M, x, y, z0, h, w, cw, ch, ph), (x, y, z0 + h), period=3.2)
+    else:
         _cross_cloth(M, x, y, z0, h, w, cw, ch)
 
 
-def _cross_cloth(M, x, y, z0, h, w, cw, ch):
-    # the cloth is hung ON the pole by a top and a bottom rod, so it never floats
-    cx, cz = x + cw / 2, z0 + h - ch / 2 - 0.02
-    for rz in (z0 + h - 0.02, z0 + h - ch - 0.02):
-        beam((x, y, rz), (x + cw, y, rz), 0.014, M['timber'], bevel=0.002)
-    rbox((cx, y, cz), (cw, 0.012, ch), (0, 0, 0), M['flag_w'], bevel=0.002)
-    # an equal-armed red cross (user 2026-12-13: all arms the same length)
+def _cross_cloth(M, x, y, z0, h, w, cw, ch, ph=None):
+    # the cloth hangs ON the pole by a top and a bottom rod; with ph given it ripples out from the pole
+    import math as _m
+    n = max(6, round(cw / 0.03))
+    sw = cw / n
+    zt = z0 + h - 0.02
+
+    def off(u):                                 # u = distance from the pole, 0..cw
+        if ph is None:
+            return 0.0, 0.0
+        f = u / cw
+        a = ph - (u / cw) * n * 0.42
+        return _m.cos(a) * 0.03 * f, _m.sin(a) * 0.05 * f
+    for k in range(2):
+        rz = zt - k * (ch - 0.0)
+        beam((x, y, rz), (x + 0.02 + sw, y, rz), 0.014, M['timber'], bevel=0.002)
+    for i in range(n):
+        u = (i + 0.5) * sw
+        dy, dz = off(u)
+        rbox((x + 0.02 + u, y + dy, zt - ch / 2 + dz), (sw + 0.003, 0.012, ch), (0, 0, 0), M['flag_w'], bevel=0)
     arm, th = 0.78 * cw, 0.26 * cw
-    for dy in (-0.02, 0.02):                    # the same cross on the back
-        rbox((cx, y + dy, cz), (th, 0.02, arm), (0, 0, 0), M['flag_r'], bevel=0.001)
-        rbox((cx, y + dy, cz), (arm, 0.02, th), (0, 0, 0), M['flag_r'], bevel=0.001)
+    cc = cw / 2
+    for dyb in (-0.02, 0.02):                   # the same cross on the back
+        for r in range(2):
+            cols = range(n)
+            for i in cols:
+                u = (i + 0.5) * sw
+                if r == 0 and abs(u - cc) > th / 2:
+                    continue
+                if r == 1 and not (abs(u - cc) <= arm / 2):
+                    continue
+                dy, dz = off(u)
+                if r == 0:
+                    rbox((x + 0.02 + u, y + dy + dyb, zt - ch / 2 + dz), (sw + 0.002, 0.02, arm), (0, 0, 0), M['flag_r'], bevel=0)
+                else:
+                    rbox((x + 0.02 + u, y + dy + dyb, zt - ch / 2 + dz), (sw + 0.002, 0.02, th), (0, 0, 0), M['flag_r'], bevel=0)
 
 
 

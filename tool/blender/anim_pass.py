@@ -151,6 +151,7 @@ def render_layers(bid, groups, glow, tmp_dir, samples):
     if groups:
         for g, _ in groups.values():
             g.visible_camera = False
+            g.hide_render = _['kind'].startswith('frame')
             if _['kind'] == 'rock':
                 g.visible_shadow = False      # a rocking boat must not leave its shadow behind in the still picture
         base_png = os.path.join(tmp_dir, f'{bid}__base.png')
@@ -158,6 +159,7 @@ def render_layers(bid, groups, glow, tmp_dir, samples):
         for g, _ in groups.values():
             g.visible_camera = True
             g.visible_shadow = True
+            g.hide_render = False
 
         for name, (g, spec) in groups.items():
             for o in vox:
@@ -165,21 +167,19 @@ def render_layers(bid, groups, glow, tmp_dir, samples):
             others = [gg for gg, sp in groups.values() if gg is not g and sp['kind'].startswith('frame')]
             for o in others:                       # the other poses are not in this picture at all
                 o.is_holdout = False
-                o.visible_camera = False
-                o.visible_shadow = False
+                o.hide_render = True
             _border_around([g])
             path = os.path.join(tmp_dir, f'{bid}__g_{name}.png')
             K.render(path)
             _no_border()
             for o in others:
-                o.visible_camera = True
-                o.visible_shadow = True
+                o.hide_render = False
             pv = spec['pivot']
             if spec['kind'].startswith('frame'):
                 # a flip-book pose: pivot carries (pose index, pose count); the load's travel
                 # (amp, in tiles of height) becomes a fraction of the picture's width
                 amp = spec['amp']
-                if spec['kind'] != 'frame':
+                if spec['kind'] not in ('frame', 'frameCycle', 'frameCycleEmblem'):
                     p0, p1 = project((pv[0], pv[1], 0.0)), project((pv[0], pv[1], amp))
                     amp = abs(p1[1] - p0[1]) * sc.render.resolution_y / sc.render.resolution_x
                 layers.append(dict(path=path, kind=spec['kind'], amp=amp,

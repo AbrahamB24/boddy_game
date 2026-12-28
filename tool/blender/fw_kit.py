@@ -609,6 +609,9 @@ def crate(M, x, y, s=0.14, rot=0.0, z=None, kind=None):
     z0 = G if z is None else z
     if kind is None:
         kind = CRATE_KINDS[int(abs(x * 37.0 + y * 91.0) * 10) % len(CRATE_KINDS)]
+    # straps and frames stay straight and unbroken only on the voxel grid (user review 2026-12-23)
+    rot = round(rot / (math.pi / 2)) * (math.pi / 2)
+    x, y, s = round(x / VOX) * VOX, round(y / VOX) * VOX, round(s / VOX / 2) * 2 * VOX
     c, sn = math.cos(rot), math.sin(rot)
     h = s / 2
     lt, dk, ir = _cm(M, 'crate'), _cm(M, 'crate_dk'), M['iron']
@@ -850,7 +853,7 @@ def person(M, x, y, rot=0.0):
 # by itself (see GLOW_LAYERS in make_building.py).
 ANIMS = []
 _ANIM_DEFAULTS = {'sway': (0.10, 2.8), 'bob': (0.006, 3.0), 'rock': (0.04, 3.2),
-                  'frame': (0.0, 14.0), 'frameLoad': (0.2, 14.0), 'frameRope': (0.2, 14.0)}
+                  'frame': (0.0, 14.0), 'frameLoad': (0.2, 14.0), 'frameRope': (0.2, 14.0), 'frameCycle': (0.0, 3.0), 'frameCycleEmblem': (0.0, 3.0)}
 
 
 class anim:

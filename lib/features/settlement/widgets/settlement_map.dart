@@ -2,6 +2,7 @@ import '../../../core/ui/feel.dart';
 import 'dart:async';
 import 'dart:math' show max;
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart'
     show PointerScrollEvent, PointerSignalEvent;
 import 'package:flutter/material.dart' hide Text;
@@ -656,6 +657,10 @@ class SettlementMapState extends State<SettlementMap>
   void _onViewTurned() {
     final old = _seenView;
     _seenView = isoView;
+    // The painter's order (back to front) is a question about the VIEW: the
+    // buildings list is the same object after a turn, so its identity no
+    // longer proves the sort is still right.
+    _sortedFor = null;
     _tileCache.clear();
     _lightCache.clear();
     _keyedTiles.clear();
@@ -793,7 +798,27 @@ class SettlementMapState extends State<SettlementMap>
     var gx = (col - def.gridW ~/ 2).clamp(0, kGridCols - def.gridW);
     var gy = (row - def.gridH ~/ 2).clamp(0, kGridRows - def.gridH);
     (gx, gy) = widget.ctrl.snapPlacement(def.id, gx, gy);
-    if (!widget.ctrl.isPlacementValid(def.id, gx, gy, rotation: def.rotation)) {
+    // A ROAD appears in the middle of the screen (user 2026-12-26), a plot on
+    // the highlighted spot nearest to it: taken middle = the closest cell the
+    // game accepts, not the one next to the Castle.
+    if (def.isRoad || def.isBuildPlot) {
+      final spot = def.isBuildPlot
+          ? _nearestOf(_plotSpots(def), col, row, def)
+          : _nearestRoadCell(def, gx, gy);
+      if (spot != null) {
+        gx = spot.$1;
+        gy = spot.$2;
+        // Only when the spot is out of sight of the middle.
+        if ((gx - col).abs() + (gy - row).abs() > 6) {
+          _focusCell(gx, gy, def.gridW, def.gridH);
+        }
+      }
+    } else if (!widget.ctrl.isPlacementValid(
+      def.id,
+      gx,
+      gy,
+      rotation: def.rotation,
+    )) {
       // The middle of the view can be locked ground or somebody's wall. Opening
       // on a red outline reads as a refusal rather than an invitation, so fall
       // back to a spot the game WOULD accept and take the camera there —
@@ -810,6 +835,55 @@ class SettlementMapState extends State<SettlementMap>
       _aimX = gx;
       _aimY = gy;
     });
+  }
+
+  /// Every spot a Building Plot can claim right now: on the plot grid, next to
+  /// your land (an edge, not just a corner) and not on it already.
+  List<(int, int)> _plotSpots(BuildingDef def) => [
+    for (var x = 0; x + def.gridW <= kGridCols; x += kPlotSize)
+      for (var y = 0; y + def.gridH <= kGridRows; y += kPlotSize)
+        if (widget.ctrl.isPlacementValid(def.id, x, y)) (x, y),
+  ];
+
+  (int, int)? _nearestOf(
+    List<(int, int)> spots,
+    int col,
+    int row,
+    BuildingDef def,
+  ) {
+    (int, int)? best;
+    var bestD = double.infinity;
+    for (final (x, y) in spots) {
+      final dx = x + def.gridW / 2 - col, dy = y + def.gridH / 2 - row;
+      final d = dx * dx + dy * dy;
+      if (d < bestD) {
+        bestD = d;
+        best = (x, y);
+      }
+    }
+    return best;
+  }
+
+  /// The free cell closest to ([cx], [cy]), searched ring by ring.
+  (int, int)? _nearestRoadCell(BuildingDef def, int cx, int cy) {
+    for (var r = 0; r <= 24; r++) {
+      (int, int)? best;
+      var bestD = 1 << 30;
+      for (var dx = -r; dx <= r; dx++) {
+        for (var dy = -r; dy <= r; dy++) {
+          if (dx.abs() != r && dy.abs() != r) continue;
+          final x = cx + dx, y = cy + dy;
+          if (x < 0 || y < 0 || x >= kGridCols || y >= kGridRows) continue;
+          final d = dx * dx + dy * dy;
+          if (d < bestD && widget.ctrl.isPlacementValid(def.id, x, y)) {
+            bestD = d;
+            best = (x, y);
+          }
+        }
+      }
+      if (best != null) return best;
+    }
+    return null;
   }
 
   /// Drops the ghost without writing anything. Nothing was ever committed, so
@@ -963,10 +1037,12 @@ class SettlementMapState extends State<SettlementMap>
     // (their cells are remembered, and the ✗ puts them back).
     final head = _hitTest(_chainX, _chainY);
     final next = _hitTest(nx, ny);
-    if (head != null &&
+    final bothRoads =
+        head != null &&
         next != null &&
         (placedDefOf(head)?.isRoad ?? false) &&
-        (placedDefOf(next)?.isRoad ?? false)) {
+        (placedDefOf(next)?.isRoad ?? false);
+    if (bothRoads) {
       final err = await widget.ctrl.deleteBuilding(head.id);
       if (!mounted) return;
       if (err != null) {
@@ -2146,6 +2222,19 @@ class SettlementMapState extends State<SettlementMap>
                                       ),
                                     ),
                                   ),
+                                // WHERE A PLOT CAN GO (user 2026-12-26).
+                                if (showGhost && ghostDef.isBuildPlot)
+                                  Positioned.fill(
+                                    child: IgnorePointer(
+                                      child: CustomPaint(
+                                        painter: _PlotSpotsPainter(
+                                          _plotSpots(ghostDef),
+                                          ghostDef.gridW,
+                                          ghostDef.gridH,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 if (_pulse case final p?) _placePulse(p),
                               ],
                             ),
@@ -2303,11 +2392,14 @@ class SettlementMapState extends State<SettlementMap>
           top: iso.top,
           width: iso.width,
           height: iso.height,
-          child: _NightLightsOf(
-            def: vd,
-            spec: spec,
-            seed: b.id.hashCode,
-            area: ambientAreaOf(iso),
+          child: PopFollow(
+            id: b.id,
+            child: _NightLightsOf(
+              def: vd,
+              spec: spec,
+              seed: b.id.hashCode,
+              area: ambientAreaOf(iso),
+            ),
           ),
         );
       }
@@ -2351,7 +2443,12 @@ class SettlementMapState extends State<SettlementMap>
         def.gridW,
         def.gridH,
       );
-      final (_, _, _, vh) = viewFootprint(b.gridX, b.gridY, def.gridW, def.gridH);
+      final (_, _, _, vh) = viewFootprint(
+        b.gridX,
+        b.gridY,
+        def.gridW,
+        def.gridH,
+      );
       x = (vh + cx - cy) * kIsoTileW / 2;
       y = (cx + cy + 1) * kIsoTileH / 2;
     }
@@ -2413,6 +2510,7 @@ class SettlementMapState extends State<SettlementMap>
             // The finish pop (user 2026-12-01, mock-up B1) — plays only on
             // the transition, see [BuildPopFx]. Plots have nothing to pop.
             child: BuildPopFx(
+              id: b.id,
               done: b.isComplete && !def.isRoad && !def.isBuildPlot,
               child: _BuildingTile(
                 def: vdef,
@@ -2432,12 +2530,15 @@ class SettlementMapState extends State<SettlementMap>
         // overlay says, and the player would believe the smoke.
         if (b.isComplete && !b.isPaused && !def.isRoad && !def.isBuildPlot)
           Positioned.fill(
-            child: _LifeOverlay(
-              def: vdef,
-              seed: b.id.hashCode,
-              area: ambientAreaOf(iso),
-              // Into the tile's own layer, see [tile] below.
-              isolated: isDisconnected,
+            child: PopFollow(
+              id: b.id,
+              child: _LifeOverlay(
+                def: vdef,
+                seed: b.id.hashCode,
+                area: ambientAreaOf(iso),
+                // Into the tile's own layer, see [tile] below.
+                isolated: isDisconnected,
+              ),
             ),
           ),
         // DISCONNECTED (user 2026-09-30: "sieht man dies noch nicht gut"):
@@ -3636,36 +3737,81 @@ class _BuildingTile extends StatelessWidget {
     if (!done && !queued)
       Positioned.fill(
         child: IgnorePointer(
-          child: Center(
-            // The HUD's own cell (stepped corners, kit outline, rim, gradient,
-            // hard drop shadow), not a lookalike.
-            child: SizedBox(
-              width: 84,
-              child: VoxelCell(
-                padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${(building.constructionProgress * 100).floor()} %',
-                      style: Voxel.text(size: 14, color: UiPalette.text),
-                    ),
-                    const SizedBox(height: 3),
-                    VoxelBar(
-                      value: building.constructionProgress,
-                      color: UiPalette.better,
-                      height: 8,
-                      block: 7,
-                      onDark: true,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          child: Center(child: _BuildProgressBadge(building: building)),
         ),
       ),
   ];
+}
+
+/// The progress plate on a building site. Repaints itself twice a second from
+/// [SettlementController.liveConstructionProgress] (user 2026-12-26: the
+/// percentage jumped with the 10 s tick), without rebuilding the map.
+class _BuildProgressBadge extends StatefulWidget {
+  final PlacedBuilding building;
+  const _BuildProgressBadge({required this.building});
+
+  @override
+  State<_BuildProgressBadge> createState() => _BuildProgressBadgeState();
+}
+
+class _BuildProgressBadgeState extends State<_BuildProgressBadge> {
+  Timer? _timer;
+  bool _finishAsked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 500), (_) {
+      if (!mounted) return;
+      final ctrl = SettlementController();
+      if (!_finishAsked &&
+          ctrl.liveConstructionProgress(widget.building) >= 1) {
+        _finishAsked = true;
+        ctrl.tickNow();
+      }
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = SettlementController().liveConstructionProgress(
+      widget.building,
+    );
+    // The HUD's own cell (stepped corners, kit outline, rim, gradient,
+    // hard drop shadow), not a lookalike.
+    return RepaintBoundary(
+      child: SizedBox(
+        width: 84,
+        child: VoxelCell(
+          padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${(progress * 100).floor()} %',
+                style: Voxel.text(size: 14, color: UiPalette.text),
+              ),
+              const SizedBox(height: 3),
+              VoxelBar(
+                value: progress,
+                color: UiPalette.better,
+                height: 8,
+                block: 7,
+                onDark: true,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 // ── Grid painter ──────────────────────────────────────────
@@ -3739,6 +3885,32 @@ class _OccupiedPainter extends CustomPainter {
   }
 }
 
+/// The spots a Building Plot may claim, lit up in gold.
+class _PlotSpotsPainter extends CustomPainter {
+  final List<(int, int)> spots;
+  final int w, h;
+  const _PlotSpotsPainter(this.spots, this.w, this.h);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fill = Paint()..color = const Color(0x55FFD54A);
+    final frame = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeJoin = StrokeJoin.round
+      ..color = const Color(0xFFFFE27A);
+    for (final (x, y) in spots) {
+      final outline = footprintPath(x, y, w, h);
+      canvas.drawPath(outline, fill);
+      canvas.drawPath(outline, frame);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PlotSpotsPainter old) =>
+      !listEquals(old.spots, spots) || old.w != w || old.h != h;
+}
+
 /// The ring that flashes out of a footprint when something is set down on it.
 class _PulsePainter extends CustomPainter {
   final int w;
@@ -3799,6 +3971,7 @@ class _NightLightsState extends State<_NightLights> {
       if (mounted) setState(() {});
     });
     GameTuning.i.addListener(_changed);
+    nightModeOn.addListener(_changed);
   }
 
   void _changed() {
@@ -3809,6 +3982,7 @@ class _NightLightsState extends State<_NightLights> {
   void dispose() {
     _timer?.cancel();
     GameTuning.i.removeListener(_changed);
+    nightModeOn.removeListener(_changed);
     super.dispose();
   }
 

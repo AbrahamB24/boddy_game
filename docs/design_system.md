@@ -63,6 +63,9 @@ Elementfarben (Monster) kommen aus `ElementType.color`. Keine `Colors.red/blue/�
 - **HUD:** unter 760 px Breite fällt die Raten-Zeile (+x/h) der Ressourcen-Zellen weg, die Warnfarbe wandert auf die Zahl.
 - **Textskala:** `VoxelTextScaler` (main.dart) setzt app-weit Faktor 1,12 und hebt alles auf mind. 13 px; die System-Schriftgrösse wird bewusst NICHT übernommen. Der Smoke-Test prüft 1,3× trotzdem als weiche Stufe.
 - **Prüfen:** `test/ui_responsive_smoke_test.dart` pumpt jede Hauptseite und jeden Dialog in 932×430 · 844×390 · 740×360 · 667×375 · 568×320 · Notch 44 · Text 1,3 und schlägt bei jedem Layout-Fehler fehl (`SMOKE_OUT=<ordner>` schreibt PNGs + problems.txt). Neue Seiten dort eintragen.
+- **Seiten mit Seitenspalte** (Gilde, Arena): Die Seite misst ihre EIGENE Breite per `LayoutBuilder` (nicht die des Bildschirms, denn Social teilt sie mit der Konversationsliste). Gilde: unter 700 wird die Schiene zur Icon-Leiste (`RailItem(compact: true)`, 52 px, Tooltip, 40 px hoch), Seitenspalten schrumpfen auf 72 % (`_side`), Kopfzeilen sind `Wrap`. Arena: unter 520 px Breite stapelt der Kopf, Gegnerzeilen zeigen keine Monster-Miniaturen. Kopfzeilen mit Chips: `Wrap` oder `Flexible`, `gChip` kürzt selbst (Ellipse).
+- **Zwei Spalten mit `Spacer`** (Gründen, Verwalten, Leihbörse): die Spalte in `KitMinHeight(minHeight: …)`, sonst Overflow auf niedriger Höhe.
+- **Smoke-Test-Daten** für Seiten ohne Server: `test/ui_smoke_seeds.dart` (Arena-, Gilden-Seeds). Neue Seiten mit `@visibleForTesting`-Seed dort anschliessen.
 
 ## 4. Typografie
 

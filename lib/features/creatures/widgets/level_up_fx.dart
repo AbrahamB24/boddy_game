@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/ui_kit.dart' show UiPalette;
+import '../../../core/theme/ui_kit.dart' show UiPalette, goldButton, goldButtonInk;
 import '../../../core/theme/ui_theme.dart';
-import '../../../core/theme/voxel_kit.dart' show VoxelBar, vr;
+import '../../../core/theme/voxel_icons.dart' show GameIcon;
+import '../../../core/theme/voxel_kit.dart' show vr;
 import '../../../core/ui/feel.dart';
 import '../../../core/ui/fx_kit.dart';
 import '../../../core/ui/game_text.dart';
@@ -15,12 +15,13 @@ import 'creature_sprite.dart';
 import 'monster_voxels.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// LEVEL-UP (user 2026-12-01, mock-up L11 "Funkenflug, dann Balken")
+// LEVEL-UP (user 2026-12-26, mock-up 3 "Kampfkraft im Zentrum",
+// docs/mockups/levelup/)
 //
-//  1. The monster stands on the left and glows gold while sparks rise round it.
-//  2. A ring runs along the ground, the monster hops.
-//  3. "LEVEL a → b" lands on the right with a parchment panel; each stat that
-//     grew fills a green bar and counts up.
+//  1. Gold light and sparks; the monster hops on the left.
+//  2. The crown number lands big on the right and counts from old to new power.
+//  3. The four combat stats follow as small plates, then "Continue" — the
+//     scene stays until the player taps.
 //
 // Pure overlay, fed by a [LevelUpResult] the fight has already applied.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -45,7 +46,7 @@ Future<void> showLevelUps(
     await showFx(
       context,
       duration: kLevelUpSceneDuration,
-      hold: const Duration(milliseconds: 1800),
+      waitForTap: true,
       builder: (context, t, size) => levelUpSceneFor(t, size, up, kit: kit),
     );
     cue.cancel();
@@ -59,8 +60,8 @@ const Duration kLevelUpSceneDuration = Duration(milliseconds: 4600);
 /// headline finishes popping in (t .26–.36).
 const Duration kLevelUpCueAt = Duration(milliseconds: 1500);
 
-const _timberTop = Color(0xFF7A4B38);
-const _timberBottom = Color(0xFF3E261D);
+const _timberTop = Color(0xFF6F4234);
+const _timberBottom = Color(0xFF4B291F);
 const _outline = Color(0xFF2A1A14);
 const _cream = Color(0xFFF6E7C4);
 
@@ -74,7 +75,7 @@ class LevelFxKit {
           FxBurst(
             t0: .02 + i * .018,
             t1: .12 + i * .018 + .2,
-            at: Offset(.2 + (i % 5) * .018, .84),
+            at: Offset(.14 + (i % 5) * .035, .82),
             n: 3,
             dist: .02,
             size: .011,
@@ -84,11 +85,11 @@ class LevelFxKit {
           ),
       ],
       finish = FxBurst(
-        t0: .8,
-        t1: .98,
-        at: const Offset(.24, .62),
-        n: 18,
-        dist: .22,
+        t0: .34,
+        t1: .62,
+        at: const Offset(.62, .4),
+        n: 30,
+        dist: .34,
         size: .013,
         colors: pal,
         seed: 77,
@@ -121,174 +122,198 @@ class _LevelUpScene extends StatelessWidget {
     required this.kit,
   });
 
-  static String _abbrev(CreatureStat s) => switch (s) {
-    CreatureStat.hp => 'HP',
-    CreatureStat.attack => 'ATK',
-    CreatureStat.defense => 'DEF',
-    CreatureStat.speed => 'SPD',
-    CreatureStat.catchRate => 'CATCH',
-    _ => s.label,
-  };
+  /// The mock-up's canvas; the whole scene scales to fit the screen.
+  static const _w = 932.0, _h = 430.0;
 
   @override
   Widget build(BuildContext context) {
-    final h = size.height;
-    final monH = h * .46;
-    final hop = fxHop(fxSeg(t, .20, .34), height: h * .1);
-
+    final hop = fxHop(fxSeg(t, .20, .34), height: 40);
     final head = fxSeg(t, .26, .36, Curves.easeOutBack);
-    final panel = fxSeg(t, .34, .44, Curves.easeOutBack);
-    final gains = up.statGains.entries.take(5).toList();
-    final rowH = h * .105;
-    final panelW = math.min(size.width * .5, h * 1.15);
+    final count = fxSeg(t, .36, .62, Curves.easeOutCubic);
+    final gain = fxSeg(t, .58, .68, Curves.easeOutBack);
+    final button = fxSeg(t, .86, .94);
+    final power =
+        up.powerBefore + ((up.powerAfter - up.powerBefore) * count).round();
 
     return Stack(
       fit: StackFit.expand,
-      clipBehavior: Clip.none,
       children: [
-        if (up.imageUrl != null)
-          fxAt(
-            size,
-            Offset(.24, .62 + hop.dy / h),
-            Transform(
-              alignment: Alignment.bottomCenter,
-              transform: Matrix4.diagonal3Values(hop.sx, hop.sy, 1),
-              child: SizedBox(
-                width: monH,
-                height: monH,
-                child: CreatureSprite(url: up.imageUrl!),
-              ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              radius: .9,
+              colors: [Color(0xF27A5A22), Color(0xF22A1A14), Color(0xF208191C)],
+              stops: [0, .5, 1],
             ),
           ),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: CustomPaint(
-              painter: FxPainter(
-                t,
-                bursts: [...kit.sparks, kit.finish],
-                rings: const [
-                  FxRing(
-                    t0: .2,
-                    t1: .38,
-                    at: Offset(.24, .88),
-                    color: kFxGold,
-                    radius: .3,
-                    flat: .3,
+        ),
+        IgnorePointer(
+          child: CustomPaint(
+            painter: FxPainter(
+              t,
+              bursts: [...kit.sparks, kit.finish],
+              rings: const [
+                FxRing(
+                  t0: .2,
+                  t1: .38,
+                  at: Offset(.22, .76),
+                  color: kFxGold,
+                  radius: .22,
+                  flat: .3,
+                ),
+              ],
+            ),
+          ),
+        ),
+        Center(
+          child: FittedBox(
+            child: SizedBox(
+              width: _w,
+              height: _h,
+              child: Stack(
+                children: [
+                  if (up.imageUrl != null)
+                    Positioned(
+                      left: 30,
+                      top: 55 + hop.dy,
+                      width: 340,
+                      height: 340,
+                      child: Transform(
+                        alignment: Alignment.bottomCenter,
+                        transform: Matrix4.diagonal3Values(hop.sx, hop.sy, 1),
+                        child: CreatureSprite(url: up.imageUrl!),
+                      ),
+                    ),
+                  Positioned(
+                    left: 390,
+                    right: 20,
+                    top: 24,
+                    bottom: 12,
+                    child: Column(
+                      children: [
+                        Text(
+                          '${up.name} · Level ${up.toLevel}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: fxTitle(30, _cream),
+                        ),
+                        SizedBox(
+                          height: 160,
+                          child: _pop(
+                            head,
+                            FittedBox(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Image.asset(
+                                    'assets/images/icons/crown.webp',
+                                    width: 120,
+                                    height: 120,
+                                    fit: BoxFit.contain,
+                                    filterQuality: FilterQuality.none,
+                                  ),
+                                  const SizedBox(width: 18),
+                                  Text('$power', style: fxTitle(140, kFxGold)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          height: 50,
+                          child: _pop(
+                            gain,
+                            Text(
+                              '+${up.powerAfter - up.powerBefore} Power',
+                              style: fxTitle(40, UiPalette.better),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        // Five combat stats (catch rate is one of them).
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            for (final (i, s) in kCombatStats.indexed)
+                              _pop(
+                                fxSeg(
+                                  t,
+                                  .64 + i * .05,
+                                  .74 + i * .05,
+                                  Curves.easeOutBack,
+                                ),
+                                _plate(s),
+                              ),
+                          ],
+                        ),
+                        const Spacer(),
+                        Opacity(opacity: button, child: _continue()),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
           ),
         ),
-        // "LEVEL a → b"
-        if (head > 0)
-          fxAt(
-            size,
-            const Offset(.68, .17),
-            Opacity(
-              opacity: head.clamp(0.0, 1.0),
-              child: Transform.scale(
-                scale: 1.4 - .4 * head,
-                child: Text(
-                  'LEVEL ${up.fromLevel} → ${up.toLevel}',
-                  style: fxTitle(h * .1, kFxGold),
-                ),
-              ),
-            ),
-          ),
-        // the stat panel
-        if (panel > 0 && gains.isNotEmpty)
-          fxAt(
-            size,
-            const Offset(.68, .58),
-            Opacity(
-              opacity: panel.clamp(0.0, 1.0),
-              child: Transform.scale(
-                scale: .8 + .2 * panel,
-                child: Container(
-                  width: panelW,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: h * .045,
-                    vertical: h * .035,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [_timberTop, _timberBottom],
-                    ),
-                    borderRadius: vr(8),
-                    border: Border.all(color: _outline, width: h * .012),
-                    boxShadow: [
-                      BoxShadow(color: _outline, offset: Offset(0, h * .014)),
-                      BoxShadow(
-                        color: UiPalette.gold.withValues(alpha: .35),
-                        blurRadius: h * .05,
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var i = 0; i < gains.length; i++)
-                        _row(
-                          gains[i].key,
-                          gains[i].value,
-                          fxSeg(
-                            t,
-                            .42 + i * .07,
-                            .56 + i * .07,
-                            Curves.easeOutCubic,
-                          ),
-                          rowH,
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
       ],
     );
   }
 
-  Widget _row(CreatureStat stat, int gain, double p, double rowH) {
-    // Bars read "how far along the old level's value the new one reaches": the
-    // blocks light up gold and turn green as the gain counts up.
-    final shown = (gain * p).round();
-    final fill = (.55 + .4 * (gain / (gain + 6))) * p;
-    return SizedBox(
-      height: rowH,
-      child: Row(
+  Widget _pop(double p, Widget child) => Opacity(
+    opacity: p.clamp(0.0, 1.0),
+    child: Transform.scale(scale: 1.4 - .4 * p, child: child),
+  );
+
+  Widget _plate(CreatureStat s) {
+    final gain = up.statGains[s] ?? 0;
+    return Container(
+      width: 96,
+      margin: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [_timberTop, _timberBottom],
+        ),
+        borderRadius: vr(8),
+        border: Border.all(color: _outline, width: 3),
+        boxShadow: const [BoxShadow(color: _outline, offset: Offset(0, 5))],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            width: rowH * 2.1,
-            child: Text(
-              _abbrev(stat),
-              style: Ui.title(size: rowH * .56).copyWith(color: _cream),
-            ),
-          ),
-          Expanded(
-            child: VoxelBar(
-              value: fill.clamp(0.0, 1.0),
-              height: rowH * .42,
-              block: rowH * .4,
-              onDark: true,
-              color: Color.lerp(UiPalette.gold, UiPalette.better, p)!,
-            ),
-          ),
-          SizedBox(
-            width: rowH * 2,
-            child: Text(
-              '+$shown',
-              textAlign: TextAlign.right,
-              style: Ui.title(
-                size: rowH * .62 * (1 + .25 * math.sin(math.pi * p)),
-              ).copyWith(color: Color.lerp(_cream, UiPalette.better, p)),
+          GameIcon(s.iconKey, size: 30),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${up.stats[s] ?? ''}',
+                  style: Ui.title(size: 24).copyWith(color: _cream),
+                ),
+                if (gain > 0)
+                  Text(
+                    ' +$gain',
+                    style: Ui.title(size: 24).copyWith(color: UiPalette.better),
+                  ),
+              ],
             ),
           ),
         ],
       ),
     );
   }
+
+  // Looks like a button only: a tap anywhere closes the finished scene.
+  Widget _continue() => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 8),
+    decoration: goldButton(),
+    child: Text(
+      'Continue',
+      style: Ui.title(size: 24).copyWith(color: goldButtonInk()),
+    ),
+  );
 }

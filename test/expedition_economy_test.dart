@@ -102,20 +102,6 @@ void main() {
   group('estimateCaptureDay', () {
     // Redesign (user 2026-07-17, moved from a wall clock to real steps
     // 2026-10-02): five FIXED-step variants. A longer variant is no longer
-    // the throughput king — its draw is more finds PER TRIP, better rare
-    // odds, and running unattended (AFK). Many short trips, watched
-    // closely, out-catch one long trip per day. So the invariant is
-    // per-TRIP finds, not per-day.
-    test('a longer variant brings more monsters per trip', () {
-      final short = estimateCaptureDay(option: kCaptureHuntOptions.first);
-      final long = estimateCaptureDay(option: kCaptureHuntOptions.last);
-      expect(long.huntSteps, greaterThan(short.huntSteps));
-      expect(
-        kCaptureHuntOptions.last.finds,
-        greaterThan(kCaptureHuntOptions.first.finds),
-      );
-    });
-
     test('an attended dedicated slot clears the 5/day floor', () {
       // The lower bound still matters — a dedicated hunter should catch
       // plenty. The upper 5–8 anchor is deliberately exceeded now (user

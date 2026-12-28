@@ -487,6 +487,18 @@ class SettlementService {
           .update({'era_index': 1, 'main_building_level': 1})
           .eq('id', settlementId);
     }
+    // Claimed starter goals, streak and today's tasks live in this blob
+    // (migration 0016). Left behind, a reset account never gets the opening
+    // rewards again. Written on its own so a missing column can't sink the
+    // reset above.
+    try {
+      await supabase
+          .from('settlements')
+          .update({'daily_tasks': null})
+          .eq('id', settlementId);
+    } catch (e) {
+      if (!isMissingSchema(e)) rethrow;
+    }
   }
 
   // loadResearch() is gone (user 2026-07-26) with the feature-unlock system it

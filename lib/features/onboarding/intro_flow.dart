@@ -331,7 +331,13 @@ String? introBuildTarget(IntroStep step) {
 /// the pedometer's own path. Meant for the first REAL hunts after the
 /// tutorial (Scout Post, battle 2), so it is a flying start, not a jumpstart
 /// multiplier — a one-off ~1–2 finds, inside the width of the §1 anchors.
-const Map<String, int> kIntroHuntRewardItems = {'pack_steps_500': 1};
+/// Plus 5 Fish Baits (user 2026-12-26: "zum Start zu wenig Köder"): the
+/// tutorial throw used a practice bait, so a new bag held none for the first
+/// real hunts.
+const Map<String, int> kIntroHuntRewardItems = {
+  'pack_steps_500': 1,
+  'catch_lure': 5,
+};
 
 // ── Jumpstart ────────────────────────────────────────────────
 // Active for exactly as long as the tutorial is (IntroStep.isActive), so a

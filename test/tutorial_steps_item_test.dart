@@ -32,8 +32,8 @@ void main() {
       expect(p?.amount, 500);
     });
 
-    test('the Hunt chapter hands out exactly one', () {
-      expect(kIntroHuntRewardItems, {kTutorialStepsItemId: 1});
+    test('the Hunt chapter hands out one and 5 Fish Baits', () {
+      expect(kIntroHuntRewardItems, {kTutorialStepsItemId: 1, 'catch_lure': 5});
     });
 
     test('500 steps fill the Energy pool like 500 walked steps', () {

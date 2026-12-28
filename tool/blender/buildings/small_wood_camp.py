@@ -32,7 +32,7 @@ ID = 'small_wood_camp'
 W, H = 4, 4
 ENTRANCE = ('s', 1)                 # the gate in the south fence, x = -0.5, in line with the mill door
 CHIMNEY = (-0.5, 1.4, G + 2.0)      # z set by build() from the real ridge
-HEADROOM = 1.25
+HEADROOM = 1.0                       # minimum only: the frame grows to hold the model (2026-12-25)
 # cells the monsters may walk (grid x from the west, y from the NORTH): the gate row up to the door
 WALKWAY_TO = [(1, 3), (1, 2), (1, 1), (2, 3), (2, 2)]
 
@@ -230,7 +230,7 @@ def build():
     E.extra_mats(M)
     M['bark'] = F.plain('bark', '#5e4029', rough=0.95, bump=0.5, bump_scale=70, vary=0.12)
     M['bark_lt'] = F.plain('bark_lt', '#c9a068', rough=0.88, bump=0.35, bump_scale=90, vary=0.1, emit='#a8804f', emit_strength=0.3)   # peeled logs under a roof: bare wood, no bark
-    M['water'] = F.plain('water', '#3d7fa6', rough=0.1, bump=0.0, vary=0.0)
+    M['water'] = F.plain('water', '#2fa6cc', rough=0.1, bump=0.0, vary=0.0)
 
     # ── the mill house in the north-west corner: stone ground floor, half-timbered upper
     #    storey, steep tile roof, three dormers, a log hoist under the gable ────────────────

@@ -31,7 +31,8 @@ pg.WITH_FOLDED = True                                    # stage 3 carries a sep
 import phoenix_anim as pa  # noqa: E402
 import pro_kit as K  # noqa: E402
 import thunderwake_voxel as tw  # noqa: E402
-from monster_rig import Pose, blink, breath, pulse, ramp  # noqa: E402
+from monster_rig import Pose, blink, osc, pulse, ramp  # noqa: E402
+import live_anchors as la  # noqa: E402
 
 SG = {'p': 1, 'n': -1}
 FLOOR = [0.0]
@@ -100,14 +101,16 @@ def wave(t, lag=0.0, k=1):
 
 
 def base(P, t, k=2):
-    """Real breathing: the body swells, head and tail lag. Same at t=0 and t=1."""
-    b, b1, b2, b3 = (breath(t, k, lag) for lag in (0.0, 0.08, 0.18, 0.30))
-    P.grow('body', .028 * b, .022 * b, .030 * b)
-    P.add('torso', rot=(0, -.6 * b, 0))
-    P.add('head', d=(0, 0, .008 * b1), rot=(0, -.9 * b1, 0))
+    """Never still, never inflating (user 2026-12-09): soft integer-frequency sines (rest pose at t=0 and t=1) - weight shift,
+    head drift, flipper and tail twitch. k=2 full (calm/idle), k=1 half (under attack/hurt/walk)."""
+    a = 1.0 if k >= 2 else .5
+    P.add('root', rot=(1.2 * a * osc(t, 1), 0, .8 * a * osc(t, 1)))
+    P.add('torso', rot=(.8 * a * osc(t, 2), .8 * a * osc(t, 2), 1.2 * a * osc(t, 1)))
+    P.add('head', rot=(1.5 * a * osc(t, 3), 2.0 * a * osc(t, 2), 4.0 * a * osc(t, 1)))
     for s, sg in SG.items():
-        P.add('wing_' + s, rot=(sg * 1.2 * b3, 0, 0))
-    P.add('tail', rot=(0, .9 * b2, 0))
+        P.add('wing_' + s, rot=(sg * 2.5 * a * osc(t, 2 if sg > 0 else 3), 0, 0))
+        P.add('wingf_' + s, rot=(sg * 1.2 * a * osc(t, 2 if sg > 0 else 3), 0, 0))
+    P.add('tail', rot=(0, 1.5 * a * osc(t, 2), 5.0 * a * osc(t, 1)))
 
 
 def eyes(P, closed):
@@ -206,7 +209,6 @@ def hurt_s0(r, t):
     base(P, t, 1)
     hit = hit_curve(t)
     wob = math.sin(t * 2 * math.pi * 3) * (1 - t)
-    P.grow('body', .06 * hit, .06 * hit, .05 * hit)
     P.add('root', d=(-.09 * hit, .01 * wob, .02 * hit), rot=(7 * wob, -16 * hit, 4 * wob))
     P.add('head', rot=(0, -14 * hit, 8 * wob))
     wings(P, flap=48 * hit + 6 * math.cos(t * 12) * hit, sweep=-6 * hit)
@@ -225,7 +227,7 @@ def walk_s0(r, t):
 
 # ══════════ Stufe 2 (s1): crystal penguin ══════════
 def idle_s1(r, t):
-    """Puffs up, the crown shivers, spreads the flippers twice, looks left and right, calm breathing."""
+    """Draws itself up (no inflating), the crown shivers, spreads the flippers twice, looks left and right."""
     P = Pose()
     base(P, t, 2)
     puff = pulse(t, .10, .22, .50, .62)
@@ -233,8 +235,7 @@ def idle_s1(r, t):
     sp2 = pulse(t, .40, .46, .54, .60)
     shiver = puff * math.sin(2 * math.pi * 6 * t)
     look = gb.curve(t, [(0, 0), (.66, 0), (.72, 1), (.78, 1), (.84, -1), (.90, -1), (.96, 0), (1, 0)])
-    P.grow('body', .045 * puff, .04 * puff, .02 * puff)
-    P.add('root', rot=(1.5 * wave(t, .0, 1), 0, 0))
+    P.add('root', rot=(1.5 * wave(t, .0, 1), -4 * puff, 0))
     P.add('torso', rot=(0, -5 * puff, 2 * look))
     P.add('head', d=(0, 0, .02 * puff), rot=(2.5 * shiver, -7 * puff + 3 * abs(look), 28 * look))
     wings(P, flap=36 * (sp1 + sp2) + 6 * puff, sweep=-4 * (sp1 + sp2))
@@ -265,7 +266,6 @@ def hurt_s1(r, t):
     base(P, t, 1)
     hit = hit_curve(t)
     wob = math.sin(t * 2 * math.pi * 3) * (1 - t)
-    P.grow('body', .06 * hit, .06 * hit, .05 * hit)
     P.add('root', d=(-.10 * hit, .01 * wob, .02 * hit), rot=(5 * wob, -12 * hit, 4 * wob))
     P.add('head', rot=(6 * wob, -15 * hit + 6 * math.sin(t * 40) * hit * (1 - t), 8 * wob))      # the crown shakes
     wings(P, flap=40 * hit + 5 * math.cos(t * 10) * hit, sweep=-5 * hit)
@@ -325,7 +325,6 @@ def hurt_s2(r, t):
     base(P, t, 1)
     hit = hit_curve(t)
     wob = math.sin(t * 2 * math.pi * 3) * (1 - t)
-    P.grow('body', .05 * hit, .05 * hit, .04 * hit)
     P.add('root', d=(-.10 * hit, .01 * wob, 0), rot=(4 * wob, -9 * hit, 4 * wob))
     P.add('head', rot=(0, -16 * hit, 8 * wob))
     wings2(P, .85 * hit, flap=6 * math.cos(t * 12) * hit, sweep=6 * hit)           # the wings snap open and tremble
@@ -363,15 +362,24 @@ def _cap(fn, t):
     return c.P
 
 
+def calm(r, t):
+    """The always-on soft loop (player: calm, then now and then the special idle)."""
+    P = Pose()
+    base(P, t, 2)
+    if FOLD[0]:
+        wings2(P, 0.0)
+    fin(r, P)
+
+
 def anims(st):
     idle, walk = IDLE[st], WALK[st]
 
     def walk_in(r, t):
-        fin(r, _cap(idle, 0.0).blend(_cap(walk, 0.0), gb.smooth(t)))
+        fin(r, _cap(calm, 0.0).blend(_cap(walk, 0.0), gb.smooth(t)))
 
     def walk_out(r, t):
-        fin(r, _cap(walk, 1.0).blend(_cap(idle, 0.0), gb.smooth(t)))
-    return {'idle': (CFG[st]['idle_frames'], 12, True, idle), 'attack': (20, 16, False, ATTACK[st]),
+        fin(r, _cap(walk, 1.0).blend(_cap(calm, 0.0), gb.smooth(t)))
+    return {'calm': (40, 12, True, calm), 'idle': (CFG[st]['idle_frames'], 12, False, idle), 'attack': (26, 16, False, ATTACK[st]),
             'hurt': (10, 14, False, HURT[st]), 'walk': (8, 10, True, walk),
             'walk_in': (6, 10, False, walk_in), 'walk_out': (6, 10, False, walk_out)}
 
@@ -386,7 +394,7 @@ def _vec(P):
 
 
 def check_seams(table, walk):
-    rv = _vec(_cap(table['idle'][3], 0.0))
+    rv = _vec(_cap(table['calm'][3], 0.0))
     w0, w1 = _vec(_cap(walk, 0.0)), _vec(_cap(walk, 1.0))
     expect = {('walk', 'start'): w1, ('walk', 'end'): w0, ('walk_in', 'end'): w0, ('walk_out', 'start'): w1}
     worst = 0.0
@@ -422,6 +430,7 @@ def main():
     ap.add_argument('--still')
     ap.add_argument('--pose')
     ap.add_argument('--view', default='front')
+    ap.add_argument('--fire', help='write the per-frame live-element anchors (fire.json format) of every clip, no rendering')
     a = ap.parse_args(argv)
     st = a.stage
     FOLD[0] = 78.0 if st == 2 else 0.0
@@ -438,6 +447,16 @@ def main():
         rig = build(st)
         bad = mrg.ground_report(rig, table)
         print('BELOW GROUND', len(bad), bad[:20])
+        return
+    if a.fire:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        K._mats.clear()
+        gb.FW, gb.FH = 560, 448
+        gb.battle_camera.__defaults__ = (cfg.get('pad', 0.36),)
+        rig = build(st)
+        gb.engine(1)
+        AN = la.auto(rig, line=('body', 'head'), tail='tail', head='head', lo=.30, hi=.95)
+        la.export(rig, table, AN, a.fire, cfg['map_k'])
         return
     if a.still:
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -464,7 +483,7 @@ def main():
         return
     gb.battle_camera.__defaults__ = (cfg.get('pad', 0.36),)
     mrg.bake(lambda: build(st), table, a.out, a.views, a.samples, a.scale, cfg['map_k'], 'penguin', st, cfg['shadow'], only,
-             map_anims=('walk', 'walk_in', 'walk_out', 'idle'), headings=a.headings.split(','))
+             map_anims=('walk', 'walk_in', 'walk_out', 'calm'), headings=a.headings.split(','))
 
 
 if __name__ == '__main__':

@@ -206,7 +206,7 @@ unschaffbar wird. Ein Test wacht darüber.
 | Trip-Verstärker-Posten | building_definitions | mult 0.002–0.003 | Jeder Posten liest den Wert, den er verstärkt: Scout Post → `speed`, Warehouse → `carry`, Smokehouse → `gathering` — **nicht** `logistics` (der Stat war 2026-07-26 genau deswegen gelöscht). DB-Zeilen mit `stat:"logistics"` werden in `WorkshopRole.fromJson` **nach Posten** aufgelöst, nicht per flachem Rename; seit 2026-07-30 gilt das nur noch für diese drei Trip-Keys, sonst meint der Name wieder den echten Stat. |
 | Lager-Posten (`logistics`) | building_effects | Storehouse 10 je Ware, Gold Vault 40, je +25 %/Stufe | **Lager beherbergen Monster (2026-07-30, User).** Jeder Punkt `logistics` eines stationierten Monsters wird zu Lagerraum, **pro Ressource einzeln einstellbar** (`WorkshopRole.mults`, nach Ressourcen-Id; `mult` ist nur noch der Fallback für Waren ohne eigenen Dial). Die Dials kommen aus den `storage`-Effekten DESSELBEN Gebäudes — was das Lager nicht hält, bekommt keinen Raum. Deshalb 40 im Vault: der hält nur Gold, der Storehouse gibt allen vier Waren ihren eigenen Betrag. Raum ist **gebäudelokal** (`storageRoomPosted(b, resource)`), landet also NICHT in `workshopPower` — sonst würde ein Vault-Arbeiter den Storehouse verbreitern. Der Stat wächst standardmässig nur 10 + 1/Level: ohne Budget-Neuverteilung in Species-Budget sitzt jede Spezies auf dem Default. |
 | Spot-Yields/Capacity/Regen | area.dart (+ area_defs DB) | s. Fallbacks | gegen 150–250/Trip prüfen |
-| kCaptureHuntOptions / kCaptureBaseSeconds | capture_math | Funde 1·1·2·2·3, rarityBias 0.8–2.2, Level +0…+3 (seit 2026-12-22: Schritte = Qualität, nicht Menge) | passt zu 5–8/Tag |
+| kCaptureHuntOptions / kCaptureBaseSeconds | capture_math | 1 Jäger, 1 Fund pro Jagd (2026-12-26), rarityBias 0.8–2.2, Level +0…+3 (seit 2026-12-22: Schritte = Qualität, nicht Menge) | passt zu 5–8/Tag |
 | Scout Post: `huntOptions` / `expeditionSlots` | building_definitions | 1 +{2,3,5,7} / 1 +{4,8} | **Ersetzt die gelöschten Feature-Unlocks (2026-07-26).** Das ganze `unlockedFeatures`-System ist weg — Jagdlängen und Expeditions-Slots kommen jetzt aus dem **Scout Post** (dafür von Ära II auf **Ära I** gezogen), Zucht aus der Zuchthütte, Evolution allein aus dem **Level**. Beide Effekte sind ZÄHLER mit `levelSteps`, nicht die +50 %/Stufe-Ertragskurve. Stufe 1 → 2. Jagd + 1 Slot; alle sechs Jagdlängen ab Stufe 7, 3 Extra-Slots ab Stufe 8. `maxCount: 2` → zwei Posten stapeln. |
 | QTE (BaseSeconds/Window/Slow/Hits) | capture_math | s. Konstanten | Erfolgsquote Commons ~85–90 % |
 | catchHpThreshold | capture_math | 0.70…0.12 | ok, im Playtest prüfen |
@@ -845,7 +845,9 @@ walked: false)`: Energie-Pool füllt sich, **jede laufende Jagd** bekommt die
 500 Schritte, die Tagesaufgabe „Schritte gehen“ zählt NICHT mit (nicht
 gelaufen). Kein Jumpstart-Multiplikator: das Item ist ein einmaliger
 Blitzstart (500 Schritte = eine h500-Jagd = 1 Fund), kein neuer Basiswert.
-Nicht kaufbar, nicht verkaufbar, nicht bastelbar. Live geprüft: Energie
+Nicht kaufbar, nicht verkaufbar, nicht bastelbar. Dazu gibt derselbe Abschluss
+**5 Fischköder** (`catch_lure`, 2026-12-26): der Tutorial-Wurf nutzt den
+Übungsköder, danach war die Tasche leer. Live geprüft (Trail Boots): Energie
 96 % → 102 %, „500 steps today“ (Bild `docs/qa/balance/2026-12-16-aera1/`).
 
 **Invariante:** `statScale` senkt nur **Kampfwerte**, nie die Gene — ein im
@@ -1773,3 +1775,189 @@ Training mit dem Level des Trainingsplatzes wachsen lassen?).
 Live: `supabase/balance_level80_2026-12-22.sql` (generiert von
 `test/gen_level80_sql_test.dart`, **anzuwenden**), Roster:
 `building_roster.sql` (neu generiert).
+
+## 15. Arena (balance-systems, 2026-12-25)
+
+Arena = asynchrone Duelle gegen eingefrorene Verteidigungsteams, Saison 28
+Tage, Elo K 24 (min. 3), 8 Angriffe/Tag, Saisongold nach Liga 100/200/350/500/800
+(Bronze < 1000, Silber, Jade 1100, Saphir 1200, Diamant ≥ 1300) + 500 für Rang
+1–3 (Migration `0093_arena.sql`, live). Gibt es weniger als drei echte
+Verteidiger in der Nähe der Wertung, füllt der Client mit **Wanderern** auf
+(`ArenaOpponent.team()`); der Server bucht einen Wanderer immer zur eigenen
+Wertung (±12). Ziel: Bots allein tragen höchstens bis Silber/Jade, die oberen
+Ligen brauchen echte Gegner; Arena-Gold bleibt klein gegen ~220 🪙/Tag (§9b).
+
+**Befund vorher** (Engine-Probe `docs/qa/balance/2026-12-25/arena_before.txt`,
+200 Kämpfe je Zelle, Live-Arten, Start-Kits; Saison-Sim `arena_elo_sim.js`,
+2 000 Saisons):
+
+| Problem | Messwert | Ursache |
+|---|---|---|
+| Bot-Farm bis Diamant | 6 eigene vs. 4 Wanderer gleiches Level: **91–97 %** Sieg → +86 Wertung/Tag, **Diamant an Tag 4**, 800 🪙 + 500 Top-3 für jeden | Wanderer immer 4 Monster, Level = eigenes, unabhängig von der Wertung |
+| kleine Sammlung chancenlos | 3 vs. 4 gleiches Level: **30–32 %** (Lv 5/10) → Bronze | gleiche Ursache |
+| Wanderer schwächer als echte Verteidigung | 6v6 gleiches Level Lv 10: 80 % (Lv 20: 91 %) gegen 54 % gegen eine echte Verteidigung | Wanderer = Wild (`fromSpecies`) ohne Entwicklungs-Boni |
+| angezeigter Einsatz falsch | Liste zeigte Wanderer bei eigener Wertung ±30, `arena_begin` bucht ±0 | Client-Anzeige |
+| Top-3-Aufschlag für alle | jeder mit 3 Angriffen ist bei der heutigen Spielerzahl Top 3 → +500 🪙/Saison | Rang zählt auch Spieler ohne Kampf |
+
+**Änderungen:**
+
+| Stellschraube | vorher | nachher | Wo |
+|---|---|---|---|
+| Wanderer-Aufbau | Wild + Handicap entfernt, Wild-Moveset | **generierte Verteidigung**: Gene + Entwicklungs-Boni + Start-Kit, über `snapshotDefense` eingefroren | `arena_service.dart` (`wandererMonster`) |
+| Wanderer-Grösse | 4 | **so viele, wie der Angreifer besitzt** (max. 6) | `arenaWandererSize` |
+| Wanderer-Level | Ø der besten 3 | Ø der besten *n* **+1 Level je 40 Wertung über 1000** (−4 … +12) | `kArenaWandererRatingPerLevel`, `arenaWandererLevel` |
+| Wanderer-Anzeige | eigene Wertung ±30 | eigene Wertung (wie gebucht), dazu „Lv n“ | `arena_service.dart`, `arena_pane.dart` |
+| Top-3-Aufschlag | Rang unter allen Zeilen | nur unter gewerteten Spielern (≥ 3 Angriffe) **und nur bei ≥ 10 gewerteten Spielern** | `supabase/balance_arena_2026-12-25.sql` (anzuwenden) |
+
+**Nachher** (echte `ArenaOpponent.team()`, `arena2_after.txt`; Angreifer „era1“ =
+Starter + Commons, „any“ = beliebige Arten; Saison-Sim, nur Wanderer):
+
+| Angreifer | Sieg bei gleichem Level | Ende der Saison (Median) | Liga | Gold/Saison |
+|---|---|---|---|---|
+| era1 Lv 5, 2/3/6 Monster | 59 / 52 / 33 % | 1 048 / 1 000 / 928 | Silber / Silber / Bronze | 200 / 165 / 105 |
+| era1 Lv 10 | 64 / 66 / 68 % | 1 048 / 1 048 / 1 072 | Silber | 209–218 |
+| any Lv 10 | 50 / 53 / 53 % | 1 000–1 024 | Silber | 168–181 |
+| era1/any Lv 20 | 53–56 % | 976–1 048 | Bronze–Silber | 123–217 |
+
+Diamant über Bots: vorher 100 % der Saisons ab Tag 4, nachher **0 %**. Der
+Schritt (25/40/60 Wertung je Level) ändert nachher wenig (Silber in allen
+Varianten), weil der Wanderer schon auf gleichem Level ~50 % gewinnt; 40 ist der
+Wert, bei dem kein Profil über Jade hinauskommt. Arena-Gold ohne echte Gegner:
+~4–8 🪙/Tag. Elo-Gleichgewicht = jeder Spieler landet gegen Bots bei ~50 %
+Siegen, auch mit kleiner Sammlung.
+
+Bewusst so gelassen: Arena-Kämpfe kosten echte HP der Angreifer (wie Turm und
+Survival) — die Heilung ist die Senke; Ergebnis vertraut dem Client (wie
+Live-PvP und Gildenboss).
+
+## 16. Ära II spielbar machen + Ziegel-Rezept (balance-tester, 2026-12-25)
+
+Auftrag: Ära I und II (Aufbau, Produktion, Gebäudekosten, Gold, Expeditionen)
+gegen die Anker prüfen. Ära II war bis heute nur gerechnet (Pyramide, Phase 1.5).
+Rohdaten, Simulator und Sonde: `docs/qa/balance/2026-12-25-aera2/`.
+
+### 16.1 Softlock: in Ära II war nichts baubar (behoben)
+Live und Code gleich: **jedes** Ära-II-Gebäude kostete Ziegel (`frame`), der
+einzige Ziegel-Erzeuger (Ziegelei `refinery_e2`) kostete selbst 266 Ziegel, das
+Lehm-Camp 190, und vor Boss 38 zahlt kein Knoten Ziegel. Ein Spieler nach dem
+Ära-I-Boss hätte nichts bauen können (auch keine Ära-I-Stufe 11+, die ebenfalls
+Ziegel kostet). Live hat noch niemand Knoten 20 erreicht (max. 17 von 19 Konten).
+Der Test „jede Kosten-Ware hat einen Erzeuger“ war grün, weil er Erreichbarkeit
+nicht prüft.
+
+**Regel neu (`_rosterCost` bootstrap):** die zwei Gebäude, die eine Pyramiden-Stufe
+STARTEN (das kleine Rohstoff-Camp und die Raffinerie der Ära), zahlen ihr
+Einführungs-Band nur in Holz/Stein (gleiche Summe: k × 1,9 × 120 H / 80 S).
+Lehm-Camp L1 228 H / 152 S, Ziegelei L1 319 H / 213 S. Alles andere zahlt
+weiter Ziegel. Test: `pyramid_economy_test` „every era-II cost is REACHABLE from
+wood and stone alone“. Live: `supabase/balance_aera2_2026-12-25.sql`.
+
+### 16.2 Ziegel = 1 Lehm + **0,25** Holz (vorher 1 : 1)
+Die Ziegelei macht durch die Ära-Skala im Posten-mult (4,8 vs. 0,2, Handelswert
+3,5×) **~7× so viele Einheiten/h** wie ein gleich hoher Holzfäller (L1: 27 vs. 4/h)
+und zieht das Holz aus dem **Lagerbestand**, jeden Tick. Bei 1 : 1 frass eine
+Ziegelei L1 mit Crew ~36 Holz/h, zwei L1 mehr als die ganze Ära-I-Holzproduktion
+(~59/h). Folge im Tagesmodell (`sim_aera2.js`, 14 Tage, Ära-I-Endstand §13):
+
+| Holz je Ziegel | Holz erzeugt | davon in Ziegel | Ära-I-Ausbau | Ziegel am Lagerlimit | Holz-Bestand |
+|---|---|---|---|---|---|
+| 1 (vorher) | 33 900 | **16 300 (48 %)** | 4 900 | ~700 h | meist ~0 |
+| **0,25** | 37 200 | 4 600 (12 %) | **13 400** | ~600 h | wächst |
+
+Die Hälfte des Holzes wurde zu Ziegeln, die dann verfielen, während nichts, was
+Holz kostet, bezahlbar war (mit 2 Ziegeleien dauerhaft 0 Holz: Holzfäller-Neubau
+120 H nicht mehr möglich, harter Stillstand). 0,25 lässt die Pyramide stehen
+(Ziegel essen Lehm UND Holz) und eine Ziegelei braucht etwa einen gleich hohen
+Holzfäller. Reine Code-Änderung (`goods_definitions.dart`), Waren stehen nicht in
+der DB.
+
+### 16.3 Dauer Ära II (Tagesmodell, Pfad 2,5 Knoten/Tag, 4 Check-ins, 3 Bauplätze + 2 Warteschlange)
+Start = Ära-I-Endstand (18 Gebäude L6, 2 Lager L7). „Fertig“ = alle Ära-II-Gebäude
+gebaut (2 Lehm-Camps, 1 Ziegelei, Lehmwerk, 3 Pferche, Handel, Werkstatt,
+Trainingsplatz) und auf Ziel-Stufe, Ära-I-Gebäude auf t1, Knoten 38 erreicht.
+
+| Ziel (Ära-I t1 / Ära-II t2) | 1 : 1 | 0,25 |
+|---|---|---|
+| alle Ära-II-Gebäude gebaut | Tag 6,5 | Tag 6,5 (durch Freischaltungen getaktet) |
+| t1 6 / t2 5 | 17,6 | **10,6** |
+| t1 7 / t2 5 | 25,5 | 14,5 |
+| t1 8 / t2 5 | 37,5 | 19,5 |
+
+Phase 1.5 rechnet Ära II mit ~9 Tagen (kein Anker in §1). Mit 0,25 liegt der
+Grundausbau bei ~10–11 Tagen. Was danach bremst, ist **Holz/Stein für den
+Ära-I-Schwanz L6–L10** (pro Gebäude ~3 000–5 400 Holz, Bauzeit bis 11 h), nicht
+Ziegel: Ziegel, Lehm und Stein stehen lange am Lager-Limit. **Offen
+(User-Entscheid):** soll Ära II den Ära-I-Schwanz bezahlen müssen (dann bleibt
+Ära II wood-gebunden und lang), oder sollen Ära-I-Erzeuger in Ära II mehr
+abwerfen (Burg-Ertrag pro Ära, Holz-/Stein-Grundrate)? Nicht geändert.
+
+### 16.4 Live-Daten weichen vom Code ab (gelesen 2026-12-25)
+- Ära-I-Boss live **Knoten 20** (20 Knoten, Belohnung Training Grounds + 2 Plots),
+  Code-Pfad Boss **19** (`kFallbackBattlesPerRegion`). `kPlotRewardBattles` und
+  der Kommentar „6 Plots in Ära I“ gelten nur im Code: live gibt Ära I **10 Plots**
+  (Knoten 3, 4, 6, 10, 13, 15, 16, 19 + 2 am Boss).
+- Knoten 18 verschenkt zwei gelöschte Gebäude (`special_materials_e1`,
+  `special_treasury_e1`), Knoten 1 die Ära-II-Werkstatt (in Ära I nicht baubar,
+  macht sie in Ära II sofort frei statt an Knoten 30). Beides im SQL bereinigt.
+- Knoten 20 (Boss) **ohne Gold** (siehe §15.1): `aufbau_pyramide_2026-12-24.sql`
+  upsertet ihn mit `rewards || excluded.rewards` — ein FLACHES Merge, das ganze
+  `items`-Objekt ersetzt das `pack_gold_50` aus der Gold-SQL 12-16. Fix:
+  `balance_aera2_2026-12-25.sql` §3 mischt `pack_gold_50` wieder tief in `items`
+  (idempotent). Die Pyramiden-SQL ist generiert (`gen_aufbau_pyramide_sql_test`)
+  und unverändert: ein erneuter Lauf löscht das Gold wieder, danach die
+  Ära-II-SQL nochmals laufen lassen. Code-Pfad: Boss zahlt 60 × 1,8^(R−1).
+
+### 16.5 Nebenbei: Tutorial-Softlock beim Wasser-Starter (behoben)
+Die Engine plant den ersten Zug mit den ECHTEN Geschwindigkeiten, bevor das
+Tutorial-Kit sie angleicht; `forceOpeningActor` wurde nirgends mehr gerufen.
+Tidelord (langsam) gegen Vineguard: der Gegner eröffnete, das Skript lag einen
+Schritt hinten und leuchtete Guard (2 AP) bei 1 AP an, während End Turn
+abgedunkelt war → kein Weiterkommen (live reproduziert). Fix: Spieler eröffnet
+(`battle_screen.dart`), und der Coach verlangt End Turn, wenn ein Zug nicht
+bezahlbar ist (`guided_fight.dart`, Test in `guided_fight_test.dart`).
+Zweiter Live-Lauf: der Spieler eröffnete, aber der Zeitplan lag noch auf den
+echten Tempi, der Gegner zog danach zweimal (Attack + Surge). Fix:
+`CombatEngine.rescheduleOpening()` plant nach dem Kit Zugzeiten, Eröffner und
+Eröffnungs-AP neu (Test „a slow starter still opens and the turns alternate").
+
+### 15.1 Systeme-Nachmessung 2026-12-25 (Live-Dump, `probe_test.dart.txt`)
+Live-Stand gelesen: `survivalGoldPerFloor` 3 (Gold-SQL 12-16 angewendet),
+Pfad = Stand 12-16 (`balance_aera1`), Knoten 20 **ohne** `pack_gold_50` (die
+Gold-SQL-Zeile wurde vom späteren Pfad-SQL überschrieben; nur gemeldet),
+Knoten 18 vergibt weiter `special_*_e1`. Keine Abweichung, die einen Dial
+braucht:
+
+| Messung (120 Kampagnen / 300 Kämpfe je Knoten) | Ergebnis | Ziel |
+|---|---|---|
+| Pfad-only Erstversuch Knoten 5–15 / 16–19 / Boss | 35–53 % / 3–24 % / 9 % | „Pfad schwierig“ (§4g/§4i) ✓ |
+| Nebenaktivität (+2 Lv, volle Party) Boss | 45 % | herausfordernd, nicht leichter als 40 % ✓ |
+| Pfad Kit, Team = Knotenlevel (Kap 10), Knoten 6–19 | 55–92 %, Starter-Spanne ≤ 30 Pp | — |
+| Fang: ein Attack tötet einen vollen Fund (Jäger Lv 1–10) | 4–14 % (Commons 5–18 %) | vorher 20–30 % (§10) ✓ |
+| Tutorial-Kampf 1 (Skript) | Sieg in 12 Takten für jeden Starter (Test) — live mit Tidelord Softlock vor dem Fix vom 2026-12-25 (Eröffnung nach echter Speed) | — |
+
+## Erste Spielstunde (2026-12-26)
+
+**Ziel (User):** nach 60 min ohne einen echten Schritt 8–10 Monster (mit
+Starter, Doppelte ok), 3–4 Gebäude auf Level 4, Kampagne etwa bis Kampf 8.
+Nur der Start ist grosszügiger; bezahlt wird über Ziel-Belohnungen.
+
+**Befund vorher** (echtes Spiel, frisches Konto): Nach Tutorial + Kampf 3 war
+der Starter bei 19/~89 HP → ~65 min Heilzeit und 25 Fisch bei 0 Fisch. Bis
+Level 4 brauchte ein Lager ~35 min reine Bauzeit. Jagden brauchen Schritte.
+
+| Änderung | alt | neu |
+|---|---|---|
+| Heilzeit und -kosten | voll ab Level 1 | × `healLevelFactor` = (Level/20)², min 0,06, ab Level 20 voll |
+| Bauzeit L2 / L3 / L4 (Deckel) | 4 / – / – min | 2 / 4 / 7 min |
+| Start-Ziele | fast nur Holz/Stein | dazu Schrittpakete, Köder, Fisch, Tränke; neues Ziel „2 kleine Häuser“ |
+| Kampf 5–8 (SQL) | 2 Gegner L5–10 | `supabase/first_hour_path_2026-12-26.sql` |
+
+**Modell** (`docs/qa/balance/2026-12-26-stunde1/sim_stunde1.js`, Median, je
+Starter Feuer / Wasser / Pflanze): Monster 9 / 8 / 8, Gebäude auf L4 4 / 4 / 4,
+höchster Kampf 6 / 6 / 8. Kampfquoten aus der echten CombatEngine; Annahmen:
+Tutorial 8 min, 45 % Fang je Köder, Aktionszeiten. Begrenzend ist im Modell die
+Zeit des Spielers, nicht die Schwierigkeit.
+
+**Offen:** sparkit, pebblet, zappuppy haben kein Bild. Holz/Stein sammeln sich im Modell an
+(~2000+ Überschuss). Die Ära-I-Zeitziele (5–7 Tage) sind mit den neuen Dials
+nicht nachgemessen.

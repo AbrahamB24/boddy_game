@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 
+import '../../../core/ui/kit_pager.dart';
 import '../../../core/theme/ui_kit.dart';
 import '../../../core/theme/ui_theme.dart';
 import '../../../core/theme/voxel_icons.dart';
@@ -432,29 +433,7 @@ class _PickerStageState extends State<PickerStage> {
                   SizedBox(height: 36, child: widget.controls),
                   const SizedBox(height: 8),
                 ],
-                // The cards run on down into the menu's 8 px margin, to the
-                // lighter edge of the frame (user 2026-12-05).
-                // The viewport also reaches UP to the divider by
-                // [gridTopBleed], the content starting that far down: at the
-                // top it looks as before, scrolled the cards pass under the line.
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, gb) => gb.maxHeight.isFinite
-                        ? Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                top: -widget.gridTopBleed,
-                                height: gb.maxHeight + widget.gridTopBleed + 8,
-                                child: _grid(tileW),
-                              ),
-                            ],
-                          )
-                        : _grid(tileW),
-                  ),
-                ),
+                Expanded(child: _grid(tileW)),
               ],
             ),
           ),
@@ -554,47 +533,13 @@ class _PickerStageState extends State<PickerStage> {
                 style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
               ),
             )
-          // No "more" tab (user 2026-12-05): the cards run down to the frame's
-          // bottom edge and simply scroll.
-          // LAZY rows (perf 2026-12-10): the strip used to be one Wrap in a
-          // scroll view, so opening a picker built and laid out EVERY card
-          // (100 owned monsters = 100 cards for ~8 on screen). The rows below
-          // place the cards exactly as that Wrap did — same columns, 8 px
-          // apart both ways, each row as tall as its tallest card, top-aligned
-          // — but only the rows near the view are built.
-          : LayoutBuilder(
-              builder: (context, box) {
-                var w = tileW;
-                var cols = 1;
-                if (box.maxWidth.isFinite) {
-                  cols = ((box.maxWidth + 8) / (tileW + 8)).floor().clamp(
-                    1,
-                    99,
-                  );
-                  if (bare) w = (box.maxWidth - 8 * (cols - 1)) / cols;
-                }
-                final rows = (tiles.length + cols - 1) ~/ cols;
-                return ListView.builder(
-                  padding: EdgeInsets.only(top: widget.gridTopBleed),
-                  itemCount: rows,
-                  itemBuilder: (context, r) {
-                    final from = r * cols;
-                    final to = (from + cols).clamp(0, tiles.length);
-                    return Padding(
-                      padding: EdgeInsets.only(bottom: r < rows - 1 ? 8 : 0),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (var i = from; i < to; i++) ...[
-                            if (i > from) const SizedBox(width: 8),
-                            SizedBox(width: w, child: tiles[i]),
-                          ],
-                        ],
-                      ),
-                    );
-                  },
-                );
-              },
+          // Whole cards only, the rest on further pages (user 2026-12-27);
+          // only the page on screen is built.
+          : KitPagedGrid(
+              itemWidth: tileW,
+              stretch: bare,
+              itemCount: tiles.length,
+              itemBuilder: (_, i) => tiles[i],
             ),
     );
   }

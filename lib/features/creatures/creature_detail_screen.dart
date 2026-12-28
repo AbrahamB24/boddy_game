@@ -586,12 +586,16 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
   /// The active tab's content. Every tab is laid out to fit the height it is given
   /// without scrolling (user 2026-09-21).
   Widget _body(CreatureInstance creature, SpeciesDef? species, Color element) =>
-      switch (_tab) {
-        1 => _statsBody(creature, element),
-        2 => _evolutionBody(creature),
-        3 => _abilityBody(creature),
-        _ => _generalBody(creature, element),
-      };
+      // A short cross-fade between the tabs instead of a hard cut.
+      FxSwap(
+        id: _tab,
+        child: switch (_tab) {
+          1 => _statsBody(creature, element),
+          2 => _evolutionBody(creature),
+          3 => _abilityBody(creature),
+          _ => _generalBody(creature, element),
+        },
+      );
 
   /// The monster's art with its element-tinted drop shadow — the same figure
   /// every monster display uses ([CreatureFigure]), decoded at the size it is

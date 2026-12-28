@@ -1,0 +1,50 @@
+arena before  dials=-
+lv  atk-size foes-size offset | win  med-act  hp-loss
+Lv 5 3v4 off  0 |  30%  16 87%
+Lv 5 3v4 off  2 |  13%  11 95%
+Lv 5 3v4 off  4 |   6%  10 98%
+Lv 5 3v4 off  6 |   3%   7 99%
+Lv 5 3v4 off  8 |   1%   6 100%
+Lv 5 6v4 off  0 |  91%  26 45%
+Lv 5 6v4 off  2 |  79%  27 55%
+Lv 5 6v4 off  4 |  59%  26 70%
+Lv 5 6v4 off  6 |  42%  24 84%
+Lv 5 6v4 off  8 |  18%  18 94%
+Lv 5 6v6 off  0 |  55%  36 77%
+Lv 5 6v6 off  2 |  28%  29 90%
+Lv 5 6v6 off  4 |  12%  26 96%
+Lv 5 6v6 off  6 |   5%  19 99%
+Lv 5 6v6 off  8 |   2%  16 99%
+Lv 5 ghost 6v6 kit same level | 49%
+Lv10 3v4 off  0 |  32%  15 84%
+Lv10 3v4 off  2 |  24%  14 90%
+Lv10 3v4 off  4 |  14%  11 94%
+Lv10 3v4 off  6 |   3%   9 99%
+Lv10 3v4 off  8 |   3%   7 99%
+Lv10 6v4 off  0 |  97%  27 36%
+Lv10 6v4 off  2 |  92%  29 46%
+Lv10 6v4 off  4 |  75%  28 61%
+Lv10 6v4 off  6 |  54%  26 75%
+Lv10 6v4 off  8 |  28%  19 88%
+Lv10 6v6 off  0 |  80%  37 63%
+Lv10 6v6 off  2 |  52%  33 77%
+Lv10 6v6 off  4 |  27%  30 89%
+Lv10 6v6 off  6 |  12%  23 96%
+Lv10 6v6 off  8 |   2%  17 99%
+Lv10 ghost 6v6 kit same level | 54%
+Lv20 3v4 off  0 |  69%  17 61%
+Lv20 3v4 off  2 |  50%  16 71%
+Lv20 3v4 off  4 |  36%  14 81%
+Lv20 3v4 off  6 |  26%  13 88%
+Lv20 3v4 off  8 |  20%  11 91%
+Lv20 6v4 off  0 |  97%  22 30%
+Lv20 6v4 off  2 |  97%  22 37%
+Lv20 6v4 off  4 |  92%  24 40%
+Lv20 6v4 off  6 |  87%  24 48%
+Lv20 6v4 off  8 |  85%  24 49%
+Lv20 6v6 off  0 |  91%  31 48%
+Lv20 6v6 off  2 |  76%  32 61%
+Lv20 6v6 off  4 |  66%  32 66%
+Lv20 6v6 off  6 |  52%  31 76%
+Lv20 6v6 off  8 |  41%  29 82%
+Lv20 ghost 6v6 kit same level | 52%

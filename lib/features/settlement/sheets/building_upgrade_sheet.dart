@@ -7,6 +7,7 @@ import '../../../core/theme/ui_theme.dart';
 import '../../creatures/models/area.dart' show kResourceEmoji;
 import '../../creatures/models/creature_enums.dart'
     show kTrainingXpPerHour, workXpPerHourAt;
+import '../../guild/guild_bonus_chip.dart';
 import '../data/building_definitions.dart';
 import '../data/goods_definitions.dart';
 import '../data/workshop_role_effects.dart';
@@ -417,6 +418,13 @@ class _BuildingUpgradeSheet extends StatelessWidget {
                 const SizedBox(height: 10),
                 // One card is enough (user 2026-11-11): the heading stands
                 // straight on the dialog's card, no inner box.
+                // The guild shortens the build (user 2026-12-26: shown where it
+                // counts).
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: GuildBonusChip('build speed'),
+                ),
+                const SizedBox(height: 6),
                 const UiHeading(title: 'Effects', icon: Icons.bolt),
                 const SizedBox(height: 10),
                 if (rows.isEmpty)

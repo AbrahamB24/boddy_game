@@ -36,6 +36,7 @@ import '../../creatures/overworld_screen.dart';
 import '../../creatures/services/creatures_controller.dart';
 import '../../creatures/widgets/creature_family.dart'
     show CreatureFace, CreatureCrewCard;
+import '../../guild/guild_bonus_chip.dart';
 import '../../guild/guild_help.dart';
 import '../../guild/guild_screen.dart';
 import '../../onboarding/intro_flow.dart';
@@ -390,6 +391,7 @@ Future<void> showBuildingDetailDialog(
                                               CrossAxisAlignment.stretch,
                                           children: [
                                             sectionLabel('Effects'),
+                                            _guildChips(def),
                                             const SizedBox(height: 10),
                                             // Indented under the heading (user
                                             // 2026-11-11).
@@ -543,6 +545,28 @@ const double _kArtRise = 56;
 /// Footprint (3×3), level and the XP/state used to sit in a column at the
 /// right; as pills under the name they read as the asides they are and free the
 /// right edge for the buttons.
+/// What the guild adds to this building: its wood / stone, or the building
+/// speed its builders give.
+Widget _guildChips(BuildingDef def) {
+  final what = [
+    if (buildingProduces(def, 'wood')) 'wood',
+    if (buildingProduces(def, 'stone')) 'stone',
+  ];
+  final builders = def.workshops.any(
+    (r) => r.resource == WorkshopRole.kConstruction,
+  );
+  if (what.isEmpty && !builders) return const SizedBox.shrink();
+  return Padding(
+    padding: const EdgeInsets.only(left: 12, top: 6),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: GuildBonusChip(
+        what.isNotEmpty ? what.join(' & ') : 'build speed',
+      ),
+    ),
+  );
+}
+
 Widget _heroCard(
   SettlementController ctrl,
   PlacedBuilding b,

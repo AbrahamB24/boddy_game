@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../core/theme/kit_buttons.dart';
 import '../../core/theme/kit_inputs.dart';
 import 'package:flutter/material.dart' hide Text;
@@ -136,16 +138,9 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
   List<CreatureInstance> get _members =>
       _available.where((c) => _selected.contains(c.id)).toList();
 
-  /// Gather still uses the same growing party cap Battle does. Hunt instead
-  /// scales with the chosen length ALONE (user 2026-09-11, confirmed after
-  /// an earlier version of this also capped it at
-  /// [CreaturesController.teamSizeCap]: "wenn ich 30' hunt auswähle, sollten
-  /// unten 2 '+' Boxen sein" — that cap silently held every hunt at 1 slot
-  /// until battle progress separately unlocked more, which is exactly the
-  /// coupling hunt group size was supposed to have dropped) — one monster
-  /// more per rung of [kCaptureHuntOptions], from 1 at 500 steps up to 5 at
-  /// 10,000, full stop.
-  int get _groupCap => _isHunt ? _optionIndex + 1 : _creatures.teamSizeCap;
+  /// Gather uses the growing party cap Battle does; a hunt always sends ONE
+  /// monster and finds one (user 2026-12-26).
+  int get _groupCap => _isHunt ? 1 : _creatures.teamSizeCap;
 
   GatherPlan? get _plan => widget.target.spot == null
       ? null
@@ -162,6 +157,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
 
   void _toggle(CreatureInstance c) {
     final selected = _selected.contains(c.id);
+    if (!selected && _isHunt) _selected.clear();
     if (!selected && _selected.length >= _groupCap) {
       // Silently swapping the oldest pick would hide which monster left the
       // group. Say what the limit is instead — same message hunt and gather
@@ -378,7 +374,28 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       for (final s in _statPairs()) _kv(s.$1, s.$2),
-      Align(alignment: Alignment.centerRight, child: _infoButton()),
+      if (_isHunt) ...[
+        const SizedBox(height: 6),
+        Text(
+          'Find chance',
+          style: Ui.dim(size: 10).copyWith(color: kInkFaint),
+        ),
+        // Shrinks on a low phone instead of pushing the Send button off.
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              width: 170,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: _oddsRows(),
+              ),
+            ),
+          ),
+        ),
+      ] else
+        Align(alignment: Alignment.centerRight, child: _infoButton()),
       const Spacer(),
       _sendBar(),
     ],
@@ -485,8 +502,6 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
       final o = _option;
       return [
         ('Length', o.label),
-        ('Finds', '${o.finds}'),
-        ('Rarity', '★' * (_optionIndex + 1)),
         if (o.levelBonus > 0) ('Level', '+${o.levelBonus}'),
       ];
     }
@@ -511,8 +526,8 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
   Widget _infoButton() {
     if (_isHunt) {
       return KitInfoButton(
-        title: 'Find odds',
-        content: (_) => _oddsRows(_pool.map((s) => s.rarity).toSet()),
+        title: 'Find chance',
+        content: (_) => _oddsRows(),
       );
     }
     final spot = widget.target.spot!;
@@ -571,48 +586,43 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
     ];
   }
 
-  /// Find odds, one row per rarity — the SAME regardless of hunt length
-  /// (2026-09-11: length only changes how many finds you get, never their
-  /// odds, so there is nothing left to key this off the selected variant).
+  /// The chance per rarity for the CHOSEN length (longer = rarer).
   ///
-  /// Legendary always gets a row, even before [present] contains it — it
-  /// never joins the pool until its region's boss is down (see
-  /// [catchableSpecies]), so instead of a percentage it shows the reason it
-  /// is missing rather than silently vanishing from the list.
-  List<Widget> _oddsRows(Set<CreatureRarity> present) {
-    final legendaryUnlocked = present.contains(CreatureRarity.legendary);
-    final shown = [
-      for (final r in CreatureRarity.values)
-        if (r != CreatureRarity.legendary && present.contains(r)) r,
-      CreatureRarity.legendary,
-    ];
-    final weights = rarityWeights();
-    final total = shown
-        .where((r) => r != CreatureRarity.legendary || legendaryUnlocked)
-        .fold<double>(0, (s, r) => s + (weights[r] ?? 0));
+  /// Legendary always gets a row: it only joins the pool once its region's
+  /// boss is down (see [catchableSpecies]), and until then says so.
+  List<Widget> _oddsRows() {
+    final odds = huntRarityOdds(
+      _option.rarityBias,
+      dungeonMaxStage: _settlement.dungeonMaxStage,
+    );
+    final legendaryUnlocked = _pool.any(
+      (s) => s.rarity == CreatureRarity.legendary,
+    );
     return [
-      for (final r in shown)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          child: Row(
-            children: [
-              Text(r.label, style: Ui.label(size: 11).copyWith(color: r.color)),
-              const Spacer(),
-              if (r == CreatureRarity.legendary && !legendaryUnlocked)
+      for (final r in CreatureRarity.values)
+        if (r == CreatureRarity.legendary || (odds[r] ?? 0) > 0)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 1),
+            child: Row(
+              children: [
                 Text(
-                  'beat the 1st boss',
-                  style: Ui.dim(size: 9).copyWith(color: kInkFaint),
-                )
-              else
-                Text(
-                  total > 0
-                      ? '${((weights[r] ?? 0) / total * 100).round()}%'
-                      : '0%',
-                  style: Ui.value(size: 11).copyWith(color: kInk),
+                  r.label,
+                  style: Ui.label(size: 11).copyWith(color: r.color),
                 ),
-            ],
+                const Spacer(),
+                if (r == CreatureRarity.legendary && !legendaryUnlocked)
+                  Text(
+                    'beat the 1st boss',
+                    style: Ui.dim(size: 9).copyWith(color: kInkFaint),
+                  )
+                else
+                  Text(
+                    fmtChance(odds[r] ?? 0),
+                    style: Ui.value(size: 11).copyWith(color: kInk),
+                  ),
+              ],
+            ),
           ),
-        ),
     ];
   }
 
@@ -724,12 +734,15 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
   Widget _sameAgainButton() {
     final party = _lastPartyAvailable();
     final missing =
-        (_expeditions
-                .lastParty[_isHunt
-                    ? ExpeditionType.capture
-                    : ExpeditionType.gather]
-                ?.length ??
-            0) -
+        math.min(
+          _expeditions
+                  .lastParty[_isHunt
+                      ? ExpeditionType.capture
+                      : ExpeditionType.gather]
+                  ?.length ??
+              0,
+          _groupCap,
+        ) -
         party.length -
         _selected.length;
     return Pressable(

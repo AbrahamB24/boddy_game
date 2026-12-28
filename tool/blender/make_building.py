@@ -459,6 +459,9 @@ def main():
     anchor = chimney_anchor(chim) if chim else None
 
     if args.sheet:
+        for _g, _sp in groups.values():
+            if _sp['kind'].startswith('frame') and _sp['extra'][0] != _sp['extra'][1] // 2:
+                _g.hide_render = True
         sheet(mod, headroom, args.samples, args.id)
         return
     if args.preview or args.out:
@@ -470,6 +473,9 @@ def main():
             K.lighting(azimuth=az)
             rb.frame(mod.W, mod.H, RENDER_SCALE, headroom, az)
         out = args.out or os.path.join(HERE, '_out', f'{args.id}_preview.png')
+        for _g, _sp in groups.values():          # one pose of every flip-book, like the shipped still
+            if _sp['kind'].startswith('frame') and _sp['extra'][0] != _sp['extra'][1] // 2:
+                _g.hide_render = True
         K.render(out)
         print('ART_BOX', args.id, box)
         print('CHIMNEY', args.id, anchor)
@@ -516,12 +522,10 @@ def main():
         # poses are the moving layers; the base picture has them cut out anyway)
         for _g, _sp in groups.values():
             if _sp['kind'].startswith('frame') and _sp['extra'][0] != _sp['extra'][1] // 2:
-                _g.visible_camera = False
-                _g.visible_shadow = False
+                _g.hide_render = True      # gone, not just unseen: coincident poses steal each other's light
         K.render(png)
         for _g, _sp in groups.values():
-            _g.visible_camera = True
-            _g.visible_shadow = True
+            _g.hide_render = False
         depth = getattr(mod, 'LAYER_DEPTH', None)
         if depth:       # layers that must interleave by depth: far to near, for THIS camera
             cam = next(o for o in bpy.data.objects if o.type == 'CAMERA').location

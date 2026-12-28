@@ -121,8 +121,9 @@ Test: `test/sheet_cache_budget_test.dart`.
 1. Daten (`_ctrl.load()`).
 2. **Terrain zuerst und allein** (`TerrainLayer.preload` inkl. `warm()`, Kappe
    240 s). Die ~80 Terrain-Bilder dekodieren in Viererbündeln.
-3. Danach parallel mit je 15 s Kappe: Gebäudebilder der Karte (exakte
-   Provider), Schatten, Strassen, Ruheposen der eigenen Monster (nativ bis
+   Im Web danach die anderen drei Drehungen (Runde 10).
+3. Gebäudebilder nach Budget (`MapArtPreload`, 150 MB, Stufen, 4 gleichzeitig,
+   Kappe 120 s). Danach parallel mit je 15 s Kappe: Schatten, Strassen, Ruheposen der eigenen Monster (nativ bis
    96 MB, eins nach dem anderen, Team zuerst), Sounds, Kampfboden, Kartenszene.
 4. Im Hintergrund (nicht abgewartet): Lauf- und Arena-Sheets der eigenen
    Monster — nativ nur bis das Vorlade-Budget erreicht ist.
@@ -482,7 +483,56 @@ selbst in ihren eigenen Boundaries (z. B. 24 Plaketten × 4). Ein Umbau
 (eigene LayoutBuilder-Bereiche mit fester Grösse um Ambient, Walker,
 Plaketten) brächte fast nichts.
 
+## Runde 10, 2026-12-25: Gebäudebilder nach Budget, Terrain aller Drehungen
+
+Seit die Karte drehbar ist (2026-12-24), dekodierte der Ladescreen **jede Seite
+jedes platzierten Gebäudes** (Standbild + Schnitt-Basis + volles Atlas) plus das
+Standbild jedes gebündelten Gebäudes — in einen ImageCache von 200 MB. Gezählt
+aus den Datei-Headern (Breite × Höhe × 4, Dekodierbreite wie `BuildingIcon`):
+
+| Dorf | DPR | vorher: Bilder / MB angefordert | nachher: Bilder / MB | davon Stufe 0 (Karte zeichnet sofort) |
+|---|---|---|---|---|
+| Start (Burg + 3) | 1,0 | 87 / 265 | 46 / 140 (alles, inkl. Drehungen) | 27 MB |
+| Start (Burg + 3) | 2,75 | 87 / 455 | 30 / 150 | 43 MB |
+| Alle 17 Typen | 1,0 | 204 / 608 | 49 / 150 | 111 MB |
+| Alle 17 Typen | 2,75 | 204 / **1 001** | 34 / 159 (nur Stufe 0) | 159 MB |
+
+Vorher war alles über 200 MB reine Dekodier-Arbeit mit anschliessender
+Verdrängung; *was* im Cache überlebte, entschied die Dekodier-Reihenfolge, und
+auf dem Handy lief das bei vollem Grafikspeicher (LOW_MEMORY-Gefahr).
+
+Fix (`widgets/map_art_preload.dart`, `MapArtPreload.plan/budgeted`,
+`MapArtWarm.warm`): dieselben Provider wie die Widgets, in Stufen, bis
+`MapArtPreload.budgetBytes` (150 MB) verbraucht ist:
+0. was die Karte jetzt zeichnet (laufende bewegte Gebäude: Basis + Atlas, sonst
+   Standbild) — immer; 1. Standbilder platzierter/eingelagerter Gebäude
+   (Umbaumodus-Geist, Pause) und die bewegten Teile von Baustellen; 2.
+   Standbild jedes gebündelten Gebäudes in der aktuellen Ansicht (Geist beim
+   Bauen); 3. die drei anderen Drehungen der platzierten Gebäude. Dekodiert in
+   Reihenfolge, 4 gleichzeitig (vorher alle auf einmal). Bytes aus dem
+   PNG/WebP-Header (`imageDims`), ohne Dekodieren. Gepinnt:
+   `test/map_art_preload_test.dart`. Was nicht ins Budget passt, wird beim
+   ersten Gebrauch dekodiert (beim Drehen deckt das „Turning map…"-Panel es ab).
+
+**Terrain beim Drehen (nur Web):** Ein Terrain-Plan je Ansicht kostet im
+Debug-VM unter Last **20–30 s** (4 Läufe: 29,7 / 28,5 / 20,5 / 27,6 s,
+`planTerrainForTest`). Im Web läuft `compute` auf dem UI-Thread — das Drehen
+fror das Spiel so lange ein. Jetzt plant der Ladescreen im Web die anderen drei
+Ansichten mit (je 90 s Kappe; `TerrainLayer.preload(view:)`, `_cache` hält 4).
+Kosten: Ladezeit und geschätzt ~10–25 MB WASM-Heap je Ansicht (Meshes),
+**nicht gemessen**. Handy: unverändert (Isolat, kein UI-Hänger; Speicher bleibt
+für Bilder). Wächst die Region (Bauplatz fertig), wird beim nächsten Drehen
+wieder geplant.
+
+Messumgebung: Rechner durch fremde `chrome-headless-shell` dauerhaft 100 %
+ausgelastet → keine Web-Frame-Zeiten in dieser Runde, nur Zähler.
+
 ## Offene Hebel (nach erwartetem Gewinn)
+
+-1. **Terrain-Plan nach Regionswechsel im Web** (Bauplatz fertig): weiterhin
+   ein Plan auf dem UI-Thread (Sekunden). Lösung: Plan in kleinen Häppchen
+   (`scheduleTask` idle) oder Web-Worker; oder alle 4 Ansichten der neuen
+   Region still im Hintergrund — nur mit Messung.
 
 0. **Kampfeintritt-Rest:** ~250 ms Shader-Kompilierung bleiben (Intro-Overlay,
    kippende Pfad-Karte) — beides im Ladescreen mitzeichnen.

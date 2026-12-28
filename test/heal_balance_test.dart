@@ -38,11 +38,12 @@ CreatureInstance _monster({
     userId: 'u',
     speciesId: species,
     gender: CreatureGender.male,
-    level: 1,
+    level: kHealFullPriceLevel, // the full rate; younger ones mend cheaper
     statBase: {for (final s in CreatureStat.values) s: 10.0},
     statSlope: {for (final s in CreatureStat.values) s: 1.0},
   );
   c.statBase[CreatureStat.hp] = maxHp.toDouble();
+  c.statSlope[CreatureStat.hp] = 0;
   c.currentHp = hp;
   return c;
 }
@@ -61,6 +62,12 @@ void main() {
           tier: 3,
         ),
       });
+  });
+  test('young monsters mend faster and cheaper, full price from level 20', () {
+    expect(healLevelFactor(1), kHealEarlyFloor);
+    expect(healLevelFactor(10), closeTo(0.25, 1e-9));
+    expect(healLevelFactor(kHealFullPriceLevel), 1.0);
+    expect(healLevelFactor(60), 1.0);
   });
   tearDown(() {
     kSpeciesBalance = defaultSpeciesBalance();
@@ -318,7 +325,7 @@ void main() {
         userId: 'u',
         speciesId: 'common_t1',
         gender: CreatureGender.male,
-        level: 1,
+        level: kHealFullPriceLevel, // the full rate; younger ones mend cheaper
         statBase: {for (final s in CreatureStat.values) s: 10.0},
         statSlope: {for (final s in CreatureStat.values) s: 1.0},
         currentHp: hp,

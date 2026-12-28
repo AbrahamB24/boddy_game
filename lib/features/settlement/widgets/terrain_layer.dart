@@ -79,8 +79,13 @@ class TerrainLayer extends StatefulWidget {
   ///
   /// Never throws: a terrain that fails to load simply is not there, exactly
   /// as before.
-  static Future<void> preload(Set<int> buildableRegion) =>
-      _TerrainData.load(buildableRegion, isoView).then<void>(
+  ///
+  /// [view] (default: the map's current one) plans another quarter turn
+  /// ahead — the settlement screen does that for the other three on the web,
+  /// where `compute` runs on the UI thread and planning a turned view froze
+  /// the game for seconds (performance round 10).
+  static Future<void> preload(Set<int> buildableRegion, {int? view}) =>
+      _TerrainData.load(buildableRegion, view ?? isoView).then<void>(
         (_) {},
         onError: (Object _) {},
       );
@@ -417,7 +422,11 @@ const int _kStoneA = 0, // stones: pebble-sized .. big
     // The other two waters (user 2026-12-19: 13 sea, 14 river, 12 pond); the sea
     // is [_kWaterTile] itself.
     _kWaterRiverTile = 77,
-    _kWaterPondTile = 78;
+    _kWaterPondTile = 78,
+    // The shore set (user 2026-12-25): gravel bar, sand+pebbles, and the patchy fringe.
+    _kGravelTile = 79,
+    _kMixedTile = 80,
+    _kFringeTile = 81;
 
 /// Image pixels per canvas pixel, for every prop picture: the render scale
 /// (5) times the shipping density (960 / 1227) — the same number the
@@ -490,6 +499,9 @@ final List<String> _kAssets = [
   for (final n in _kFaunaFiles) 'assets/images/terrain/life_$n.webp',
   'assets/images/terrain/water_river_tile.webp', // _kWaterRiverTile
   'assets/images/terrain/water_pond_tile.webp', // _kWaterPondTile
+  'assets/images/terrain/gravel_tile.webp', // _kGravelTile
+  'assets/images/terrain/mixed_tile.webp', // _kMixedTile
+  'assets/images/terrain/fringe_tile.webp', // _kFringeTile
 ];
 
 const List<String> _kLandmarkFiles = [
@@ -592,6 +604,21 @@ class _TerrainData {
     plan.beachPositions,
     colors: plan.beachColors,
   );
+  late final ui.Vertices gravelMesh = ui.Vertices.raw(
+    ui.VertexMode.triangles,
+    plan.gravelPositions,
+    colors: plan.gravelColors,
+  );
+  late final ui.Vertices mixedMesh = ui.Vertices.raw(
+    ui.VertexMode.triangles,
+    plan.mixedPositions,
+    colors: plan.mixedColors,
+  );
+  late final ui.Vertices fringeMesh = ui.Vertices.raw(
+    ui.VertexMode.triangles,
+    plan.fringePositions,
+    colors: plan.fringeColors,
+  );
   late final ui.Vertices waterMesh = ui.Vertices.raw(
     ui.VertexMode.triangles,
     plan.waterPositions,
@@ -605,6 +632,21 @@ class _TerrainData {
     plan.beachPositions,
     plan.beachColors,
     beachMesh,
+  );
+  late final _MeshChunks gravelChunks = _MeshChunks.build(
+    plan.gravelPositions,
+    plan.gravelColors,
+    gravelMesh,
+  );
+  late final _MeshChunks mixedChunks = _MeshChunks.build(
+    plan.mixedPositions,
+    plan.mixedColors,
+    mixedMesh,
+  );
+  late final _MeshChunks fringeChunks = _MeshChunks.build(
+    plan.fringePositions,
+    plan.fringeColors,
+    fringeMesh,
   );
   late final _MeshChunks waterChunks = _MeshChunks.build(
     plan.waterPositions,
@@ -641,6 +683,9 @@ class _TerrainData {
     propBatch;
     shadowBatch;
     beachChunks;
+    gravelChunks;
+    mixedChunks;
+    fringeChunks;
     waterChunks;
     riverChunks;
     pondChunks;
@@ -1161,6 +1206,16 @@ class _TerrainPlan {
   /// vertices, one ARGB colour per vertex.
   final Float32List beachPositions;
   final Int32List beachColors;
+
+  /// The shore's other layers, laid over the sand with their own per-vertex
+  /// alpha: the gravel bar, sand with pebbles, and the patchy fringe whose
+  /// holes let the grass through (see [_TerrainPlanner.plan]).
+  final Float32List gravelPositions;
+  final Int32List gravelColors;
+  final Float32List mixedPositions;
+  final Int32List mixedColors;
+  final Float32List fringePositions;
+  final Int32List fringeColors;
   final Float32List waterPositions;
   final Int32List waterColors;
 
@@ -1181,6 +1236,12 @@ class _TerrainPlan {
   const _TerrainPlan({
     required this.beachPositions,
     required this.beachColors,
+    required this.gravelPositions,
+    required this.gravelColors,
+    required this.mixedPositions,
+    required this.mixedColors,
+    required this.fringePositions,
+    required this.fringeColors,
     required this.waterPositions,
     required this.waterColors,
     required this.riverPositions,
@@ -1311,39 +1372,54 @@ class _TerrainPlanner {
       for (final e in bands.waterRing.entries)
         if (e.value <= _kWaterRingCap) e.key,
     };
-    final beach = _shoreMesh({...bands.beach, ...underWater}, (k, gx, gy) {
-      final ring = bands.water.contains(k)
-          ? 0
-          : (bands.beachRing[k] ?? _kBeachRingCap);
-      // Eased (smoothstep) instead of linear, and nudged by smooth noise: the
-      // linear ring fade followed the cell diamonds, so the sand/grass border
-      // read as stair steps (user 2026-11-13: "noch blockig"). The noise makes
-      // the border wander, the easing removes the crease where it starts.
-      // The last ring fades to EXACTLY 0: it used to stop at ~0.3 and drop to
-      // nothing in the next cell, a zig-zag edge along the cell diamonds.
-      final nl = (1.0 - ring / _kBeachRingCap).clamp(0.0, 1.0);
-      final n = nl * nl * (3 - 2 * nl);
-      // Wander is strongest mid-fade and zero at both ends.
-      final wander =
-          0.35 * (_noise(gx / 2.5, gy / 2.5, 83) - 0.5) * 4 * n * (1 - n);
-      final alpha = (n + wander).clamp(0.0, 1.0);
-      // A TINT for the voxel sand tile (modulated, see paintBeach): a little
-      // lighter or darker per cell, and damp-dark at the waterline.
-      // Smooth noise, not a per-cell roll: a roll shows the tile grid.
-      final v = 0.92 + 0.08 * _noise(gx / 7, gy / 7, 81);
-      final damp = ring == 0 ? 0.86 : 1.0;
-      return Color.from(
-        alpha: alpha,
-        red: v * damp,
-        green: v * damp * 0.98,
-        blue: v * damp * 0.95,
+    // The shore in four layers (user 2026-12-25, mock-up g14): the sand as before,
+    // the gravel bar and sand-with-pebbles over it, and a patchy fringe whose
+    // holes let the grass through. [_gravelShare] makes the shore change along its
+    // length — stretches of pure sand, of pure gravel, and mixed ones.
+    final shoreCells = {...bands.beach, ...underWater};
+    (Float32List, Int32List) shoreLayer(
+      double Function(double sand, double fringe, double g) alphaOf,
+    ) {
+      Color paint(int k, int gx, int gy) {
+        final ring = bands.water.contains(k)
+            ? 0
+            : (bands.beachRing[k] ?? _kBeachRingCap);
+        final nl = (1.0 - ring / _kBeachRingCap).clamp(0.0, 1.0);
+        // The sand ends sooner than before; the fringe carries the rest of the way.
+        final n = _smooth(0.30, 0.85, nl);
+        // Wander is strongest mid-fade and zero at both ends.
+        final wander =
+            0.35 * (_noise(gx / 2.5, gy / 2.5, 83) - 0.5) * 4 * n * (1 - n);
+        final sand = (n + wander).clamp(0.0, 1.0);
+        final fringe = _smooth(0.0, 0.5, nl);
+        // A TINT for the voxel tile (modulated, see paintBeach): a little lighter
+        // or darker per cell, and damp-dark at the waterline.
+        final v = 0.92 + 0.08 * _noise(gx / 7, gy / 7, 81);
+        final damp = ring == 0 ? 0.86 : 1.0;
+        return Color.from(
+          alpha: alphaOf(sand, fringe, _gravelShare(gx, gy)).clamp(0.0, 1.0),
+          red: v * damp,
+          green: v * damp * 0.98,
+          blue: v * damp * 0.95,
+        );
+      }
+
+      return _shoreMesh(
+        shoreCells,
+        paint,
+        outside: (k, gx, gy) {
+          // Water leaves the sand's colour alone; grass is where it fades out.
+          if (bands.water.contains(k)) return null;
+          final v = 0.92 + 0.08 * _noise(gx / 7, gy / 7, 81);
+          return Color.from(alpha: 0, red: v, green: v * 0.98, blue: v * 0.95);
+        },
       );
-    }, outside: (k, gx, gy) {
-      // Water leaves the sand's colour alone; grass is where it fades out.
-      if (bands.water.contains(k)) return null;
-      final v = 0.92 + 0.08 * _noise(gx / 7, gy / 7, 81);
-      return Color.from(alpha: 0, red: v, green: v * 0.98, blue: v * 0.95);
-    });
+    }
+
+    final beach = shoreLayer((sand, fringe, g) => sand);
+    final mixed = shoreLayer((sand, fringe, g) => sand * (1 - (2 * g - 1).abs()));
+    final gravel = shoreLayer((sand, fringe, g) => sand * _smooth(0.35, 0.85, g));
+    final fringe = shoreLayer((sand, fringe, g) => fringe);
     // Which water is a river or a pond (water_kinds.dart); the rest is sea.
     final riverKeys = <int>{}, pondKeys = <int>{};
     for (var gy = 0; gy < kGridRows; gy++) {
@@ -1481,6 +1557,12 @@ class _TerrainPlanner {
     return _TerrainPlan(
       beachPositions: beach.$1,
       beachColors: beach.$2,
+      gravelPositions: gravel.$1,
+      gravelColors: gravel.$2,
+      mixedPositions: mixed.$1,
+      mixedColors: mixed.$2,
+      fringePositions: fringe.$1,
+      fringeColors: fringe.$2,
       waterPositions: water.$1,
       waterColors: water.$2,
       riverPositions: river.$1,
@@ -1993,6 +2075,11 @@ class _TerrainPlanner {
     final c = _h(x0, y0 + 1, salt), d = _h(x0 + 1, y0 + 1, salt);
     return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
   }
+
+  /// How gravelly the shore is at a cell, 0 pure sand .. 1 pure gravel: slow noise
+  /// along the coast, pushed apart so there are real stretches of each.
+  static double _gravelShare(int gx, int gy) =>
+      ((_noise(gx / 14.0, gy / 14.0, 91) - 0.5) * 6 + 0.5).clamp(0.0, 1.0);
 
   static double _smooth(double a, double b, double x) {
     final t = ((x - a) / (b - a)).clamp(0.0, 1.0);
@@ -2960,16 +3047,26 @@ class _TerrainPainter extends CustomPainter {
   /// buildings) through the beach mesh, whose per-vertex colour is a tint
   /// and, towards the grass, an alpha — `modulate` multiplies the two.
   void paintBeach(Canvas canvas, [Rect? cover]) {
-    final tile = data.images.length > _kSandTile ? data.images[_kSandTile] : null;
-    if (tile == null) return;
-    final paint = Paint()
-      ..isAntiAlias = false
-      ..shader = _tileShader(tile, 0, 0);
-    if (cover == null) {
-      canvas.drawVertices(data.beachMesh, BlendMode.modulate, paint);
-    } else {
-      data.beachChunks.draw(canvas, cover, paint);
+    // The fringe first, then the sand, sand-with-pebbles and gravel (each with its own
+    // alpha: the shore changes along its length). The patchy fringe goes UNDER
+    // them: it carries the sand out into the grass past where they stop.
+    void layer(int tileId, ui.Vertices mesh, _MeshChunks chunks) {
+      final tile = data.images.length > tileId ? data.images[tileId] : null;
+      if (tile == null) return;
+      final paint = Paint()
+        ..isAntiAlias = false
+        ..shader = _tileShader(tile, 0, 0);
+      if (cover == null) {
+        canvas.drawVertices(mesh, BlendMode.modulate, paint);
+      } else {
+        chunks.draw(canvas, cover, paint);
+      }
     }
+
+    layer(_kFringeTile, data.fringeMesh, data.fringeChunks);
+    layer(_kSandTile, data.beachMesh, data.beachChunks);
+    layer(_kMixedTile, data.mixedMesh, data.mixedChunks);
+    layer(_kGravelTile, data.gravelMesh, data.gravelChunks);
   }
 
   /// The water: the voxel water tile, its ripples drifting slowly along the

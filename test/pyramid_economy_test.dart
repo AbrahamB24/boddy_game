@@ -32,13 +32,55 @@ void main() {
     }
   });
 
+  // balance-tester 2026-12-25: "has a producer" was true while era II was a
+  // softlock — the Brickworks (sole Brick producer) cost Brick itself and no
+  // node before boss 38 paid any. Reachability from wood + stone alone (no
+  // path packages) is the real guard.
+  test('every era-II cost is REACHABLE from wood and stone alone', () {
+    final have = <String>{'wood', 'stone', 'gold'};
+    var grew = true;
+    while (grew) {
+      grew = false;
+      for (final d in kFallbackBuildingDefs.values) {
+        if (!have.containsAll(d.resourceCostAt(1).keys)) continue;
+        final made = <String>{
+          ...d.effectKeys('production'),
+          for (final r in d.workshops) r.resource,
+        };
+        for (final g in made) {
+          final inputs = kGoodsDefs[g]?.refinedFrom.keys ?? const <String>[];
+          if (!have.containsAll(inputs)) continue;
+          if (have.add(g)) grew = true;
+        }
+      }
+    }
+    for (final d in kFallbackBuildingDefs.values) {
+      for (var level = 1; level <= buildingLevelCapForEra(2); level++) {
+        for (final res in d.resourceCostAt(level).keys) {
+          expect(have, contains(res), reason: '${d.id} L$level needs $res');
+        }
+      }
+    }
+  });
+
+  test('the pyramid starters (small raw camp, refinery) skip the element', () {
+    for (final id in ['clay_camp_e2', 'refinery_e2']) {
+      final c = kFallbackBuildingDefs[id]!.resourceCostAt(1);
+      expect(c.keys.toSet(), {'wood', 'stone'}, reason: id);
+    }
+    // Everything else in era II still pays Brick.
+    expect(kFallbackBuildingDefs['clay_works_e2']!.resourceCostAt(1), contains('frame'));
+    expect(kFallbackBuildingDefs['pen_a_e2']!.resourceCostAt(1), contains('frame'));
+  });
+
   test('an era-II building costs the brick, never the raw clay on its own', () {
-    final camp = kFallbackBuildingDefs['clay_camp_e2']!;
+    // The large camp: the small one is a pyramid starter (no Brick, above).
+    final camp = kFallbackBuildingDefs['clay_works_e2']!;
     final c = camp.resourceCostAt(11);
     expect(c.keys, containsAll(['wood', 'stone', 'frame']));
     expect(c.keys, isNot(contains('clay')));
     // The brick is made of clay + wood: the clay camp feeds it.
-    expect(kGoodsDefs['frame']!.refinedFrom, {'clay': 1.0, 'wood': 1.0});
+    expect(kGoodsDefs['frame']!.refinedFrom, {'clay': 1.0, 'wood': 0.25});
   });
 
   test('plots are a path reward: ~5 per era, six in era I', () {

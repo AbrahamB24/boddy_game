@@ -27,7 +27,7 @@ def extra_mats(M):
     M.setdefault('steel', F.plain('steel', '#aab2ba', rough=0.35, metal=1.0, bump=0))
     M.setdefault('straw', F.plain('straw', '#d7b25a', rough=0.9, bump=0.3, bump_scale=60, vary=0.1))
     M.setdefault('banner', F.plain('banner', '#5b3f9e', rough=0.9, bump=0.2, bump_scale=120, vary=0.04))
-    M.setdefault('water', F.plain('water', '#3d7fa6', rough=0.1, bump=0.0, vary=0.0))
+    M.setdefault('water', F.plain('water', '#2fa6cc', rough=0.1, bump=0.0, vary=0.0))
     M.setdefault('crate', F.plain('crate', '#c9a062', rough=0.85, bump=0.3, bump_scale=90, vary=0.06))
     M.setdefault('clay', F.plain('clay', '#b4693b', rough=0.8, bump=0.3, bump_scale=70, vary=0.06))
     M.setdefault('sand', F.plain('sand', '#d9c08a', rough=0.95, bump=0.3, bump_scale=90, vary=0.06))
@@ -536,3 +536,19 @@ def arched_gate_leaf(M, x, y, w=0.45, h=0.8, rot=0.0):
         F.rbox((x, y, G + fz), (w + 0.02, 0.06, 0.035), (0, 0, rot), M['iron'], bevel=0.001)
     for k in (-1, 1):
         F.rbox((x + c * k * w * 0.4, y + s * k * w * 0.4, G + h / 2 - 0.04), (0.04, 0.06, h - 0.1), (0, 0, rot), M['timber'], bevel=0.003)
+
+
+def crenel(M, axis, a0, a1, c0, c1, z, mh=0.17, mw=0.2, gap=0.13):
+    """The standard battlement (the Gold Vault's, user 2026-12-25): merlons the FULL depth of the wall they stand on,
+    each with a lighter cap, the row starting and ending with a merlon. axis 'x': the wall runs along x, depth c0..c1."""
+    n = max(1, round(((a1 - a0) + gap) / (mw + gap)))
+    w = ((a1 - a0) - (n - 1) * gap) / n
+    for i in range(n):
+        s0 = a0 + i * (w + gap)
+        sm = s0 + w / 2
+        if axis == 'x':
+            F.box(sm, (c0 + c1) / 2, z, w, c1 - c0, mh, M['stone'], bevel=0.003)
+            F.box(sm, (c0 + c1) / 2, z + mh, w + 0.016, c1 - c0 + 0.016, 0.03, M['stone_lt'] if 'stone_lt' in M else M['stone'], bevel=0.004)
+        else:
+            F.box((c0 + c1) / 2, sm, z, c1 - c0, w, mh, M['stone'], bevel=0.003)
+            F.box((c0 + c1) / 2, sm, z + mh, c1 - c0 + 0.016, w + 0.016, 0.03, M['stone_lt'] if 'stone_lt' in M else M['stone'], bevel=0.004)

@@ -20,6 +20,34 @@ void main() {
     expect(arenaStakes(2500, 1000).win, 3);
   });
 
+  // Balance run 2026-12-25: a wanderer at the attacker's level whatever the
+  // rating let a six-monster team farm Diamond from bots in under four days.
+  test('wanderers rise one level per 40 rating above 1000', () {
+    expect(arenaWandererLevel(10, 1000), 10);
+    expect(arenaWandererLevel(10, 1080), 12);
+    expect(arenaWandererLevel(10, 1300), 18);
+    expect(arenaWandererLevel(10, 920), 8);
+  });
+
+  test('wanderer level stays within -4 / +12 and never under 1', () {
+    expect(arenaWandererLevel(10, 0), 6);
+    expect(arenaWandererLevel(10, 3000), 22);
+    expect(arenaWandererLevel(2, 600), 1);
+  });
+
+  test('a wanderer fields as many monsters as the attacker can bring', () {
+    expect(arenaWandererSize(0), 1);
+    expect(arenaWandererSize(2), 2);
+    expect(arenaWandererSize(6), kArenaTeamSize);
+    expect(arenaWandererSize(40), kArenaTeamSize);
+  });
+
+  test('reference level = mean of the best [size] monsters', () {
+    expect(arenaBaseLevel(const [], 3), 1);
+    expect(arenaBaseLevel(const [10, 2, 8, 6], 2), 9);
+    expect(arenaBaseLevel(const [10, 2, 8, 6], 6), 7);
+  });
+
   test('league thresholds match arena_claim', () {
     expect(arenaLeagueIndex(0), 0);
     expect(arenaLeagueIndex(999), 0);

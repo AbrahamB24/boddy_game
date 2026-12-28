@@ -22,13 +22,14 @@ from camp_kit import *  # noqa: F401,F403
 import fw_kit as F
 import civic_kit as C
 import era1_common as E
+import flag_fountain_kit as FK
 import town_kit as T
 
 ID = 'builder_camp'
 W, H = 5, 7
 ENTRANCE = [('e', 3), ('s', 2)]      # road 1 from the east edge (y = 0) to the main door, road 2 from the front (x = 0) to the barn gate
 CHIMNEY = (-1.6, 1.0, G + 3.0)      # z set by build() from the real ridge
-HEADROOM = 1.9
+HEADROOM = 1.0                       # minimum only: the frame grows to hold the model; higher values only shipped an empty band (2026-12-25)
 # cells the monsters may walk (grid x from the west, y from the NORTH): the gate row and the yard in front of the hall
 WALKWAY_TO = [(1, 6), (2, 6), (2, 5), (2, 4)]
 
@@ -186,20 +187,20 @@ def trestle(M, x, y, rot=0.0, L=0.9, h=0.42):
     F.rbox((x - c * L * 0.3, y - s * L * 0.3, G + h + 0.08), (0.12, 0.09, 0.06), (0, 0, rot), M['crate'], bevel=0.004)
 
 
-def tool_shelf(M, x, y):
-    """A low tool shelf against the east wall (x = the wall plane): three boards, pots, a
-    bucket and jars; it stays well below the window above it."""
-    w, d, hh = 0.56, 0.26, 0.58
+def store_room(M, x, y, w=0.52, h=0.6):
+    """An open, lit store room in the cross wing's east face (user review 2026-12-23: a REAL
+    interior, not a shelf against the wall). x = the wall plane."""
+    T.cut_box(M['timber'], x - 0.4, x + 0.03, y - w / 2, y + w / 2, G + 0.03, G + h)
+    F.box(x - 0.2, y, G, 0.4, w, 0.035, M['planks'], bevel=0.003)
+    F.box(x - 0.392, y, G + 0.03, 0.015, w, h - 0.03, M['pane_glow'], bevel=0)
     for g in (-1, 1):
-        for dx in (0.02, d - 0.02):
-            F.box(x + dx, y + g * (w / 2 - 0.03), G, 0.06, 0.06, hh, M['timber'], bevel=0.004)
-    for z in (0.1, 0.3, 0.5):
-        F.box(x + d / 2, y, G + z, d, w, 0.04, M['planks'], bevel=0.004)
-    cyl(x + 0.13, y - 0.15, G + 0.14, 0.055, 0.055, 0.1, M['clay'], seg=10)
-    cyl(x + 0.13, y + 0.02, G + 0.14, 0.05, 0.055, 0.1, M['sack'], seg=10)
-    bucket(M, x + 0.13, y + 0.17, G + 0.34, 0.06)
-    cyl(x + 0.12, y - 0.15, G + 0.34, 0.045, 0.045, 0.12, M['teal'], seg=10)
-    F.box(x + 0.13, y + 0.02, G + 0.54, 0.13, 0.2, 0.06, M['linen'], bevel=0.004)
+        F.box(x + 0.01, y + g * (w / 2 + 0.025), G, 0.07, 0.07, h, M['timber'], bevel=0.004)
+    F.box(x + 0.01, y, G + h, 0.08, w + 0.14, 0.07, M['timber'], bevel=0.004)
+    F.box(x - 0.27, y, G + 0.24, 0.16, w - 0.06, 0.035, M['planks'], bevel=0.003)          # a shelf board at the back
+    cyl(x - 0.27, y - 0.13, G + 0.315, 0.05, 0.05, 0.12, M['teal'], seg=10)
+    cyl(x - 0.27, y + 0.05, G + 0.31, 0.055, 0.055, 0.1, M['clay'], seg=10)
+    F.crate(M, x - 0.17, y - 0.12, 0.14, 0.2)
+    F.sack(M, x - 0.14, y + 0.13, 0.9)
 
 
 def scaffold(M, x0, x1, y0, y1, levels, lad=None, wall='w', items=(), t=0.06):
@@ -281,8 +282,13 @@ def barn_gate(M):
     for i, (ww, hh) in enumerate(((w + 0.16, 0.05), (w + 0.05, 0.05), (w - 0.08, 0.05))):
         F.rbox(P(face, fixed, a, G + h + 0.02 + i * 0.045, 0.025 + 0.004 * i), D(face, ww, 0.05, hh), (0, 0, 0), M['stone_dk'], bevel=0.003)
     F.rbox(P(face, fixed, a, G + h + 0.1, 0.045), D(face, 0.08, 0.05, 0.1), (0, 0, 0), M['stone'], bevel=0.003)
-    F.rbox(P(face, fixed, a, G + h / 2 + 0.01, 0.012), D(face, w, 0.02, h + 0.04), (0, 0, 0), M['void'], bevel=0)     # the dark opening
-    F.rbox(P(face, fixed, a, G + h + 0.025, 0.012), D(face, w * 0.7, 0.02, 0.08), (0, 0, 0), M['void'], bevel=0)
+    # a REAL, lit store room behind the gate (user review 2026-12-23)
+    T.cut_box(M['timber'], fixed - 0.36, fixed + 0.03, a - w / 2, a + w / 2, G + 0.03, G + h)
+    F.box(fixed - 0.18, a, G, 0.36, w, 0.035, M['planks'], bevel=0.003)
+    F.box(fixed - 0.352, a, G + 0.03, 0.015, w, h - 0.03, M['pane_glow'], bevel=0)
+    F.crate(M, fixed - 0.24, a - 0.13, 0.15, 0.2)
+    F.crate(M, fixed - 0.26, a + 0.1, 0.12, -0.3)
+    F.sack(M, fixed - 0.13, a + 0.14, 0.9)
     F.rbox(P(face, fixed, a, G + 0.015, 0.06), D(face, w + 0.2, 0.14, 0.03), (0, 0, 0), M['stone'], bevel=0.004)      # threshold
     th = math.radians(78)                                                    # both leaves open, hinged at the jambs
     l = w / 2
@@ -399,6 +405,9 @@ def crane_top(M, x, y, z0):
     F.beam((x, y, z0 + 0.4), (x + 0.95, y, z0 + h - 0.1), 0.07, M['timber'])         # the strut under the jib
     F.beam((x - 0.5, y, z0 + 0.5), (x, y, z0 + h - 0.35), 0.07, M['timber'])
     F.box(x - 0.55, y, z0 + h - 0.5, 0.28, 0.24, 0.28, M['iron'], bevel=0.01)           # the counter weight
+    for sy_ in (-0.08, 0.08):                                                          # the weight HANGS on two straps
+        F.beam((x - 0.55, y + sy_, z0 + h - 0.24), (x - 0.5, y + sy_ * 0.3, z0 + h - 0.16), 0.025, M['iron'], bevel=0)
+    F.beam((x, y, z0 + h + 0.2), (x - 0.5, y, z0 + h - 0.16), 0.025, M['iron'], bevel=0)    # the rope that holds the back arm
     F.beam((x, y, z0 + h + 0.2), (tipx, y, tipz + 0.15), 0.03, M['iron'], bevel=0)     # the back stay
     F.beam((x, y, z0 + h - 0.02), (x, y, z0 + h + 0.22), 0.04, M['iron'], bevel=0)
     F.cyl(tipx, y, tipz - 0.03, 0.1, 0.1, 0.1, M['iron'], seg=16)                      # the pulley
@@ -432,7 +441,7 @@ def turret(M, x, y, zb, s=0.62, h=0.95):
         for (a, b) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
             F.beam((x + a[0] * hs, y + a[1] * hs, z), (x + b[0] * hs, y + b[1] * hs, z), 0.08, M['timber'])
     for face, fixed, a in (('s', y - hs, x), ('n', y + hs, x), ('e', x + hs, y), ('w', x - hs, y)):
-        arched_window(M, face, fixed, a, zb + h * 0.72, w=0.17, h=0.28)
+        arched_window(M, face, fixed, a, zb + h * 0.72, w=0.17, h=0.28, lit=True)
     # the pyramid roof
     rh = 0.75
     ob = F.cyl(0, 0, zb + h, (hs + 0.12) * math.sqrt(2), 0.01, rh, M['roof'], seg=4, uv=True)
@@ -441,8 +450,7 @@ def turret(M, x, y, zb, s=0.62, h=0.95):
     zt = zb + h + rh
     F.beam((x, y, zt - 0.02), (x, y, zt + 0.7), 0.03, M['timber'], bevel=0)
     F.ellipsoid(x, y, zt + 0.72, 0.04, 0.04, 0.05, M['gold'])
-    with F.anim('turretflag', 'sway', pivot=(x, y, zt + 0.6), amp=0.4, period=1.9):
-        swallow_flag(M, x + 0.02, y, zt + 0.52)
+    FK.wave_flag(M, 'turretflag', x, y, zt + 0.66, L=0.46, h=0.28)
 
 
 def landing_and_stair(M, zdoor):
@@ -508,7 +516,7 @@ def build():
     M['block'] = F.plain('block', '#c9cdd1', rough=0.8, bump=0.45, bump_scale=45, vary=0.07, speck='#aeb3b8')
     M['timber'] = F.tex_mat('timber', 'weathered_planks', 0.7, tint=(1.45, 0.92, 0.58), sat=1.15, val=0.95, nstr=0.9, vary=0.12)
     M['thatch'] = F.plain('thatch', '#a9803f', rough=0.95, bump=0.8, bump_scale=60, vary=0.25)
-    M['water'] = F.plain('water', '#3d7fa6', rough=0.1, bump=0.0, vary=0.0)
+    M['water'] = F.plain('water', '#2fa6cc', rough=0.1, bump=0.0, vary=0.0)
     M['void'] = F.plain('void', '#140d0a', rough=0.9, bump=0.0, vary=0.02)
 
     global CHIMNEY
@@ -532,7 +540,7 @@ def build():
     for a_ in (-1.75, 1.3):
         for g_ in (-1, 1):
             ya_ = a_ + g_ * 0.09                                                # a little inside the dormer's edges
-            F.beam((HX1 + 0.035, ya_, zb_ - 0.62), (xf_ - 0.06, ya_, zb_ + 0.03), 0.05, M['timber'])   # steep, standing clear of the wall
+            F.beam((HX1 + 0.035, ya_, zb_ - 0.52), (xf_ - 0.17, ya_, zb_ + 0.03), 0.05, M['timber'])   # steep, standing clear of the wall
         F.beam((xf_ - 0.03, a_ - 0.14, zb_ - 0.01), (xf_ - 0.03, a_ + 0.14, zb_ - 0.01), 0.05, M['timber'])
     # the upper door, big like the picture's
     F.door(M, 's', HY0, DOOR_A, 0.34, 0.66, zdoor, step='planks')
@@ -581,7 +589,7 @@ def build():
     stone_block(M, 2.1, 0.5, s=(0.4, 0.3, 0.3), rot=0.5, mat='rock')
     trestle(M, 0.8, -2.0, 0.35)
     trestle(M, 0.95, -0.8, 1.2)
-    tool_shelf(M, CX1 - 0.09, 0.68)
+    store_room(M, CX1 - 0.09, 0.68)
     F.barrel(M, 1.9, -0.5, r=0.14, h=0.34)
     F.barrel(M, 2.12, -0.72, r=0.14, h=0.34)
     bucket(M, 0.38, 0.3)

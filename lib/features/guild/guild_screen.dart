@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/ui/kit_pager.dart';
 import '../../core/theme/kit_inputs.dart';
 import '../../core/theme/kit_buttons.dart';
 import 'dart:math' as math;
@@ -429,8 +430,7 @@ class _GuildScreenState extends State<GuildScreen> {
                 Expanded(
                   child: shown.isEmpty
                       ? Center(child: socialHint('No guilds found.'))
-                      : ListView(
-                          children: [for (final g in shown) _gap(_guildRow(g))],
+                      : _paged([for (final g in shown) _gap(_guildRow(g))],
                         ),
                 ),
               ],
@@ -441,6 +441,13 @@ class _GuildScreenState extends State<GuildScreen> {
     );
   }
 
+  /// A list of equal rows, paged instead of scrolled (user 2026-12-27).
+  Widget _paged(List<Widget> rows) => KitPagedGrid.rows(
+    runSpacing: 0,
+    itemCount: rows.length,
+    itemBuilder: (_, i) => rows[i],
+  );
+
   Widget _createPage() => Padding(
     padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
     child: Row(
@@ -448,7 +455,9 @@ class _GuildScreenState extends State<GuildScreen> {
       children: [
         SizedBox(
           width: 300,
-          child: Column(
+          child: KitMinHeight(
+            minHeight: 340,
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               flexTile(
@@ -516,6 +525,7 @@ class _GuildScreenState extends State<GuildScreen> {
                 ],
               ),
             ],
+          ),
           ),
         ),
         const SizedBox(width: 16),
@@ -615,9 +625,12 @@ class _GuildScreenState extends State<GuildScreen> {
               children: [
                 gt(g.name, size: 13.5, lines: 1),
                 gt(
-                  g.description.isEmpty
-                      ? (g.isOpen ? 'Open to everyone' : 'By request')
-                      : g.description,
+                  (context.uiCompactWidth
+                          ? 'Lv ${g.level} · ${g.memberCount}/$kGuildMaxMembers · '
+                          : '') +
+                      (g.description.isEmpty
+                          ? (g.isOpen ? 'Open to everyone' : 'By request')
+                          : g.description),
                   size: 10.5,
                   dim: true,
                   lines: 1,
@@ -625,6 +638,7 @@ class _GuildScreenState extends State<GuildScreen> {
               ],
             ),
           ),
+          if (!context.uiCompactWidth)
           SizedBox(
             width: 120,
             child: Column(
@@ -646,7 +660,7 @@ class _GuildScreenState extends State<GuildScreen> {
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: context.uiCompactWidth ? 8 : 12),
           action,
         ],
       ),
@@ -655,20 +669,32 @@ class _GuildScreenState extends State<GuildScreen> {
 
   // ── with a guild ──────────────────────────────────────────
 
-  Widget _guildPage() => Row(
+  /// COMPACT page (a 568-699 px phone): the rail shrinks to icons and the
+  /// side columns of the pages get narrower ([_side]).
+  bool _compact = false;
+  double _side(double w) => _compact ? (w * 0.72).roundToDouble() : w;
+
+  Widget _guildPage() => LayoutBuilder(
+    builder: (context, c) {
+      _compact = c.maxWidth < UiBreak.compactWidth;
+      return _guildPageBody();
+    },
+  );
+
+  Widget _guildPageBody() => Row(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       SizedBox(
-        width: 168,
+        width: _compact ? 52 : 168,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 6, 0),
+          padding: EdgeInsets.fromLTRB(_compact ? 4 : 12, 12, _compact ? 2 : 6, 0),
           child: _rail(),
         ),
       ),
       vHairline(),
       Expanded(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 12, 14, 10),
+          padding: EdgeInsets.fromLTRB(4, 12, _compact ? 8 : 14, 10),
           // The page under the rail cross-fades instead of cutting.
           child: FxSwap(
             id: _tab,
@@ -701,6 +727,7 @@ class _GuildScreenState extends State<GuildScreen> {
             iconName: iconName,
             selected: _tab == tab,
             badge: badge,
+            compact: _compact,
             onTap: () {
               setState(() => _tab = tab);
               if (tab == _Tab.chat) _scrollChatDown();
@@ -789,16 +816,15 @@ class _GuildScreenState extends State<GuildScreen> {
         Expanded(
           child: ListView(
             children: [
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   microLabel('Floor'),
-                  const SizedBox(width: 8),
                   goldText('${s.floor}', size: 28),
-                  const SizedBox(width: 14),
                   gChip('Level ${towerEnemyLevel(s.floor)}'),
-                  const SizedBox(width: 6),
                   gChip(boss ? 'Boss floor' : 'Boss on floor $nextBoss'),
-                  const Spacer(),
                   gt('Best ${s.best}', size: 11, dim: true),
                 ],
               ),
@@ -830,23 +856,30 @@ class _GuildScreenState extends State<GuildScreen> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      microLabel('Marks'),
-                      const SizedBox(height: 4),
-                      pips(s.marks.clamp(0, kMarksCap), kMarksCap, size: 12),
-                      const SizedBox(height: 4),
-                      gt(
-                        s.nextMarkSecs > 0
-                            ? 'next one in ${_wait(s.nextMarkSecs)}'
-                            : (s.marks > 0 ? 'pot is full' : 'out of marks'),
-                        size: 10,
-                        color: s.marks > 0 ? UiPalette.better : UiPalette.warn,
-                      ),
-                    ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        microLabel('Marks'),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: pips(s.marks.clamp(0, kMarksCap), kMarksCap, size: 12),
+                        ),
+                        const SizedBox(height: 4),
+                        gt(
+                          s.nextMarkSecs > 0
+                              ? 'next one in ${_wait(s.nextMarkSecs)}'
+                              : (s.marks > 0 ? 'pot is full' : 'out of marks'),
+                          size: 10,
+                          color: s.marks > 0 ? UiPalette.better : UiPalette.warn,
+                          lines: 1,
+                        ),
+                      ],
+                    ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   GoldButton(
                     canFight || s.marks >= kTowerFightMarks
                         ? 'Climb · floor ${s.floor}'
@@ -878,13 +911,13 @@ class _GuildScreenState extends State<GuildScreen> {
               const SizedBox(height: 6),
               Row(
                 children: [
-                  rewardTile('coin', 'Gold', '15 / floor', h: 56),
+                  Expanded(child: rewardTile('coin', 'Gold', '15 / floor', w: double.infinity, h: 56)),
                   const SizedBox(width: 8),
-                  rewardTile('medal', 'Marks ×3', '10 floors', h: 56, lit: s.weekFloors >= 10),
+                  Expanded(child: rewardTile('medal', 'Marks ×3', '10 floors', w: double.infinity, h: 56, lit: s.weekFloors >= 10)),
                   const SizedBox(width: 8),
-                  rewardTile('medal', 'Marks ×6', '25 floors', h: 56, lit: s.weekFloors >= 25),
+                  Expanded(child: rewardTile('medal', 'Marks ×6', '25 floors', w: double.infinity, h: 56, lit: s.weekFloors >= 25)),
                   const SizedBox(width: 8),
-                  rewardTile('medal', 'Marks ×10', '50 floors', h: 56, lit: s.weekFloors >= 50),
+                  Expanded(child: rewardTile('medal', 'Marks ×10', '50 floors', w: double.infinity, h: 56, lit: s.weekFloors >= 50)),
                 ],
               ),
               socialHint(
@@ -898,16 +931,15 @@ class _GuildScreenState extends State<GuildScreen> {
         ),
         const SizedBox(width: 14),
         SizedBox(
-          width: 200,
+          width: _side(200),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              socialSection('Climbers this week'),
+              socialSection(_compact ? 'Climbers' : 'Climbers this week'),
               Expanded(
                 child: _towerBoard.isEmpty
                     ? socialHint('Nobody has climbed yet.')
-                    : ListView(
-                        children: [
+                    : _paged([
                           for (var i = 0; i < _towerBoard.length; i++)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 4),
@@ -1014,6 +1046,7 @@ class _GuildScreenState extends State<GuildScreen> {
                     Flexible(child: gt(b.name, size: 16, lines: 1)),
                     const SizedBox(width: 8),
                     gChip('Level ${b.level}'),
+                    const SizedBox(width: 8),
                     const Spacer(),
                     gt(
                       left.inDays >= 1
@@ -1046,7 +1079,11 @@ class _GuildScreenState extends State<GuildScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Row(
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10,
+                  runSpacing: 6,
                   children: [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1056,9 +1093,7 @@ class _GuildScreenState extends State<GuildScreen> {
                         pips(b.attemptsLeft, kBossAttemptsPerDay, size: 13),
                       ],
                     ),
-                    const Spacer(),
                     rewardTile('coin', 'Gold', 'per damage', w: 70, h: 62),
-                    const SizedBox(width: 10),
                     GoldButton(
                       b.defeated
                           ? 'Boss defeated'
@@ -1080,19 +1115,18 @@ class _GuildScreenState extends State<GuildScreen> {
         ),
         const SizedBox(width: 14),
         SizedBox(
-          width: 238,
+          width: _side(238),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               socialSection(
-                'Damage this week',
+                _compact ? 'Damage' : 'Damage this week',
                 trailing: gt('you ${b.myDamage}', size: 10, dim: true),
               ),
               Expanded(
                 child: _bossBoard.isEmpty
                     ? socialHint('Nobody has hit it yet.')
-                    : ListView(
-                        children: [
+                    : _paged([
                           for (var i = 0; i < _bossBoard.length; i++)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 4),
@@ -1172,8 +1206,7 @@ class _GuildScreenState extends State<GuildScreen> {
       Expanded(
         child: _ranking.isEmpty
             ? socialHint('Loading the ranking…')
-            : ListView(
-                children: [
+            : _paged([
                   for (final r in _ranking)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 5),
@@ -1315,7 +1348,7 @@ class _GuildScreenState extends State<GuildScreen> {
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    gt('loans today ', size: 10.5, dim: true),
+                    gt('loans ', size: 10.5, dim: true),
                     pips(st.used, st.limit, size: 9),
                   ],
                 ),
@@ -1323,8 +1356,7 @@ class _GuildScreenState extends State<GuildScreen> {
               Expanded(
                 child: others.isEmpty
                     ? socialHint('Nobody has listed a monster yet.')
-                    : ListView(
-                        children: [
+                    : _paged([
                           for (final s in others)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 6),
@@ -1333,18 +1365,18 @@ class _GuildScreenState extends State<GuildScreen> {
                                 child: Row(
                                   children: [
                                     Container(
-                                      width: 52,
-                                      height: 52,
+                                      width: _compact ? 40 : 52,
+                                      height: _compact ? 40 : 52,
                                       decoration: BoxDecoration(
                                         color: UiPalette.well,
                                         borderRadius: vr(8),
                                       ),
                                       child: monsterPicture(
                                         kSpeciesDefs[s.speciesId]?.stageAt(0).imageUrl,
-                                        52,
+                                        _compact ? 40 : 52,
                                       ),
                                     ),
-                                    const SizedBox(width: 10),
+                                    SizedBox(width: _compact ? 6 : 10),
                                     Expanded(
                                       child: Column(
                                         mainAxisAlignment: MainAxisAlignment.center,
@@ -1365,9 +1397,11 @@ class _GuildScreenState extends State<GuildScreen> {
                                           const SizedBox(height: 3),
                                           Row(
                                             children: [
-                                              gChip(
-                                                '${_speciesName(s.speciesId)} · ${s.rarity.label}',
-                                                size: 9.5,
+                                              Flexible(
+                                                child: gChip(
+                                                  '${_speciesName(s.speciesId)} · ${s.rarity.label}',
+                                                  size: 9.5,
+                                                ),
                                               ),
                                             ],
                                           ),
@@ -1412,7 +1446,9 @@ class _GuildScreenState extends State<GuildScreen> {
           flex: 2,
           child: flexTile(
             pad: const EdgeInsets.all(12),
-            child: Column(
+            child: KitMinHeight(
+              minHeight: 250,
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 socialSection(
@@ -1483,6 +1519,7 @@ class _GuildScreenState extends State<GuildScreen> {
                   align: TextAlign.center,
                 ),
               ],
+            ),
             ),
           ),
         ),
@@ -1577,8 +1614,13 @@ class _GuildScreenState extends State<GuildScreen> {
                           Row(
                             children: [
                               goldText('Level $lv', size: 20),
-                              const Spacer(),
-                              gChip(g.isOpen ? 'Open to everyone' : 'By request'),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: gChip(g.isOpen ? 'Open to everyone' : 'By request'),
+                                ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 8),
@@ -1728,8 +1770,7 @@ class _GuildScreenState extends State<GuildScreen> {
               ),
               const SizedBox(height: 8),
               Expanded(
-                child: ListView(
-                  children: [
+                child: _paged([
                     for (final m in list)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 5),
@@ -1742,7 +1783,7 @@ class _GuildScreenState extends State<GuildScreen> {
           ),
         ),
         const SizedBox(width: 14),
-        SizedBox(width: 232, child: _memberDetail(sel)),
+        SizedBox(width: _side(232), child: _memberDetail(sel)),
       ],
     );
   }
@@ -1956,7 +1997,7 @@ class _GuildScreenState extends State<GuildScreen> {
                                           Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              goldText(name, size: 11.5),
+                                              Flexible(child: goldText(name, size: 11.5, lines: 1)),
                                               if (role != null &&
                                                   role != GuildRole.member) ...[
                                                 const SizedBox(width: 6),
@@ -1997,14 +2038,13 @@ class _GuildScreenState extends State<GuildScreen> {
       ),
       const SizedBox(width: 14),
       SizedBox(
-        width: 168,
+        width: _side(168),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             socialSection('Members · ${_members.length}'),
             Expanded(
-              child: ListView(
-                children: [
+              child: _paged([
                   for (final m in _members)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
@@ -2117,13 +2157,11 @@ class _GuildScreenState extends State<GuildScreen> {
         Expanded(
           child: open.isEmpty
               ? Center(child: socialHint('Nobody is waiting for help right now.'))
-              : GridView.builder(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    mainAxisExtent: 112,
-                  ),
+              : KitPagedGrid(
+                  columns: 2,
+                  spacing: 10,
+                  runSpacing: 10,
+                  itemHeight: 120,
                   itemCount: open.length,
                   itemBuilder: (_, i) {
                     final r = open[i];
@@ -2158,7 +2196,8 @@ class _GuildScreenState extends State<GuildScreen> {
                           const SizedBox(height: 6),
                           Row(
                             children: [
-                              gt(_left(r.expiresAt), size: 10, dim: true),
+                              Flexible(child: gt(_left(r.expiresAt), size: 10, dim: true, lines: 1)),
+                              const SizedBox(width: 6),
                               const Spacer(),
                               pips(r.helps, kGuildHelpCap, size: 6),
                             ],
@@ -2166,7 +2205,7 @@ class _GuildScreenState extends State<GuildScreen> {
                           const Spacer(),
                           GoldButton(
                             'Help',
-                            height: 28,
+                            height: UiTouch.minLow - 4,
                             fontSize: 11,
                             onTap: () => _giveHelp(r),
                           ),
@@ -2213,8 +2252,7 @@ class _GuildScreenState extends State<GuildScreen> {
                       alignment: Alignment.topLeft,
                       child: socialHint('No one is waiting to join.'),
                     )
-                  : ListView(
-                      children: [
+                  : _paged([
                         for (final r in _requests)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 6),
@@ -2222,8 +2260,8 @@ class _GuildScreenState extends State<GuildScreen> {
                               height: 60,
                               child: Row(
                                 children: [
-                                  SocialAvatar(r.name, size: 40),
-                                  const SizedBox(width: 10),
+                                  SocialAvatar(r.name, size: _compact ? 30 : 40),
+                                  SizedBox(width: _compact ? 6 : 10),
                                   Expanded(
                                     child: Column(
                                       mainAxisAlignment: MainAxisAlignment.center,
@@ -2263,6 +2301,8 @@ class _GuildScreenState extends State<GuildScreen> {
           ],
         ),
       ),
+      // The same switch lives under Manage: a COMPACT page skips this tile.
+      if (!_compact) ...[
       const SizedBox(width: 14),
       Expanded(
         flex: 2,
@@ -2303,6 +2343,7 @@ class _GuildScreenState extends State<GuildScreen> {
           ),
         ),
       ),
+      ],
     ],
   );
 
@@ -2323,11 +2364,13 @@ class _GuildScreenState extends State<GuildScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: Row(
+          child: KitMinHeight(
+            minHeight: 250,
+            child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                width: 190,
+                width: _side(190),
                 child: flexTile(
                   pad: const EdgeInsets.all(12),
                   child: Column(
@@ -2452,6 +2495,7 @@ class _GuildScreenState extends State<GuildScreen> {
                       ),
               ),
             ],
+          ),
           ),
         ),
         const SizedBox(height: 10),

@@ -32,13 +32,15 @@ import phoenix_anim as pa  # noqa: E402
 import pro_kit as K  # noqa: E402
 import thunderwake_voxel as tw  # noqa: E402
 from monster_rig import Pose, blink, breath, burst, osc, pulse, ramp  # noqa: E402
+import std_anim as sa  # noqa: E402
+from std_anim import osc0  # noqa: E402
 
 SG = {'p': 1, 'n': -1}
 FLOOR = [0.0]                                      # lowest voxel of the rest pose (set when the rig is built)
 DARKEN, SAT = .66, 1.35                            # the game's sprite light lifts colours towards pastel: darker and more
 STAGE_TONE = {0: (1.5, .74), 1: (1.45, .72), 2: (1.12, .72)}      # saturated bases land on the intended colours (tuned on stills)
 WING_OUT = {0: 30, 1: 32, 2: 80}                   # how far the wing swings out when "spread" (deg); s0/s1 only a little
-FAN = {0: (0, 0), 1: (0, 0), 2: (34, 70)}          # extra fan of the outer layer / tip (deg, rot y), full wings only
+FAN = {0: (0, 0), 1: (0, 0), 2: (24, 42)}          # extra fan of the outer layer / tip (deg, rot y), full wings only
 CFG = {
     0: dict(shadow=(.46, .38, -.02), map_k=1.25, idle_frames=40),
     1: dict(shadow=(.46, .38, -.02), map_k=1.30, idle_frames=40),
@@ -89,26 +91,35 @@ def build(st):
     rig = mrg.Rig(parts, groups)
     rig.reset()
     FLOOR[0] = mrg.lowest_z(rig)
+    rig.floor = FLOOR[0]
     return rig
 
 
 # ── poses ─────────────────────────────────────────────────────
-def fin(r, P):
-    """Apply a pose, then lift the whole owl just enough that nothing is below the floor (user rule: never below ground)."""
-    r.apply(P)
-    if hasattr(r, 'vox'):
-        mrg.ground_clamp(r, FLOOR[0])
+LEGS = ('leg_p', 'leg_n')
+
+
+def fin(r, P, pin=True):
+    """Apply a pose, pin the planted feet, lift the owl just enough that nothing is below the floor (user rule: never below ground)."""
+    sa.fin(r, P, LEGS, pin)
 
 
 def base(P, t, k=2):
-    """Real breathing: the body mesh swells, shoulders and wings follow, head and tail lag. Same at t=0 and t=1."""
-    b, b1, b2, b3 = (breath(t, k, lag) for lag in (0.0, 0.08, 0.18, 0.30))
-    P.grow('body', .030 * b, .022 * b, .030 * b)
-    P.add('torso', rot=(0, -.8 * b, 0))
-    P.add('head', d=(0, 0, .008 * b1), rot=(0, -.9 * b1, 0))
+    """Never still, never inflating (user 2026-12-09): small zero-phase whole-cycle sines. Head drifts and nods, the weight shifts,
+    wings settle, the tail sways. k < 2 = half amplitude (under attack/hurt/walk)."""
+    a = 1.0 if k >= 2 else .5
+    P.add('head', rot=(0, 1.4 * a * osc(t, 2), 3.0 * a * osc(t, 1)))
+    P.add('torso', rot=(.8 * a * osc(t, 1), .5 * a * osc(t, 2), .6 * a * osc0(t, 1, .25)))
     for s, sg in SG.items():
-        P.add('wing_' + s, rot=(sg * 1.4 * b3, 1.0 * b1, 0))
-    P.add('tail', rot=(0, .9 * b2, 0))
+        P.add('wing_' + s, rot=(sg * 1.2 * a * osc0(t, 2, .15), .8 * a * osc(t, 1), 0))
+    P.add('tail', rot=(0, 1.5 * a * osc(t, 3), 3.0 * a * osc0(t, 1, .2)))
+
+
+def calm(r, t):
+    P = Pose()
+    base(P, t, 2)
+    eyes(P, blink(t, .62, .05))
+    fin(r, P)
 
 
 def eyes(P, closed):
@@ -188,10 +199,10 @@ def make_attack(st):
             a = t0 + i * width
             peck = max(peck, pulse(t, a, a + .035, a + .06, a + .10 + .02))
         lunge = pulse(t, .30, .40, .70, .86)
-        P.add('root', d=(.05 * A * lunge, 0, 0), rot=(0, -3 * wind + 4 * lunge, 0))
+        P.add('root', d=(.012 * A * lunge, 0, 0), rot=(0, -3 * wind + 4 * lunge, 0))   # small: the feet stay planted
         P.add('torso', rot=(0, -6 * wind + 10 * peck, 0))
         P.add('head', d=(.03 * peck, 0, 0), rot=(0, -12 * wind + (28, 36, 38)[st] * peck, 0))
-        wings(P, st, open_, flap=-2 * peck)
+        wings(P, st, open_, flap=-2 * peck, fan=.6)     # combat: spread, but the tip stays on the outer layer
         for s, sg in SG.items():
             P.add('leg_' + s, rot=(0, -4 * wind + 2 * lunge, 0))
         P.add('tail', rot=(0, -8 * wind + 12 * peck, 0))
@@ -206,8 +217,7 @@ def make_hurt(st):
         base(P, t, 1)
         hit = gb.curve(t, [(0, 0), (.15, 1), (.40, .5), (.70, .12), (1, 0)])
         wob = math.sin(t * 2 * math.pi * 3) * (1 - t)
-        P.grow('body', .07 * hit, .07 * hit, .05 * hit)                      # feathers puff up
-        P.add('root', d=(-.08 * hit, .01 * wob, 0), rot=(3 * wob, -8 * hit, 4 * wob))
+        P.add('root', rot=(3 * wob, -8 * hit, 4 * wob))
         P.add('torso', rot=(0, -6 * hit, 0))
         P.add('head', rot=(0, -14 * hit, 8 * wob))
         wings(P, st, .45 * hit, flap=3 * math.cos(t * 9) * hit)
@@ -238,120 +248,31 @@ def make_walk(st):
         P.add('torso', d=(.008 * math.sin(s - 1.4), 0, 0), rot=(2.5 * math.sin(s), -1.5 * math.cos(2 * s), 0))
         P.add('head', d=(.02 * math.sin(s - 1.0), 0, 0), rot=(4 * math.sin(s), -3 * math.cos(2 * s), -4 * math.sin(s)))
         P.add('tail', rot=(0, 3 * math.cos(2 * s), 10 * math.sin(s + .6)))
-        fin(r, P)
+        fin(r, P, pin=False)
     return pose_walk
-
-
-class _Cap:
-    def apply(self, P):
-        self.P = P
-
-    def flash(self, v):
-        pass
-
-
-def _cap(fn, t):
-    c = _Cap()
-    fn(c, t)
-    return c.P
 
 
 def anims(st):
     idle = (idle_s0, idle_s1, idle_s2)[st]
-    walk = make_walk(st)
-
-    def walk_in(r, t):
-        fin(r, _cap(idle, 0.0).blend(_cap(walk, 0.0), gb.smooth(t)))
-
-    def walk_out(r, t):
-        fin(r, _cap(walk, 1.0).blend(_cap(idle, 0.0), gb.smooth(t)))
-    return {'idle': (CFG[st]['idle_frames'], 12, True, idle), 'attack': (20, 16, False, make_attack(st)),
-            'hurt': (10, 14, False, make_hurt(st)), 'walk': (8, 10, True, walk),
-            'walk_in': (6, 10, False, walk_in), 'walk_out': (6, 10, False, walk_out)}
+    return sa.table(calm, idle, make_attack(st), make_hurt(st), make_walk(st), LEGS)
 
 
-def _vec(P):
-    out = {}
-    for n in set(P.d) | set(P.gro) | set(P.scale):
-        out[n] = list(P.d.get(n, [0, 0, 0])) + list(P.rot.get(n, [0, 0, 0])) + list(P.gro.get(n, [0, 0, 0]))
-        s = P.scale.get(n)
-        out[n] += [x - 1 for x in s] if isinstance(s, tuple) else [(s - 1)] * 3 if s is not None else [0, 0, 0]
-    return out
-
-
-def check_seams(table, walk):
-    rv = _vec(_cap(table['idle'][3], 0.0))
-    w0, w1 = _vec(_cap(walk, 0.0)), _vec(_cap(walk, 1.0))
-    expect = {('walk', 'start'): w1, ('walk', 'end'): w0, ('walk_in', 'end'): w0, ('walk_out', 'start'): w1}
-    worst = 0.0
-    for name, (n, fps, loop, fn) in table.items():
-        for t, tag in ((0.0, 'start'), (1.0, 'end')):
-            v = _vec(_cap(fn, t))
-            target = expect.get((name, tag), rv)
-            dev, where = 0.0, ''
-            for part in set(v) | set(target):
-                a, b2 = v.get(part, [0] * 12), target.get(part, [0] * 12)
-                for i, (x, y) in enumerate(zip(a, b2)):
-                    d = abs(x - y) * (1.0 if i in (3, 4, 5) else 100.0)
-                    if d > dev:
-                        dev, where = d, '%s[%d]' % (part, i)
-            worst = max(worst, dev)
-            print('%-9s %-5s max deviation = %.3f %s%s' % (name, tag, dev, where, '' if dev < 0.05 else '   <-- JUMP'))
-    print('WORST', round(worst, 3))
+def anchors(st):
+    """Live starlight (solarion = light, night-blue plumage): halo behind the head, the star mark on the back, crown, wing tips, chest, tail."""
+    return [('head', 'head', sa.centre('head')), ('crown', 'head', sa.extreme('head', (0, 0, 1))),
+            ('wing_p', 'wing_tip_p' if st == 2 else 'wing_p', sa.extreme('wing_tip_p' if st == 2 else 'wing_p', (-.4, .5, -.6))),
+            ('wing_n', 'wing_tip_n' if st == 2 else 'wing_n', sa.extreme('wing_tip_n' if st == 2 else 'wing_n', (-.4, -.5, -.6))),
+            ('chest', 'body', sa.extreme('body', (1, 0, .2))), ('tail', 'tail', sa.extreme('tail', (-1, 0, -.3))),
+            ('back', 'body', sa.extreme('body', (-1, 0, .25)))]
 
 
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:]
-    import argparse
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--stage', type=int, required=True)
-    ap.add_argument('--out', default='docs/renders/monsters/owl_anim/tmp')
-    ap.add_argument('--views', default='front')
-    ap.add_argument('--headings', default='se,ne,nw,sw')
-    ap.add_argument('--only', default='')
-    ap.add_argument('--samples', type=int, default=32)
-    ap.add_argument('--scale', type=float, default=1.0)
-    ap.add_argument('--seams', action='store_true')
-    ap.add_argument('--ground', action='store_true')
-    ap.add_argument('--still')
-    ap.add_argument('--pose')
-    ap.add_argument('--view', default='front')
-    a = ap.parse_args(argv)
-    st = a.stage
-    cfg = CFG[st]
-    table = anims(st)
-    only = [x for x in a.only.split(',') if x] or None
-    if a.seams:
-        check_seams(table, make_walk(st))
-        return
-    if a.ground:
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-        K._mats.clear()
-        rig = build(st)
-        bad = mrg.ground_report(rig, table)
-        print('BELOW GROUND', len(bad), bad[:20])
-        return
-    if a.still:
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-        K._mats.clear()
-        gb.FW, gb.FH = int(560 * a.scale), int(448 * a.scale)
-        gb.ANIMS = {k: v for k, v in table.items() if k not in ('walk', 'walk_in', 'walk_out')}
-        rig = build(st)
-        gb.engine(a.samples)
-        gb.shadow_catcher(5.0)
-        sh = gb.contact_shadow(0)
-        sh.scale = (cfg['shadow'][0], cfg['shadow'][1], 1)
-        sh.location = (cfg['shadow'][2], 0, .004)
-        cam_loc = gb.battle_camera(rig, gb.VIEWS[a.view])
-        gb.lights(cam_loc, Vector((0, 0, .5)), .25)
-        name, tt = a.pose.split(':')
-        rig.reset()
-        table[name][3](rig, float(tt))
-        bpy.context.view_layer.update()
-        gb.render_frame(os.path.abspath(a.still))
-        return
-    mrg.bake(lambda: build(st), table, a.out, a.views, a.samples, a.scale, cfg['map_k'], 'owl', st, cfg['shadow'], only,
-             map_anims=('walk', 'walk_in', 'walk_out', 'idle'), headings=a.headings.split(','))
+    st = int(argv[argv.index('--stage') + 1]) if '--stage' in argv else 0
+    roots = ['head', 'tail'] + ['%s_%s' % (k, s) for k in ('wing', 'leg') for s in SG]
+    # fanned layers: the outer layer rides on the inner wing, the tip on the outer layer (like a hand of cards)
+    chain = tuple(x for s in SG for x in (('wing_out_' + s, 'wing_' + s), ('wing_tip_' + s, 'wing_out_' + s))) if st == 2 else ()
+    sa.main('owl', st, lambda: build(st), anims(st), CFG[st], LEGS, roots, anchors(st), chain=chain)
 
 
 if __name__ == '__main__':

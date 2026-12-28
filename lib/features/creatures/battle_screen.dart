@@ -777,6 +777,15 @@ class _BattleScreenState extends State<BattleScreen>
       for (final c in _engine.enemies) {
         applyGuidedKit(c, player: false, against: mine);
       }
+      // The kit evens the speeds out, but the engine scheduled the opening
+      // turns from the REAL speeds before it: a slow starter (Tidelord vs its
+      // Vineguard) let the foe open and act twice, the script fell out of step
+      // and lit Guard with 1 AP left while End Turn was dimmed — a soft lock
+      // (balance-tester 2026-12-25). Re-plan on the kit's speeds (11 vs 10),
+      // and keep the opening beat the player's whatever the tie-break says.
+      _engine.rescheduleOpening();
+      final me = _engine.players.first;
+      if (!identical(_engine.currentActor, me)) _engine.forceOpeningActor(me);
     }
     _prevPlayerField = List.of(_engine.playerField);
     _prevEnemyField = List.of(_engine.enemyField);
@@ -2775,6 +2784,15 @@ class _BattleScreenState extends State<BattleScreen>
                     onTap: () => setState(() => _deckTab = _DeckTab.attack),
                   ),
                 ),
+              // The bait list too (user 2026-12-26) — nothing is spent. Not in
+              // the tutorial's practice throw, which has one way on.
+              if (_choosingBait && !widget.guaranteedCatch)
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _cancelBaitChoice,
+                  ),
+                ),
               if (popup != null)
                 Positioned(
                   left: 0,
@@ -4214,18 +4232,18 @@ class _BattleScreenState extends State<BattleScreen>
             top: 0,
             bottom: 0,
             child: Center(
-            child: SizedBox(
-              width: top.compact
-                  ? arenaW - 66 - top.logW - 6 - cluster - 6
-                  : stripW,
-              child: KeyedSubtree(
-                key: IntroSpotlightAnchors.of('battle-turnorder'),
-                // Own repaint boundary (performance round 7): the waiting
-                // monsters' tiles animate inside a LayoutBuilder.
-                child: RepaintBoundary(child: _initiativeStrip()),
+              child: SizedBox(
+                width: top.compact
+                    ? arenaW - 66 - top.logW - 6 - cluster - 6
+                    : stripW,
+                child: KeyedSubtree(
+                  key: IntroSpotlightAnchors.of('battle-turnorder'),
+                  // Own repaint boundary (performance round 7): the waiting
+                  // monsters' tiles animate inside a LayoutBuilder.
+                  child: RepaintBoundary(child: _initiativeStrip()),
+                ),
               ),
             ),
-          ),
           ),
           Positioned(
             left: 8,
@@ -4700,7 +4718,11 @@ class _BattleScreenState extends State<BattleScreen>
               ),
             );
           },
-          child: _plateBody(c, frac, narrow: (width * 0.8).clamp(92.0, 140.0) < 120),
+          child: _plateBody(
+            c,
+            frac,
+            narrow: (width * 0.8).clamp(92.0, 140.0) < 120,
+          ),
         ),
       ],
     );
@@ -4720,7 +4742,11 @@ class _BattleScreenState extends State<BattleScreen>
         child: Text(
           'L${c.level}',
           maxLines: 1,
-          style: const TextStyle(fontSize: 12, height: 1.15, color: Colors.white),
+          style: const TextStyle(
+            fontSize: 12,
+            height: 1.15,
+            color: Colors.white,
+          ),
         ),
       ),
     ];
@@ -4751,7 +4777,12 @@ class _BattleScreenState extends State<BattleScreen>
             ),
           ),
           const SizedBox(height: 3),
-          Row(children: [Expanded(child: bar), ...tags]),
+          Row(
+            children: [
+              Expanded(child: bar),
+              ...tags,
+            ],
+          ),
         ],
       );
     }
@@ -5466,7 +5497,10 @@ class _BattleScreenState extends State<BattleScreen>
         // kit's own paper and hard tan shadow (user 2026-09-21: "Battlelog in
         // neuen UI Farben und Stil").
         margin: EdgeInsets.symmetric(horizontal: compact ? 0 : 14),
-        padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12, vertical: 4),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 8 : 12,
+          vertical: 4,
+        ),
         // The block shape of every other panel, on the dark glass the plates
         // wear (user 2026-11-16: all boxes in the same pixel look).
         decoration: const ShapeDecoration(
@@ -6060,10 +6094,10 @@ class _BattleScreenState extends State<BattleScreen>
                               : 'Your team',
                         ),
                         const SizedBox(height: 8),
-                        // The tiles keep their size and the row shrinks as a whole
-                        // for a big party, instead of wrapping onto a second line.
+                        // The row shrinks as a whole for a big party, instead of
+                        // wrapping onto a second line.
                         SizedBox(
-                          height: monsterTileHeight(context) + 22,
+                          height: _victoryTileHeight + 20,
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Row(
@@ -6089,59 +6123,10 @@ class _BattleScreenState extends State<BattleScreen>
                           ),
                         ),
                         const SizedBox(height: 10),
-                        // Whatever is left: level-ups, then unlocks — scaled down
-                        // to fit rather than scrolled.
-                        Expanded(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.topLeft,
-                            child: SizedBox(
-                              width: 560,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  if (_levelUps.isNotEmpty) ...[
-                                    heading('Level up'),
-                                    const SizedBox(height: 6),
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 6,
-                                      children: [
-                                        for (
-                                          var i = 0;
-                                          i < _levelUps.length;
-                                          i++
-                                        )
-                                          SizedBox(
-                                            width: 272,
-                                            child: _levelUpCard(
-                                              _levelUps[i],
-                                              i,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 8),
-                                  ],
-                                  if (widget.victoryRewards.isNotEmpty) ...[
-                                    heading('Unlocked'),
-                                    // The resource tiles of the other screens.
-                                    const SizedBox(height: 4),
-                                    Wrap(
-                                      spacing: 10,
-                                      runSpacing: 6,
-                                      children: [
-                                        for (final r in widget.victoryRewards)
-                                          _victoryRewardTile(r),
-                                      ],
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
+                        // Level-ups and unlocks SIDE BY SIDE: stacked, the two
+                        // were scaled down to a third and could not be read
+                        // (user 2026-12-26).
+                        Expanded(child: _victorySpoils(heading)),
                       ],
                     ),
                   ),
@@ -6151,6 +6136,55 @@ class _BattleScreenState extends State<BattleScreen>
           ),
         ),
       ),
+    );
+  }
+
+  static const double _victoryTileHeight = 100;
+
+  /// Level-ups left, unlocks right; either one alone takes the full width.
+  /// Each column only shrinks when it really has too much in it.
+  Widget _victorySpoils(Widget Function(String) heading) {
+    Widget column(String title, List<Widget> items, double width) => SizedBox(
+      width: width,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          heading(title),
+          const SizedBox(height: 6),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: width,
+                child: Wrap(spacing: 8, runSpacing: 6, children: items),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    final ups = [
+      for (var i = 0; i < _levelUps.length; i++)
+        SizedBox(width: 230, child: _levelUpCard(_levelUps[i], i)),
+    ];
+    final unlocks = [
+      for (final r in widget.victoryRewards) _victoryRewardTile(r),
+    ];
+    return LayoutBuilder(
+      builder: (context, c) {
+        final both = ups.isNotEmpty && unlocks.isNotEmpty;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (ups.isNotEmpty)
+              column('Level up', ups, both ? 230 : c.maxWidth),
+            if (both) const SizedBox(width: 12),
+            if (unlocks.isNotEmpty)
+              column('Unlocked', unlocks, both ? c.maxWidth - 242 : c.maxWidth),
+          ],
+        );
+      },
     );
   }
 
@@ -6467,27 +6501,32 @@ class _BattleScreenState extends State<BattleScreen>
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: monsterTileWidth(context),
-            height: monsterTileHeight(context),
-            child: inst != null
-                ? CreatureCard(creature: inst)
-                : Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: ShapeDecoration(
-                      color: UiPalette.paperBottom,
-                      shape: Ui.facet(
-                        radius: 8,
-                        side: BorderSide(color: UiPalette.hairline),
+            height: _victoryTileHeight,
+            child: FittedBox(
+              child: SizedBox(
+                width: monsterTileWidth(context),
+                height: monsterTileHeight(context),
+                child: inst != null
+                    ? CreatureCard(creature: inst)
+                    : Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: ShapeDecoration(
+                          color: UiPalette.paperBottom,
+                          shape: Ui.facet(
+                            radius: 8,
+                            side: BorderSide(color: UiPalette.hairline),
+                          ),
+                        ),
+                        child: _portrait(p, size: 30),
                       ),
-                    ),
-                    child: _portrait(p, size: 30),
-                  ),
+              ),
+            ),
           ),
           const SizedBox(height: 3),
           Text(
             '+$_xpEach XP',
             style: const TextStyle(
-              fontSize: 10,
+              fontSize: 12,
               fontWeight: FontWeight.w400,
               color: UiPalette.goldInk,
             ),
@@ -6615,14 +6654,24 @@ class _BattleScreenState extends State<BattleScreen>
   Widget _victoryRewardTile(RewardLine r) {
     final m = RegExp(r'^(\d+)× (.*)$').firstMatch(r.text);
     final count = m == null ? '' : '×${m.group(1)}';
-    final name = (m?.group(2) ?? r.text).replaceFirst('New building: ', '');
+    final name = (m?.group(2) ?? r.text)
+        .replaceFirst('New building: ', '')
+        .replaceFirst(' territory expansion', ' expansion');
     return PopTile(
-      width: 170,
-      artSize: 88,
-      nameSize: 14,
+      width: 100,
+      artSize: 48,
+      nameSize: 11,
       art: r.buildingId != null
-          ? BuildingIcon(defId: r.buildingId, emoji: r.emoji, size: 88)
-          : Center(child: Text(r.emoji, style: const TextStyle(fontSize: 52))),
+          // The bundled renders carry camera space above the roof.
+          ? Transform.scale(
+              scale: 1.5,
+              child: BuildingIcon(
+                defId: r.buildingId,
+                emoji: r.emoji,
+                size: 48,
+              ),
+            )
+          : Center(child: Text(r.emoji, style: const TextStyle(fontSize: 32))),
       name: name,
       line: count,
     );

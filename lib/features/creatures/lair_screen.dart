@@ -7,6 +7,7 @@ import '../../core/theme/voxel_kit.dart' show VoxelBar, vr;
 import '../../core/theme/ui_kit.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/game_text.dart';
+import '../../core/ui/motion.dart' show FxSwap;
 import '../../core/ui/pressable.dart';
 import '../../core/ui/snack.dart';
 import '../settlement/settlement_controller.dart';
@@ -107,9 +108,10 @@ class _LairScreenState extends State<LairScreen> {
                       ),
                     ),
                   )
-                : _tab == 0
-                ? _myLairs()
-                : _market(),
+                : FxSwap(
+                    id: _tab,
+                    child: _tab == 0 ? _myLairs() : _market(),
+                  ),
           ),
         ],
       ),

@@ -1,5 +1,8 @@
 import '../../../core/ui/friendly_error.dart';
 import 'dart:async';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'passive_heal.dart';
 import '../../guild/guild_quests.dart' show GuildQuests;
 import '../../guild/guild_service.dart' show GuildMembership;
 import 'dart:math' as math;
@@ -341,6 +344,18 @@ class CreaturesController extends ChangeNotifier {
   /// the wrong monsters is worse than being told nobody can go.
   /// Every creature that could walk into a fight right now (not K.O., healing,
   /// breeding or on an expedition) — the pool the pre-battle team picker offers.
+  /// Why [c] cannot fight right now (null = ready). Shown in the team picker so
+  /// a monster never just vanishes from the list.
+  String? battleBlockReason(CreatureInstance c) {
+    if (isBoxed(c.id)) return 'In the box (no room)';
+    if (c.isKo) return 'Knocked out';
+    if (c.isHealing) return 'Healing';
+    if (c.isOnCooldown) return 'Resting';
+    if (isBreeding(c.id)) return 'Breeding';
+    if (isOnExpedition(c.id)) return 'On expedition';
+    return null;
+  }
+
   List<CreatureInstance> get battleReadyCreatures =>
       creatures.where(_isBattleReady).toList();
 
@@ -1310,6 +1325,7 @@ class CreaturesController extends ChangeNotifier {
   /// settlement tick, so a heal that finished while the app was closed is
   /// simply done — no background timer, no lost time.
   Future<void> resolveFinishedHeals() async {
+    await _applyPassiveHeal();
     final due = creatures
         .where((c) => c.healingUntil != null && !c.isHealing)
         .toList();
@@ -1342,6 +1358,59 @@ class CreaturesController extends ChangeNotifier {
     notifyListeners();
     // A slot just freed — pull in anyone who was waiting on the heal cap.
     await _autoStartQueuedHeals();
+  }
+
+  static const _passiveHealKey = 'passive_heal.v1';
+
+  bool _passiveHealBusy = false;
+
+  /// Everyone hurt and outside the Hospital mends very slowly on their own
+  /// (user 2026-12-26) — see [passiveHealStep]. The clock is kept per device:
+  /// id → [since in ms, hp as last seen]; new damage restarts it.
+  Future<void> _applyPassiveHeal() async {
+    if (_passiveHealBusy || SettlementController().introStep.isActive) return;
+    _passiveHealBusy = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_passiveHealKey);
+      final old = raw == null
+          ? const <String, dynamic>{}
+          : (jsonDecode(raw) as Map).cast<String, dynamic>();
+      final next = <String, List<int>>{};
+      final healed = <CreatureInstance>[];
+      final now = DateTime.now();
+      for (final c in creatures) {
+        if (c.isHealing || c.hp >= c.maxHp) continue;
+        final seen = old[c.id] as List?;
+        final restart = seen == null || c.hp < (seen[1] as num).toInt();
+        final step = passiveHealStep(
+          hp: c.hp,
+          maxHp: c.maxHp,
+          since: restart
+              ? null
+              : DateTime.fromMillisecondsSinceEpoch((seen[0] as num).toInt()),
+          now: now,
+        );
+        if (step.gained > 0) {
+          c.hp = c.hp + step.gained;
+          healed.add(c);
+        }
+        if (c.hp < c.maxHp) {
+          next[c.id] = [step.since.millisecondsSinceEpoch, c.hp];
+        }
+      }
+      final encoded = jsonEncode(next);
+      if (encoded != raw) await prefs.setString(_passiveHealKey, encoded);
+      if (healed.isEmpty) return;
+      notifyListeners();
+      for (final c in healed) {
+        await _svc.update(c);
+      }
+    } catch (e) {
+      debugPrint('[CreaturesController] passive heal failed: $e');
+    } finally {
+      _passiveHealBusy = false;
+    }
   }
 
   /// Gold to finish [c]'s treatment now. 0 when it isn't being treated.
@@ -1756,6 +1825,7 @@ class CreaturesController extends ChangeNotifier {
         // (user 2026-07-24: show the improvement at the end of the fight).
         final fromLevel = creature.level;
         final before = {for (final s in kCombatStats) s: creature.statValue(s)};
+        final powerBefore = totalPower(creature);
         final gained = creature.gainXp(xpEach, levelCap: eraLevelCap);
         if (gained > 0) {
           final statGains = <CreatureStat, int>{};
@@ -1771,6 +1841,9 @@ class CreaturesController extends ChangeNotifier {
               fromLevel: fromLevel,
               toLevel: creature.level,
               statGains: statGains,
+              stats: {for (final s in kCombatStats) s: creature.statValue(s)},
+              powerBefore: powerBefore,
+              powerAfter: totalPower(creature),
             ),
           );
         }
@@ -1811,6 +1884,13 @@ class LevelUpResult {
   /// Combat stat → points gained across the level(s). Only stats that grew.
   final Map<CreatureStat, int> statGains;
 
+  /// The combat stats at the new level.
+  final Map<CreatureStat, int> stats;
+
+  /// [totalPower] (the crown number) before and after.
+  final int powerBefore;
+  final int powerAfter;
+
   const LevelUpResult({
     required this.creatureId,
     required this.name,
@@ -1818,6 +1898,9 @@ class LevelUpResult {
     required this.fromLevel,
     required this.toLevel,
     required this.statGains,
+    this.stats = const {},
+    this.powerBefore = 0,
+    this.powerAfter = 0,
   });
 }
 

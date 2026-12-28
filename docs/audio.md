@@ -226,3 +226,14 @@ Zeiten im Headless-Chromium nicht). Befunde und Fixes:
 **Länge + Übergänge (2026-12-12):** die sechs alten Stücke haben zwei Zusatzabschnitte (Gegenthema und Finale wiederholt, davor 4 Takte ohne Rhythmus als Atempause, `Score(reprise=True)`). Überblendung: Handover 14 s vor Ende, alt blendet 9 s aus, neu startet nach 6 s und blendet 7 s ein, alles mit Smoothstep-Kurve.
 
 **Eigene Melodien (2026-12-12):** nur `village` und `battle` benutzen das Leitmotiv. `title`, `wild`, `expedition`, `horizon`, `drift`, `harbor`, `lanterns`, `festival`, `dawn` haben je eigene A-/B-/C-Themen (`MEL` in music.py, 8 Takte je Thema, `form()` setzt sie zu 64 Takten zusammen). Neue Kampfstücke `clash` (A-Dur 140, galoppierend) und `siege` (G-Dur 118, Halbzeit-Stampfen) mit eigenen Themen (`BMEL`, `charge()`); pro Kampf wird eines der drei gezogen, nie dasselbe zweimal hintereinander (`Music.fights`).
+
+## Lückenpass 2026-12-25 (klein)
+
+Inventur: alle 95 `Sfx`-Einträge sind verdrahtet. Restlücken: Jagd-Längen-Zeilen (Expedition) waren nackte
+GestureDetector (stumm, ohne Drückeffekt; gesperrte Länge antwortete nicht) -> `Pressable`, gesperrt = `deny`.
+Filter-Menüzeilen der Sammlung stumm -> `uiTab`. Hartschnitt zwischen Tabs im Markt (Verkaufen/Tausch/Shop) und
+in der Monster-Detailseite -> `FxSwap` (150 ms). Nachtrag (Animationspass): jetzt auch Bag-Tabs
+(Liste + Detail je eigener `FxSwap`, die Flex-Verhältnisse springen weiter, nur der Inhalt blendet), Social-Panes,
+Lager (Meine Lager/Markt) und Heldenbauer (Körper/Kopf/Item) mit `FxSwap`. Press-Feedback-Audit (nur per Grep): übrige nackte
+`GestureDetector` sind Barrieren, Info-Badge im Gebäude-Karussell, Passwort-Auge und Dev-Knöpfe (bewusst belassen). Kein Live-Durchgang
+(Playwright) möglich: Maschine/Build durch parallele Agenten blockiert; geprüft über analyze + Widget-Tests.

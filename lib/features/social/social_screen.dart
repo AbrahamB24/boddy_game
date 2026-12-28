@@ -15,6 +15,7 @@ import 'services/message_notifier.dart';
 import 'social_controller.dart';
 import 'widgets/social_kit.dart';
 import '../../core/ui/game_text.dart';
+import '../../core/ui/motion.dart' show FxSwap;
 
 /// What the right-hand card is showing.
 enum _Pane { chat, friends, pvp, arena, ranking }
@@ -126,7 +127,7 @@ class _SocialScreenState extends State<SocialScreen> {
                 child: _left(),
               ),
               vHairline(),
-              Expanded(child: _right()),
+              Expanded(child: FxSwap(id: _pane, child: _right())),
             ],
           ),
         ),

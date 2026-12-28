@@ -25,7 +25,7 @@ ENTRANCE = ("s", 1)                      # door x = 0.0, in the middle of the fr
 HEADROOM = 1.0
 CHIMNEY = (-0.4, 0.5, G + 3.0)           # z fixed in build()
 X0, X1, Y0, Y1 = -0.65, 0.65, -0.90, 0.60   # the house; the stair tower stands at its back right corner
-TOWER = (0.40, Y1 + 0.12, 0.38)             # against the north gable wall, clear of the house windows and the back door
+TOWER = (0.40, Y1 + 0.24, 0.38)             # against the north gable wall, clear of the house windows and the back door
 XD = 0.0
 
 
@@ -72,7 +72,7 @@ def build():
     global CHIMNEY
     random.seed(23)
     M = C.vivid(base_materials())
-    M['water'] = F.plain('water', '#46a3ad', rough=0.08, bump=0.0, vary=0.0)
+    M['water'] = F.plain('water', '#2fa6cc', rough=0.08, bump=0.0, vary=0.0)
     M['pond_bed'] = F.plain('pond_bed', '#b9aa8a', rough=0.8, bump=0.0, vary=0.1)
     C.lamp_mats(M)
     C.reset_lamps()
@@ -105,11 +105,13 @@ def build():
         pass                                                   # X-braces removed (user review 2026-12-23)
     rw = T.wing(M, X0, X1, Y0, Y1, "y", doors=[("s", XD, 0.26, 0.44), ("n", post("n", 1), 0.26, 0.44)], tall=TALL,
                 over=("s", "e", "w"), dormers=[(0.0, "w"), (-0.3, "e")], dormer_h=0.28, dormer_drop=0.05, x_panels=xp,
-                wins_custom=(wins, wins_up), win_dz=0.26)
+                wins_custom=(wins, wins_up), win_dz=0.26,
+                braces=False, door_lamps=True, gable_windows="s")
     xc = (X0 + X1) / 2
     F.chimney(M, xc, 0.1, rw - 0.12, 0.6)
+    T.cut_cylinder(M['timber'], TOWER[0], TOWER[1], TOWER[2] + 0.06)
     # the hexagonal stair tower at the back, a FLAT-ish roof (user 2026-12-18: not so pointed)
-    T.round_tower(M, TOWER[0], TOWER[1], TOWER[2], G, TALL + T.BASE_H - 0.3 + 0.27, 0.45, inside=[(X0, X1, Y0, Y1)])
+    T.round_tower(M, TOWER[0], TOWER[1], TOWER[2], G, TALL + T.BASE_H - 0.3 + 0.27, 0.45, inside=[(X0, X1, Y0, Y1)], win_shift={'w': 0.05})
     CHIMNEY = (xc, 0.1, rw - 0.12 + 0.6 + 0.13)
 
     # ivy between the windows, a different amount per side
@@ -128,7 +130,7 @@ def build():
     for gx, gy in ((-0.17, -f), (0.17, -f)):                                     # the front gate posts
         F.beam((gx, gy, G), (gx, gy, G + 0.26), 0.04, M["timber"], bevel=0.004)
     F.cobble_path(M, [(bx, Y1 + 0.06), (bx, 1.0)], seed=7)                      # the back door leads into the garden only
-    C.herb_bed(M, bx - 0.45, bx + 0.45, 1.05, 1.3, 13)
+    C.herb_bed(M, bx - 0.45, bx + 0.28, 1.05, 1.3, 13)
     # front garden: herb beds either side of the path, flowers along the fence
     C.herb_bed(M, -1.25, -0.32, -1.28, -0.95, 11)
     C.herb_bed(M, 0.32, 1.25, -1.28, -0.95, 12)

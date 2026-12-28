@@ -37,7 +37,9 @@ def main():
     name = args[1] if len(args) > 1 else 'grass'
     a = load(os.path.join(d, 'grass_tile.png' if name == 'grass' else f'{name}_tile.png'))
     h, w = a.shape[:2]
-    a[..., 3] = 1
+    keep_alpha = name == 'fringe'          # the shore fringe has holes: the grass shows through
+    if not keep_alpha:
+        a[..., 3] = 1
     top = np.concatenate([a, a[:, ::-1]], axis=1)
     sup = np.concatenate([top, top[::-1]], axis=0)
     H, W = sup.shape[:2]
@@ -87,12 +89,13 @@ def main():
         shade(fx, fy, 2 if dn.startswith('flower') else 1)
         blit(sprites[dn], fx, fy)
 
-    out = bpy.data.images.new('o', W, H, alpha=False)
+    out = bpy.data.images.new('o', W, H, alpha=keep_alpha)
     out.colorspace_settings.name = 'Non-Color'
     out.pixels = sup.ravel().tolist()
     sc = bpy.context.scene
     sc.render.image_settings.file_format = 'WEBP'
     sc.render.image_settings.quality = 90
+    sc.render.image_settings.color_mode = 'RGBA' if keep_alpha else 'RGB'
     out.save_render(os.path.join(OUT_DIR, ('grass_tile.webp' if name == 'grass' else f'{name}_tile.webp')), scene=sc)
     print('packed', W, H, name)
 

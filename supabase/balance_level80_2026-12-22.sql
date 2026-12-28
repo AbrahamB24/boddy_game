@@ -158,7 +158,7 @@ update public.building_defs b set
 where b.id = 'gold_vault';
 -- clay_camp_e2
 update public.building_defs b set
-  metadata = '{"costPerEra":{"2":{"wood":114.0,"stone":76.0,"frame":190.0},"3":{"wood":217.0,"stone":144.0,"daub":361.0},"4":{"wood":412.0,"stone":274.0,"plaster":686.0},"5":{"wood":782.0,"stone":521.0,"truss":1303.0},"6":{"wood":1486.0,"stone":990.0,"clinker":2476.0},"7":{"wood":2823.0,"stone":1882.0,"glasswork":4705.0},"8":{"wood":5363.0,"stone":3575.0,"vault":8939.0}}}'::jsonb || coalesce(b.metadata, '{}'::jsonb) || '{"maxLevelPerEra":{"2":20,"3":30,"4":40,"5":50,"6":60,"7":70,"8":80}}'::jsonb,
+  metadata = '{"costPerEra":{"2":{"wood":228.0,"stone":152.0},"3":{"wood":217.0,"stone":144.0,"daub":361.0},"4":{"wood":412.0,"stone":274.0,"plaster":686.0},"5":{"wood":782.0,"stone":521.0,"truss":1303.0},"6":{"wood":1486.0,"stone":990.0,"clinker":2476.0},"7":{"wood":2823.0,"stone":1882.0,"glasswork":4705.0},"8":{"wood":5363.0,"stone":3575.0,"vault":8939.0}}}'::jsonb || coalesce(b.metadata, '{}'::jsonb) || '{"maxLevelPerEra":{"2":20,"3":30,"4":40,"5":50,"6":60,"7":70,"8":80}}'::jsonb,
   effects = (
     select coalesce(jsonb_agg(case
     when t.e->>'type' = 'workshop' and t.e->>'resource' = 'clay' then t.e || '{"slots":1,"slotSteps":{"2":1,"3":1,"4":1,"6":1,"9":1,"12":1,"15":1,"18":1,"22":1,"26":1,"31":1,"36":1,"41":1,"46":1,"52":1,"58":1,"64":1,"70":1,"77":1},"mult":4.8,"levelFactor":1.05}'::jsonb
@@ -178,7 +178,7 @@ update public.building_defs b set
 where b.id = 'clay_works_e2';
 -- refinery_e2
 update public.building_defs b set
-  metadata = '{"costPerEra":{"2":{"wood":160.0,"stone":106.0,"frame":266.0},"3":{"wood":303.0,"stone":202.0,"daub":505.0},"4":{"wood":576.0,"stone":384.0,"plaster":960.0},"5":{"wood":1095.0,"stone":730.0,"truss":1824.0},"6":{"wood":2080.0,"stone":1387.0,"clinker":3467.0},"7":{"wood":3952.0,"stone":2635.0,"glasswork":6586.0},"8":{"wood":7509.0,"stone":5006.0,"vault":12514.0}}}'::jsonb || coalesce(b.metadata, '{}'::jsonb) || '{"maxLevelPerEra":{"2":20,"3":30,"4":40,"5":50,"6":60,"7":70,"8":80}}'::jsonb,
+  metadata = '{"costPerEra":{"2":{"wood":319.0,"stone":213.0},"3":{"wood":303.0,"stone":202.0,"daub":505.0},"4":{"wood":576.0,"stone":384.0,"plaster":960.0},"5":{"wood":1095.0,"stone":730.0,"truss":1824.0},"6":{"wood":2080.0,"stone":1387.0,"clinker":3467.0},"7":{"wood":3952.0,"stone":2635.0,"glasswork":6586.0},"8":{"wood":7509.0,"stone":5006.0,"vault":12514.0}}}'::jsonb || coalesce(b.metadata, '{}'::jsonb) || '{"maxLevelPerEra":{"2":20,"3":30,"4":40,"5":50,"6":60,"7":70,"8":80}}'::jsonb,
   effects = (
     select coalesce(jsonb_agg(case
     when t.e->>'type' = 'workshop' and t.e->>'resource' = 'frame' then t.e || '{"slots":1,"slotSteps":{"2":1,"3":1,"4":1,"6":1,"9":1,"12":1,"15":1,"18":1,"22":1,"26":1,"31":1,"36":1,"41":1,"46":1,"52":1,"58":1,"64":1,"70":1,"77":1}}'::jsonb

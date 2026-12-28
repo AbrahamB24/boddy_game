@@ -4,9 +4,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
 
 import '../../core/supabase/supabase_client.dart';
+import '../../core/theme/kit_buttons.dart';
 import '../../core/theme/ui_kit.dart';
 import '../../core/ui/game_text.dart';
-import '../../core/ui/pressable.dart';
 import '../../core/ui/snack.dart';
 import '../creatures/services/breeding_controller.dart';
 import '../creatures/services/creatures_controller.dart';
@@ -231,35 +231,26 @@ class GuildHelpButton extends StatelessWidget {
       }
       final helps = GuildHelp.instance.requestedHelps(kind, target);
       final asked = helps != null;
-      return Pressable(
-        onTap: asked
-            ? null
-            : () async {
-                final err = await GuildHelp.instance.request(
-                  kind,
-                  target,
-                  label,
-                  endsAt,
-                );
-                if (context.mounted) {
-                  context.snack(err ?? 'Your guild has been asked.', error: err != null);
-                }
-              },
-        child: Container(
-          height: compact ? 24 : 28,
-          padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12),
-          alignment: Alignment.center,
-          decoration: asked ? menuButton(locked: true) : goldButton(),
-          child: Text(
-            compact
-                ? (asked ? '\u{1F6E1} $helps' : '\u{1F6E1} Help')
-                : (asked ? 'Asked · $helps helped' : 'Ask guild'),
-            style: TextStyle(
-              fontSize: 12,
-              color: asked ? UiPalette.textSoft : goldButtonInk(),
-            ),
-          ),
-        ),
+      final text = compact
+          ? (asked ? '\u{1F6E1} $helps' : '\u{1F6E1} Help')
+          : (asked ? 'Asked · $helps helped' : 'Ask guild');
+      final h = compact ? 24.0 : 28.0;
+      if (asked) return TileButton(text, height: h, onTap: null);
+      return GoldButton(
+        text,
+        height: h,
+        padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12),
+        onTap: () async {
+          final err = await GuildHelp.instance.request(
+            kind,
+            target,
+            label,
+            endsAt,
+          );
+          if (context.mounted) {
+            context.snack(err ?? 'Your guild has been asked.', error: err != null);
+          }
+        },
       );
     },
   );

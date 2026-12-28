@@ -34,7 +34,7 @@ ID = 'breeding_hut'
 W, H = 5, 5
 ENTRANCE = ('e', 2)                 # the open gate in the east fence, y = 0.0
 CHIMNEY = (0.0, 1.65, G + 2.0)      # z set by build() from the real ridge
-HEADROOM = 1.2
+HEADROOM = 1.0                       # minimum only: the frame grows to hold the model; higher values only shipped an empty band (2026-12-25)
 # cells the monsters may walk (grid x from the west, y from the NORTH): the path from the gate
 WALKWAY_TO = [(4, 2), (3, 2), (2, 2), (1, 2)]
 GLOW = {
@@ -216,9 +216,10 @@ def fountain(M, x, y, variant=1):
     two stone otters (the game's frost otter, carved in stone) play there. `variant` picks how
     (1 = nose to nose on the island, the default). Water arcs fall from the island into the
     basin (the water shimmers: live element)."""
+    FK.std_water(M)
     R = 0.66
     F.cyl(x, y, G, R + 0.04, R + 0.04, 0.04, M['stone_dk'], seg=48)
-    F.cyl(x, y, G + 0.03, R - 0.04, R - 0.04, 0.07, M['water'], seg=48)
+    F.cyl(x, y, G + 0.03, R - 0.04, R - 0.04, 0.07, M['water_std'], seg=48)
     FK.ripple_water(M, 'round', 'basinrip', x, y, G + 0.1, R - 0.04, R - 0.04, seed=5, n=16)
     n = 48
     for i in range(n):
@@ -249,12 +250,14 @@ def fountain(M, x, y, variant=1):
         p0 = (x + math.cos(a) * r0, y + math.sin(a) * r0, G + (0.17 if ir else (0.46 if variant == 14 else 0.1)))
         p1 = (x + math.cos(a) * (0.58 if variant == 14 else 0.5), y + math.sin(a) * (0.58 if variant == 14 else 0.5), G + 0.09)
         prev = p0
+        spts = [p0]
         for i in range(1, 9):
             tq = i / 8
             pt = (p0[0] + (p1[0] - p0[0]) * tq, p0[1] + (p1[1] - p0[1]) * tq,
                   p0[2] + (p1[2] - p0[2]) * tq + 0.07 * math.sin(math.pi * tq))
-            F.beam(prev, pt, 0.016, M['arc'], bevel=0)
             prev = pt
+            spts.append(pt)
+        FK.flow(M, f'bhflow{kk}_{round(x*10)}_{round(y*10)}', spts, 0.016, poses=6, period=1.5, base=lambda j: 'water_std')
     s45, d = math.radians, 0.1
     zz = iz - G                                           # island height above the ground
 
@@ -343,7 +346,7 @@ def build():
     def adj_north(lst):                 # south/north wall: one post bay away from the west wing
         return [(f_, a + 0.314 if f_ in ('s', 'n') and a < NX0 + 0.6 else a, c_, g_) for (f_, a, c_, g_) in lst]
     T.auto_wins = shifted(adj_west)
-    ridge_w = T.wing(M, MX0, MX1, MY0, MY1, 'y', doors=[('e', 0.0, 0.36, 0.42)], tall=1.0, wstep=0.8,
+    ridge_w = T.wing(M, MX0, MX1, MY0, MY1, 'y', door_lamps=True, doors=[('e', 0.0, 0.36, 0.42)], tall=1.0, wstep=0.8,
                      jstep=0.2, oh=0.12, win_dz=0.4, snap_wins=True, dormers=[],
                      skip=[('e', 0.0, 0.4)], skip_up=[('s', MX0 + 0.55, 0.35)], stone_skip=[('e', 1.7, 0.6)],
                      extra_holes=[('s', MX0 + 0.55, F.DIM['door'][0])])               # the upper door: no timber post across it
@@ -357,10 +360,15 @@ def build():
     F.beam(F.P('s', MY0, pa, z0 + tp / 2, p_off), F.P('s', MY0, pa, z0 + F.on_grid(1.0) - tp / 2, p_off), tp, M['timber'])
     # ── north wing: a little lower, ridge along x, runs into the west wing's roof ────────
     T.auto_wins = shifted(adj_north)
-    ridge_n = T.wing(M, NX0, NX1, NY0, NY1, 'x', doors=[('s', DOOR_N, 0.26, 0.44)], tall=0.9, wstep=0.8,
+    ridge_n = T.wing(M, NX0, NX1, NY0, NY1, 'x', door_lamps=True, doors=[('s', DOOR_N, 0.26, 0.44)], tall=0.9, wstep=0.8,
                      jstep=0.2, oh=0.12, win_dz=0.4, snap_wins=True, dormers=[],
                      skip=[('s', DOOR_N, 0.4)], skip_up=[('w', 0.0, 99.0)], stone_skip=[('w', 1.65, 0.9)])
     T.auto_wins = orig_aw
+    # the north roof runs on until it beds into the west roof (user review 2026-12-23): the extension ends
+    # under the west slope, inside the building, so nothing of it shows in the facade
+    xa_, xb_ = -1.6, NX0 - 0.12
+    F.gable_roof(M, (xa_ + xb_) / 2, (NY0 + NY1) / 2, z0 + F.on_grid(0.9), xb_ - xa_, F.on_grid(NY1) - F.on_grid(NY0), 'x', M['roof'],
+                 oh=0.12, oe=0.0, pitch=46.0)
     # close the gap in the foundation where the two wings meet (the stone bases are inset)
     F.box(-0.9, 1.65, G, 0.28, 1.38, 0.08, M['stone_dk'], bevel=0.004)
     F.box(-0.9, 1.65, G + 0.08, 0.2, 1.3, BH - 0.08, M['stone'], bevel=0.004)
@@ -377,17 +385,24 @@ def build():
     stair_and_balcony(M, z0)
     # a lamp at every door (user 2026-12-16): beside the lintel, never on a corner
     F.lantern(M, 's', MY0, MX0 + 0.83, z0 + 0.38)                 # upper door on the balcony
-    F.lantern(M, 'e', MX1 - 0.1, -0.33, G + 0.46)                 # barn arch door
-    F.lantern(M, 's', NY0 + 0.1, 0.1, G + 0.46)                   # house door
 
     stall(M)
     for i, (nx, ny, cs) in enumerate(((1.6, -0.8, 'blue'), (2.0, -1.1, 'rose'), (1.55, -1.5, 'green'), (2.05, -1.8, 'cream'))):
         Hy.nest(M, nx, ny, r=0.15, eggs=(cs,), seed=20 + i, z=G, er=0.095)          # egg baskets on the forecourt
     wx, wy, wz = NX1 - 0.14, 1.65, ridge_n                                      # egg weathervane on the ridge
     F.beam((wx, wy, wz - 0.02), (wx, wy, wz + 0.3), 0.018, M['timber'])
-    F.beam((wx - 0.14, wy, wz + 0.2), (wx + 0.14, wy, wz + 0.2), 0.012, M['timber'])
     F.ellipsoid(wx, wy, wz + 0.37, 0.05, 0.05, 0.07, M['egg_teal'], egg=0.2)
-    F.ellipsoid(wx + 0.15, wy, wz + 0.2, 0.03, 0.012, 0.03, M['heart_glow'])
+    # the vane turns a little in the wind (user review 2026-12-23, pin 2): arm + heart as flip-book poses
+    # swinging +-25 degrees about the pole; pole and egg stay fixed (befestigt).
+    vposes = 8
+    for p in range(vposes):
+        if FK.ONLY is not None and p != int(FK.ONLY) % vposes:
+            continue
+        a = math.radians(25) * math.sin(math.tau * p / vposes)
+        ca, sa = math.cos(a), math.sin(a)
+        with F.anim(f'vane_{p}', 'frameCycle', pivot=(wx, wy, G), period=7.0, extra=(p, vposes)):
+            F.beam((wx - 0.14 * ca, wy - 0.14 * sa, wz + 0.2), (wx + 0.14 * ca, wy + 0.14 * sa, wz + 0.2), 0.012, M['timber'])
+            F.rbox((wx + 0.15 * ca, wy + 0.15 * sa, wz + 0.2), (0.06, 0.024, 0.06), (0, 0, a), M['heart_glow'], bevel=0)
 
     # ── the yard ────────────────────────────────────────────────────────────────────────
     gy = GATE_Y
@@ -396,9 +411,9 @@ def build():
     # fence: south edge and east edge, the gate gap at y = 0 (leaves swung back along the fence)
     g = 0.28
     fence(M, [(MX1 + 0.1, FY), (FX, FY), (FX, gy - g)], h=0.3)
-    fence(M, [(FX, gy + g), (FX, SY0 - 0.05)], h=0.3)
+    fence(M, [(FX, gy + g), (FX, SY0 + 0.03)], h=0.3)
     fence(M, [(MX0 + 0.07, FY), (MX1 + 0.1, FY)], h=0.3)
-    fence(M, [(MX0 + 0.07, FY), (MX0 + 0.07, MY0 - 0.04)], h=0.3)         # west side: only straight up to the building
+    fence(M, [(MX0 + 0.07, FY), (MX0 + 0.07, MY0 + 0.08)], h=0.3)         # west side: only straight up to the building
     for yy in (gy - g, gy + g):                         # gate posts: stout, capped, a stone foot
         F.box(FX, yy, G, 0.1, 0.1, 0.5, M['timber'], bevel=0.005)
         F.box(FX, yy, G + 0.5, 0.14, 0.14, 0.035, M['planks'], bevel=0.004)
@@ -408,7 +423,18 @@ def build():
     # dirt yard
     fountain(M, 0.5, -1.0, int(os.environ.get('BH_VARIANT', '14')))
     # woodpile under the stair, crates, barrel, trough, sacks
-    log_stack(M, -0.74, -0.72, 0.46, 3, 0.07, axis='y')            # round logs, ends to the camera, against the wall
+    # a proper firewood stack (user review 2026-12-23 pin 3, building_standard 9): split billets between end
+    # posts against the wing's east wall, under a lean-to of planks on two posts on the yard side
+    M.setdefault('log_end', plain('log_end', '#dcb47c', rough=0.9, bump=0.3, bump_scale=80, vary=0.15))
+    wx0, wy0_, wy1_, wh = MX1, -0.95, -0.49, 0.24
+    xs = wx0 + 0.085
+    billets(M, xs, (wy0_ + wy1_) / 2, wy1_ - wy0_, wh, depth=0.14, axis='y')
+    xo = wx0 + 0.2
+    for yy in (wy0_ - 0.03, wy1_ + 0.03):
+        F.beam((xo, yy, G), (xo, yy, G + wh + 0.07), 0.03, M['timber'], bevel=0.003)
+    rt = math.radians(14)
+    F.rbox(((wx0 + xo + 0.04) / 2, (wy0_ + wy1_) / 2, G + wh + 0.1), ((xo + 0.04 - wx0) / math.cos(rt), wy1_ - wy0_ + 0.14, 0.024),
+           (0, rt, 0), M['planks'], bevel=0.004)
     F.crate(M, -2.15, -1.05, 0.14, rot=0.2)
     F.crate(M, -2.15, -0.8, 0.12, rot=-0.2)
     F.barrel(M, -0.65, 0.55, r=0.075, h=0.18)

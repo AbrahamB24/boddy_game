@@ -104,7 +104,9 @@ void main() {
       final d = def(timeFactor: 3.0, constructionHours: 1); // 3600s base
       expect(d.constructionSecondsAt(1), kFirstBuildCapSeconds);
       expect(d.constructionSecondsAt(2), kSecondLevelCapSeconds);
-      expect(d.constructionSecondsAt(3), closeTo(10800, 1e-6));
+      expect(d.constructionSecondsAt(3), kThirdLevelCapSeconds);
+      expect(d.constructionSecondsAt(4), kFourthLevelCapSeconds);
+      expect(d.constructionSecondsAt(5), closeTo(97200, 1e-6));
     });
 
     test('default factor is the old 1.6', () {

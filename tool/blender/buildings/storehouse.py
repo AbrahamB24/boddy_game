@@ -31,7 +31,7 @@ ID = 'storehouse'
 W, H = 5, 5
 ENTRANCE = [('e', 1), ('n', 0), ('n', 1), ('n', 2), ('n', 3)]   # the ramp to the east edge + every back door, each over its own cell
 CHIMNEY = (-0.26, 1.6, G + 2.1)      # z set by build() from the real ridge
-HEADROOM = 1.5
+HEADROOM = 1.0                       # minimum only: the frame grows to hold the model; higher values only shipped an empty band (2026-12-25)
 # cells the monsters may walk (grid x from the west, y from the NORTH): the ramp foot at the east edge
 WALKWAY_TO = [(3, 3), (4, 3), (0, 0), (1, 0), (2, 0), (3, 0)]   # the ramp and the four back roads
 
@@ -45,7 +45,7 @@ DOOR_W, DOOR_H = 0.5, 0.5
 DECK_Z = 0.26                         # the loading deck's top
 DECK_X0, DECK_X1 = -2.45, XS[4]
 DECK_Y0 = -1.425                       # its front edge (0.85 deep: the ramp is exactly as wide)
-CRANE_POSES, CRANE_SWING = 25, 18.0   # poses of the slewing crane, half swing in degrees
+CRANE_POSES, CRANE_SWING = 1, 0.0    # the crane never turns (user review 2026-12-23): one pose, only the load goes up and down
 CRANE_PERIOD, CRANE_LIFT = 18.0, 0.2  # seconds per slew cycle, the load's travel in tiles
 RAMP_Y = (DECK_Y0 + HY0) / 2          # ramp centre line = the deck centre
 RAMP_W = HY0 - DECK_Y0                # as wide as the deck is deep
@@ -186,10 +186,10 @@ def hollow_hall(M, k, eave):
     for p in pieces:
         F.box((p[0] + p[1]) / 2, (p[2] + p[3]) / 2, p[4], p[1] - p[0], p[3] - p[2], p[5] - p[4], M['plaster'], bevel=0)
     for face, sgn, yf, zf in rooms:
-        furnish_room(M, x0, x1, xd, yf, sgn, zf)
+        furnish_room(M, x0, x1, xd, yf, sgn, zf, (k + (face == 'n')) % 3)
 
 
-def furnish_room(M, x0, x1, xd, yf, sgn, zf):
+def furnish_room(M, x0, x1, xd, yf, sgn, zf, kind=0):
     """Plank floor, ceiling beams, hanging lamps, goods along the walls: you can look in."""
     def Y(t):
         return yf + sgn * t
@@ -212,6 +212,28 @@ def furnish_room(M, x0, x1, xd, yf, sgn, zf):
         F.beam((xm, Y(t), zc - 0.05), (xm, Y(t), zc - 0.13), 0.014, M['iron'], bevel=0)
         F.ellipsoid(xm, Y(t), zc - 0.17, 0.055, 0.055, 0.065, M['room_glow'], seg=10, rings=6)
     z1 = zf + 0.014
+    if kind == 1:                                    # a grain store: sack stacks and a barrel row
+        for j in range(3):
+            for i in range(3 - j):
+                sack_at(M, xm - 0.17 + 0.02 * j, Y(0.3 + 0.2 * i + 0.1 * j), z1 + j * 0.085, 0.2 * i)
+        for i in range(4):
+            F.barrel(M, xm + 0.2, Y(0.28 + 0.18 * i), r=0.07, h=0.17, z=z1)
+        F.barrel(M, xm + 0.2, Y(0.37), r=0.06, h=0.14, z=z1 + 0.17)
+        sack_at(M, xm, Y(1.05), z1, 0.4)
+        return
+    if kind == 2:                                    # a shelf store: two walls of boards with jars and bales
+        for side in (-1, 1):
+            sx = xm + side * 0.21
+            for t in (0.22, 0.95):
+                F.box(sx, Y(t), z1, 0.035, 0.035, 0.52, M['timber'], bevel=0)
+            for lvl in range(3):
+                zz = z1 + 0.08 + lvl * 0.18
+                F.box(sx, Y(0.585), zz, 0.15, 0.76, 0.025, M['planks'], bevel=0)
+                for i in range(4):
+                    key = ('clay', 'linen', 'sack', 'planks')[(i + lvl + (side > 0)) % 4]
+                    F.box(sx, Y(0.32 + 0.18 * i), zz + 0.025, 0.09, 0.1, 0.07 + 0.02 * ((i + lvl) % 2), M[key], bevel=0.006)
+        F.barrel(M, xm, Y(1.05), r=0.075, h=0.18, z=z1)
+        return
     F.crate(M, xm - 0.13, Y(0.26), 0.17, 0.0, z=z1)              # crates right behind the door, stacked
     F.crate(M, xm - 0.13, Y(0.26), 0.15, 0.2, z=z1 + 0.17)
     F.crate(M, xm - 0.13, Y(0.26), 0.13, 0.1, z=z1 + 0.32)
@@ -456,7 +478,7 @@ def gallows(M):
     # poses turned about the post; the app plays them back and forth slowly. The load and the rope
     # are separate layers so the app can pay the rope out: its top stays fixed, the crate lowers.
     for i in range(CRANE_POSES):
-        a = math.radians(-CRANE_SWING + 2 * CRANE_SWING * i / (CRANE_POSES - 1))
+        a = math.radians(-CRANE_SWING + 2 * CRANE_SWING * i / max(1, CRANE_POSES - 1))
         ca, sa = math.cos(a), math.sin(a)
 
         def R(v, z, u=0.0):                          # a point v tiles along the boom (u across), turned by a
@@ -481,7 +503,7 @@ def gallows(M):
             F.beam(R(1.0, zb - 0.44), R(1.05, zb - 0.48), 0.026, M['iron'], bevel=0)
             zc0 = zb - 0.72                                                          # the hoisted crate on two slings
             for sg in (-1, 1):
-                F.beam(R(1.0, zb - 0.44), R(1.0, zc0 + 0.16, sg * 0.07), 0.014, M['iron'], bevel=0)
+                F.beam(R(1.0, zb - 0.44), R(1.0, zc0 + 0.08, sg * 0.085), 0.014, M['iron'], bevel=0)   # slings end ON the crate top edges
             cr = R(1.0, zc0)
             F.rbox(cr, (0.2, 0.2, 0.16), (0, 0, a), M['planks'], bevel=0.004)
             for sg in (-1, 1):

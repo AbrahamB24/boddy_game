@@ -632,4 +632,5 @@ def look20():                   # Regen: dimpled grey-blue surface, rings and sp
 LOOKS += [look11, look12, look13, look14, look15, look16, look17, look18, look19, look20]
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -36,6 +36,7 @@ class NewItems extends ChangeNotifier {
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      _seenEggs.addAll(prefs.getStringList(_eggKey) ?? const []);
       final raw = prefs.getString(_prefsKey);
       if (raw != null) {
         final decoded = (jsonDecode(raw) as Map).cast<String, dynamic>();
@@ -76,13 +77,40 @@ class NewItems extends ChangeNotifier {
   /// as it stays open.
   Map<String, int> snapshot() => Map.of(_counts);
 
-  /// Clears the live counts. Called once, when the Bag screen opens — this
-  /// is what makes "Wenn ich einmal den entsprechenden Reiter geöffnet
-  /// habe... soll der Counter verschwinden" true.
-  void markSeen() {
-    if (_counts.isEmpty) return;
-    _counts.clear();
+  /// Clears the live counts of [ids]. Called for a Bag drawer when it is
+  /// opened (user 2026-12-26): a drawer you never looked into keeps its news
+  /// for the next visit.
+  void markSeen(Iterable<String> ids) {
+    var changed = false;
+    for (final id in ids.toList()) {
+      if (_counts.remove(id) != null) changed = true;
+    }
+    if (!changed) return;
     _persist();
     notifyListeners();
+  }
+
+  // ── Eggs ──────────────────────────────────────────────────
+  // Eggs are breeding jobs, not bag counts, so what is new among them is told
+  // by the ids already looked at.
+  static const _eggKey = 'seen_eggs.v1';
+  final Set<String> _seenEggs = {};
+
+  bool isNewEgg(String jobId) => _loaded && !_seenEggs.contains(jobId);
+
+  /// The eggs drawer was opened with these eggs in it.
+  Future<void> markEggsSeen(Iterable<String> jobIds) async {
+    final ids = jobIds.toSet();
+    if (!_loaded || ids.every(_seenEggs.contains)) return;
+    // Hatched eggs drop out, so the list never grows past the bag.
+    _seenEggs
+      ..clear()
+      ..addAll(ids);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_eggKey, _seenEggs.toList());
+    } catch (_) {
+      // Non-fatal, as in [_persist].
+    }
   }
 }

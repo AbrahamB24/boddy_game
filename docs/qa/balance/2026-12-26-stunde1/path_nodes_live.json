@@ -1,0 +1,808 @@
+[
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_30",
+  "is_boss": false,
+  "name": "Battle 30",
+  "node_order": 30,
+  "rewards": {
+   "buildings": [
+    "workshop"
+   ],
+   "items": {
+    "pack_clay_10": 1,
+    "pack_stone_100": 1,
+    "pack_wood_100": 1
+   }
+  }
+ },
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_31",
+  "is_boss": false,
+  "name": "Battle 31",
+  "node_order": 31,
+  "rewards": {
+   "expansions": 1,
+   "items": {
+    "pack_clay_10": 1,
+    "pack_stone_100": 1,
+    "pack_wood_100": 2
+   }
+  }
+ },
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_32",
+  "is_boss": false,
+  "name": "Battle 32",
+  "node_order": 32,
+  "rewards": {
+   "items": {
+    "pack_clay_10": 2,
+    "pack_stone_100": 1,
+    "pack_wood_100": 2
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 11,
+    "speciesId": "monolith"
+   },
+   {
+    "level": 11,
+    "speciesId": "umbros"
+   },
+   {
+    "level": 10,
+    "speciesId": "permafrost"
+   }
+  ],
+  "id": "node_18",
+  "is_boss": false,
+  "name": "Battle 18",
+  "node_order": 18,
+  "rewards": {
+   "buildings": [],
+   "items": {
+    "pack_stone_100": 1,
+    "pack_wood_100": 2
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 1,
+    "speciesId": "umbros"
+   }
+  ],
+  "id": "node_1",
+  "is_boss": false,
+  "name": "Battle 1",
+  "node_order": 1,
+  "rewards": {
+   "buildings": [
+    "healing_hut"
+   ],
+   "huntOptions": 5
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 11,
+    "speciesId": "prismalynx"
+   },
+   {
+    "level": 10,
+    "speciesId": "nightblade"
+   }
+  ],
+  "id": "node_11",
+  "is_boss": false,
+  "name": "Battle 11",
+  "node_order": 11,
+  "rewards": {
+   "items": {
+    "catch_lure": 1,
+    "pack_stone_10": 7,
+    "pack_wood_100": 1
+   }
+  }
+ },
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_21",
+  "is_boss": false,
+  "name": "Battle 21",
+  "node_order": 21,
+  "rewards": {
+   "buildings": [
+    "clay_camp_e2"
+   ],
+   "items": {
+    "pack_stone_10": 2,
+    "pack_wood_10": 3
+   }
+  }
+ },
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_22",
+  "is_boss": false,
+  "name": "Battle 22",
+  "node_order": 22,
+  "rewards": {
+   "buildings": [
+    "refinery_e2"
+   ],
+   "items": {
+    "pack_stone_10": 3,
+    "pack_wood_10": 4
+   }
+  }
+ },
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_23",
+  "is_boss": false,
+  "name": "Battle 23",
+  "node_order": 23,
+  "rewards": {
+   "expansions": 1,
+   "items": {
+    "pack_stone_10": 4,
+    "pack_wood_10": 5
+   }
+  }
+ },
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_24",
+  "is_boss": false,
+  "name": "Battle 24",
+  "node_order": 24,
+  "rewards": {
+   "buildings": [
+    "pen_a_e2"
+   ],
+   "items": {
+    "pack_meat_10": 2,
+    "pack_stone_10": 5,
+    "pack_wood_10": 7
+   }
+  }
+ },
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_25",
+  "is_boss": false,
+  "name": "Battle 25",
+  "node_order": 25,
+  "rewards": {
+   "items": {
+    "pack_stone_10": 6,
+    "pack_wood_10": 8
+   }
+  }
+ },
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_26",
+  "is_boss": false,
+  "name": "Battle 26",
+  "node_order": 26,
+  "rewards": {
+   "buildings": [
+    "clay_works_e2"
+   ],
+   "items": {
+    "pack_clay_10": 1,
+    "pack_stone_10": 7,
+    "pack_wood_10": 9
+   }
+  }
+ },
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_27",
+  "is_boss": false,
+  "name": "Battle 27",
+  "node_order": 27,
+  "rewards": {
+   "expansions": 1,
+   "items": {
+    "pack_clay_10": 1,
+    "pack_stone_10": 7,
+    "pack_wood_100": 1
+   }
+  }
+ },
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_28",
+  "is_boss": false,
+  "name": "Battle 28",
+  "node_order": 28,
+  "rewards": {
+   "buildings": [
+    "pen_b_e2"
+   ],
+   "items": {
+    "pack_clay_10": 1,
+    "pack_stone_10": 8,
+    "pack_wood_100": 1
+   }
+  }
+ },
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_29",
+  "is_boss": false,
+  "name": "Battle 29",
+  "node_order": 29,
+  "rewards": {
+   "items": {
+    "pack_clay_10": 1,
+    "pack_meat_10": 2,
+    "pack_stone_10": 9,
+    "pack_wood_100": 1
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 5,
+    "speciesId": "sparkit"
+   }
+  ],
+  "id": "node_4",
+  "is_boss": false,
+  "name": "Battle 4",
+  "node_order": 4,
+  "rewards": {
+   "buildings": [
+    "builder_camp"
+   ],
+   "expansions": 1,
+   "items": {
+    "minor_potion": 2
+   }
+  }
+ },
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_33",
+  "is_boss": false,
+  "name": "Battle 33",
+  "node_order": 33,
+  "rewards": {
+   "items": {
+    "pack_clay_10": 2,
+    "pack_stone_100": 1,
+    "pack_wood_100": 2
+   }
+  }
+ },
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_34",
+  "is_boss": false,
+  "name": "Battle 34",
+  "node_order": 34,
+  "rewards": {
+   "items": {
+    "pack_clay_10": 2,
+    "pack_meat_10": 2,
+    "pack_stone_100": 1,
+    "pack_wood_100": 2
+   }
+  }
+ },
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_35",
+  "is_boss": false,
+  "name": "Battle 35",
+  "node_order": 35,
+  "rewards": {
+   "expansions": 1,
+   "items": {
+    "pack_clay_10": 2,
+    "pack_stone_100": 1,
+    "pack_wood_100": 2
+   }
+  }
+ },
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_36",
+  "is_boss": false,
+  "name": "Battle 36",
+  "node_order": 36,
+  "rewards": {
+   "buildings": [
+    "training_grounds"
+   ],
+   "items": {
+    "pack_clay_10": 2,
+    "pack_stone_100": 2,
+    "pack_wood_100": 2
+   }
+  }
+ },
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_37",
+  "is_boss": false,
+  "name": "Battle 37",
+  "node_order": 37,
+  "rewards": {
+   "items": {
+    "pack_clay_10": 2,
+    "pack_stone_100": 2,
+    "pack_wood_100": 2
+   }
+  }
+ },
+ {
+  "area_id": null,
+  "enemies": [],
+  "id": "node_38",
+  "is_boss": true,
+  "name": "Boss 38",
+  "node_order": 38,
+  "rewards": {
+   "expansions": 1,
+   "items": {
+    "pack_clay_10": 5,
+    "pack_frame_10": 6,
+    "pack_gold_100": 1,
+    "pack_meat_50": 1,
+    "pack_stone_100": 4,
+    "pack_wood_500": 1
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 4,
+    "speciesId": "sparkit"
+   }
+  ],
+  "id": "node_3",
+  "is_boss": false,
+  "name": "Battle 3",
+  "node_order": 3,
+  "rewards": {
+   "buildings": [
+    "small_house",
+    "building_plot"
+   ],
+   "expansions": 1,
+   "items": {
+    "catch_lure": 1
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 6,
+    "speciesId": "cragmole"
+   },
+   {
+    "level": 5,
+    "speciesId": "shadowmouse"
+   }
+  ],
+  "id": "node_5",
+  "is_boss": false,
+  "name": "Battle 5",
+  "node_order": 5,
+  "rewards": {
+   "buildings": [
+    "gold_vault",
+    "storehouse"
+   ],
+   "items": {
+    "pack_fish_10": 1,
+    "pack_stone_10": 3,
+    "pack_wood_10": 5
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 10,
+    "speciesId": "cinderhawk"
+   },
+   {
+    "level": 9,
+    "speciesId": "mossgator"
+   }
+  ],
+  "id": "node_10",
+  "is_boss": false,
+  "name": "Battle 10",
+  "node_order": 10,
+  "rewards": {
+   "expansions": 1,
+   "items": {
+    "pack_fish_10": 1,
+    "pack_stone_10": 7,
+    "pack_wood_10": 9,
+    "potion": 1
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 13,
+    "speciesId": "cragmole"
+   },
+   {
+    "level": 12,
+    "speciesId": "nightblade"
+   }
+  ],
+  "id": "node_13",
+  "is_boss": false,
+  "name": "Battle 13",
+  "node_order": 13,
+  "rewards": {
+   "expansions": 1,
+   "items": {
+    "catch_lure": 1,
+    "pack_stone_10": 9,
+    "pack_wood_100": 1,
+    "revive_charm": 1
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 2,
+    "speciesId": "droplet"
+   }
+  ],
+  "id": "node_2",
+  "is_boss": false,
+  "name": "Battle 2",
+  "node_order": 2,
+  "rewards": {
+   "buildings": [
+    "small_wood_camp",
+    "fish_shop",
+    "small_quarry",
+    "scout_post"
+   ]
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 10,
+    "speciesId": "prismalynx"
+   },
+   {
+    "level": 9,
+    "speciesId": "umbros"
+   }
+  ],
+  "id": "node_8",
+  "is_boss": false,
+  "name": "Battle 8",
+  "node_order": 8,
+  "rewards": {
+   "buildings": [
+    "scout_post"
+   ],
+   "items": {
+    "pack_stone_10": 5,
+    "pack_wood_10": 8
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 11,
+    "speciesId": "blazeling"
+   },
+   {
+    "level": 10,
+    "speciesId": "sprout"
+   }
+  ],
+  "id": "node_9",
+  "is_boss": false,
+  "name": "Battle 9",
+  "node_order": 9,
+  "rewards": {
+   "buildings": [
+    "large_house",
+    "hatchery",
+    "breeding_hut"
+   ],
+   "items": {
+    "pack_stone_10": 6,
+    "pack_wood_10": 9
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 13,
+    "speciesId": "voltglider"
+   },
+   {
+    "level": 12,
+    "speciesId": "glacielle"
+   }
+  ],
+  "id": "node_12",
+  "is_boss": false,
+  "name": "Battle 12",
+  "node_order": 12,
+  "rewards": {
+   "items": {
+    "pack_stone_10": 8,
+    "pack_wood_100": 1
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 12,
+    "speciesId": "glimmergnaw"
+   },
+   {
+    "level": 11,
+    "speciesId": "umbros"
+   }
+  ],
+  "id": "node_14",
+  "is_boss": false,
+  "name": "Battle 14",
+  "node_order": 14,
+  "rewards": {
+   "buildings": [],
+   "items": {
+    "pack_stone_10": 9,
+    "pack_wood_100": 1
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 13,
+    "speciesId": "cinderhawk"
+   },
+   {
+    "level": 12,
+    "speciesId": "mossgator"
+   }
+  ],
+  "id": "node_15",
+  "is_boss": false,
+  "name": "Battle 15",
+  "node_order": 15,
+  "rewards": {
+   "expansions": 1,
+   "items": {
+    "pack_fish_10": 1,
+    "pack_stone_10": 9,
+    "pack_wood_100": 1
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 11,
+    "speciesId": "thunderwake"
+   },
+   {
+    "level": 11,
+    "speciesId": "permafrost"
+   },
+   {
+    "level": 10,
+    "speciesId": "cragmole"
+   }
+  ],
+  "id": "node_17",
+  "is_boss": false,
+  "name": "Battle 17",
+  "node_order": 17,
+  "rewards": {
+   "items": {
+    "pack_stone_100": 1,
+    "pack_wood_100": 2
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 9,
+    "speciesId": "glimmergnaw"
+   },
+   {
+    "level": 8,
+    "speciesId": "umbros"
+   }
+  ],
+  "id": "node_7",
+  "is_boss": false,
+  "name": "Battle 7",
+  "node_order": 7,
+  "rewards": {
+   "buildings": [],
+   "items": {
+    "catch_lure": 1,
+    "pack_stone_10": 5,
+    "pack_wood_10": 7
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 9,
+    "speciesId": "emberkit"
+   },
+   {
+    "level": 8,
+    "speciesId": "mossgator"
+   }
+  ],
+  "id": "node_6",
+  "is_boss": false,
+  "name": "Battle 6",
+  "node_order": 6,
+  "rewards": {
+   "buildings": [],
+   "expansions": 1,
+   "items": {
+    "pack_stone_10": 4,
+    "pack_wood_10": 6
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 12,
+    "speciesId": "cragmole"
+   },
+   {
+    "level": 12,
+    "speciesId": "nightblade"
+   },
+   {
+    "level": 11,
+    "speciesId": "glacielle"
+   }
+  ],
+  "id": "node_16",
+  "is_boss": false,
+  "name": "Battle 16",
+  "node_order": 16,
+  "rewards": {
+   "expansions": 1,
+   "items": {
+    "catch_lure": 1,
+    "minor_potion": 2,
+    "pack_stone_100": 1,
+    "pack_wood_100": 2
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 11,
+    "speciesId": "cinderhawk"
+   },
+   {
+    "level": 11,
+    "speciesId": "tidelord"
+   },
+   {
+    "level": 10,
+    "speciesId": "mossgator"
+   }
+  ],
+  "id": "node_19",
+  "is_boss": false,
+  "name": "Battle 19",
+  "node_order": 19,
+  "rewards": {
+   "buildings": [],
+   "expansions": 1,
+   "items": {
+    "pack_stone_100": 1,
+    "pack_wood_100": 2,
+    "potion": 2,
+    "revive_charm": 1
+   }
+  }
+ },
+ {
+  "area_id": "verdant_hollow",
+  "enemies": [
+   {
+    "level": 15,
+    "speciesId": "solarion"
+   },
+   {
+    "level": 12,
+    "speciesId": "vineguard"
+   }
+  ],
+  "id": "node_20",
+  "is_boss": true,
+  "name": "Battle 20",
+  "node_order": 20,
+  "rewards": {
+   "buildings": [
+    "training_grounds"
+   ],
+   "expansions": 2,
+   "items": {
+    "pack_gold_50": 1,
+    "pack_stone_10": 1,
+    "pack_wood_10": 1
+   }
+  }
+ }
+]

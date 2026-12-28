@@ -74,6 +74,19 @@ int creatureHealRegion(CreatureInstance c) => c.species?.tier ?? 1;
 /// retreat.
 double get kHealKoMultiplier => kHealBalance.koMultiplier;
 
+/// Young monsters mend much faster and cheaper (first-hour pass 2026-12-26,
+/// docs/balancing.md): at the full rate an epic starter needed an hour and 25
+/// fish after two fights, so the opening ended at the Hospital door. The factor
+/// grows with the square of the level and reaches the full price at
+/// [kHealFullPriceLevel]; time and goods scale together.
+const int kHealFullPriceLevel = 20;
+const double kHealEarlyFloor = 0.06;
+
+double healLevelFactor(int level) {
+  final t = level / kHealFullPriceLevel;
+  return (t * t).clamp(kHealEarlyFloor, 1.0);
+}
+
 /// Total goods a single creature's heal costs, before being split across its
 /// era's goods. 0 for a creature at full health.
 double healGoodsFor(CreatureInstance c) {
@@ -83,7 +96,9 @@ double healGoodsFor(CreatureInstance c) {
   final missing = c.maxHp - c.hp;
   if (missing <= 0) return 0;
   final base =
-      missing * healGoodsPerHp(c.species?.rarity ?? CreatureRarity.common);
+      missing *
+      healGoodsPerHp(c.species?.rarity ?? CreatureRarity.common) *
+      healLevelFactor(c.level);
   return c.isKo ? base * kHealKoMultiplier : base;
 }
 
@@ -187,7 +202,9 @@ Duration healDuration(CreatureInstance c) {
   final missing = c.maxHp - c.hp;
   if (missing <= 0) return Duration.zero;
   final base =
-      missing * healSecondsPerHp(c.species?.rarity ?? CreatureRarity.common);
+      missing *
+      healSecondsPerHp(c.species?.rarity ?? CreatureRarity.common) *
+      healLevelFactor(c.level);
   final seconds = c.isKo ? base * kHealKoMultiplier : base;
   return Duration(seconds: seconds.round());
 }

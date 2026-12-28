@@ -16,6 +16,7 @@ import math
 import fw_kit as F
 import civic_kit as C
 import era1_common as E
+import flag_fountain_kit as FK
 from buildings import gold_wagon as WAGON
 
 G = F.G
@@ -212,7 +213,7 @@ def hall():
     bx(x1, x1 + 0.03, y0, y1, zs, zs + 0.06, 'stone_lt')
     bx(x0 - 0.03, x0, y0, y1, zs, zs + 0.06, 'stone_lt')
     # roof
-    zr = F.gable_roof(M, xm, (y0 + y1) / 2, G + EAVE, y1 - y0, x1 - x0, 'y', M['roof_br'], oh=0.08, oe=0.0, pitch=PITCH)
+    zr = F.gable_roof(M, xm, (y0 + y1) / 2 - 0.03, G + EAVE, y1 - y0 - 0.06, x1 - x0, 'y', M['roof_br'], oh=0.08, oe=0.0, pitch=PITCH)
     for face, fixed in (('s', y0), ('n', y1)):
         F.gable_fill(M, face, fixed, x0, x1, G + EAVE, pitch=PITCH, depth=0.07, mat='stone')
         # the stone coping along the rake
@@ -387,17 +388,15 @@ def gate_sign(x, y, z):
 
 def banner(face, fixed, a, z, tag):
     """A purple banner with the big coin hung on a tower wall."""
-    with F.anim('banner_' + tag, 'sway', pivot=(a, fixed, z + 0.27) if face in 'sn' else (fixed, a, z + 0.27), amp=0.07, period=3.4):
-        sg = -1 if face == 's' else 1
-        if face in 'sn':
-            F.rbox((a, fixed + sg * 0.03, z), (0.3, 0.02, 0.5), (0, 0, 0), M['banner'], bevel=0.002)
-            F.beam((a - 0.17, fixed + sg * 0.035, z + 0.26), (a + 0.17, fixed + sg * 0.035, z + 0.26), 0.02, M['timber'])
-            coin_emblem(face, fixed + sg * 0.04, a, z, 0.115)
-        else:
-            sx = 1 if face == 'e' else -1
-            F.rbox((fixed + sx * 0.03, a, z), (0.02, 0.3, 0.5), (0, 0, 0), M['banner'], bevel=0.002)
-            F.beam((fixed + sx * 0.035, a - 0.17, z + 0.26), (fixed + sx * 0.035, a + 0.17, z + 0.26), 0.02, M['timber'])
-            coin_emblem(face, fixed + sx * 0.04, a, z, 0.115)
+    sg = -1 if face == "s" else 1
+    zt = z + 0.25
+    if face in "sn":
+        F.beam((a - 0.17, fixed + sg * 0.035, zt), (a + 0.17, fixed + sg * 0.035, zt), 0.02, M["timber"])
+        FK.wave_hang(M, "banner_" + tag, face, fixed, a, zt, 0.3, 0.5, deco=lambda d: coin_emblem(face, fixed + sg * (d + 0.012), a, z, 0.115))
+    else:
+        sx = 1 if face == "e" else -1
+        F.beam((fixed + sx * 0.035, a - 0.17, zt), (fixed + sx * 0.035, a + 0.17, zt), 0.02, M["timber"])
+        FK.wave_hang(M, "banner_" + tag, face, fixed, a, zt, 0.3, 0.5, deco=lambda d: coin_emblem(face, fixed + sx * (d + 0.012), a, z, 0.115))
 
 
 def gold_stack(x, y, k=1.0):
@@ -476,16 +475,39 @@ def flag(x, y, z0):
     F.beam((x, y, z0), (x, y, z0 + 0.85), 0.028, M['timber'], bevel=0.002)
     F.ellipsoid(x, y, z0 + 0.88, 0.026, 0.026, 0.026, M['gold2'], seg=8, rings=6)
     zt = z0 + 0.8
-    with F.anim('flag_keep', 'sway', pivot=(x, y, zt), amp=0.3, period=2.4):
-        F.beam((x, y, zt), (x + 0.1, y, zt), 0.016, M['timber'], bevel=0)
-        F.rbox((x + 0.2, y, zt - 0.12), (0.34, 0.014, 0.22), (0, 0, 0), M['banner'], bevel=0.002)
-        for dz in (-0.2, -0.05):
-            F.rbox((x + 0.43, y, zt + dz + 0.01), (0.14, 0.014, 0.075), (0, 0, 0), M['banner'], bevel=0.002)
-        coin_emblem('s', y - 0.006, x + 0.2, zt - 0.125, 0.075)
-        coin_emblem('n', y + 0.006, x + 0.2, zt - 0.125, 0.075)
+    F.beam((x, y, zt), (x + 0.1, y, zt), 0.016, M["timber"], bevel=0)
+    FK.wave_flag(M, "flag_keep", x + 0.08, y, zt, L=0.40, h=0.26)
 
 
 # ── build ────────────────────────────────────────────────────────────────────────────────
+def walk_stair():
+    """A small stone stair up to the south wall walk (user review 2026-12-23, gold_vault_r1: "kleine Treppe als
+    Aufgang"): along the inside of the walk, a landing at deck height against the walk, five solid steps down
+    to the east, a stone balustrade on the open (court) side ending in newels at both ends."""
+    y0, y1 = -1.74, -1.56                                  # against the deck's inner edge (deck y -1.96..-1.74)
+    xl0, xl1 = 0.78, 0.88                                  # the landing, flush with the deck top (0.48)
+    top = 0.48
+    bx(xl0, xl1, y0, y1, 0.0, top, 'stone')
+    bx(xl0 - 0.006, xl1, y0, y1 + 0.006, top - 0.025, top, 'stone_lt', bevel=0.004)
+    n, tread = 5, 0.1
+    rise = top / (n + 1)
+    for j in range(n):
+        xa = xl1 + j * tread
+        zt = top - (j + 1) * rise
+        bx(xa, xa + tread, y0, y1, 0.0, zt, 'stone')
+        bx(xa - 0.006, xa + tread + 0.006, y0, y1 + 0.006, zt - 0.025, zt, 'stone_lt', bevel=0.004)
+    xf = xl1 + n * tread                                   # 1.38, the foot
+    yb = y1 - 0.03
+    zl = lambda x: top if x <= xl1 else top - (x - xl1) / (xf - xl1) * (top - rise)
+    for x in (xl1 + 0.12, xl1 + 0.24, xl1 + 0.36):
+        F.box(x, yb, G + zl(x) - 0.015, 0.032, 0.032, 0.22, M['stone_lt'], bevel=0.004)
+    F.beam((xl0 + 0.035, yb, G + top + 0.2), (xl1, yb, G + top + 0.2), 0.05, M['stone_lt'], bevel=0.005)
+    F.beam((xl1, yb, G + top + 0.2), (xf - 0.035, yb, G + zl(xf - 0.035) + 0.2), 0.05, M['stone_lt'], bevel=0.005)
+    for (nx, nz) in ((xl0 + 0.035, top), (xl1, top), (xf - 0.035, zl(xf - 0.035))):
+        F.box(nx, yb, G + nz - 0.01, 0.07, 0.07, 0.24, M['stone_lt'], bevel=0.006)
+        F.box(nx, yb, G + nz + 0.23, 0.09, 0.09, 0.035, M['stone'], bevel=0.005)
+
+
 def build():
     global M
     M = C.vivid(F.base_materials())
@@ -546,7 +568,7 @@ def build():
 
     # the court
     WAGON.place(M, g(-0.35), g(-1.15))                 # the gold transport stands in the middle of the forecourt
-    chest_open(0.8, -1.5, 1.8)
+    chest_open(0.52, -1.42, 1.8)                       # moved west: the wall-walk stair stands at x 0.78..1.38
     chest(-1.45, -1.1, 1.7, 0.2)
     chest(1.35, -0.85, 1.5, 0.35)
     chest(1.3, -1.12, 1.3, -0.2)
@@ -572,6 +594,7 @@ def build():
     deck(1.44, 1.66, -1.84, -0.72, 'e')
     deck(1.44, 1.66, 0.72, 1.48, 'e')
     deck(0.6, 1.38, 1.68, 1.9, 'n')
+    walk_stair()
     # doors into the towers: one on the court side at ground level, one from each wall walk (z = deck)
     arch_door('n', g(-1.54), g(-1.3), 0.02, 0.2, 0.38)        # SW tower, court
     arch_door('n', g(-1.54), g(-1.52), 0.46, 0.18, 0.34)      # SW tower, from the west walk

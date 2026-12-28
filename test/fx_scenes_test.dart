@@ -89,6 +89,9 @@ void main() {
         CreatureStat.defense: 2,
         CreatureStat.speed: 2,
       },
+      stats: {CreatureStat.hp: 150, CreatureStat.attack: 41},
+      powerBefore: 438,
+      powerAfter: 461,
     );
     await _play(
       t,

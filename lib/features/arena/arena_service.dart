@@ -49,6 +49,40 @@ int arenaLeagueIndex(int rating) {
   return 0;
 }
 
+/// Rating points per wanderer level above the attacker's own (balancing §15,
+/// 2026-12-25). Without it a wanderer stood at the attacker's level whatever
+/// the rating, and a six-monster team beat four of them 91–97 % of the time:
+/// +86 rating a day from bots alone, Diamond in under four days without ever
+/// meeting a player. With the rise the bots stop paying around the rating
+/// where they win half of the fights (Bronze–Silver, measured) — the
+/// leagues above take real defences.
+const int kArenaWandererRatingPerLevel = 40;
+
+/// The level of a wanderer for an attacker whose best monsters stand at
+/// [baseLevel], at [rating]: one level more per [kArenaWandererRatingPerLevel]
+/// above 1000, one less below (at most 4 under, 12 over).
+int arenaWandererLevel(int baseLevel, int rating) {
+  final off = ((rating - 1000) / kArenaWandererRatingPerLevel).round().clamp(
+    -4,
+    12,
+  );
+  return math.max(1, baseLevel + off);
+}
+
+/// How many monsters a wanderer fields: as many as the attacker can bring
+/// (at most [kArenaTeamSize]). A fixed four was 3-vs-4 for a small collection
+/// (30 % win at equal level) and 6-vs-4 for a full one (97 %).
+int arenaWandererSize(int collectionSize) =>
+    collectionSize.clamp(1, kArenaTeamSize);
+
+/// The attacker's reference level: the mean of the [size] highest levels in
+/// [levels] (1 for an empty collection).
+int arenaBaseLevel(List<int> levels, int size) {
+  if (levels.isEmpty) return 1;
+  final top = ([...levels]..sort((a, b) => b.compareTo(a))).take(size);
+  return (top.fold<int>(0, (s, l) => s + l) / top.length).round();
+}
+
 /// What a win would add and a loss would cost at these two ratings — the same
 /// Elo step as `arena_begin` (K 24, at least 3), so the page can promise it.
 ({int win, int loss}) arenaStakes(int mine, int theirs) {
@@ -125,6 +159,9 @@ class ArenaOpponent {
   final int seed;
   final int level;
 
+  /// How many monsters a wanderer fields (see [arenaWandererSize]).
+  final int size;
+
   const ArenaOpponent({
     required this.userId,
     required this.name,
@@ -133,6 +170,7 @@ class ArenaOpponent {
     required this.snapshot,
     required this.seed,
     required this.level,
+    this.size = 4,
   });
 
   bool get isWanderer => userId == null;
@@ -152,25 +190,63 @@ class ArenaOpponent {
         if (s.rarity != CreatureRarity.legendary) s,
     ]..sort((a, b) => a.id.compareTo(b.id));
     if (pool.isEmpty) return const [];
-    final out = <Combatant>[];
+    // Built exactly like a player's defence (balance run 2026-12-25): a
+    // collection monster with genes, the stat bumps of every evolution it has
+    // passed and its starting kit, frozen through [ArenaService.snapshotDefense].
+    // It used to be a wild (Combatant.fromSpecies) with the wild handicap
+    // taken off — but a wild also has no evolution bumps, so from the first
+    // evolution on a wanderer was weaker than the same monster in a
+    // collection (6v6 at equal level Lv 10: 80 % for the attacker, against
+    // 54 % for a real defence).
+    final mons = <CreatureInstance>[];
     final used = <String>{};
     var guard = 0;
-    while (out.length < 4 && guard++ < 40) {
+    while (mons.length < size && guard++ < 60) {
       final s = pool[rng.nextInt(pool.length)];
       if (!used.add(s.id)) continue;
-      out.add(
-        Combatant.fromSpecies(
+      mons.add(
+        wandererMonster(
           s,
-          level: math.max(1, level + rng.nextInt(3) - 1),
-          id: 'wanderer_${out.length}',
-          rng: rng,
-          // The wild handicap does not belong on a trained rival.
-          statScale: 1.0 / kWildStatMult,
+          math.max(1, level + rng.nextInt(3) - 1),
+          rng,
+          id: 'wanderer_${mons.length}',
         ),
       );
     }
-    return out;
+    return [
+      for (final j in ArenaService.snapshotDefense(mons))
+        combatantFromSnapshot(j, isPlayerSide: false),
+    ];
   }
+}
+
+/// A generated collection monster for a wanderer: rolled genes, the stat
+/// bumps of every evolution passed by [level], and the starting kit.
+CreatureInstance wandererMonster(
+  SpeciesDef s,
+  int level,
+  math.Random rng, {
+  required String id,
+}) {
+  final stage = level >= s.evoLevel2 ? 2 : (level >= s.evoLevel1 ? 1 : 0);
+  final c = CreatureInstance(
+    id: id,
+    userId: '',
+    speciesId: s.id,
+    gender: rng.nextBool() ? CreatureGender.male : CreatureGender.female,
+    level: level,
+    stage: stage,
+    statBase: CreatureInstance.rollBaseGenes(s, rng),
+    statSlope: CreatureInstance.rollSlopeGenes(s, rng),
+  );
+  for (var k = 0; k < stage; k++) {
+    for (final stat in CreatureStat.values) {
+      c.statBase[stat] =
+          (c.statBase[stat] ?? 0) + s.statCurve(stat).evolutionBonus(k);
+    }
+  }
+  c.backfillAbilities();
+  return c;
 }
 
 class ArenaLogEntry {
@@ -322,15 +398,13 @@ class ArenaService {
     } catch (e) {
       debugPrint('[Arena] opponents failed: $e');
     }
-    // A wanderer is as strong as my best monsters, so the stand-in fight is a
-    // fair one; the seed is the day and the slot, so the list holds still
-    // while the page is open and changes tomorrow.
-    final mine = [...CreaturesController().creatures]
-      ..sort((a, b) => b.level.compareTo(a.level));
-    final top = mine.take(3).toList();
-    final level = top.isEmpty
-        ? 1
-        : (top.fold<int>(0, (s, c) => s + c.level) / top.length).round();
+    // A wanderer fields as many monsters as I can bring, at the level of my
+    // best ones plus the rise for my rating (see [arenaWandererLevel]); the
+    // seed is the day and the slot, so the list holds still while the page
+    // is open and changes tomorrow.
+    final levels = [for (final c in CreaturesController().creatures) c.level];
+    final size = arenaWandererSize(levels.length);
+    final level = arenaWandererLevel(arenaBaseLevel(levels, size), myRating);
     final day = DateTime.now().difference(DateTime(2026)).inDays;
     var slot = 0;
     while (out.length < 3) {
@@ -338,11 +412,15 @@ class ArenaService {
         ArenaOpponent(
           userId: null,
           name: const ['Wanderer', 'Drifter', 'Rover'][slot % 3],
-          rating: myRating + const [-30, 0, 30][slot % 3],
+          // arena_begin books a wanderer at MY rating (p_defender null ->
+          // rd = ra), so the list must show that too; a ±30 here promised
+          // stakes the server never paid.
+          rating: myRating,
           power: 0,
           snapshot: null,
           seed: day * 31 + slot * 7 + _myId.hashCode,
           level: level,
+          size: size,
         ),
       );
       slot++;

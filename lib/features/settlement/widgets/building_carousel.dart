@@ -633,6 +633,23 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
         return r != 0 ? r : a.key.compareTo(b.key);
       });
     buckets[BuildingCategory.civic] = [for (final e in ranked) e.value];
+    // What can no longer be built moves to the back (user 2026-12-26); the
+    // order among the rest stays.
+    final stock = ctrl.resources?.asMap ?? const <String, double>{};
+    for (final cat in BuildingCategory.values) {
+      final list = buckets[cat]!;
+      final atMax = {
+        for (final d in list)
+          if (BuildStatus.of(ctrl, d, stock).atMax) d.id,
+      };
+      if (atMax.isEmpty) continue;
+      buckets[cat] = [
+        for (final d in list)
+          if (!atMax.contains(d.id)) d,
+        for (final d in list)
+          if (atMax.contains(d.id)) d,
+      ];
+    }
     return [
       for (final cat in BuildingCategory.values)
         if (buckets[cat]!.isNotEmpty) (cat: cat, defs: buckets[cat]!),

@@ -1,0 +1,7 @@
+sim_tag,aktion,uebersprungene_min,methode,gold_kosten,kommentar
+0,Login Wegwerf-Account (Stand 27 Tage alt),0,-,0,Welcome back +244 Gold (Kappe 400)
+0,Arena: Verteidigung gesetzt (1 Tidelord Lv 6),0,-,0,live ok
+0,Arena: Angriff Wanderer Lv 6 (Snowmote Lv 7),0,-,0,Niederlage mit 39 HP Start-HP; 1000 -> 988; Rang #3 hinter Nie-Kaempfern
+0,Arena: Angriff mit K.O.-Team,0,-,0,von der Vorbereitung blockiert (ok)
+0,Reset progress (RESET),0,-,0,Tutorial neu
+0,Tutorial Kampf 1 mit Tidelord,0,-,0,Gegner eroeffnet (echte Speed), Guard bei 1 AP beleuchtet = Softlock (Build 20:07; Fix von balance-tester 21:05 im Baum)

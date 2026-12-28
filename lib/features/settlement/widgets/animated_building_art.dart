@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../data/building_model.dart';
 import 'ambient_gate.dart';
+import 'flag_emblem.dart';
 import 'day_night.dart';
 import 'building_icon.dart';
 import 'building_life.dart';
@@ -272,6 +273,40 @@ class _AnimPainter extends CustomPainter {
     _halo.clear();
   }
 
+  /// The flag's plate: the baked white plate gives the SHAPE (it waves with the cloth) and the
+  /// shading; the picture is the player's crest or portrait, cut to that shape. Without a
+  /// picture the plate stays plain gold.
+  static final Paint _embMul = Paint()
+    ..blendMode = BlendMode.modulate
+    ..filterQuality = FilterQuality.medium;
+  static final Paint _embIn = Paint()
+    ..blendMode = BlendMode.srcIn
+    ..filterQuality = FilterQuality.medium;
+  static final Paint _embGold = Paint()
+    ..filterQuality = FilterQuality.medium
+    ..colorFilter = const ColorFilter.mode(Color(0xFFD9A233), BlendMode.modulate);
+
+  void _paintEmblem(Canvas canvas, ui.Image a, Rect src, Rect dst, double alpha) {
+    final pic = FlagEmblem.instance.image.value;
+    if (pic == null) {
+      canvas.drawImageRect(a, src, dst, _embGold);
+      return;
+    }
+    canvas.saveLayer(
+      dst.inflate(2),
+      Paint()..color = Color.fromRGBO(255, 255, 255, alpha),
+    );
+    canvas.drawImageRect(a, src, dst, _img);
+    canvas.drawImageRect(
+      pic,
+      Rect.fromLTWH(0, 0, pic.width.toDouble(), pic.height.toDouble()),
+      dst,
+      _embIn,
+    );
+    canvas.drawImageRect(a, src, dst, _embMul);
+    canvas.restore();
+  }
+
   void _paintLights(Canvas canvas, Size size, double night) {
     final a = atlas;
     if (a == null) return;
@@ -354,6 +389,35 @@ class _AnimPainter extends CustomPainter {
         case AnimKind.bob:
           final dy = L.amp * w * math.sin(wave);
           canvas.drawImageRect(a, src, dst.shift(Offset(0, dy)), _img);
+        case AnimKind.frameCycle:
+          final count = L.py.round();
+          final pos = ((tb / L.period) % 1.0) * count;
+          final i0 = pos.floor().clamp(0, count - 1);
+          final fr = pos - i0;
+          final idx = L.px.round();
+          if (idx == i0) {
+            canvas.drawImageRect(a, src, dst, _img);
+          } else if (idx == (i0 + 1) % count && fr > 0.004) {
+            final pp = Paint()
+              ..filterQuality = FilterQuality.medium
+              ..color = Color.fromRGBO(255, 255, 255, fr);
+            canvas.drawImageRect(a, src, dst, pp);
+          }
+        case AnimKind.frameCycleEmblem:
+          final count = L.py.round();
+          final pos = ((tb / L.period) % 1.0) * count;
+          final i0 = pos.floor().clamp(0, count - 1);
+          final fr = pos - i0;
+          final idx = L.px.round();
+          final double alpha;
+          if (idx == i0) {
+            alpha = 1.0;
+          } else if (idx == (i0 + 1) % count && fr > 0.004) {
+            alpha = fr;
+          } else {
+            break;
+          }
+          _paintEmblem(canvas, a, src, dst, alpha);
         case AnimKind.frame || AnimKind.frameLoad || AnimKind.frameRope:
           // A flip-book played smoothly: the pose below the current position at full
           // strength, the next one faded in over it by the fraction in between.

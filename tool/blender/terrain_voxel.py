@@ -536,7 +536,9 @@ def flat_field(palette, pick, seed, cells=TILE_CELLS):
     v = Vox(palette, GU)
     for x in range(-n // 2, n // 2):
         for y in range(-n // 2, n // 2):
-            v.put(x, y, 0, pick(x, y, r, noise))
+            c = pick(x, y, r, noise)
+            if c is not None:
+                v.put(x, y, 0, c)
     return v
 
 
@@ -548,6 +550,44 @@ def sand_pick(x, y, r, noise):
     if r.random() < 0.035:
         c = r.choice([5, 6, 7])
     return c
+
+
+# ── the shore set (user 2026-12-25, mock-up g14): sand beach / mixed / gravel bar, and a
+# patchy fringe whose holes let the grass show through, so the sand does not end on a line.
+PEBBLES = ['#8a8d90', '#a39a8c', '#6f7377', '#b3a58e', '#c6c0b4']
+SHORE = SAND[:5] + ['#a8946a', '#bfa97a'] + PEBBLES        # 0-4 sand, 5-6 dark sand, 7-11 pebbles
+
+
+def _hs(a, b=0, c=0):
+    n = (int(a) * 73856093) ^ (int(b) * 19349663) ^ (int(c) * 83492791)
+    n = (n ^ (n >> 13)) * 1274126177
+    return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
+
+
+def _peb(x, y):
+    return 7 + int(_hs(x // 2, y // 2, 7) * 5) % 5
+
+
+def mixed_pick(x, y, r, noise):
+    if _hs(x // 2, y // 2, 6) < 0.20:
+        return _peb(x, y)
+    return sand_pick(x, y, r, noise)
+
+
+def gravel_pick(x, y, r, noise):
+    if _hs(x // 2, y // 2, 6) < 0.66:
+        return _peb(x, y)
+    return 5 if r.random() < 0.5 else 6
+
+
+def fringe_pick(x, y, r, noise):
+    # clumps of sand and pebbles with holes between them (None = hole, the grass shows)
+    m = 0.6 * noise(x, y, 11) + 0.4 * noise(x + 500, y, 5)
+    if m < 0.47:
+        return None
+    if _hs(x // 2, y // 2, 6) < 0.12:
+        return _peb(x, y)
+    return sand_pick(x, y, r, noise)
 
 
 def water_pick(x, y, r, noise):
@@ -565,13 +605,16 @@ def water_pick(x, y, r, noise):
 
 def render_flat(outdir, samples, name):
     pal, pick, seed = {'sand': (SAND, sand_pick, 31),
-                       'water': (WATER, water_pick, 41)}[name]
+                       'water': (WATER, water_pick, 41),
+                       'gravel': (SHORE, gravel_pick, 51),
+                       'mixed': (SHORE, mixed_pick, 61),
+                       'fringe': (SHORE, fringe_pick, 71)}[name]
     ob = build_mesh(flat_field(pal, pick, seed), name)
     K.lighting()
     scene = bpy.context.scene
     rb.frame(TILE_CELLS, TILE_CELLS, TILE_SCALE, 0.5, fit=False)
-    setup_cycles(scene, samples, transparent=False)
-    scene.view_settings.exposure = -0.3 if name == 'sand' else -0.7
+    setup_cycles(scene, samples, transparent=(name == 'fringe'))
+    scene.view_settings.exposure = -0.7 if name == 'water' else -0.3
     scene.render.filepath = os.path.join(outdir, f'{name}_tile.png')
     bpy.ops.render.render(write_still=True)
     print('tile', name, scene.render.resolution_x, 'x', scene.render.resolution_y)
@@ -715,7 +758,7 @@ def main():
         K._mats.clear()
         render_water_kind(outdir, args.samples, args.what[6:])
         return
-    if args.what in ('sand', 'water'):
+    if args.what in ('sand', 'water', 'gravel', 'mixed', 'fringe'):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         K._mats.clear()
         render_flat(outdir, args.samples, args.what)

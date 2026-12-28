@@ -275,12 +275,14 @@ class EnemyCardBack extends StatelessWidget {
     final dark = Color.lerp(element.color, Colors.black, 0.72)!;
     final beatBy = typesHittingHard(element);
     final hits = typesHitHard(element);
-    Widget label(String t) => Text(
-      t.toUpperCase(),
-      maxLines: 1,
-      style: Ui.label(
-        size: 10,
-      ).copyWith(color: UiPalette.textSoft, letterSpacing: 0.8),
+    Widget label(String t, Color color) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        t.toUpperCase(),
+        maxLines: 1,
+        style: Ui.label(size: 10).copyWith(color: color, letterSpacing: 0.6),
+      ),
     );
     Widget types(List<CreatureElement> list, Color ring) => list.isEmpty
         ? Text(
@@ -367,11 +369,13 @@ class EnemyCardBack extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    label('Strong'),
+                    // Said from the player's side (user 2026-12-26: a bare
+                    // "Strong / Weak" could be read either way).
+                    label('Strong vs. it: use', UiPalette.better),
                     const SizedBox(height: 2),
                     types(beatBy, UiPalette.better),
                     const SizedBox(height: 6),
-                    label('Weak'),
+                    label('Weak vs. it: avoid', UiPalette.warn),
                     const SizedBox(height: 2),
                     types(hits, UiPalette.warn),
                     const SizedBox(height: 7),

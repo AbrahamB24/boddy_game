@@ -17,10 +17,12 @@ import 'expedition_launch_sheet.dart';
 import 'models/area.dart';
 import 'models/creature_enums.dart' show maxHuntOptionCount;
 import 'models/expedition.dart';
-import 'services/capture_math.dart' show kCaptureHuntOptions;
+import 'services/capture_math.dart'
+    show fmtChance, huntRarityOdds, kCaptureHuntOptions, rareOrBetter;
 import 'services/creatures_controller.dart';
 import 'services/expedition_controller.dart';
 import 'services/expedition_targets.dart';
+import '../../core/ui/feel.dart';
 import '../../core/ui/pressable.dart';
 import '../../core/theme/voxel_kit.dart' show vr;
 import '../../core/ui/game_text.dart';
@@ -776,13 +778,14 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
     final option = kCaptureHuntOptions[i];
     final selected = _composerHuntOptionIndex == i;
     final ink = locked ? UiPalette.textFaint : UiPalette.text;
-    // ONE line per length (label left, finds right): five lengths have to fit
+    // ONE line per length (label left, rare chance right): five lengths have to fit
     // the step without scrolling, which two-line rows cannot do.
-    return GestureDetector(
+    return Pressable(
       key: spotlight ? IntroSpotlightAnchors.of('hunt-10min-option') : null,
       behavior: HitTestBehavior.opaque,
+      // Locked lengths answer with a refusal instead of silence.
       onTap: locked
-          ? null
+          ? () => Feel.deny()
           : () => setState(() {
               _composerKind = ExpeditionTargetKind.hunt;
               _composerHuntOptionIndex = i;
@@ -815,7 +818,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
             Text(
               locked
                   ? 'Locked'
-                  : '${option.finds} find${option.finds > 1 ? 's' : ''}',
+                  : 'Rare+ ${fmtChance(rareOrBetter(huntRarityOdds(option.rarityBias, dungeonMaxStage: _settlement.dungeonMaxStage)))}',
               maxLines: 1,
               style: TextStyle(
                 fontSize: 10,

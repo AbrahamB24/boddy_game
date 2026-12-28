@@ -26,7 +26,7 @@ SE = g.SE
 
 def leg(b, sg, top, knee, ank, hoof_x, s, hind=False, mat='fur'):
     """Goat leg: thigh -> knee/hock -> thin cannon -> golden cloven hoof."""
-    b.grp = 'leg_' + ('p' if sg > 0 else 'n')
+    b.grp = ('legh_' if hind else 'legf_') + ('p' if sg > 0 else 'n')         # own rig part per leg (goat_anim.py)
     t, k, a = [(p[0], sg * p[1], p[2]) for p in (top, knee, ank)]
     b.L(t, k, .062 * s * (1.25 if hind else 1.0), .042 * s, mat, seg=8)
     b.L(k, a, .040 * s, .030 * s, 'fur2', seg=8)
@@ -91,8 +91,9 @@ def head(b, c, k, stage, horns_cfg):
         b.grp = 'ear_' + ('p' if sg > 0 else 'n')
         E(x - .035 * k, sg * .165 * k, z + .005 * k, .095 * k, .06 * k, .026 * k, 'ear', (sg * .20, 0, sg * -.28))
         E(x - .02 * k, sg * .165 * k, z + .0 * k, .06 * k, .04 * k, .018 * k, 'ear2', (sg * .20, 0, sg * -.28))
-    b.grp = 'head'
+    b.grp = 'eye_p'                                                       # both eyes in one part (same height: a z-squash blinks both)
     ow.eyes(b, (x + .075 * k, .078 * k, z + .02 * k), .58 * k, wy=.20, tilt=.0, bk=.12, bz=.08, pk=.9)
+    b.grp = 'head'
     # forehead light gem
     E(x + .10 * k, 0, z + .11 * k, .03 * k, .03 * k, .035 * k, 'gem')
     E(x + .12 * k, 0, z + .115 * k, .012 * k, .014 * k, .016 * k, 'gem2')
@@ -160,9 +161,11 @@ def build(b, st):
         for sg in (-1, 1):
             for i, (x, z) in enumerate(((.10, .60), (-.04, .62), (-.18, .60))):
                 b.E(x * s, sg * .163 * s, z * s, .035 * s, .012, .075 * s, 'gold', (sg * .12, 0, 0))
-    # light: halo / sun
+    # light: halo / sun  (GOAT_NOHALO=1: not built - the halo is the LIVE light element drawn in the app, docs/monster_standard.md)
     b.grp = 'halo'
-    if st == 0:
+    if os.environ.get('GOAT_NOHALO'):
+        b.grp = 'body'
+    elif st == 0:
         halo_ring(b, (hx - .12 * s, 0, hz + .34 * s), .09, 12, .013, 'halo')
         b.E(hx - .12 * s, 0, hz + .34 * s, .018, .018, .018, 'gem2')
     elif st == 1:
@@ -173,6 +176,7 @@ def build(b, st):
         SE(b, C[0] - .03, 0, C[2], .02, .30, .30, 'halo2', e=.9)                       # solid light disc behind the neck
         halo_ring(b, C, .35, 36, .026, 'halo')
         sun_rays(b, C, .37, .20, 14, .07, ('ray', 'ray2'), skip=lambda a: math.sin(a) < -.75)
+    if st == 2:
         b.grp = 'body'
         for sg in (-1, 1):                                       # golden shoulder plates + mane tufts
             for i in range(4):

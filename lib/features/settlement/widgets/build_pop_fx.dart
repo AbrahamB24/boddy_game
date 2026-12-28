@@ -35,11 +35,26 @@ final _sparks = FxBurst(
   seed: 52,
 );
 
+/// When each building's pop started, so that what is drawn OVER the building
+/// (lamps, smoke, night lights) can spring along with it (user 2026-12-26:
+/// "die Lichter gehen nicht mit").
+final Map<String, DateTime> _popStarted = {};
+final ValueNotifier<int> _popTick = ValueNotifier<int>(0);
+const _popTime = Duration(milliseconds: 1500);
+
 class BuildPopFx extends StatefulWidget {
   final bool done;
   final Widget child;
 
-  const BuildPopFx({super.key, required this.done, required this.child});
+  /// The building, for its [PopFollow] layers.
+  final String? id;
+
+  const BuildPopFx({
+    super.key,
+    required this.done,
+    required this.child,
+    this.id,
+  });
 
   @override
   State<BuildPopFx> createState() => _BuildPopFxState();
@@ -49,7 +64,7 @@ class _BuildPopFxState extends State<BuildPopFx>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1500),
+    duration: _popTime,
   );
 
   @override
@@ -58,6 +73,12 @@ class _BuildPopFxState extends State<BuildPopFx>
     if (!old.done && widget.done) {
       if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
       _c.forward(from: 0);
+      final id = widget.id;
+      if (id != null) {
+        _popStarted[id] = DateTime.now();
+        // After the frame: the followers must not be marked dirty mid-build.
+        WidgetsBinding.instance.addPostFrameCallback((_) => _popTick.value++);
+      }
     }
   }
 
@@ -115,6 +136,65 @@ class _BuildPopFxState extends State<BuildPopFx>
             ),
           ),
         ],
+      );
+    },
+  );
+}
+
+/// A layer lying over a building in the same box: it squashes and springs with
+/// the building's [BuildPopFx].
+class PopFollow extends StatefulWidget {
+  final String id;
+  final Widget child;
+  const PopFollow({super.key, required this.id, required this.child});
+
+  @override
+  State<PopFollow> createState() => _PopFollowState();
+}
+
+class _PopFollowState extends State<PopFollow>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: _popTime,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _popTick.addListener(_join);
+    _join();
+  }
+
+  /// Picks up a running pop where it is by now.
+  void _join() {
+    final at = _popStarted[widget.id];
+    if (at == null || _c.isAnimating) return;
+    final gone = DateTime.now().difference(at);
+    if (gone >= _popTime) return;
+    _c.forward(from: gone.inMicroseconds / _popTime.inMicroseconds);
+  }
+
+  @override
+  void dispose() {
+    _popTick.removeListener(_join);
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    child: widget.child,
+    builder: (context, child) {
+      final s = _c.isAnimating
+          ? _BuildPopFxState._scale(_c.value)
+          : const Offset(1, 1);
+      // Always a Transform, so the layer keeps its state when the pop ends.
+      return Transform(
+        alignment: Alignment.bottomCenter,
+        transform: Matrix4.diagonal3Values(s.dx, s.dy, 1),
+        child: child,
       );
     },
   );

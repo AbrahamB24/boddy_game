@@ -431,11 +431,6 @@ def well_extras(M, x, y):
     cyl(x, y, G, 0.27, 0.27, 0.035, M['stone_dk'], seg=20)
     cyl(x, y, G + 0.035, 0.235, 0.235, 0.03, M['stone'], seg=20)
     ellipsoid(x, y, G + 0.415 * 1.8 + 0.03, 0.03, 0.03, 0.035, M['stone'], seg=8, rings=5)
-    tx, ty = x + 0.42, y - 0.22                        # a timber trough with water beside it
-    box(tx, ty, G, 0.3, 0.13, 0.09, M['planks'], bevel=0.004)
-    box(tx, ty, G + 0.07, 0.26, 0.09, 0.02, M['water'], bevel=0.002)
-    for s in (-1, 1):
-        box(tx + s * 0.12, ty, G, 0.04, 0.15, 0.1, M['timber'], bevel=0.003)
     cyl(x - 0.3, y - 0.2, G + 0.02, 0.035, 0.04, 0.06, M['planks'], seg=12)        # the spare bucket
     cyl(x - 0.3, y - 0.2, G + 0.075, 0.042, 0.042, 0.012, M['iron'], seg=12)
     for k, (px, py, c) in enumerate(((0.3, 0.22, 'fl_red'), (0.4, 0.14, 'fl_white'), (-0.3, 0.2, 'fl_yel'))):

@@ -251,6 +251,17 @@ class GuidedFightCoach {
         }
         if (a == null) return null;
         final cost = CombatEngine.abilityApCost(a);
+        // Never light a move the player cannot pay for: the overlay dims every
+        // other control, so an unaffordable beat was a soft lock. Ask for End
+        // Turn instead; the beat stays and comes back with the regained AP.
+        if (ap < cost) {
+          return GuidedStep(
+            'battle-endturn-btn',
+            '$ap AP left, too few for ${a.name} ($cost AP). End the turn: '
+                'unspent AP carry over and you gain '
+                '${apRegenForStage(actor.stage)} more.',
+          );
+        }
         final name = foe?.name ?? 'The foe';
         final text = switch (a.id) {
           'attack' when _attacks == 0 =>

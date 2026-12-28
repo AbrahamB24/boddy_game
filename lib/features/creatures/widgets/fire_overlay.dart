@@ -48,14 +48,73 @@ class FireAnchors {
   }
 }
 
-/// Per-stage look knobs.
+/// Per-stage look knobs. The defaults are the fire tiger's "Glut"; every other
+/// monster's live element (frost mist, bubbles, pollen, spores, light motes,
+/// shadow smoke ...) is a style over the SAME anchors (docs/monster_standard.md
+/// section 1: "eigene FireStyle-artige Stile über denselben Ankermechanismus").
 class FireStyle {
   /// Particle count multiplier (the cub burns smaller than the saber tiger).
   final double intensity;
 
   /// Radius (model units) of the head disc that is kept free of glow.
   final double headRadius;
-  const FireStyle({this.intensity = 1, this.headRadius = .3});
+
+  /// Particle colour over its life: young, middle, old (null = fire ramp).
+  final List<Color>? ramp;
+
+  /// Light laid over the sprite along the line (null = warm fire glow).
+  final Color? glow;
+
+  /// Colour of the small square sparks (null = fire orange).
+  final Color? spark;
+
+  /// Speed along "up" (1 = fire; small = hovering motes; negative = sinking).
+  final double rise;
+
+  /// Particle size, lifetime, sideways sway and emission multipliers.
+  final double size, life, sway, rate;
+
+  /// Emission at the tail anchor and at the head anchor (fire: 1 and 0).
+  final double tail, headEmit;
+
+  /// Spark rate multiplier.
+  final double sparks;
+
+  /// > 0: the glow breathes at this frequency (Hz) instead of flickering.
+  final double pulse;
+
+  /// Glow strength multiplier (0 = no glow on the body).
+  final double glowK;
+
+  /// Radius (model units) of a soft light ring drawn BEHIND the head anchor,
+  /// raised by [haloLift] model units (0 = none). Used for halos.
+  final double halo, haloLift;
+  final Color haloColor;
+
+  /// false = particles are drawn normally (dark smoke) instead of added light.
+  final bool additive;
+
+  const FireStyle({
+    this.intensity = 1,
+    this.headRadius = .3,
+    this.ramp,
+    this.glow,
+    this.spark,
+    this.rise = 1,
+    this.size = 1,
+    this.life = 1,
+    this.sway = 1,
+    this.rate = 1,
+    this.tail = 1,
+    this.headEmit = 0,
+    this.sparks = 1,
+    this.pulse = 0,
+    this.glowK = 1,
+    this.halo = 0,
+    this.haloLift = 0,
+    this.haloColor = const Color(0xFFFFE9A8),
+    this.additive = true,
+  });
 }
 
 class _P {
@@ -133,10 +192,11 @@ class FireSim {
       p.age += dt;
     }
     _parts.removeWhere((p) => p.age >= p.life);
-    final k = style.intensity;
+    final st = style;
+    final k = st.intensity;
     final line = _line(a);
     // spine embers: a travelling swell makes the crest denser in waves
-    var n = dt * 60 * 7.5 * 2.4 * k * (1 + boost * .9);
+    var n = dt * 60 * 7.5 * 2.4 * k * st.rate * (1 + boost * .9);
     var cnt = n.floor() + (_r.nextDouble() < n % 1 ? 1 : 0);
     for (var i = 0; i < cnt; i++) {
       final s = _r.nextDouble();
@@ -160,18 +220,44 @@ class FireSim {
               (.8 + .4 * swell) *
               pxu *
               .6 *
+              st.rise *
               (1 + boost * .5),
-          (.045 + _r.nextDouble() * .05) * pxu * .62,
-          (.55 + _r.nextDouble() * .5) * (1 + boost * .3),
+          (.045 + _r.nextDouble() * .05) * pxu * .62 * st.size,
+          (.55 + _r.nextDouble() * .5) * st.life * (1 + boost * .3),
           _r.nextDouble() * 6.28,
           4 + _r.nextDouble() * 5,
-          (.05 + _r.nextDouble() * .09) * pxu,
+          (.05 + _r.nextDouble() * .09) * pxu * st.sway,
           false,
         ),
       );
     }
+    // head emitter (crowns, antlers, halos)
+    if (st.headEmit > 0) {
+      final hp = a.p[kFireHead], hu = a.up[kFireHead];
+      final hl = hu.distance == 0 ? 1.0 : hu.distance;
+      final hpxu = hl / .1;
+      n = dt * 60 * 1.6 * st.headEmit * k * (1 + boost * .8);
+      cnt = n.floor() + (_r.nextDouble() < n % 1 ? 1 : 0);
+      for (var i = 0; i < cnt; i++) {
+        _parts.add(
+          _P(
+            hp.dx + (_r.nextDouble() - .5) * .22 * hpxu,
+            hp.dy + (_r.nextDouble() - .5) * .10 * hpxu,
+            hu.dx / hl,
+            hu.dy / hl,
+            (.30 + _r.nextDouble() * .40) * hpxu * st.rise,
+            (.04 + _r.nextDouble() * .05) * hpxu * .7 * st.size,
+            (.7 + _r.nextDouble() * .6) * st.life,
+            _r.nextDouble() * 6.28,
+            3 + _r.nextDouble() * 4,
+            (.05 + _r.nextDouble() * .08) * hpxu * st.sway,
+            false,
+          ),
+        );
+      }
+    }
     // sparks
-    n = dt * 60 * .5 * (1 + boost);
+    n = dt * 60 * .5 * st.sparks * (1 + boost);
     cnt = n.floor() + (_r.nextDouble() < n % 1 ? 1 : 0);
     for (var i = 0; i < cnt; i++) {
       final (pt, up) = line[_r.nextInt(line.length)];
@@ -183,9 +269,9 @@ class FireSim {
           pt.dy,
           up.dx / l,
           up.dy / l,
-          (.5 + _r.nextDouble() * .6) * pxu,
+          (.5 + _r.nextDouble() * .6) * pxu * st.rise,
           1,
-          .9 + _r.nextDouble() * .8,
+          (.9 + _r.nextDouble() * .8) * st.life,
           _r.nextDouble() * 6.28,
           4,
           .05 * pxu,
@@ -197,7 +283,7 @@ class FireSim {
     final tp = a.p[kFireTail], tu = a.up[kFireTail];
     final tl = tu.distance == 0 ? 1.0 : tu.distance;
     final tpxu = tl / .1;
-    n = 1.3 * dt * 60 * (1 + boost * .8) * .7 * 1.8 * k;
+    n = 1.3 * dt * 60 * (1 + boost * .8) * .7 * 1.8 * k * st.tail;
     cnt = n.floor() + (_r.nextDouble() < n % 1 ? 1 : 0);
     for (var i = 0; i < cnt; i++) {
       _parts.add(
@@ -206,20 +292,27 @@ class FireSim {
           tp.dy + (_r.nextDouble() - .3) * .14 * tpxu * .3,
           tu.dx / tl,
           tu.dy / tl,
-          (.42 + _r.nextDouble() * .34) * tpxu * (1 + boost * .5),
-          .14 * tpxu * .85 * (.45 + _r.nextDouble() * .45),
-          .9 * (.7 + _r.nextDouble() * .6) * (1 + boost * .25),
+          (.42 + _r.nextDouble() * .34) * tpxu * st.rise * (1 + boost * .5),
+          .14 * tpxu * .85 * (.45 + _r.nextDouble() * .45) * st.size,
+          .9 * (.7 + _r.nextDouble() * .6) * st.life * (1 + boost * .25),
           _r.nextDouble() * 6.28,
           3 + _r.nextDouble() * 4,
-          (.04 + _r.nextDouble() * .07) * tpxu,
+          (.04 + _r.nextDouble() * .07) * tpxu * st.sway,
           false,
         ),
       );
     }
   }
 
-  // palette ramp of the "Glut" style
-  static Color _ramp(double a) {
+  // palette ramp of the "Glut" style, or the style's own three colours
+  Color _ramp(double a) {
+    final r = style.ramp;
+    if (r != null && r.length >= 3) {
+      if (a < .25) return r[0];
+      if (a < .55) return r[1];
+      final c = r[2];
+      return c.withValues(alpha: (c.a * (1 - a) * 2.2).clamp(0.0, 1.0));
+    }
     if (a < .25) return const Color.fromRGBO(255, 205, 100, .6);
     if (a < .55) return const Color.fromRGBO(255, 95, 25, .55);
     return Color.fromRGBO(140, 20, 5, (.4 * (1 - a) * 2.2).clamp(0.0, 1.0));
@@ -244,8 +337,11 @@ class FireSim {
       final double rad;
       final Color c;
       if (p.ember) {
-        rad = (1.5 + (p.ph % 1)) * .5;
-        c = Color.fromRGBO(255, (150 + 80 * (1 - a)).round(), 60, 1 - a);
+        rad = (1.5 + (p.ph % 1)) * .5 * style.size.clamp(.6, 2.0);
+        final sp = style.spark;
+        c = sp == null
+            ? Color.fromRGBO(255, (150 + 80 * (1 - a)).round(), 60, 1 - a)
+            : sp.withValues(alpha: sp.a * (1 - a));
       } else {
         rad =
             p.r * (1.05 - .85 * a) * (.75 + .25 * math.sin(p.age * 17 + p.ph));
@@ -273,8 +369,43 @@ class FireSim {
       BlendMode.modulate,
       null,
       Paint()
-        ..blendMode = BlendMode.plus
+        ..blendMode = style.additive ? BlendMode.plus : BlendMode.srcOver
         ..filterQuality = FilterQuality.low,
+    );
+  }
+
+  /// Under the sprite: a soft ring of light behind the head anchor (halos).
+  void paintHalo(Canvas canvas, Rect cell, Size frame, FireAnchors a) {
+    if (style.halo <= 0) return;
+    final sc = cell.width / frame.width;
+    final hu = a.up[kFireHead];
+    final l = hu.distance == 0 ? 1.0 : hu.distance;
+    final pxu = l / .1;
+    final c0 = a.p[kFireHead] + hu / l * (style.haloLift * pxu);
+    final c = Offset(cell.left + c0.dx * sc, cell.top + c0.dy * sc);
+    final r = style.halo * pxu * sc * (1 + boost * .12);
+    final br = .85 + .15 * math.sin(_t * 2 * math.pi * .35);
+    final hc = style.haloColor;
+    canvas.drawCircle(
+      c,
+      r * 1.6,
+      Paint()
+        ..shader = ui.Gradient.radial(c, r * 1.6, [
+          hc.withValues(alpha: .30 * br),
+          hc.withValues(alpha: .10 * br),
+          hc.withValues(alpha: 0),
+        ], const [0, .55, 1])
+        ..blendMode = BlendMode.plus,
+    );
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1.0, r * .16)
+        ..color = hc.withValues(alpha: .75 * br)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, math.max(.5, r * .06))
+        ..blendMode = BlendMode.plus,
     );
   }
 
@@ -282,9 +413,13 @@ class FireSim {
   /// the head so nothing glows on the face.
   void paintGlow(Canvas canvas, Rect cell, Size frame, FireAnchors a) {
     final img = atlas;
-    if (img == null) return;
+    if (img == null || style.glowK <= 0) return;
     final sc = cell.width / frame.width;
     final line = _line(a);
+    final gc = style.glow ?? const Color.fromRGBO(255, 110, 30, .62);
+    final breathe = style.pulse > 0
+        ? .55 + .45 * math.sin(_t * 2 * math.pi * style.pulse)
+        : 1.0;
     final hu = a.up[kFireHead].distance;
     final hpx = (hu == 0 ? 1.0 : hu) / .1;
     final hp = a.p[kFireHead];
@@ -300,8 +435,10 @@ class FireSim {
       f = f * f * (3 - 2 * f);
       if (f < .02) continue;
       final pxu = up.distance / .1;
-      final r =
-          .13 * pxu * (1 + boost * .4) * (.85 + .15 * math.sin(_t * 12 + i));
+      final flick = style.pulse > 0
+          ? 1.0
+          : (.85 + .15 * math.sin(_t * 12 + i));
+      final r = .13 * pxu * (1 + boost * .4) * flick;
       final s = (r * 2 * sc) / 8;
       tf.addAll([
         s,
@@ -310,7 +447,13 @@ class FireSim {
         cell.top + p.dy * sc - 4 * s,
       ]);
       rc.addAll([0, 0, 8, 8]);
-      col.add(Color.fromRGBO(255, 110, 30, .62 * f).toARGB32());
+      col.add(
+        gc
+            .withValues(
+              alpha: (gc.a * f * style.glowK * breathe).clamp(0.0, 1.0),
+            )
+            .toARGB32(),
+      );
     }
     if (col.isEmpty) return;
     canvas.drawRawAtlas(
@@ -321,7 +464,7 @@ class FireSim {
       BlendMode.modulate,
       null,
       Paint()
-        ..blendMode = BlendMode.plus
+        ..blendMode = style.additive ? BlendMode.plus : BlendMode.srcOver
         ..filterQuality = FilterQuality.low,
     );
   }
@@ -353,6 +496,8 @@ class _FirePainter extends CustomPainter {
       final a = anchors.value;
       if (a != null) sim.paintGlow(canvas, cell, frame, a);
     } else {
+      final a = anchors.value;
+      if (a != null) sim.paintHalo(canvas, cell, frame, a);
       sim.paintBehind(canvas, cell, frame);
     }
   }

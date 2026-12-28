@@ -1,4 +1,5 @@
 import '../common/widgets/kit_parts.dart';
+import '../../core/ui/kit_pager.dart';
 import '../../core/theme/kit_buttons.dart';
 import 'package:flutter/material.dart' hide Text;
 
@@ -76,7 +77,8 @@ class _TeamsScreenState extends State<TeamsScreen> {
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
         child: teams.isEmpty
             ? _empty(cap)
-            : ListView.builder(
+            : KitPagedGrid.rows(
+                runSpacing: 0,
                 itemCount: teams.length,
                 itemBuilder: (_, i) => _teamRow(teams[i], cap),
               ),

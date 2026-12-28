@@ -4,6 +4,8 @@ import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../common/widgets/filter_pills.dart';
+import '../guild/guild_bonus_chip.dart';
+import '../guild/guild_service.dart' show GuildMembership;
 import 'build_menu_request.dart';
 import 'data/building_definitions.dart';
 import 'models/placed_building.dart';
@@ -89,7 +91,15 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
     // row of its own, and the Total under the list is the header's figure. (The
     // refining drains below are already priced at the energy-scaled rate, the way
     // the header subtracts them.)
-    final madeSum = made.fold<double>(0, (a, s) => a + s.$3);
+    final rowSum = made.fold<double>(0, (a, s) => a + s.$3);
+    // The guild's share is a row of its own too — the tiles are without it.
+    final guild = id == 'wood' || id == 'stone'
+        ? GuildMembership.instance.bonus
+        : 0.0;
+    final guildDelta = guild > 0
+        ? rowSum / (_ctrl.outputBonusFor(id) - guild) * guild
+        : 0.0;
+    final madeSum = rowSum + guildDelta;
     final energy = _ctrl.energy;
     final mult = energy?.multiplier ?? 1.0;
     final energyDelta = madeSum > 0 ? madeSum * (mult - 1) : 0.0;
@@ -143,6 +153,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
                   eaten,
                   net,
                   energyDelta: energyDelta,
+                  guildDelta: guild > 0 ? guildDelta : null,
                   energyPercent: energy?.percent,
                   energyMult: mult,
                   fullDelta: fullDelta,
@@ -306,6 +317,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
     List<ProductionSource> eaten,
     double net, {
     required double energyDelta,
+    required double? guildDelta,
     required double? energyPercent,
     required double energyMult,
     required double fullDelta,
@@ -352,6 +364,16 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
                     },
                   ),
                   // The MODIFIERS on those figures are chips, not producers.
+                  if (guildDelta != null) ...[
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: GuildBonusChip(
+                        widget.resourceId,
+                        extra: '+${_amt(guildDelta)}/h',
+                      ),
+                    ),
+                  ],
                   if (energyDelta.abs() >= 0.05 || fullDelta < 0) ...[
                     const SizedBox(height: 10),
                     Wrap(

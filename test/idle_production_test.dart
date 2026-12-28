@@ -210,7 +210,8 @@ void main() {
       expect(d.costFactor, 1.35);
       expect(d.timeFactor, 1.8);
       expect(d.resourceCostAt(3)['wood'], closeTo(100 * 1.35 * 1.35, 1e-9));
-      expect(d.constructionSecondsAt(3), closeTo(360 * 1.8, 1e-9));
+      expect(d.constructionSecondsAt(3), kThirdLevelCapSeconds);
+      expect(d.constructionSecondsAt(5), closeTo(360 * 1.8 * 1.8 * 1.8, 1e-9));
       // …and keeps following them when the author turns the dial.
       GameTuning.i.set(Dials.buildingCostGrowth, 1.8);
       expect(d.resourceCostAt(2)['wood'], closeTo(180, 1e-9));

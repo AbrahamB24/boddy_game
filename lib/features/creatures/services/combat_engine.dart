@@ -386,6 +386,22 @@ class CombatEngine extends ChangeNotifier {
   /// ever getting scheduled, rather than just neutering their damage.
   void forceActing(Combatant c) => _acting = c;
 
+  /// Re-runs the opening schedule (turn times, opener, opening AP) after the
+  /// combatants' stats were changed IN PLACE — the tutorial's scripted kit
+  /// sets every speed after this engine was built, and a schedule left on the
+  /// real speeds let a faster foe open and act twice in a row, so the script
+  /// fell out of step (balance-tester 2026-12-25). Call before the first turn.
+  void rescheduleOpening() {
+    var i = 0;
+    for (final c in [...players, ...enemies]) {
+      c.nextTurnAt = _turnGap(c) + i * 0.001;
+      i++;
+    }
+    _opened.clear();
+    _acting = _activeAlive.isEmpty ? null : _lowestNextTurn();
+    _seedOpeningAp();
+  }
+
   /// Starts the acting monster's turn: it REGENERATES its stage's regen, capped
   /// at its capacity — it does not refill. Unspent points from earlier turns are
   /// still there, which is the whole point of the resource.

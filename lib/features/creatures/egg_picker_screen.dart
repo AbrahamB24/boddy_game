@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../core/ui/kit_pager.dart';
 import '../../core/theme/kit_inputs.dart';
 
 import '../../core/theme/ui_kit.dart';
@@ -106,20 +107,16 @@ class _EggPickerScreenState extends State<EggPickerScreen> {
                           // Fixed-width cells (the shared tile size), not a
                           // max-extent grid that hands a tile any width up to
                           // its cap.
-                          : SingleChildScrollView(
-                              padding: const EdgeInsets.only(
-                                top: 14,
-                                bottom: 16,
-                              ),
-                              child: Wrap(
-                                spacing: kMonsterTileSpacing,
-                                runSpacing: kMonsterTileSpacing,
-                                children: [
-                                  for (final egg in options)
-                                    SizedBox(
-                                      width: monsterTileWidth(context),
-                                      height: monsterTileHeight(context),
-                                      child: pickerPreviewFrame(
+                          : KitPagedGrid(
+                              padding: const EdgeInsets.only(top: 14, bottom: 8),
+                              itemWidth: monsterTileWidth(context),
+                              itemHeight: monsterTileHeight(context),
+                              spacing: kMonsterTileSpacing,
+                              runSpacing: kMonsterTileSpacing,
+                              itemCount: options.length,
+                              itemBuilder: (_, i) {
+                                final egg = options[i];
+                                return pickerPreviewFrame(
                                         active: egg.id == _preview?.id,
                                         child: EggCard(
                                           job: egg,
@@ -128,10 +125,8 @@ class _EggPickerScreenState extends State<EggPickerScreen> {
                                           onTap: () =>
                                               setState(() => _preview = egg),
                                         ),
-                                      ),
-                                    ),
-                                ],
-                              ),
+                                      );
+                              },
                             ),
                     ),
                   ],

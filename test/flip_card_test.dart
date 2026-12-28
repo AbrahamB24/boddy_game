@@ -99,11 +99,11 @@ void main() {
         ),
       ),
     );
-    expect(find.text('STRONG'), findsNothing);
+    expect(find.text('STRONG VS. IT: USE'), findsNothing);
     await t.tap(find.byType(EnemyCard));
     await t.pumpAndSettle();
-    expect(find.text('STRONG'), findsOneWidget);
-    expect(find.text('WEAK'), findsOneWidget);
+    expect(find.text('STRONG VS. IT: USE'), findsOneWidget);
+    expect(find.text('WEAK VS. IT: AVOID'), findsOneWidget);
     expect(find.text('120'), findsOneWidget); // HP on the back
     expect(t.takeException(), isNull);
   });
@@ -124,6 +124,6 @@ void main() {
     );
     await t.tap(find.byType(EnemyCard), warnIfMissed: false);
     await t.pumpAndSettle();
-    expect(find.text('STRONG'), findsNothing);
+    expect(find.text('STRONG VS. IT: USE'), findsNothing);
   });
 }

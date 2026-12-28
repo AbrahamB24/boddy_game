@@ -24,12 +24,12 @@ void main() {
   );
 
   test('a refinery eats its inputs out of the rate', () {
-    // 5 Bricks/h cost 5 clay/h and 5 wood/h (1 each, pyramid).
-    final rates = GameEngine.hourlyRates(energy(), {'frame': 5, 'wood': 30});
-    expect(kGoodsDefs['frame']!.refinedFrom, {'clay': 1, 'wood': 1});
-    expect(rates['frame'], 5);
-    expect(rates['wood'], 30 - 5, reason: '30 gross, 5 into the refinery');
-    expect(rates['clay'], -5, reason: 'nothing dug, five burned');
+    // 8 Bricks/h cost 8 clay/h and 2 wood/h (0.25 wood each, §16).
+    final rates = GameEngine.hourlyRates(energy(), {'frame': 8, 'wood': 30});
+    expect(kGoodsDefs['frame']!.refinedFrom, {'clay': 1, 'wood': 0.25});
+    expect(rates['frame'], 8);
+    expect(rates['wood'], 30 - 2, reason: '30 gross, 2 into the refinery');
+    expect(rates['clay'], -8, reason: 'nothing dug, eight burned');
   });
 
   test('what is not being refined costs nothing', () {
@@ -41,7 +41,7 @@ void main() {
     // daub eats frames; frames eat wood. Making both drains wood once and
     // frames once — the chain has to be counted per step, not collapsed.
     final rates = GameEngine.hourlyRates(energy(), {'frame': 4, 'daub': 3});
-    expect(rates['wood'], -4, reason: '4 bricks × 1 wood');
+    expect(rates['wood'], -1, reason: '4 bricks × 0.25 wood');
     expect(rates['frame'], 4 - 3, reason: '4 made, 3 eaten by the mortar');
   });
 

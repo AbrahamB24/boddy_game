@@ -12,6 +12,7 @@ sheet:  blender -b -P make_building.py -- gold_wagon --sheet --samples 24
 import math
 
 import fw_kit as F
+import flag_fountain_kit as FK
 import civic_kit as C
 import era1_common as E
 
@@ -191,11 +192,7 @@ def roof():
     px, py = BX0 + 0.05, -BY + 0.02
     F.beam((px, py, G + zr + 0.0), (px, py, G + zr + 0.42), 0.022, M['timber'], bevel=0.002)
     F.ellipsoid(px, py, G + zr + 0.44, 0.02, 0.02, 0.02, M['gold2'], seg=8, rings=6)
-    with F.anim('wag_flag', 'sway', pivot=(px, py, G + zr + 0.4), amp=0.3, period=2.2):
-        F.rbox((px + 0.12, py, G + zr + 0.3), (0.22, 0.012, 0.14), (0, 0, 0), M['banner'], bevel=0.002)
-        for dz in (-0.06, 0.02):
-            F.rbox((px + 0.255, py, G + zr + 0.3 + dz), (0.09, 0.012, 0.05), (0, 0, 0), M['banner'], bevel=0.002)
-        F.ellipsoid(px + 0.1, py, G + zr + 0.3, 0.04, 0.016, 0.04, M['gold2'], seg=12, rings=6)
+    FK.wave_flag(M, "wag_flag", px, py, G + zr + 0.37, L=0.30, h=0.17)
 
 
 def bench():

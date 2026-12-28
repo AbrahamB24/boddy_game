@@ -34,7 +34,7 @@ V = F.VOX
 ID = 'training_grounds'
 W, H = 5, 7
 ENTRANCE = ('s', 2)                          # the south edge, x = 0
-HEADROOM = 1.7
+HEADROOM = 1.0                                # the frame grows to hold the model; 1.7 only added an empty band (2026-12-25)
 CHIMNEY = (1.65, 1.85 + round(1.0 / F.VOX) * F.VOX, G + 2.3)
 # yard cells monsters may walk (grid x from the west, y from the NORTH)
 WALKWAY_TO = [(2, 2), (2, 3), (2, 4), (2, 5), (3, 2), (3, 3), (3, 4), (3, 5), (1, 4), (1, 5), (4, 4), (4, 5)]
@@ -397,10 +397,7 @@ def corner_bay():
 # ── the tower ────────────────────────────────────────────────────────────────────────────
 def flag(x, y, ztop, w=0.34, h=0.19):
     """The flag flying from the finial: a cloth hanging off the pole, waving."""
-    with F.anim(f'tflag{x:+.2f}{y:+.2f}', 'sway', pivot=(x, y, ztop - h / 2), amp=0.4, period=2.0):
-        F.rbox((x + w / 2, y, ztop - h / 2), (w, 0.014, h), (0, 0, 0), M['banner'], bevel=0)
-        F.rbox((x + w / 2, y - 0.01, ztop - h / 2), (h * 0.42, 0.014, h * 0.42), (0, 0, 0.785), M['mustard'], bevel=0)
-        F.rbox((x + w / 2, y - 0.01, ztop - h + 0.014), (w, 0.014, 0.02), (0, 0, 0), M['mustard'], bevel=0)
+    FK.wave_flag(M, f"tflag{x:+.2f}{y:+.2f}", x, y, ztop, L=w, h=h)
 
 
 def tower():

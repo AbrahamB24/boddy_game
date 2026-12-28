@@ -240,20 +240,16 @@ void main() {
       expect(effectiveHuntSteps(o, timeScale: 0.001), greaterThanOrEqualTo(1));
     });
 
-    test('longer variants: more steps, better rarity + level, 1-3 finds', () {
+    test('longer variants: more steps, better rarity + level', () {
       var prevSteps = 0;
-      var prevFinds = 0;
       var prevBias = 0.0;
       var prevLevel = -1;
       for (final o in kCaptureHuntOptions) {
         expect(o.steps, greaterThan(prevSteps),
             reason: 'step target strictly increases');
-        expect(o.finds, greaterThanOrEqualTo(prevFinds));
-        expect(o.finds, inInclusiveRange(1, 3));
         expect(o.rarityBias, greaterThanOrEqualTo(prevBias));
         expect(o.levelBonus, greaterThanOrEqualTo(prevLevel));
         prevSteps = o.steps;
-        prevFinds = o.finds;
         prevBias = o.rarityBias;
         prevLevel = o.levelBonus;
       }
@@ -285,33 +281,26 @@ void main() {
       expect(rareShare(1.0), greaterThan(rareShare(0.8)));
     });
 
-    // 'every hunt sends exactly ONE monster' (added 2026-07-30, removed
-    // 2026-09-11): CaptureHuntOption no longer carries a hunters field at
-    // all. All of a hunt's finds are now fought as ONE continuous
-    // multi-wild battle rather than one battle per find, and team size
-    // follows the same growing teamSizeCap Gather already uses — see
-    // kCaptureHuntOptions's own comment.
-
-    test('the five variants match the user spec (500..10000, finds 1..3)', () {
+    test('the five variants match the user spec (500..10000 steps)', () {
       expect(kCaptureHuntOptions.map((o) => o.steps),
           [500, 1000, 2000, 5000, 10000]);
-      expect(kCaptureHuntOptions.map((o) => o.finds), [1, 1, 2, 2, 3]);
     });
 
-    test('a longer hunt never pays MORE per step than the shortest', () {
-      // 10,000 steps returns 8 finds where 20× 500-step hunts would return
-      // 20. If that ever inverts, the whole ladder collapses onto its last
-      // rung. Non-strict (≤): the first two rungs tie at exactly the same
-      // finds/step rate, which is fine — "never better", not "always worse".
-      final shortRate =
-          kCaptureHuntOptions.first.finds / kCaptureHuntOptions.first.steps;
-      for (final o in kCaptureHuntOptions.skip(1)) {
-        final rate = o.finds / o.steps;
-        expect(rate, lessThanOrEqualTo(shortRate),
-            reason: '${o.id} pays better per step than the shortest hunt');
+    test('a longer hunt shows a better chance of rare finds', () {
+      kSpeciesDefs
+        ..clear()
+        ..addAll({
+          for (final r in CreatureRarity.values) r.name: _species(r.name, r),
+        });
+      var prev = 0.0;
+      for (final o in kCaptureHuntOptions) {
+        final odds = huntRarityOdds(o.rarityBias, dungeonMaxStage: 0);
+        expect(odds.values.fold(0.0, (a, b) => a + b), closeTo(1, 1e-9));
+        expect(odds[CreatureRarity.legendary], 0, reason: 'no boss beaten');
+        expect(rareOrBetter(odds), greaterThan(prev));
+        prev = rareOrBetter(odds);
       }
     });
-
   });
 
   group('capture payload helpers', () {

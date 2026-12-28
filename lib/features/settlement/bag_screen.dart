@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+import '../../core/ui/kit_pager.dart';
 import '../../core/theme/kit_buttons.dart';
 
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/kit_inputs.dart' show KitField;
 import '../../core/theme/ui_theme.dart';
 import '../../core/ui/feel.dart';
+import '../../core/ui/motion.dart' show FxSwap;
 import '../../core/ui/snack.dart';
 import '../common/widgets/filter_pills.dart';
 import '../common/widgets/pop_tile.dart';
@@ -111,10 +113,6 @@ class _BagScreenState extends State<BagScreen>
 
   _BagTab _tab = _BagTab.items;
 
-  /// Drawers opened since the bag came up — their count badge is gone (user
-  /// 2026-12-06: the numbers vanish once you open the tab).
-  final Set<_BagTab> _opened = {_BagTab.items};
-
   // Search / filter / sort (user 2026-12-06). Filter and sort reset when the
   // drawer changes, since each drawer offers its own; the search text stays.
   static final PillPalette _pills = PillPalette.cream;
@@ -123,20 +121,33 @@ class _BagScreenState extends State<BagScreen>
   String _filter = '';
   String _sort = 'name';
 
-  /// A frozen copy of NewItems' counts, taken the instant this screen opens
-  /// — BEFORE [NewItems.markSeen] clears the live map (user 2026-08-29:
-  /// "Wenn ich einmal den entsprechenden Reiter geöffnet habe, dann soll
-  /// der Counter für neue Items verschwinden. Dafür die entsprechenden
-  /// Items markieren, welche neu sind und wieviele"). The QuickPad badge
-  /// reads the LIVE map, so it goes to 0 right away; this screen keeps
-  /// showing what WAS new, off its own snapshot, for as long as it's open.
+  /// A frozen copy of NewItems' counts, taken the instant this screen opens.
+  /// Opening a drawer marks ITS news as seen (user 2026-12-26), while this
+  /// screen keeps showing what WAS new for as long as it is open.
   late final Map<String, int> _newSnapshot;
+
+  /// The eggs that were new when this screen first saw them.
+  final Set<String> _newEggs = {};
+
+  /// Marks what the open drawer shows as seen.
+  void _markDrawerSeen() {
+    switch (_tab) {
+      case _BagTab.items:
+        NewItems().markSeen(_newSnapshot.keys.where((id) => !isPackId(id)));
+      case _BagTab.packs:
+        NewItems().markSeen(_newSnapshot.keys.where(isPackId));
+      case _BagTab.eggs:
+        NewItems().markEggsSeen(_breeding.eggs.map((j) => j.id));
+      case _BagTab.resources:
+        break;
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     _newSnapshot = NewItems().snapshot();
-    NewItems().markSeen();
+    _markDrawerSeen();
     // The eggs drawer reads BreedingController's list, which is loaded lazily.
     // Both halves matter (user 2026-07-27): [load] fetches the rows if no
     // screen has yet, and [refreshEggs] promotes a mating that finished while
@@ -204,10 +215,16 @@ class _BagScreenState extends State<BagScreen>
     // fungible id→count bag has nowhere to put. So the bag lists them as their
     // own kind of item: one entry each, named by species.
     final allEggs = _breeding.eggs;
+    // Collected here (the eggs load lazily) and kept for this visit, so the
+    // marks stay up after the drawer is marked seen.
+    _newEggs.addAll([
+      for (final j in allEggs)
+        if (NewItems().isNewEgg(j.id)) j.id,
+    ]);
+    if (_tab == _BagTab.eggs) _markDrawerSeen();
     final eggs = _prepEggs(allEggs);
-    final itemCount = rawEntries.fold<int>(0, (s, e) => s + e.value);
-    final packCount = rawPacks.fold<int>(0, (s, e) => s + e.value);
-
+    int newIn(Iterable<MapEntry<String, int>> list) =>
+        list.fold<int>(0, (s, e) => s + (_newSnapshot[e.key] ?? 0));
     return MenuScaffold(
       // No icon (user 2026-07-27) — the newer menus name themselves in words.
       title: 'Bag',
@@ -216,9 +233,9 @@ class _BagScreenState extends State<BagScreen>
       // The drawers sit in the middle of the header, on the app's one tab
       // plate (KitTabs: recessed row, gold-rimmed chosen tab).
       center: _tabRail({
-        _BagTab.items: itemCount,
-        _BagTab.eggs: allEggs.length,
-        _BagTab.packs: packCount,
+        _BagTab.items: newIn(rawEntries),
+        _BagTab.eggs: allEggs.where((j) => _newEggs.contains(j.id)).length,
+        _BagTab.packs: newIn(rawPacks),
         _BagTab.resources: 0,
       }),
       trailing: _tools(),
@@ -238,7 +255,9 @@ class _BagScreenState extends State<BagScreen>
               child: Column(
                 children: [
                   Expanded(
-                    child: switch (_tab) {
+                    child: FxSwap(
+                      id: _tab,
+                      child: switch (_tab) {
                       _BagTab.items => _tileDrawer(
                         entries,
                         _selItem,
@@ -264,6 +283,7 @@ class _BagScreenState extends State<BagScreen>
                         child: ResourceShelves(),
                       ),
                     },
+                    ),
                   ),
                 ],
               ),
@@ -276,12 +296,15 @@ class _BagScreenState extends State<BagScreen>
                 flex: _tab == _BagTab.eggs ? 16 : 11,
                 child: zoneBox(
                   padding: EdgeInsets.zero,
-                  child: switch (_tab) {
-                    _BagTab.items => _itemDetail(_chosen(entries, _selItem)),
-                    _BagTab.eggs => _eggDetail(_chosenEgg(eggs)),
-                    _BagTab.packs => _itemDetail(_chosen(packs, _selPack)),
-                    _BagTab.resources => const SizedBox.shrink(),
-                  },
+                  child: FxSwap(
+                    id: _tab,
+                    child: switch (_tab) {
+                      _BagTab.items => _itemDetail(_chosen(entries, _selItem)),
+                      _BagTab.eggs => _eggDetail(_chosenEgg(eggs)),
+                      _BagTab.packs => _itemDetail(_chosen(packs, _selPack)),
+                      _BagTab.resources => const SizedBox.shrink(),
+                    },
+                  ),
                 ),
               ),
             ],
@@ -309,8 +332,7 @@ class _BagScreenState extends State<BagScreen>
     return eggs.first;
   }
 
-  /// The drawers as an icon rail down the left edge, each with what it holds
-  /// as a count badge — you never have to open an empty one to find that out.
+  /// The drawers as an icon rail, each badged with how much in it is new.
   Widget _tabRail(Map<_BagTab, int> counts) => Container(
     padding: const EdgeInsets.all(3),
     decoration: BoxDecoration(
@@ -326,10 +348,10 @@ class _BagScreenState extends State<BagScreen>
             onTap: () => setState(() {
               if (t != _tab) Feel.sfx(Sfx.uiTab);
               _tab = t;
-              _opened.add(t);
               _openQty = 1;
               _filter = '';
               _sort = _defaultSort(t);
+              _markDrawerSeen();
             }),
             child: Container(
               width: 60,
@@ -343,10 +365,13 @@ class _BagScreenState extends State<BagScreen>
                     clipBehavior: Clip.none,
                     alignment: Alignment.center,
                     children: [
-                      // Items wear the golden egg (user 2026-12-07).
-                      if (t == _BagTab.items)
+                      // Items wear the golden flask, eggs the golden egg
+                      // (user 2026-12-26).
+                      if (t == _BagTab.items || t == _BagTab.eggs)
                         Image.asset(
-                          'assets/images/icons/gold_egg.webp',
+                          t == _BagTab.items
+                              ? 'assets/images/icons/bag_items.webp'
+                              : 'assets/images/icons/gold_egg.webp',
                           width: 26,
                           height: 26,
                           cacheWidth: 78,
@@ -360,7 +385,7 @@ class _BagScreenState extends State<BagScreen>
                               ? selectedTabInk
                               : UiPalette.textSoft,
                         ),
-                      if ((counts[t] ?? 0) > 0 && !_opened.contains(t))
+                      if ((counts[t] ?? 0) > 0)
                         Positioned(
                           right: -6,
                           top: -4,
@@ -531,16 +556,13 @@ class _BagScreenState extends State<BagScreen>
   ) {
     if (list.isEmpty) return _empty(emptyMessage);
     final chosen = _chosen(list, selectedId)!.key;
-    return GridView.builder(
+    return KitPagedGrid(
       padding: const EdgeInsets.all(14),
+      maxItemWidth: 104,
+      spacing: 10,
       // Taller with larger system text, so name and count keep their lines.
-      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 104,
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 10,
-        mainAxisExtent: 108 +
-            (MediaQuery.textScalerOf(context).scale(13) - 14.56).clamp(0.0, 20.0) * 2,
-      ),
+      itemHeight: 108 +
+          (MediaQuery.textScalerOf(context).scale(13) - 14.56).clamp(0.0, 20.0) * 2,
       itemCount: list.length,
       itemBuilder: (_, i) => _itemTile(
         list[i].key,
@@ -602,21 +624,31 @@ class _BagScreenState extends State<BagScreen>
       0,
       (m, e) => _eggPower(e) > m ? _eggPower(e) : m,
     );
-    return GridView.builder(
+    return KitPagedGrid(
       padding: const EdgeInsets.all(14),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 120,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: kMonsterTileAspect,
-      ),
+      maxItemWidth: 120,
+      aspectRatio: kMonsterTileAspect,
+      minScale: 0.85,
+      spacing: 12,
+      runSpacing: 12,
       itemCount: eggs.length,
-      itemBuilder: (_, i) => EggTradingCard(
-        job: eggs[i],
-        quality: best <= 0 ? null : _eggPower(eggs[i]) / best,
-        selected: eggs[i].id == chosen,
-        onTap: () => setState(() => _selEgg = eggs[i].id),
-      ),
+      itemBuilder: (_, i) {
+        final card = EggTradingCard(
+          job: eggs[i],
+          quality: best <= 0 ? null : _eggPower(eggs[i]) / best,
+          selected: eggs[i].id == chosen,
+          onTap: () => setState(() => _selEgg = eggs[i].id),
+        );
+        if (!_newEggs.contains(eggs[i].id)) return card;
+        return Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.none,
+          children: [
+            card,
+            const Positioned(right: -4, top: -6, child: _NewTag()),
+          ],
+        );
+      },
     );
   }
 
@@ -788,10 +820,9 @@ class _BagScreenState extends State<BagScreen>
                     style: Ui.dim(size: 12).copyWith(color: UiPalette.textSoft),
                   ),
                 )
-              : ListView.separated(
-                  padding: EdgeInsets.zero,
+              : KitPagedGrid.rows(
+                  runSpacing: 7,
                   itemCount: targets.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 7),
                   itemBuilder: (_, i) => _targetRow(def, targets[i]),
                 ),
         ),
@@ -990,6 +1021,24 @@ class _BagScreenState extends State<BagScreen>
       '${def.emoji} ${def.name}${qty > 1 ? ' ×$qty' : ''} unpacked.',
     );
   }
+}
+
+/// The gold "new" plate on an egg that has not been looked at yet.
+class _NewTag extends StatelessWidget {
+  const _NewTag();
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: UiPalette.gold,
+        borderRadius: vr(6),
+        border: Border.all(color: UiPalette.goldDeep),
+      ),
+      child: Text('new', style: Ui.label(size: 9).copyWith(color: UiPalette.ink)),
+    ),
+  );
 }
 
 /// A number box for "how many to open": typing is clamped to 1..[max] and

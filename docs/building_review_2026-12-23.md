@@ -133,4 +133,68 @@ Status-Spalte pflegen: `[ ]` offen, `[x]` erledigt, `[~]` teilweise.
 - Nachtlauf 1 (alle 17) + Lauf 2 (small_house, small_wood_camp, large_house, scout_post, healing_hut, builder_camp, trading_post, small_quarry) gebacken, 4-Ansichten-Blaetter in docs/renders/night/sheets/.
 - Kit umgesetzt: Fensterlicht pro Raum, Tuerlampen (Paar/oben), Erkerdach-Ueberstand, Standardflagge (T.banner/E.flag/plot.flag).
 - Einzelpunkte umgesetzt: small_house Zaunseite (West, geraten), small_wood_camp Saege+Zaun, large_house X-Balken, scout_post Zufahrt + Ballon langsamer, healing_hut Flaggentuch + Brunnen-Eimer, builder_camp/small_quarry/trading_post Seil fest + nur Last bewegt.
+- Stand 2026-12-26 (Agent "Vorschau-Gebaeude fertig"): gold_vault r1 kleine Steintreppe auf den Suedwehrgang (Truhe verschoben);
+  breeding_hut Pkt 2 Wetterfahne dreht leicht (8 Posen, +-25 Grad, Stange/Ei fest), Pkt 3 Feuerholzstapel (Scheite zwischen Pfosten,
+  Pultdach aus Planken); small_quarry Pkt 3 Gegengewicht haengt an zwei Eisenbaendern unter dem Arm, Pkt 2 Laternen in beiden
+  Kellerboegen + beiden Durchgaengen, Pkt 4-7 Laterne ueber der Haustuer, Paar an der Decktuer, kleine Laternen auf beiden Torpfosten;
+  storehouse Pkt 1 Kran dreht nicht mehr (1 Pose), Schlingen enden auf der Kistenoberkante; small_wood_camp Pkt 1 Seil oben fest,
+  nur der Stamm bewegt sich (camp_kit.crane = frameRope/frameLoad); HEADROOM bei allen 8 Vorschau-Gebaeuden auf 1.0
+  (leere Bildstreifen oben weg, scout_post war 68 % leer). Neu gebacken.
 - Offen: Steinwege, Kamine, Zinnen, Sturz, Erker-Stuetzen, Dach-an-Dach, Balkenproblem/Klipping, Wasser-Animation, Brunnen-Standard ausserhalb Guild Hall, doppelte Tuerlampen, Live-Wappen/Avatar in Flutter, storehouse/small_wood_camp Seil, restliche Einzelpins, SQL delete_butcher_combat anwenden.
+
+## Prüfung 2026-12-26 abends (Zoom an jeder Pin-Position, nur Standbilder)
+Stand der Bilder: assets vom 26.12. vor dem Lauf ab 21:54 (Guild Hall: neu gebacken 22:35). Bewegung/Tempo wurde NICHT angesehen.
+Schreibweise: Nummer = Pin in Abschnitt B (rN = Drehung).
+
+| Gebäude | erledigt | offen | nicht beurteilbar (Bewegung oder unklar) |
+|---|---|---|---|
+| breeding_hut | 2, 3 | 1 (Wasser dunkel), r1 Augen, r2 Zaun/Sockel/Dach, r3 Augen | r1 Balken, r3 Klippen |
+| builder_camp | r3 Flagge (Tempo offen) | 2, 3, 4, 5, r1 Fenster, r2 Fenster/Stützbalken | 1 |
+| castle | - | 1 (Wasser dunkel), 4, r1 Fenster/Zinnen, r2 Sturz, r3 Fenster | 2+3 (Türlage) |
+| fish_shop | 2, r1 Lampe | 1, 3, 5 | 4, r1 Tempo |
+| gold_vault | r1 Treppe | r3 Kamin | - |
+| guild_hall | - | 1, r1 alle drei | - |
+| hatchery | - | 2, r3 Lampe | 1, r1 Klippen |
+| healing_hut | 1, 2, 4 | - | 3, r1 Pflanzen |
+| large_house | - | 1-8, r2 alle, r3 X-Balken | - |
+| scout_post | - | 2, 3, 5, 6, 7, r3 Lampe | 1, 4, r1 Balken; 8 ohne Text |
+| small_house | r3 Lampe | 1, 2 (Zaun am Pin steht noch: falsche Seite entfernt), r1 beide | - |
+| small_quarry | 2-7 | - | 1 |
+| small_wood_camp | 3, r1 | - | 1, 2 |
+| storehouse | - | Riemen (aus 1), r2, r3 Innenleben | 1 Kran |
+| trading_post | r2 Lampe | 2, 3 (Lampe mittig) | 1, 4, 5, r3 Kamin |
+| training_grounds | - | 2 (Wasser) | 1 |
+| building_plot | - | - | Pin ohne Text |
+
+Neuer Befund: Wasserstrahlen/Kräuselungen sind in den Standbildern fast schwarz, teils auch in den Animations-Ebenen
+(breeding_hut_anim). Ursache noch nicht geprüft (Verdacht: alle Posen deckungsgleich im Standbild; einzelne Ebenen: unklar).
+Flaggen wirken deutlich dunkler als vorher.
+
+## Stand 2026-12-27 (Nachtlauf: Fixes + alle 17 Gebäude neu gebacken)
+Alle 17 ohne Fehler gebacken (4 Drehungen), `flutter test` 1770 grün / 3 übersprungen, `flutter analyze` 0 Fehler (28 Warnungen/Hinweise).
+Geprüft wurden Standbilder; **Bewegung/Tempo der Animationen wurde nicht angesehen**. Die Tabelle "Prüfung 2026-12-26 abends" ist damit überholt.
+
+Ursache dunkles Wasser / dunkle Flaggen: versteckte Flip-Book-Posen waren nur für die Kamera unsichtbar und
+schluckten das indirekte Licht (jetzt `hide_render`, make_building.py + anim_pass.py).
+
+| Gebäude | in diesem Lauf behoben | noch offen / nicht geprüft |
+|---|---|---|
+| breeding_hut | Wasser, Lampenpaare, r2 Zaun an die Mauer, r2 Dach an Dach | r1+r3 Augen, r2 Sockel (unklar welcher), r1 Balken, r3 Klippen |
+| builder_camp | 2 Seil zum Gewicht, 4 echter Lagerraum (teils verdeckt), 5 Stützen steiler, r1 Turmfenster | 3 (unklar welcher Balken), r2 alle drei, Tempo |
+| castle | 1 Wasser, Giebelfenster (Treffer auf r1/r3-Pins nicht einzeln geprüft) | 2+3 Türlage, 4 Balken, r2 Sturz, r1 Zinnen |
+| fish_shop | 1 Wasser, 3 Striche, Giebelfenster, Lampen | 4 Korb, r1 Tempo |
+| gold_vault | r1 Treppe (früher); r3 Kamin im Standbild unauffällig, nicht geändert | - |
+| guild_hall | 1 Stützen steiler, r1 Ecksteine an allen Turmecken | - |
+| hatchery | Türlampen | 1 Dachüberstand (unverändert), r1 Klippen |
+| healing_hut | 1, 2, 4 (früher) | Bewegung, r1 Pflanzen |
+| large_house | Turm sauber, Stützbalken weg, Lampenpaare, Trog | r2-Pins nicht einzeln geprüft |
+| scout_post | 4 Zufahrt weg, 5 Ringweg um Landeplatz, Lampen am Turmbalkon | 2+3 Fensterstil, 6 Erker, 8 (ohne Text), r1 Balken, Tempo |
+| small_house | 1 Fenster höher, 2 Zaunseite, r1 | r1 "Ebene hinter die Balken" |
+| small_quarry / small_wood_camp | früher erledigt | Seilbewegung nicht angesehen |
+| storehouse | gerade Kisten-Riemen (alle Gebäude), drei verschiedene Innenräume | Kranbewegung |
+| trading_post | Türlampen | 4 Klippen, 5 Schild, r3 Kamin |
+| training_grounds | Wasser | 1 Animation realistischer |
+| building_plot | neu gebacken | Pin ohne Text |
+
+Global offen: Live-Gildenwappen/Avatar auf den Flaggen (Flutter), Zinnen, Sturz, Balkenstreifen/Klippen flächendeckend.
+SQL `supabase/delete_butcher_combat_2026-12-23.sql` ist weiterhin nicht angewendet.

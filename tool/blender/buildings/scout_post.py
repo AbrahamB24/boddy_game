@@ -23,6 +23,7 @@ import fw_kit as F
 import civic_kit as C
 import town_kit as T
 import era1_common as E
+import flag_fountain_kit as FK
 
 G = F.G
 V = F.VOX
@@ -30,7 +31,7 @@ ID = 'scout_post'
 W, H = 6, 6
 SHIP_MAX_W = 1250
 ENTRANCE = ('s', 3)                  # x = +0.5
-HEADROOM = 2.5
+HEADROOM = 1.0                       # minimum only: the frame grows to hold the model; higher values only shipped an empty band (2026-12-25)
 CHIMNEY = (-1.9, 1.9, G + 2.1)
 WALKWAY_TO = [(3, 5), (3, 4), (3, 3), (3, 2), (2, 3), (4, 3), (2, 4), (4, 4), (4, 2)]   # cy counts from the NORTH
 
@@ -561,11 +562,7 @@ def tower():
 
 
 def flag_cloth(x, y, ztop, w=0.4, hgt=0.2):
-    with F.anim(f'flag{x:+.1f}{y:+.1f}', 'sway', pivot=(x, y, ztop - hgt / 2), amp=0.4, period=2.0):
-        F.rbox((x + w / 2, y, ztop - hgt / 2), (w, 0.016, hgt), (0, 0, 0), M['banner'], bevel=0)
-        F.rbox((x + w * 0.4, y - 0.012, ztop - hgt / 2), (hgt * 0.45, 0.016, hgt * 0.45), (0, 0, 0.785), M['mustard'], bevel=0)
-        F.rbox((x + w / 2, y - 0.012, ztop - hgt + 0.012), (w, 0.016, 0.022), (0, 0, 0), M['mustard'], bevel=0)
-
+    FK.wave_flag(M, f"flag{x:+.1f}{y:+.1f}", x, y, ztop, L=w, h=hgt)
 
 def door_arch(face, fixed, a, zb, w, h):
     """An arched plank door in a stone ring (voxel-stepped)."""
@@ -685,6 +682,7 @@ def tower_balcony(xm, ym, r):
             t = i / nn
             F.beam((wx + (px - wx) * t, wy + (py - wy) * t, zb + 0.03), (wx + (px - wx) * t, wy + (py - wy) * t, top), 0.034, M['timber'], bevel=0)
     F.lantern(M, 's', ym - r * cs, xm + 0.27, zb + 0.4)
+    F.lantern(M, 's', ym - r * cs, xm - 0.27, zb + 0.4)
 
 
 def tower_oriel(xe, ym):
@@ -704,7 +702,7 @@ def tower_oriel(xe, ym):
 def observatory():
     """The observatory: a half-timbered house (ridge E-W, same height as the main house) whose east end
     becomes an octagonal stone tower with the armillary sphere; the wagon shed stands in front of it."""
-    r = T.wing(M, 0.95, 2.995, 1.65, 2.995, 'x', dormers=[(1.6, 's')], doors=[('s', 2.35, 0.3, 0.46)], stone_skip=[('s', 2.35, 0.35)], tall=0.95, wstep=0.62, jstep=0.14,
+    r = T.wing(M, 0.95, 2.995, 1.65, 2.995, 'x', door_lamps=True, dormers=[(1.6, 's')], doors=[('s', 2.35, 0.3, 0.46)], stone_skip=[('s', 2.35, 0.35)], tall=0.95, wstep=0.62, jstep=0.14,
                oh=0.14, oe=0.07, snap_wins=True, dormer_drop=0.22, dormer_h=0.34, dormer_oe=0.15, dormer_oh=0.26)
     F.chimney(M, 1.3, 2.4, r - 0.15, 0.55)
 
@@ -929,10 +927,18 @@ def spline(pts, n=10):
 def path():
     ex, ey = F.entrance_point(W, H, *ENTRANCE)
     #     F.cobble_path(M, [(ex, ey + 0.02), (ex, BY - BR - 0.02)], seed=4)                       # gate -> the rose, straight
-    F.cobble_path(M, spline([(ex, -2.05), (-0.25, -2.12), (-0.95, -1.8), (-1.4, -1.2), (-1.5, -0.65), (-1.38, -0.22)]), seed=5)    # round the rose to the stair, a gentle curve
-    F.cobble_path(M, [(ex, -2.05), (2.15, -2.05), (2.15, -2.3)], seed=6)                                   # to the armillary
-    F.cobble_path(M, [(1.75, -2.05), (1.75, 1.45), (2.35, 1.45)], seed=8)                                  # to the observatory door
-    F.cobble_path(M, spline([(-1.42, -1.1), (-1.25, -0.2), (-0.95, 0.6), (-0.4, 1.1), (TX - 0.05, 1.27), (TX, 1.36)]), seed=7)    # on to the house door
+    # a ring walkway round the launch pad with a clear gap, and from it the ways to the doors and the stair
+    # (user review 2026-12-23)
+    R_ = BR + 0.38
+
+    def on(deg):
+        return (BX + R_ * math.cos(math.radians(deg)), BY + R_ * math.sin(math.radians(deg)))
+    F.cobble_path(M, [on(d) for d in range(0, 361, 10)], seed=5)
+    F.cobble_path(M, [(ex, ey + 0.02), (ex, -2.05), on(270)], seed=4)                                     # from the gate
+    F.cobble_path(M, [on(160), (-1.38, -0.22)], seed=6)                                                   # to the stair
+    F.cobble_path(M, spline([on(100), (TX - 0.05, 1.0), (TX, 1.36)]), seed=7)                              # to the house door
+    F.cobble_path(M, [on(20), (1.75, 0.2), (1.75, 1.45), (2.35, 1.45)], seed=8)                            # to the observatory door
+    F.cobble_path(M, [on(315), (2.15, -2.05), (2.15, -2.3)], seed=9)                                       # to the armillary
 
 
 def build():

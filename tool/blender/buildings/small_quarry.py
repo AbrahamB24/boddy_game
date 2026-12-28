@@ -32,7 +32,7 @@ ID = 'small_quarry'
 W, H = 4, 4
 ENTRANCE = ('s', 2)                 # the gate in the south fence, x = 0.5
 CHIMNEY = (-0.2, 1.45, G + 2.0)     # z set by build() from the real ridge
-HEADROOM = 1.3
+HEADROOM = 1.0                       # minimum only: the frame grows to hold the model; higher values only shipped an empty band (2026-12-25)
 # cells the monsters may walk (grid x from the west, y from the NORTH): the gate up to the door
 WALKWAY_TO = [(2, 3), (2, 2), (2, 1), (1, 3), (1, 2)]
 
@@ -128,7 +128,13 @@ def crane_big(M, x, y, z0):
     F.beam((x, y, z0 + 1.42), tip, 0.065, tm)                                      # the jib
     F.beam((x, y, z0 + 0.85), (x + 0.55, y, z0 + 1.52), 0.045, tm)                 # its strut
     F.beam((x, y, z0 + 1.45), (x - 0.38, y, z0 + 1.5), 0.06, tm)                   # the counter-arm
-    stone_block(M, x - 0.38, y, z0 + 1.36, (0.16, 0.14, 0.14), 0.0)                # with a stone weight
+    # the stone weight HANGS under the arm on two iron straps (user review 2026-12-23 pin 3: the block
+    # used to swallow the arm's end): straps run from the block's top into the arm's underside
+    wx_ = x - 0.3
+    stone_block(M, wx_, y, z0 + 1.2, (0.16, 0.14, 0.14), 0.0)
+    for dxx in (-0.05, 0.05):
+        za = z0 + 1.45 + 0.05 * (0.3 - dxx) / 0.38 - 0.02                         # just inside the arm's underside
+        F.beam((wx_ + dxx, y, z0 + 1.33), (wx_ + dxx, y, za), 0.018, ir, bevel=0)
     F.beam((x, y, z0 + 1.5), (x, y, z0 + 1.6), 0.05, tm)
     with F.anim('hoist_rope', 'frameRope', pivot=tip, amp=0.1, period=9.0, extra=(0, 1)):
         F.beam(tip, (tip[0], tip[1], z0 + 0.55), 0.016, ir, bevel=0)
@@ -469,5 +475,23 @@ def build():
     F.flower_patch(M, 1.0, -1.8, 4, ['fl_yel', 'fl_red'], 8)
     C.climber(M, 'w', WX0, 1.2, 0.5, 1)
     C.climber(M, 's', NY0 + 0.1, 0.1, 0.5, 2)
+
+    # ── light (user review 2026-12-23, small_quarry pins 2 + 4-7) ─────────────────────────────
+    # a lantern over the house door and one each side of the deck door, the same height rule as the kit
+    F.wall_lamp(M, 's', NY0, DOOR_X, G + 0.44 + 0.2)
+    for sg in (-1, 1):
+        F.wall_lamp(M, 's', WY0, DA + sg * 0.3, z0 + 0.43 * 0.9)
+    # every opening lit: a lantern hangs in each arch under the deck and in both house passages
+    C.sway_lamp(M, fx1 - 0.1, b1 - 0.03, G + ph)
+    C.sway_lamp(M, fx1 - 0.1, b2 + 0.03, G + ph)
+    C.sway_lamp(M, -1.25, 0.435, G + 0.46)
+    C.sway_lamp(M, -0.28, 1.28, G + 0.46)
+    # small lanterns on the two gate posts
+    for i, sx in enumerate((ex - GATE, ex + GATE)):
+        zt = G + 0.55
+        F.box(sx, FY, zt, 0.05, 0.05, 0.015, M['iron'], bevel=0)
+        F.box(sx, FY, zt + 0.015, 0.045, 0.045, 0.06, M[C.LAMP_KEYS[(i + 3) % 6]], bevel=0.003)
+        F.box(sx, FY, zt + 0.075, 0.06, 0.06, 0.015, M['iron'], bevel=0)
+        F.cyl(sx, FY, zt + 0.09, 0.02, 0.004, 0.025, M['iron'], seg=8)
     CHIMNEY = (-0.2, 1.45, chim_top)
     return M

@@ -31,6 +31,11 @@ HANDBULB = True                                               # False: drop the 
 EYE = None                                                    # (y, z) of the +y eye in world units, measured from the sheet by gorilla_paint.py
 INFLATE = 1.0                                                 # radius factor for body ellipsoids/tubes (gorilla_copy.py inflates, then cuts with the sheet silhouettes)
 EYEMATS = ('dark', 'white', 'eyewhite', 'brow')
+# CLEAN = the animatable part model (gorilla_anim.py, 2026-12-25): crisp colours per primitive instead of the sheet projection.
+# User colour rules 2026-11-15: every round stone SILVER GRAY (lighter + neutral, apart from the bluish skin), armour GOLD
+# (stage 2 pauldrons, all armour of stage 3), stage 3 crystals WHITE; "zu kleinteilig" -> few big hand-placed stones, the 45
+# detected sheet stones are left out. The face sits ON the head (the fitted fk 1.45 only worked with the hull cut).
+CLEAN = False
 HEADG = ('head', 'eye_p', 'eye_n')
 PARAMS = {0: {}, 1: {}, 2: {}}                                # per-stage overrides, filled by gorilla_fit.py (silhouette fit against the orthographic sheet)
 
@@ -59,6 +64,7 @@ def BX(b, x, y, z, rx, ry, rz, m, rot=None, bev=.38):
     if rot:
         ob.rotation_euler = rot
     b.objs.append(K._put(ob, b.M[m], 0, False))
+    b.objs[-1]['grp'] = getattr(b, 'grp', 'body')
 
 
 def bulb(b, x, y, z, rx, ry, rz, top='crys', bot='copper', rot=None, hl=True):
@@ -84,7 +90,7 @@ def bulb(b, x, y, z, rx, ry, rz, top='crys', bot='copper', rot=None, hl=True):
 def add_stones(b, st):
     """Stones detected in the sheet (gorilla_stones.py): one ellipsoid each, mirrored to both sides. World coordinates, so the
     sideways squash of the builder is undone."""
-    if NOBULB:
+    if NOBULB or CLEAN:
         return
     pf = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gorilla_stones_s%d.json' % st)
     if not os.path.exists(pf):
@@ -135,6 +141,27 @@ def face(b, hx, hz, k=1.0, brow=False):
     b.grp = 'head'
 
 
+def face_clean(b, dx, dz, dt, dr, st):
+    """CLEAN face, measured on the sheet fronts: a wide gray mask over the lower ~55 % of the head front (vertical sides, rounded),
+    lighter muzzle block below with two nostrils and a mouth line, dark fur brow band over the eyes, phoenix eyes (owl.eyes, full
+    recipe), small gray ear plates on the sides. Everything sits on the head surface (front at x = dx + dr)."""
+    b.grp = 'head'
+    hh = dt - dz
+    zc = dz + hh * .40                                   # mask centre
+    mh = hh * .40                                        # mask half height
+    fx = dx + dr * 1.0                                   # head front
+    BX(b, fx - dr * .34, 0, zc, dr * .40, dr * .92, mh, 'skin', bev=.30)                 # mask
+    BX(b, fx - dr * .03, 0, zc - mh * .50, dr * .14, dr * .56, mh * .42, 'skin3', bev=.40)   # muzzle (flat, sheet)
+    for sg in (-1, 1):
+        BX(b, fx + dr * .11, sg * dr * .13, zc - mh * .30, .008, dr * .055, dr * .05, 'fur3')   # nostril
+        BX(b, dx - dr * .05, sg * dr * 1.0, zc + mh * .2, dr * .14, dr * .08, dr * .22, 'skin')  # ear plate
+        BX(b, dx - dr * .05, sg * dr * 1.06, zc + mh * .2, dr * .07, dr * .04, dr * .12, 'fur3')
+    BX(b, fx + dr * .11, 0, zc - mh * .78, .008, dr * .30, dr * .025, 'fur3')                    # mouth
+    k = (.44, .48, .46)[st]
+    owl.eyes(b, (fx + dr * .02, dr * .38, zc + mh * .42), k, tilt=.0, bk=.55, bz=.10)
+    b.grp = 'head'
+
+
 def head_plates(b, hx, top, k=1.0, crest=False):
     """Flat plates on top of the head: gray cap, copper cube, gray bump (stage 0) or a crest column (stage 1)."""
     b.grp = 'head'
@@ -168,9 +195,11 @@ def stage0(b):
         BX(b, tx + .21, 0, z, .035, w, .016, 'skin', (0, .15, 0))
     b.grp = 'head'
     dx, dz, dt, dr, dd = g('dx', .33), g('dz', .55), g('dt', .85), g('dr', .27), g('dd', .20)
+    if CLEAN:                                                             # sheet head: dome on a cylinder, about as wide as tall
+        dt, dd = dz + 1.45 * dr, .55 * dr
     head_block(b, dx, dz, dt, dr, dd)
     head_plates(b, dx + .02, dt + dd - .01)
-    face(b, dx - .01, dt - g('fzo', .17), g('fk', 1.3))
+    face_clean(b, dx, dz, dt, dr, 0) if CLEAN else face(b, dx - .01, dt - g('fzo', .17), g('fk', 1.3))
     sx, sy, sz = g('sx', .19), g('sy', .26), g('sz', .54)
     ex, ey, ez = g('ex', .26), g('ey', .33), g('ez', .31)
     ax, ay = g('ax', .38), g('ay', .31)
@@ -231,9 +260,11 @@ def stage1(b):
         E(px + dxp - .035, 0, z + .015, .03, ry * .8, .05, 'copper2')
     b.grp = 'head'
     dx, dz, dt, dr, dd = g('dx', .24), g('dz', .58), g('dt', .90), g('dr', .29), g('dd', .205)
+    if CLEAN:                                                             # sheet head: dome on a cylinder, about as wide as tall
+        dt, dd = dz + 1.45 * dr, .55 * dr
     head_block(b, dx, dz, dt, dr, dd)
     head_plates(b, dx + .02, dt + dd, 1.05, crest=True)
-    face(b, dx - .01, dt - g('fzo', .17), g('fk', 1.32), brow=False)
+    face_clean(b, dx, dz, dt, dr, 1) if CLEAN else face(b, dx - .01, dt - g('fzo', .17), g('fk', 1.32), brow=False)
     qx, qy, qz = g('qx', .08), g('qy', .50), g('qz', .60)
     sx, sy, sz = g('sx', .10), g('sy', .38), g('sz', .50)
     ex, ey, ez = g('ex', .19), g('ey', .43), g('ez', .28)
@@ -279,9 +310,11 @@ def stage2(b):
         BX(b, .27, 0, z, .035, w, .017, 'skin')
     b.grp = 'head'
     dx, dz, dt, dr, dd = g('dx', .20), g('dz', .62), g('dt', .90), g('dr', .265), g('dd', .19)
+    if CLEAN:                                                             # sheet head: dome on a cylinder, about as wide as tall
+        dt, dd = dz + 1.45 * dr, .55 * dr
     top = dt + dd
     head_block(b, dx, dz, dt, dr, dd)
-    face(b, dx - .03, dt - g('fzo', .17), g('fk', 1.3), brow=False)
+    face_clean(b, dx, dz, dt, dr, 2) if CLEAN else face(b, dx - .03, dt - g('fzo', .17), g('fk', 1.3), brow=False)
     E(dx - .01, 0, top + .005, .175, .20, .035, 'copper')                 # crown: flat band resting on the head, spikes grow out of it
     E(dx - .01, 0, top - .035, .18, .205, .02, 'copper2')
     for sg in (-1, 0, 1):
@@ -311,7 +344,7 @@ def stage2(b):
         L((ex, sg * ey, ez), (ax, sg * ay, .10), a2, a3, 'fur', seg=8)
         for z in (.30, .10):                                                         # bracer: tan bands top and bottom
             L((ax - .02, sg * (ay + .03), z - .018), (ax - .02, sg * (ay + .03), z + .018), g('br', .19), g('br', .19), 'copper2', seg=14)
-        L((ax - .02, sg * (ay + .03), .12), (ax - .02, sg * (ay + .03), .28), g('br', .19) - .01, g('br', .19) - .01, 'fur3', seg=14)
+        L((ax - .02, sg * (ay + .03), .12), (ax - .02, sg * (ay + .03), .28), g('br', .19) - .01, g('br', .19) - .01, 'fur2' if CLEAN else 'fur3', seg=14)
         bulb(b, ax + .10, sg * (ay + .03), .20, .06, .11, .08, 'crys', 'copper', hl=False)   # bracer gem
         BX(b, ax - .02, sg * (ay + .24), .20, .015, .06, .08, 'crys2')                      # side crystal
         foot(b, ax + .01, sg * ay, 1.6)                                                      # gray hand block
@@ -345,6 +378,14 @@ BASE = dict(fur='#3b3340', fur2='#4c4252', fur3='#2a242e', skin='#7f8b9a', skin2
 def pal_for(st):
     pl = dict(BASE)
     pl.update(dark='#241a48', white='#ffffff', eyewhite='#e6ecfb', brow='#2a2438', gloss='#b9c6d8', mid='#8c97a8')
+    if CLEAN:
+        # silver stones (neutral, clearly lighter than the bluish skin), gold armour, white crystals on stage 3
+        pl.update(st0='#e4e7ea', st1='#c9ced3', st2='#aab0b7', st3='#8c939b', sw0='#e4e7ea', sw1='#c9ced3', sw2='#aab0b7',
+                  sw3='#8c939b', copper='#a7843f', copper2='#cdaa5c', mid='#c7ced6')
+        if st == 2:
+            pl.update(crys='#e9eef4', crys2='#ffffff', mid='#d6dde6')
+        else:
+            pl.update(crys='#c9ced3', crys2='#e4e7ea')
     return pl
 
 
@@ -362,12 +403,18 @@ def new_builder(st):
     def E2(x, y, z, rx, ry, rz, m, tilt=None):                           # body parts are squashed sideways, the head is not
         s = 1.0 if b.grp in HEADG else YS
         k = 1.0 if m in EYEMATS else INFLATE
+        n0 = len(b.objs)
         _E(x, y * s, z, rx * k, ry * s * k, rz * k, m, tilt)
+        for o in b.objs[n0:]:
+            o['grp'] = getattr(b, 'grp', 'body')
 
     def L2(p0, p1, r0, r1, m, seg=12):
         s = 1.0 if b.grp in HEADG else YS
         k = 1.0 if m in EYEMATS else INFLATE
+        n0 = len(b.objs)
         _L((p0[0], p0[1] * s, p0[2]), (p1[0], p1[1] * s, p1[2]), r0 * k, r1 * k, m, seg)
+        for o in b.objs[n0:]:
+            o['grp'] = getattr(b, 'grp', 'body')
     b.E, b.L = E2, L2
     return b
 
@@ -425,7 +472,10 @@ def main():
     ap.add_argument('--out', required=True)
     ap.add_argument('--samples', type=int, default=32)
     ap.add_argument('--size', type=int, default=560)
+    ap.add_argument('--clean', action='store_true')
     a = ap.parse_args(argv)
+    global CLEAN
+    CLEAN = CLEAN or a.clean
     os.makedirs(a.out, exist_ok=True)
     import traceback
     for st in [int(s) for s in a.stages.split(',')]:

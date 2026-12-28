@@ -102,11 +102,10 @@ void main() {
   });
 
   testWidgets(
-    'the longest hunt (5 group slots) still fits a short slot with no '
+    'the longest hunt still fits a short slot with no '
     'scrolling',
     (t) async {
-      // kCaptureHuntOptions[4] = 10.000 Schritte, groupCap 5 — the tallest
-      // group grid this panel ever has to show.
+      // kCaptureHuntOptions[4] = 10.000 Schritte.
       await mount(t, 240, optionIndex: 4);
       expect(t.takeException(), isNull);
       expect(find.byType(SingleChildScrollView), findsNothing);

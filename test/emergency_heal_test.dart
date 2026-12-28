@@ -19,7 +19,7 @@ CreatureInstance _monster({required int hp, String id = 'a'}) {
     userId: 'u',
     speciesId: 'epic_t1',
     gender: CreatureGender.male,
-    level: 2,
+    level: kHealFullPriceLevel,
     statBase: {for (final s in CreatureStat.values) s: 10.0},
     statSlope: {for (final s in CreatureStat.values) s: 0.0},
   );

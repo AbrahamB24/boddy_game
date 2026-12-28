@@ -19,6 +19,7 @@ Layout (x east, y north; the camera looks from +x/-y):
 
 Moving parts: nets and fish sway, the boats bob, plants sway, windows glow by themselves.
 """
+import flag_fountain_kit as FK
 import math
 import random
 
@@ -103,7 +104,6 @@ def ramps(M):
 
 def jetty_ramp(M):
     """The road ends on a cobbled landing at the south edge; two low plank steps lead up to the jetty."""
-    box(0.5, -1.8, G - 0.01, 0.7, 0.36, 0.03, M["cobble"], bevel=0.003)
     box(0.5, -1.56, G - 0.01, 0.68, 0.12, 0.05, M["planks"], bevel=0.003)
     box(0.5, -1.56, G + 0.035, 0.7, 0.14, 0.012, M["timber"], bevel=0.002)
 
@@ -374,12 +374,12 @@ def build():
     C.lamp_mats(M)
     C.reset_lamps()
     E.extra_mats(M)
-    M['water'] = F.plain('water', '#2f7f94', rough=0.08, bump=0.0, vary=0.0)
+    M['water'] = F.plain('water', '#2fa6cc', rough=0.85, bump=0.0, vary=0.0)
     M['wicker'] = F.plain('wicker', '#b07c3c', rough=0.9, bump=0.5, bump_scale=130, vary=0.1)
     M['ice'] = F.plain('ice', '#d4e6ee', rough=0.3, bump=0.1, vary=0.04)
     M['net'] = F.plain('net', '#6f6a45', rough=0.95, bump=0.2, vary=0.1)
     M['wood'] = F.plain('wood', '#7a5430', rough=0.9, bump=0.5, bump_scale=70, vary=0.12)
-    M["ripple"] = F.plain("ripple", "#8ccbe0", rough=0.3, bump=0.0, vary=0.0)
+    M["ripple"] = F.plain("ripple", "#6cc4de", rough=0.3, bump=0.0, vary=0.0)
     M['fish_s'] = F.plain('fish_s', '#6f8ca3', rough=0.35, metal=0.3, bump=0.05, vary=0.08)
     M["fish_dk"] = F.plain("fish_dk", "#2f4a66", rough=0.4, metal=0.2, bump=0.05, vary=0.06)
     M["fish_lt"] = F.plain("fish_lt", "#cfdde6", rough=0.35, metal=0.2, bump=0.05, vary=0.05)
@@ -388,7 +388,7 @@ def build():
     M["fish_olt"] = F.plain("fish_olt", "#f2c07a", rough=0.5, bump=0.05, vary=0.08)
 
     pond(M)
-    pass  # ripple streaks removed (user review 2026-12-23)
+    FK.ripple_water(M, 'rect', 'pondrip', 0.0, -0.9, WZ, 3.8, 2.0, seed=8, n=30)     # the map's drifting ripples
 
     # ── land ────────────────────────────────────────────────────────────────────
 
@@ -419,16 +419,16 @@ def build():
     with Lift(0.0):
         T.PITCH = 48.0
         pl_up = ['fl_white']
-        wins = [('s', -1.4, "SH", False, 0.0, None, pl_up), ('s', -0.75, "SH", True, 0.0, None, None),
+        wins = [("s", -1.5, "SH", False, 0.0, None, pl_up), ('s', -0.75, "SH", True, 0.0, None, None),
                 ('s', -0.1, "SH", False, 0.0, None, pl_up),
-                ('e', 0.95, "SH", True, 0.0, None, pl_up), ('e', 1.45, "SH", False, 0.0, None, pl_up),
-                ('n', -1.4, "SH", False, 0.0, None, None), ('n', -0.75, "SH", True, 0.0, None, None),
-                ('n', -0.1, "SH", False, 0.0, None, None),
+                ("e", 0.9, "SH", True, 0.0, None, pl_up), ("e", 1.5, "SH", False, 0.0, None, pl_up),
+                ("n", -1.5, "SH", False, 0.0, None, None), ('n', -0.75, "SH", True, 0.0, None, None),
+                ("n", 0.0, "SH", False, 0.0, None, None),
                 ('w', 1.15, "SH", True, 0.0, None, pl_up)]
         wins = [(f, a, ["teal", "red", "mustard"][i % 3], *rest) for i, (f, a, _s, *rest) in enumerate(wins)]   # shutters
         ridge = T.wing(M, HX0, HX1, HY0, HY1, 'x', doors=[], tall=0.85, oh=0.12, oe=0.14, jstep=0.3, win_dz=0.42,
                        wins_custom=(wins, []), stone_wins=[('s', -0.69), ("n", -1.4), ('w', 1.15)],
-                       gable_windows=False, beds=False)
+                       gable_windows="e", beds=False)
         F.door(M, "s", YS, -0.1, 0.24, 0.46, ZD, step="planks")
         F.rbox(F.P('s', YS, -0.1, ZD + 0.52 - G + G, 0.03), F.D("s", 0.4, 0.07, 0.05), (0, 0, 0), M['stone'], bevel=0.004)
         YN = HY1 - 0.1                                      # the back door, with its own cobbled way to the north edge

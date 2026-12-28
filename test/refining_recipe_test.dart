@@ -15,7 +15,7 @@ void main() {
   test('the era-II element is made of clay and wood (pyramid)', () {
     // The premise of the whole feature: era II is where raw becomes refined.
     final frame = kGoodsDefs['frame']!;
-    expect(frame.refinedFrom, {'clay': 1, 'wood': 1});
+    expect(frame.refinedFrom, {'clay': 1, 'wood': 0.25}); // §16: 0.25 wood
     expect(elementForRegion(2)?.id, 'frame');
   });
 
@@ -25,14 +25,14 @@ void main() {
   });
 
   test('the burn is the rate times the recipe, per input', () {
-    // 7 bricks an hour is 7 clay and 7 wood an hour.
-    expect(refiningInputsPerHour({'frame': 7}), {'clay': 7.0, 'wood': 7.0});
+    // 8 bricks an hour is 8 clay and 2 wood an hour (0.25 wood each, §16).
+    expect(refiningInputsPerHour({'frame': 8}), {'clay': 8.0, 'wood': 2.0});
   });
 
   test('two refined goods at once add up per input', () {
     // daub eats frames, frames eat wood — a card listing both must not lose one.
     final burn = refiningInputsPerHour({'frame': 2, 'daub': 3});
-    expect(burn['wood'], 2);
+    expect(burn['wood'], 0.5); // 2 bricks × 0.25
     expect(burn['clay'], 2);
     expect(burn['frame'], 3);
     expect(burn['lime'], 3);
@@ -49,7 +49,7 @@ void main() {
     // rawCostOf answers "what is a Daub Wall worth in wood"; the card answers
     // "what does this building take off my pile this hour". Different questions.
     expect(refiningInputsPerHour({'daub': 1}), {'frame': 1.0, 'lime': 1.0});
-    expect(rawCostOf('daub'), containsPair('wood', 1.0));
+    expect(rawCostOf('daub'), containsPair('wood', 0.25)); // Brick = clay + 0.25 wood (§16)
   });
 
   group('the stock a refinery is checked against', () {

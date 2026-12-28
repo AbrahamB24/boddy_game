@@ -73,7 +73,7 @@ void main() {
         }, reason: '${element.id} must contain ${below.id} + ${raw.id}');
       }
       // The first rung: era II's raw (clay) plus wood, the era-I base.
-      expect(elementForRegion(2)!.refinedFrom, {'clay': 1.0, 'wood': 1.0});
+      expect(elementForRegion(2)!.refinedFrom, {'clay': 1.0, 'wood': 0.25}); // wood 0.25: docs/balancing.md §16
     });
 
     test(
@@ -101,17 +101,18 @@ void main() {
     test('the raw demand grows LINEARLY with the era (one unit per rung)', () {
       for (var order = 2; order <= 8; order++) {
         final raw = rawCostOf(elementForRegion(order)!.id);
-        // One unit of wood plus one unit of every era raw up to this era.
-        expect(raw['wood'], 1);
+        // A quarter unit of wood (Brick, docs/balancing.md §16) plus one unit
+        // of every era raw up to this era.
+        expect(raw['wood'], 0.25);
         expect(
           raw.values.reduce((a, b) => a + b),
-          order,
+          order - 0.75,
           reason: 'era $order element = $order raw units',
         );
       }
       final top = rawCostOf('vault');
       expect(top, {
-        'wood': 1,
+        'wood': 0.25,
         'clay': 1,
         'lime': 1,
         'ore': 1,
@@ -143,11 +144,11 @@ void main() {
   });
 
   group('assembly', () {
-    test('a workshop burns its inputs: 3 bricks/h costs 3 clay + 3 wood', () {
+    test('a workshop burns its inputs: 3 bricks/h costs 3 clay + 0.75 wood', () {
       final start = res(wood: 100, goods: {'clay': 100});
       final r = tickOneHour(start, {'frame': 3});
       expect(r.resources.goods['frame'], closeTo(3, 1e-9));
-      expect(r.resources.wood, closeTo(100 - 3, 1e-9));
+      expect(r.resources.wood, closeTo(100 - 0.75, 1e-9));
       expect(r.resources.goods['clay'], closeTo(100 - 3, 1e-9));
     });
 
@@ -157,7 +158,7 @@ void main() {
         {'wood': 20, 'frame': 3},
       );
       expect(r.resources.goods['frame'], closeTo(3, 1e-9));
-      expect(r.resources.wood, closeTo(17, 1e-9));
+      expect(r.resources.wood, closeTo(20 - 0.75, 1e-9));
     });
 
     test('no input, no output — elements are never made from nothing', () {
@@ -173,7 +174,7 @@ void main() {
       );
       expect(r.resources.goods['frame'], closeTo(2, 1e-9)); // 2 clay / 1
       expect(r.resources.goods['clay'], closeTo(0, 1e-9));
-      expect(r.resources.wood, closeTo(98, 1e-9));
+      expect(r.resources.wood, closeTo(100 - 0.5, 1e-9));
     });
 
     test('the ladder resolves in era order: daub eats this tick\'s bricks', () {
@@ -191,7 +192,7 @@ void main() {
         'frame': 3,
       });
       expect(rates['frame'], closeTo(3, 1e-9));
-      expect(rates['wood'], closeTo(20 - 3, 1e-9));
+      expect(rates['wood'], closeTo(20 - 0.75, 1e-9));
       expect(rates['stone'], closeTo(20, 1e-9));
     });
   });

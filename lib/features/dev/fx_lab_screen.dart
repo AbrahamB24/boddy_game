@@ -135,6 +135,14 @@ class _FxLabScreenState extends State<FxLabScreen> {
         CreatureStat.defense: 2,
         CreatureStat.speed: 2,
       },
+      stats: const {
+        CreatureStat.hp: 150,
+        CreatureStat.attack: 41,
+        CreatureStat.defense: 33,
+        CreatureStat.speed: 28,
+      },
+      powerBefore: 438,
+      powerAfter: 461,
     ),
   ]);
 
@@ -303,7 +311,10 @@ class _FxLabScreenState extends State<FxLabScreen> {
             style: Ui.title(size: 13).copyWith(color: UiPalette.text),
           ),
           const SizedBox(height: 6),
-          Row(
+          Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               SizedBox(
                 width: 150,
@@ -316,7 +327,6 @@ class _FxLabScreenState extends State<FxLabScreen> {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
               Column(
                 children: [
                   SizedBox(

@@ -20,6 +20,7 @@ import fw_kit as F
 import civic_kit as C
 import town_kit as T
 import era1_common as E
+import flag_fountain_kit as FK
 
 G = F.G
 ID = 'trading_post'
@@ -203,9 +204,7 @@ def arcade(M, x0, x1, y0, y1):
     F.box((u0 + x1) / 2, y1 - 0.02 - sw_ / 2 + 0.0, G + h - 0.012, x1 - u0 - 0.02, sw_ - 0.0, 0.025, M['stone'], bevel=0)
     xs0 = max(x0 + 0.05, -1.02)
     xr0 = max(x0 + 0.05, -1.18)                                                       # the rail runs right up to the house wall
-    nm = int((x1 - xs0) / 0.2)
-    for i in range(nm + 1):                                                           # merlons, back only
-        F.box(xs0 + (x1 - xs0) * i / nm, y1 - 0.04, G + h, 0.1, 0.08, 0.16, M['stone'], bevel=0.004)
+    E.crenel(M, 'x', xs0, x1, y1 - 0.1, y1, G + h)                                    # the standard battlement, back only
     for i in range(17):                                                               # timber rail, front
         xx = xr0 + (x1 - xr0 - 0.05) * i / 16
         F.beam((xx, y0 + 0.04, G + h), (xx, y0 + 0.04, G + h + 0.17), 0.016, M['timber'])
@@ -225,21 +224,12 @@ def corner_tower(M, x0, x1, y0, y1):
     h = 2.0
     E.stone_box(M, x0, x1, y0, y1, h, door=False, slits=False, merlons=False)
     zt = G + h
-    # a solid parapet all round, the merlons stand ON it (nothing floats)
-    pt, ph = 0.1, 0.1
-    F.box(xm, y0 + pt / 2, zt, x1 - x0, pt, ph, M['stone'], bevel=0.004)
-    F.box(xm, y1 - pt / 2, zt, x1 - x0, pt, ph, M['stone'], bevel=0.004)
-    F.box(x0 + pt / 2, ym, zt, pt, y1 - y0 - 2 * pt, ph, M['stone'], bevel=0.004)
-    F.box(x1 - pt / 2, ym, zt, pt, y1 - y0 - 2 * pt, ph, M['stone'], bevel=0.004)
-    # merlons all round, but none on the four corners: the lookout posts stand there, on the parapet
-    cx0, cx1, cy0, cy1 = x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05
-    nx = max(2, int((cx1 - cx0) / 0.2)); ny = max(2, int((cy1 - cy0) / 0.2))
-    for i in range(1, nx):
-        for yy in (cy0, cy1):
-            F.box(cx0 + (cx1 - cx0) * i / nx, yy, zt + ph, 0.09, 0.07, 0.07, M['stone'], bevel=0.004)
-    for j in range(1, ny):
-        for xx in (cx0, cx1):
-            F.box(xx, cy0 + (cy1 - cy0) * j / ny, zt + ph, 0.07, 0.09, 0.07, M['stone'], bevel=0.004)
+    # the standard battlement: merlons the full depth of the wall, all round (the lookout posts stand on the corner ones)
+    pt, ph = 0.1, 0.17
+    E.crenel(M, 'x', x0, x1, y0, y0 + pt, zt)
+    E.crenel(M, 'x', x0, x1, y1 - pt, y1, zt)
+    E.crenel(M, 'y', y0 + pt, y1 - pt, x0, x0 + pt, zt)
+    E.crenel(M, 'y', y0 + pt, y1 - pt, x1 - pt, x1, zt)
     for (f, fx, a) in (('s', y0, xm), ('e', x1, ym), ('n', y1, xm), ('w', x0, ym)):
         F.window(M, f, fx, a, G + 1.62, *F.DIM['window_small'], 'teal', True)         # real small windows
     # the lookout: four posts standing straight on the corner merlons, no cross beams
@@ -252,20 +242,14 @@ def corner_tower(M, x0, x1, y0, y1):
     E.flag(M, xm, ym, zr + 0.6, 0.45, 0.3)
     # purple banners with the big coin, on the south and east faces
     zb = G + 1.05
-    with F.anim('banner_s', 'sway', pivot=(xm, y0 - 0.03, zb + 0.27), amp=0.07, period=3.4):
-        F.rbox((xm, y0 - 0.025, zb), (0.3, 0.02, 0.5), (0, 0, 0), M['banner'], bevel=0.002)
-        F.beam((xm - 0.17, y0 - 0.03, zb + 0.26), (xm + 0.17, y0 - 0.03, zb + 0.26), 0.02, M['timber'])
-        coin_emblem(M, 's', y0 - 0.034, xm, zb, 0.115)
-    with F.anim('banner_n', 'sway', pivot=(xm, y1 + 0.03, zb + 0.27), amp=0.07, period=3.8):      # a banner on the north face too
-        F.rbox((xm, y1 + 0.025, zb), (0.3, 0.02, 0.5), (0, 0, 0), M['banner'], bevel=0.002)
-        F.beam((xm - 0.17, y1 + 0.03, zb + 0.26), (xm + 0.17, y1 + 0.03, zb + 0.26), 0.02, M['timber'])
-        coin_emblem(M, 'n', y1 + 0.034, xm, zb, 0.115)
+    F.beam((xm - 0.17, y0 - 0.03, zb + 0.26), (xm + 0.17, y0 - 0.03, zb + 0.26), 0.02, M["timber"])
+    FK.wave_hang(M, "banner_s", "s", y0, xm, zb + 0.25, 0.3, 0.5, deco=lambda d: coin_emblem(M, "s", y0 - d - 0.012, xm, zb, 0.115))
+    F.beam((xm - 0.17, y1 + 0.03, zb + 0.26), (xm + 0.17, y1 + 0.03, zb + 0.26), 0.02, M["timber"])
+    FK.wave_hang(M, "banner_n", "n", y1, xm, zb + 0.25, 0.3, 0.5, deco=lambda d: coin_emblem(M, "n", y1 + d + 0.012, xm, zb, 0.115))
     F.door(M, 'w', x0, ym, 0.26, 0.42, G + 0.86, step='planks')                  # from the wall walk into the tower
     F.lantern(M, 'w', x0, ym + 0.2, G + 1.36)
-    with F.anim('banner_e', 'sway', pivot=(x1 + 0.03, ym, zb + 0.27), amp=0.07, period=3.0):
-        F.rbox((x1 + 0.025, ym, zb), (0.02, 0.3, 0.5), (0, 0, 0), M['banner'], bevel=0.002)
-        F.beam((x1 + 0.03, ym - 0.17, zb + 0.26), (x1 + 0.03, ym + 0.17, zb + 0.26), 0.02, M['timber'])
-        coin_emblem(M, 'e', x1 + 0.034, ym, zb, 0.115)
+    F.beam((x1 + 0.03, ym - 0.17, zb + 0.26), (x1 + 0.03, ym + 0.17, zb + 0.26), 0.02, M["timber"])
+    FK.wave_hang(M, "banner_e", "e", x1, ym, zb + 0.25, 0.3, 0.5, deco=lambda d: coin_emblem(M, "e", x1 + d + 0.012, ym, zb, 0.115))
     C.climber(M, 'e', x1, ym + 0.38, 0.9, 5)
 
 
@@ -334,7 +318,6 @@ def toll_house(M, x0, x1, y0, y1):
     F.window(M, 's', y0, xm, G + 0.22, *F.DIM['window_small'], 'red', True)
     F.box(xm, y0 - 0.05, G + 0.18, 0.2, 0.08, 0.03, M['planks'], bevel=0.003)             # serving ledge
     F.door(M, 'w', x0, ym, 0.2, 0.34, G + 0.05, step='planks')
-    F.lantern(M, 'w', x0, ym + 0.17, G + 0.47)
     F.gable_wall(M, 'e', x1, y0, y1, zw, pitch=38)
     F.gable_wall(M, 'w', x0, y0, y1, zw, pitch=38)
     rr = F.gable_roof(M, xm, ym, zw, x1 - x0, y1 - y0, 'x', M['roof'], oh=0.06, oe=0.1, thick=0.05, pitch=38)
@@ -467,7 +450,6 @@ def shop(M):
     F.box(xm, ym, G, x1 - x0 + 0.05, y1 - y0 + 0.05, 0.06, M['stone_dk'], bevel=0.008)
     F.box(xm, ym, G + 0.06, x1 - x0, y1 - y0, zw - G - 0.06, M['stone'], bevel=0.01)
     F.door(M, 'w', x0, 1.0, 0.26, 0.42, G + 0.06)
-    F.lantern(M, 'w', x0, 1.22, G + 0.56)
     F.window(M, 'e', x1, ym, G + 0.34, *F.DIM['window_small'], 'teal', True)
     F.window(M, 'n', y1, xm, G + 0.34, *F.DIM['window_small'], 'red', True)
     # a clean change from stone to plaster: a stone cornice band round the top of the walls and a timber sill under each gable
@@ -498,7 +480,7 @@ def build():
     ex, _ = F.entrance_point(W, H, 'e', 2)
     # --- the big half-timbered house (west, behind the left house): ridge north-south, its
     # gable to the south, the long side with the door to the yard --------------------------------
-    r = T.wing(M, -2.8, -1.2, 0.05, 2.85, 'y', doors=[('e', 0.7, 0.26, 0.44)], tall=1.3, win_dz=0.46, wstep=0.8, jstep=0.2, jskip_e=[(2.0, 2.95)],
+    r = T.wing(M, -2.8, -1.2, 0.05, 2.85, 'y', door_lamps=True, doors=[('e', 0.7, 0.26, 0.44)], tall=1.3, win_dz=0.46, wstep=0.8, jstep=0.2, jskip_e=[(2.0, 2.95)],
                skip=[('e', 2.55, 0.3), ('s', -2.0, 0.5)], extra_holes=[('e', 2.55, 0.3)], skip_up=NO_UP,
                stone_skip=[('e', 0.7, 0.45), ('e', 1.5, 0.5)])
     F.chimney(M, -2.0, 1.9, r - 0.12, 0.6)
@@ -515,7 +497,7 @@ def build():
     E.flag(M, -2.05, 0.3, r - 0.08, 0.5, 0.3)
     F.lantern(M, 'e', -1.3, 0.92, G + 0.55)                                  # light by the yard door
     # --- the left house with its cross wing (SW) -------------------------------------------------
-    T.wing(M, -2.8, -0.95, -2.4, -0.95, 'x', doors=[('s', -1.5, 0.26, 0.44), ('e', -1.575, 0.26, 0.44)], tall=0.85,
+    T.wing(M, -2.8, -0.95, -2.4, -0.95, 'x', door_lamps=True, doors=[('s', -1.5, 0.26, 0.44), ('e', -1.575, 0.26, 0.44)], tall=0.85,
            skip=[('s', -1.5, 0.45), ('e', -1.575, 0.45), ('n', -1.875, 0.6)], skip_up=NO_UP, wstep=0.8, jstep=0.2, oh=0.1)
     # the link between the two houses: a low timber storey under its own roof whose ridge ends inside the left house's roof
     # and whose north end stands against the big house wall; no windows, no extra beams, no overhang
@@ -575,8 +557,7 @@ def build():
                                  ('e', wx + wt / 2, -2.1, 0.5, 10), ('e', wx + wt / 2, -1.6, 0.4, 11), ('e', wx + wt / 2, 0.2, 0.45, 12),
                                  ('w', wx - wt / 2, -1.5, 0.5, 13), ('w', wx - wt / 2, 1.65, 0.5, 14), ('s', 1.95, 2.85, 1.3, 15)):
         C.climber(M, fc, fx, aa, hh, sd)
-    F.door(M, 'e', F.on_grid(-1.2), 2.55, 0.26, 0.42, G + 0.86, step='planks')     # from the wall walk into the main house
-    F.lantern(M, 'e', F.on_grid(-1.2), 2.3, G + 1.36)                              # light at the wall-walk door
+    F.door(M, 'e', F.on_grid(-1.2), 2.55, 0.26, 0.42, G + 0.86, step='planks', lamps='top')     # from the wall walk into the main house
     # --- the open shed beside it, goods under it --------------------------------------------------
     open_shed(M, 0.7, 2.1, -1.75, -0.85)
     # --- the yard: the merchant's balance, a loaded cart, barrels, crates, baskets, jars ----------

@@ -1,0 +1,4 @@
+{"5":{"party":1,"lvls":[5,6],"cands":["cragmole:5+shadowmouse:2","cragmole:4+shadowmouse:3","cragmole:5+shadowmouse:3","cragmole:7"]},
+ "6":{"party":2,"lvls":[5,6,7],"cands":["emberkit:6+mossgator:5","emberkit:7+mossgator:6"]},
+ "7":{"party":2,"lvls":[6,7,8],"cands":["glimmergnaw:6+umbros:6","glimmergnaw:7+umbros:6","glimmergnaw:7+umbros:7"]},
+ "8":{"party":2,"lvls":[6,7,8],"cands":["prismalynx:7+umbros:6","prismalynx:7+umbros:7","prismalynx:8+umbros:7"]}}

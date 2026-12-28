@@ -37,6 +37,7 @@ import 'data/iso_grid.dart'
     show artPlacement, isoLocalBounds, isoView, kMapViewPref, setIsoView;
 import 'data/building_model.dart' show animFor;
 import 'widgets/animated_building_art.dart' show AnimatedBuildingArt;
+import 'widgets/map_art_preload.dart';
 import 'widgets/building_icon.dart' show BuildingIcon, BuildingGroundShadow;
 import 'data/building_definitions.dart';
 import 'data/goods_definitions.dart';
@@ -70,6 +71,11 @@ import '../creatures/models/creature_enums.dart';
 import '../creatures/hatchery_screen.dart';
 import '../creatures/combat_school_screen.dart';
 import '../guild/guild_screen.dart';
+import '../guild/guild_crest.dart';
+import '../guild/guild_service.dart';
+import '../avatar/avatar_service.dart';
+import '../avatar/player_portrait.dart';
+import 'widgets/flag_emblem.dart';
 import 'crafting_screen.dart';
 import 'market_screen.dart';
 import 'sheets/building_detail_dialog.dart' show startTrainingBattle;
@@ -188,7 +194,29 @@ class _SettlementScreenState extends State<SettlementScreen>
     // Real step counter: watches the hardware sensor and credits steps as
     // energy automatically (user 2026-07-18).
     StepTrackerService().start();
+    AvatarService.instance.addListener(_loadFlagEmblem);
+    _loadFlagEmblem();
     _bootstrap();
+  }
+
+  // What the flags on the buildings show: my guild's crest, else my portrait
+  // (user 2026-12-25). Read here, drawn by [FlagEmblemHost] and the building
+  // painter.
+  GuildCrest? _flagCrest;
+  PortraitRef? _flagPortrait;
+  Future<void> _loadFlagEmblem() async {
+    try {
+      final guild = await GuildService().loadMyGuild();
+      final ref = guild == null ? await AvatarService.instance.loadMine() : null;
+      if (!mounted) return;
+      if (guild?.crest == _flagCrest && ref == _flagPortrait) return;
+      setState(() {
+        _flagCrest = guild?.crest;
+        _flagPortrait = ref;
+      });
+    } catch (_) {
+      // no network or no guild tables: the flags keep their plain plate
+    }
   }
 
   /// Re-pins the player's whole collection in the monster sheet cache.
@@ -254,6 +282,20 @@ class _SettlementScreenState extends State<SettlementScreen>
         .timeout(const Duration(seconds: 240), onTimeout: () {})
         .catchError((_) {});
     if (!mounted) return;
+    // The OTHER three quarter turns too, on the web only (performance round
+    // 10): there `compute` runs on the UI thread, and planning a turned
+    // view (~20–30 s in the debug VM under load) froze the game when the
+    // player turned the map. Behind the bar it costs only load time. A phone
+    // plans in an isolate and keeps its memory for pictures (LOW_MEMORY).
+    if (kIsWeb) {
+      for (var turn = 1; turn < 4; turn++) {
+        await TerrainLayer.preload(
+          _ctrl.buildableRegion,
+          view: (isoView + turn) % 4,
+        ).timeout(const Duration(seconds: 90), onTimeout: () {});
+        if (!mounted) return;
+      }
+    }
     final local = <Future<void>>[];
     // AT THE WIDTH THE MAP WILL ASK FOR, not at the asset's own (2026-09-21).
     // `precacheImage(AssetImage(asset))` decoded every bundled render at its
@@ -286,48 +328,42 @@ class _SettlementScreenState extends State<SettlementScreen>
     for (final b in _ctrl.buildings) {
       final d = placedDefOf(b);
       if (d != null) mapDefs[d.artId] = d;
-      // The map can be turned: every side of a standing building is warmed.
+      // The map can be turned: every side of a standing building.
       for (var r = 0; r < 4; r++) {
         final t = defRotated(b.buildingTypeId, r);
         if (t != null) mapDefs[t.artId] = t;
       }
     }
+    // Ground shadows: measured at 128 px, cheap — every side, as before.
     for (final def in mapDefs.values) {
-      if (def.isRoad) continue;
-      final id = def.artId;
-      // The same number settlement_map's _BuildingTile passes as `width`.
-      final box = artBoxOf(def);
-      final artWidth = artPlacement(
-        isoLocalBounds(def.gridW, def.gridH),
-        baseWidth: box.baseWidth,
-        anchorX: box.anchorX,
-        lift: box.lift,
-      ).width;
-      final provider = BuildingIcon.providerFor(
-        context,
-        id,
-        artWidth,
-        imageUrl: def.imageUrl,
+      if (def.isRoad || def.isBuildPlot) continue;
+      local.add(
+        BuildingGroundShadow.preload(defId: def.artId, imageUrl: def.imageUrl),
       );
-      if (provider != null) local.add(precacheImage(provider, context));
-      // A building that MOVES on the map draws its cut-out base and its
-      // atlas there, not the still picture above.
-      if (animFor(id, def.gridW, def.gridH) case final spec?) {
-        local
-          ..add(
-            precacheImage(
-              AnimatedBuildingArt.baseProvider(context, id, spec, artWidth),
-              context,
-            ),
-          )
-          ..add(precacheImage(AnimatedBuildingArt.atlasProvider(id), context));
-      }
-      if (!def.isBuildPlot) {
-        local.add(
-          BuildingGroundShadow.preload(defId: id, imageUrl: def.imageUrl),
-        );
-      }
     }
+    // The PICTURES: what the map draws first, then what placing, Umbaumodus
+    // and turning the map will draw, cut to a byte budget (performance round
+    // 10: every side of every building was ~1 GB decoded on a phone into a
+    // 200 MB cache — mostly evicted again). Same providers as the widgets.
+    final art = await MapArtPreload.budgeted(
+      MapArtPreload.plan(context, _ctrl.buildings, view: isoView),
+      MapArtPreload.budgetBytes,
+    ).timeout(
+      const Duration(seconds: 20),
+      onTimeout: () => (items: const <MapArtItem>[], bytes: 0, skippedBytes: 0),
+    );
+    if (!mounted) return;
+    // Awaited on its own, not in the 15 s-capped batch below: on a slow phone
+    // the whole set takes longer, and load time is free.
+    final artBump = art.items.isEmpty ? 0.0 : 0.15 / art.items.length;
+    await MapArtWarm.warm(
+      context,
+      art.items,
+      onEach: () {
+        if (mounted) setState(() => _progress += artBump);
+      },
+    ).timeout(const Duration(seconds: 120), onTimeout: () {});
+    if (!mounted) return;
     // Road junction tiles, at the exact cap the map's road cells and the
     // road ghost decode them with (cacheWidth 256), plus the build menu's
     // uncapped straight piece.
@@ -362,7 +398,8 @@ class _SettlementScreenState extends State<SettlementScreen>
     // still bumps the bar on completion even when it errors, via
     // catchError-then-whenComplete — a single stuck image must not freeze
     // the bar just short of full.
-    final bump = local.isEmpty ? 0.0 : 0.5 / local.length;
+    // 0.5 terrain/data, 0.15 the building pictures above, 0.35 the rest.
+    final bump = local.isEmpty ? 0.0 : 0.35 / local.length;
     await Future.wait(
       local.map(
         // Capped too: a placed building's uploaded picture now loads here,
@@ -560,6 +597,7 @@ class _SettlementScreenState extends State<SettlementScreen>
     _ctrl.removeListener(_rebuild);
     NewItems().removeListener(_rebuild);
     CreaturesController().removeListener(_pinOwnSheets);
+    AvatarService.instance.removeListener(_loadFlagEmblem);
     PvpNotifier.instance.removeListener(_rebuild);
     MessageNotifier.instance.removeListener(_rebuild);
     ExpeditionController().removeListener(_rebuild);
@@ -752,8 +790,42 @@ class _SettlementScreenState extends State<SettlementScreen>
   /// enough (safe area + one row of cells) that the first frame is not far off.
   static const String _kMapViewPref = kMapViewPref;
 
-  Widget _rotateButtons() {
-    Widget turn(IconData icon, String label, int by) => Tooltip(
+  /// True while the map is being turned: a small "Turning map…" panel covers it.
+  bool _turningMap = false;
+
+  Widget _turningOverlay() => Positioned.fill(
+    child: AbsorbPointer(
+      child: ColoredBox(
+        color: const Color(0x99000000),
+        child: Center(
+          child: VoxelCell(
+            tile: true,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 3),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Turning map…',
+                  style: Voxel.text(size: 16, color: UiPalette.text),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _rotateButtons({Widget? middle}) {
+    // Golden arrows (user 2026-12-26): the kit's own curved arrow, mirrored for
+    // the other direction.
+    Widget turn(String label, int by) => Tooltip(
       message: label,
       child: Semantics(
         label: label,
@@ -761,30 +833,44 @@ class _SettlementScreenState extends State<SettlementScreen>
         child: VoxelCell(
           tile: true,
           onTap: () {
-            setIsoView((isoView + by + 4) % 4);
-            final v = isoView;
-            SharedPreferences.getInstance().then(
-              (p) => p.setInt(_kMapViewPref, v),
-              onError: (Object _) => false,
-            );
+            if (_turningMap) return;
+            // Show the "turning" panel first, turn one frame later so the
+            // panel is on screen before the heavy re-draw blocks the UI.
+            setState(() => _turningMap = true);
+            Future<void>.delayed(const Duration(milliseconds: 120), () {
+              if (!mounted) return;
+              setIsoView((isoView + by + 4) % 4);
+              final v = isoView;
+              SharedPreferences.getInstance().then(
+                (p) => p.setInt(_kMapViewPref, v),
+                onError: (Object _) => false,
+              );
+              Future<void>.delayed(const Duration(milliseconds: 700), () {
+                if (mounted) setState(() => _turningMap = false);
+              });
+            });
           },
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
           child: SizedBox(
             width: 22,
             height: 26,
             child: Center(
-              child: PixelIcon(icon, size: 24, color: UiPalette.text),
+              child: Transform.flip(
+                flipX: by < 0,
+                child: const GameIcon('refresh', size: 24),
+              ),
             ),
           ),
         ),
       ),
     );
-    return Column(
+    return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        turn(Icons.rotate_right, 'Turn map clockwise', 1),
-        const SizedBox(height: 4),
-        turn(Icons.rotate_left, 'Turn map counter-clockwise', -1),
+        turn('Turn map counter-clockwise', -1),
+        const SizedBox(width: 6),
+        if (middle != null) ...[middle, const SizedBox(width: 6)],
+        turn('Turn map clockwise', 1),
       ],
     );
   }
@@ -972,7 +1058,8 @@ class _SettlementScreenState extends State<SettlementScreen>
       children: [
         _digestHeading('What happened', UiPalette.text),
         const SizedBox(height: 8),
-        Container(
+        Flexible(
+          child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: events.isEmpty
               ? Padding(
@@ -1047,6 +1134,7 @@ class _SettlementScreenState extends State<SettlementScreen>
                     );
                   },
                 ),
+          ),
         ),
       ],
     );
@@ -1071,27 +1159,18 @@ class _SettlementScreenState extends State<SettlementScreen>
         // would send the player to read a second time what they have already
         // read once (user 2026-07-27).
         onClose: log.markAllRead,
-        // EVERYTHING ON ONE PAGE (user 2026-12-05): the two columns are laid
-        // out at their natural height and scaled down as a whole to the room
-        // the dialog has â€” nothing scrolls, nothing is cut.
-        child: LayoutBuilder(
-          builder: (context, c) => FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.topCenter,
-            child: SizedBox(
-              width: c.maxWidth,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(width: 440, child: gathered),
-                    const SizedBox(width: 20),
-                    Expanded(child: happened),
-                  ],
-                ),
-              ),
-            ),
+        // EACH COLUMN SCROLLS ON ITS OWN, at full size (user 2026-12-26). The
+        // whole page used to be scaled down to fit (FittedBox), so a long
+        // event feed shrank everything, the resources included, to unreadable.
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 11, child: gathered),
+              const SizedBox(width: 20),
+              Expanded(flex: 9, child: happened),
+            ],
           ),
         ),
       ),
@@ -1212,6 +1291,19 @@ class _SettlementScreenState extends State<SettlementScreen>
 
   Widget _layout() => Stack(
     children: [
+      // Invisible: draws the picture the flags carry and hands it to the painter.
+      Positioned(
+        left: -400,
+        top: 0,
+        child: FlagEmblemHost(
+          sourceKey: _flagCrest ?? _flagPortrait?.code,
+          child: _flagCrest != null
+              ? CrestView(_flagCrest!, size: 80)
+              : (_flagPortrait != null
+                    ? PortraitView(ref: _flagPortrait!, size: 96)
+                    : null),
+        ),
+      ),
       // The map begins UNDER the header, not behind it (user 2026-09-18: "der
       // Header verdeckt einiges von der Baufläche. Ich sollte auch wenn ich
       // ganz herausgezoomt bin, die ganze Baufläche sehen können"). The
@@ -1327,26 +1419,12 @@ class _SettlementScreenState extends State<SettlementScreen>
       // Daily tasks hang under the bell, same size (user 2026-11-30). The
       // resources overview moved into the Bag as a tab, and the day/night
       // test button is gone.
-      Positioned(top: _mapTop + 44, right: 14, child: _tasksButton()),
-      // Turn the map in quarter turns (user 2026-12-24: "die Karte drehen,
-      // da die Gebäude drehbar sind"): under the tasks tile, same size.
-      if (!_ctrl.introStep.isActive)
-        Positioned(
-          top: _mapTop + 92,
-          right: 14,
-          child: _rotateButtons(),
-        ),
+      // Quests moved to the LEFT edge with the wizard as icon (user 2026-12-25).
+      Positioned(top: _mapTop + 4, left: 14, child: _tasksButton()),
       // The NEXT GOAL, always in view (user 2026-12-24: "fast alles, was ich
       // mache, soll eine Aufgabe sein … diese sollen besser gezeigt werden"):
       // one pill under the header with the goal to do next and what it pays;
       // a finished goal turns gold and a tap claims it right there.
-      if (_showNextGoalChip)
-        Positioned(
-          top: _mapTop + 2,
-          left: 0,
-          right: 0,
-          child: Center(child: _nextGoalChip()),
-        ),
       // One bottom stack instead of three things fighting for the corner: at
       // phone width (430) a bottom-left card and a bottom-right menu simply
       // overlap. Stacking them also keeps everything inside thumb reach.
@@ -1393,13 +1471,22 @@ class _SettlementScreenState extends State<SettlementScreen>
         ),
       // The door into Umbaumodus stands directly under the battery at the top
       // (user 2026-11-30), only while the Build menu shows what can be built.
-      if (_showBuildCarousel && !_showTrayCarousel && !_ctrl.introStep.isActive)
+      // Map rotation lives in the Build menu too (user 2026-12-25): the two
+      // turn buttons stand beside the Umbaumodus door.
+      if (_showBuildCarousel && !_ctrl.introStep.isActive)
         Positioned(
           left: 0,
           right: 0,
           top: _mapTop - 6,
-          child: Center(child: BuildLayoutButton(onTap: _enterLayoutMode)),
+          child: Center(
+            child: _rotateButtons(
+              middle: _showTrayCarousel
+                  ? null
+                  : BuildLayoutButton(onTap: _enterLayoutMode),
+            ),
+          ),
         ),
+      if (_turningMap) _turningOverlay(),
       // The intro card ITSELF is the lit control (every step still holding
       // its own unpressed CTA) — centred on the screen rather than pinned
       // above the quick menu (user 2026-09-02: "diese Textboxen in die
@@ -1825,11 +1912,11 @@ class _SettlementScreenState extends State<SettlementScreen>
   /// a wide cream dialog — LEFT the three goals of the day, RIGHT the streak (a
   /// week of days in a row, with a chest to look forward to on days 3, 5 and 7) and
   /// today's chest, which opens once all three are claimed.
-  void _showDailyTasks({bool starterFirst = false}) {
+  void _showDailyTasks() {
     DailyChest? got;
-    // Opens on the starter goals while one is waiting to be claimed, or when
-    // the next-goal chip asked for them.
-    var showStarter = starterFirst || _ctrl.starterGoalsClaimable > 0;
+    // Opens on the Getting-started goals, not on Today (user 2026-12-26). Once
+    // every one of them is claimed the tab is gone and Today shows.
+    var showStarter = true;
     showDialog<void>(
       context: context,
       barrierColor: UiPalette.dim,
@@ -1838,7 +1925,7 @@ class _SettlementScreenState extends State<SettlementScreen>
           final state = _ctrl.dailyTasks;
           final tasks = state.tasks;
           final progress = _ctrl.starterProgress;
-          final starter = visibleStarterGoals(state.goalsClaimed);
+          final starter = visibleStarterGoals(state.goalsClaimed, progress);
           // The Getting-started list can be long and scrolls; Today is three
           // goals, the streak and the chest: all on one page, scaled down to
           // fit instead of scrolling (user 2026-12-12).
@@ -2719,93 +2806,6 @@ class _SettlementScreenState extends State<SettlementScreen>
     );
   }
 
-  /// The goal the chip shows: a finished one waiting to be claimed first, else
-  /// the next one in the chain. Null when every starter goal is taken.
-  StarterGoal? get _chipGoal {
-    final progress = _ctrl.starterProgress;
-    final claimed = _ctrl.starterGoalsClaimed;
-    for (final g in kStarterGoals) {
-      if (!claimed.contains(g.id) && g.doneFor(progress)) return g;
-    }
-    final open = visibleStarterGoals(claimed);
-    return open.isEmpty ? null : open.first;
-  }
-
-  bool get _showNextGoalChip =>
-      !_ctrl.introStep.isActive &&
-      !_mapModeActive &&
-      _pendingTypeId == null &&
-      !_showBuildCarousel &&
-      _chipGoal != null;
-
-  Widget _nextGoalChip() {
-    final g = _chipGoal!;
-    final progress = _ctrl.starterProgress;
-    final done = g.doneFor(progress);
-    final have = g.progressOf(progress);
-    final pay = [
-      for (final e in g.reward.entries)
-        '${resourceEmoji(e.key)}${e.value.toStringAsFixed(0)}',
-      for (final e in g.items.entries)
-        '${kItemDefs[e.key]?.emoji ?? '🎁'}×${e.value}',
-    ].join(' ');
-    return Semantics(
-      label: done ? 'Claim goal' : 'Next goal',
-      button: true,
-      child: Pressable(
-        onTap: () async {
-          if (!done) {
-            _showDailyTasks(starterFirst: true);
-            return;
-          }
-          final flowCtx = context;
-          final err = await _ctrl.claimStarterGoal(g.id);
-          if (err == null) {
-            Feel.sfx(Sfx.coinsBig);
-            if (flowCtx.mounted) ResourceFlow.fly(flowCtx, g.reward);
-          }
-          if (mounted) setState(() {});
-        },
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 380),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: done ? goldButton() : raisedTile(radius: 12, lit: false),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(done ? '✔' : '🎯', style: const TextStyle(fontSize: 14)),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  done ? 'Claim: ${g.title}' : g.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Ui.label(size: 12).copyWith(
-                    color: done ? goldButtonInk() : UiPalette.text,
-                  ),
-                ),
-              ),
-              if (!done && g.target > 1) ...[
-                const SizedBox(width: 8),
-                Text(
-                  '$have/${g.target}',
-                  style: Ui.value(size: 11).copyWith(color: UiPalette.textSoft),
-                ),
-              ],
-              const SizedBox(width: 8),
-              Text(
-                pay,
-                style: Ui.dim(size: 11).copyWith(
-                  color: done ? goldButtonInk() : UiPalette.textSoft,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   /// TASKS: the bell's twin underneath — same block, same size, the claimable
   /// count as a square tag on its corner.
   Widget _tasksButton() {
@@ -2819,16 +2819,20 @@ class _SettlementScreenState extends State<SettlementScreen>
         children: [
           VoxelCell(
             tile: true,
+            // Yellow while there is something to claim (user 2026-12-25).
+            color: claimable > 0 ? UiPalette.warn : null,
             onTap: _showDailyTasks,
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-            child: const SizedBox(
+            child: SizedBox(
               width: 22,
               height: 26,
               child: Center(
-                child: PixelIcon(
-                  Icons.checklist,
-                  size: 24,
-                  color: UiPalette.text,
+                child: Image.asset(
+                  'assets/images/ui/wizard.png',
+                  width: 28,
+                  height: 28,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.none,
                 ),
               ),
             ),

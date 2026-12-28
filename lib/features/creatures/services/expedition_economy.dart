@@ -126,7 +126,8 @@ CaptureDayEstimate estimateCaptureDay({
   final huntsPerDay = option.steps > 0
       ? kAssumedStepsPerDay / option.steps
       : 0.0;
-  final findsPerDay = huntsPerDay * option.finds;
+  // One hunt, one find.
+  final findsPerDay = huntsPerDay;
   return CaptureDayEstimate(
     huntSteps: option.steps,
     huntsPerDay: huntsPerDay,

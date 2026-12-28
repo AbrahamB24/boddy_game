@@ -1,8 +1,30 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/tuning/game_tuning.dart';
+
+/// The player's own switch for the night (Profile → Preferences, user
+/// 2026-12-26). Per device.
+final ValueNotifier<bool> nightModeOn = ValueNotifier<bool>(true);
+
+const _nightPref = 'night_mode_on';
+
+Future<void> loadNightMode() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    nightModeOn.value = prefs.getBool(_nightPref) ?? true;
+  } catch (_) {}
+}
+
+Future<void> setNightMode(bool on) async {
+  nightModeOn.value = on;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_nightPref, on);
+  } catch (_) {}
+}
 
 /// How far into the night the clock is: 0 = full day, 1 = deep night.
 ///
@@ -17,13 +39,15 @@ double nightAmount(DateTime t) {
   return 1 - smooth((h - 5) / 3);
 }
 
-/// Full-night multiply colour (see [DayNightOverlay]).
-const Color kNightColor = Color(0xFF4A5C9C);
+/// Full-night multiply colour (see [DayNightOverlay]). Lighter since
+/// 2026-12-26 (user: "etwas zu dunkel"; was 4A5C9C).
+const Color kNightColor = Color(0xFF7585BC);
 
 /// The night multiply's current strength 0..1 (dials `nightMode` and
 /// `nightStrength` included) - what [DayNightOverlay] paints with. Buildings
 /// read it to light their windows and lanterns ABOVE the darkness.
 double nightK() {
+  if (!nightModeOn.value) return 0;
   final mode = GameTuning.i.count('nightMode');
   final strength = GameTuning.i.raw('nightStrength').clamp(0.0, 1.0);
   final n = switch (mode) {
@@ -57,6 +81,8 @@ class _DayNightOverlayState extends State<DayNightOverlay> {
       if (mounted) setState(() {});
     });
     GameTuning.i.addListener(_changed);
+    nightModeOn.addListener(_changed);
+    loadNightMode();
   }
 
   void _changed() {
@@ -67,6 +93,7 @@ class _DayNightOverlayState extends State<DayNightOverlay> {
   void dispose() {
     _timer?.cancel();
     GameTuning.i.removeListener(_changed);
+    nightModeOn.removeListener(_changed);
     super.dispose();
   }
 

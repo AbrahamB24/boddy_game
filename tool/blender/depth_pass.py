@@ -88,7 +88,7 @@ def render_depth(dst, tmp_dir, W, H, down=4):
     st.file_format = 'OPEN_EXR'
     st.color_depth = '32'
     st.color_mode = 'RGBA'
-    exr = os.path.join(tmp_dir, '__position.exr')
+    exr = os.path.join(tmp_dir, f'__position_{os.getpid()}.exr')   # per process: two bakes may run at once
     sc.render.filepath = exr
     bpy.ops.render.render(write_still=True)
 

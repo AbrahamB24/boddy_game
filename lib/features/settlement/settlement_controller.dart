@@ -733,6 +733,40 @@ class SettlementController extends ChangeNotifier {
     _onGuildChanged(); // a hall left behind by a guild the player has quit
   }
 
+  /// [b]'s progress (0..1) as of right now, extrapolated from the last tick
+  /// with the formula GameEngine.tick uses — so a progress display can move
+  /// smoothly between the 10 s ticks. Display only, nothing is written.
+  double liveConstructionProgress(PlacedBuilding b) {
+    final e = energy;
+    final required = b.constructionSecondsRequired;
+    if (e == null ||
+        required <= 0 ||
+        b.isComplete ||
+        b.isQueued ||
+        isConstructionFrozen(b.id)) {
+      return b.constructionProgress;
+    }
+    final elapsed =
+        DateTime.now().toUtc().difference(e.lastUpdatedAt).inMilliseconds /
+        1000.0;
+    final built =
+        b.constructionSecondsBuilt +
+        buildRatePerHour /
+            3600.0 *
+            e.multiplier *
+            math.max(0.0, elapsed);
+    return (built / required).clamp(0.0, 1.0);
+  }
+
+  /// Runs the periodic tick ahead of time — for a site whose live progress has
+  /// reached 100 % and would otherwise stand there until the next one.
+  void tickNow() {
+    if (settlement == null) return;
+    _applyTick(DateTime.now().toUtc());
+    notifyListeners();
+    unawaited(_persist());
+  }
+
   // Call when leaving the settlement screen — stops tick without disposing singleton.
   void stopTicker() {
     _tickTimer?.cancel();

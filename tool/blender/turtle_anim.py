@@ -27,7 +27,8 @@ import phoenix_anim as pa  # noqa: E402
 import pro_kit as K  # noqa: E402
 import thunderwake_voxel as tw  # noqa: E402
 import turtle as tt  # noqa: E402
-from monster_rig import Pose, blink, breath, burst, osc, pulse, ramp  # noqa: E402
+from monster_rig import Pose, blink, burst, osc, pulse, ramp  # noqa: E402
+import live_anchors as la  # noqa: E402
 
 SG = {'p': 1, 'n': -1}
 FLOOR = [0.0]
@@ -35,7 +36,7 @@ DARKEN, SAT = .66, 1.35
 STAGE_TONE = {0: (1.15, .70), 1: (1.15, .70), 2: (1.1, .68)}
 CFG = {
     0: dict(shadow=(.40, .34, .0), map_k=1.15, idle_frames=40),
-    1: dict(shadow=(.46, .40, .0), map_k=1.30, idle_frames=36),
+    1: dict(shadow=(.46, .40, .0), map_k=1.30, idle_frames=40),
     2: dict(shadow=(.66, .54, .02), map_k=1.70, idle_frames=40),
 }
 
@@ -98,14 +99,14 @@ def fin(r, P):
 
 
 def base(P, t, k=2, st=0):
-    """Real breathing: the shell swells and rocks a little, shoulders (front limbs) follow, head and tail lag. Same at t=0 and t=1."""
-    b, b1, b2, b3 = (breath(t, k, lag) for lag in (0.0, 0.08, 0.18, 0.30))
-    P.grow('body', .028 * b, .030 * b, .034 * b)
-    P.add('torso', rot=(0, -.7 * b, 0))
-    P.add('head', d=(.006 * b1, 0, .006 * b1), rot=(0, -1.0 * b1, 0))
+    """Never still, never inflating (user 2026-12-09): soft integer-frequency sines, zero at t=0 and t=1 - the shell rocks a hair,
+    the head drifts and tastes the air, flippers and tail twitch. k=2 full (calm/idle), k=1 half (under attack/hurt/walk)."""
+    a = 1.0 if k >= 2 else .5
+    P.add('torso', rot=(.8 * a * osc(t, 1), .6 * a * osc(t, 2), .8 * a * osc(t, 1)))
+    P.add('head', d=(.004 * a * osc(t, 2), 0, 0), rot=(1.2 * a * osc(t, 3), 2.0 * a * osc(t, 2), 4.5 * a * osc(t, 1)))
     for s, sg in SG.items():
-        P.add('fl_' + s, rot=(sg * 1.5 * b3, 0, 0))
-    P.add('tail', rot=(0, .9 * b2, 0))
+        P.add('fl_' + s, rot=(sg * 2.0 * a * osc(t, 2 if sg > 0 else 3), 0, 0))
+    P.add('tail', rot=(0, 1.5 * a * osc(t, 2), 5.0 * a * osc(t, 1)))
 
 
 def eyes(P, closed):
@@ -152,14 +153,13 @@ def idle_s1(r, t):
 
 
 def idle_s2(r, t):
-    """Old tortoise: lifts its heavy head high, ONE snort (head dips, body puffs, shell rocks), settles; the legs stay planted."""
+    """Old tortoise: lifts its heavy head high, ONE snort (head dips, the shell rocks - no inflating), settles; the legs stay planted."""
     P = Pose()
     base(P, t, 2)
     up = pulse(t, .12, .30, .68, .86)
     snort = math.sin(math.pi * ramp(t, .44, .58))
     P.add('head', d=(.03 * up, 0, .05 * up - .012 * snort), rot=(0, -12 * up + 10 * snort, 0))
     P.add('torso', rot=(0, -2 * up + 2.5 * snort, 0))
-    P.grow('body', .05 * snort, .05 * snort, .03 * snort)
     P.add('tail', rot=(0, 3 * up, 5 * math.sin(2 * math.pi * ramp(t, .5, .9)) * up))
     eyes(P, blink(t, .06) + .35 * snort + blink(t, .80))
     fin(r, P)
@@ -195,7 +195,6 @@ def make_hurt(st):
         base(P, t, 1)
         hit = gb.curve(t, [(0, 0), (.15, 1), (.40, .5), (.70, .12), (1, 0)])
         wob = math.sin(t * 2 * math.pi * 3) * (1 - t)
-        P.grow('body', .06 * hit, .06 * hit, .04 * hit)
         P.add('root', d=(-.07 * hit, .01 * wob, 0), rot=(3 * wob, -6 * hit, 4 * wob))
         P.add('head', d=(-.07 * hit, 0, 0), rot=(0, -10 * hit + 3 * wob, 6 * wob))
         if st < 2:
@@ -247,16 +246,23 @@ def _cap(fn, t):
     return c.P
 
 
+def calm(r, t):
+    """The always-on soft loop (player: calm, then now and then the special idle)."""
+    P = Pose()
+    base(P, t, 2)
+    fin(r, P)
+
+
 def anims(st):
     idle = (idle_s0, idle_s1, idle_s2)[st]
     walk = make_walk(st)
 
     def walk_in(r, t):
-        fin(r, _cap(idle, 0.0).blend(_cap(walk, 0.0), gb.smooth(t)))
+        fin(r, _cap(calm, 0.0).blend(_cap(walk, 0.0), gb.smooth(t)))
 
     def walk_out(r, t):
-        fin(r, _cap(walk, 1.0).blend(_cap(idle, 0.0), gb.smooth(t)))
-    return {'idle': (CFG[st]['idle_frames'], 12, True, idle), 'attack': (20, 16, False, make_attack(st)),
+        fin(r, _cap(walk, 1.0).blend(_cap(calm, 0.0), gb.smooth(t)))
+    return {'calm': (40, 12, True, calm), 'idle': (CFG[st]['idle_frames'], 12, False, idle), 'attack': (26, 16, False, make_attack(st)),
             'hurt': (10, 14, False, make_hurt(st)), 'walk': (8, 10, True, walk),
             'walk_in': (6, 10, False, walk_in), 'walk_out': (6, 10, False, walk_out)}
 
@@ -271,7 +277,7 @@ def _vec(P):
 
 
 def check_seams(table, walk):
-    rv = _vec(_cap(table['idle'][3], 0.0))
+    rv = _vec(_cap(table['calm'][3], 0.0))
     w0, w1 = _vec(_cap(walk, 0.0)), _vec(_cap(walk, 1.0))
     expect = {('walk', 'start'): w1, ('walk', 'end'): w0, ('walk_in', 'end'): w0, ('walk_out', 'start'): w1}
     worst = 0.0
@@ -308,6 +314,7 @@ def main():
     ap.add_argument('--still')
     ap.add_argument('--pose')
     ap.add_argument('--view', default='front')
+    ap.add_argument('--fire', help='write the per-frame live-element anchors (fire.json format) of every clip, no rendering')
     a = ap.parse_args(argv)
     st = a.stage
     cfg = CFG[st]
@@ -335,6 +342,15 @@ def main():
         bad = mrg.ground_report(rig, table)
         print('BELOW GROUND', len(bad), bad[:20])
         return
+    if a.fire:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        K._mats.clear()
+        gb.FW, gb.FH = 560, 448
+        rig = build(st)
+        gb.engine(1)
+        AN = la.auto(rig, line=('body',), carriers=('body',), tail='tail', head='head', lo=.12, hi=.88)
+        la.export(rig, table, AN, a.fire, cfg['map_k'])
+        return
     if a.still:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         K._mats.clear()
@@ -355,7 +371,7 @@ def main():
         gb.render_frame(os.path.abspath(a.still))
         return
     mrg.bake(lambda: build(st), table, a.out, a.views, a.samples, a.scale, cfg['map_k'], 'turtle', st, cfg['shadow'], only,
-             map_anims=('walk', 'idle'), headings=a.headings.split(','))
+             map_anims=('walk', 'walk_in', 'walk_out', 'calm'), headings=a.headings.split(','))
 
 
 if __name__ == '__main__':

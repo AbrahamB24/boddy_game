@@ -54,7 +54,8 @@ Combatant _c(
     CreatureStat.speed: 10,
     CreatureStat.catchRate: 5,
   },
-  abilities: abilities,
+  // Growable: applyGuidedKit clears + refills the list in place.
+  abilities: [...abilities],
 );
 
 void main() {
@@ -90,6 +91,49 @@ void main() {
     expect(coach.beat, isNull);
     expect(anchors, contains('battle-items-btn'));
     expect(anchors, contains('battle-endturn-btn'));
+  });
+
+  // balance-tester 2026-12-25: a slow starter let the foe open, the script lit
+  // Guard (2 AP) with 1 AP left and End Turn dimmed — a soft lock.
+  test('an unaffordable beat asks for End Turn, then comes back', () {
+    final me = _c('me', abilities: [_attack, _flame, _guard]);
+    final foe = _c('foe', player: false, element: CreatureElement.plant);
+    final coach = GuidedFightCoach();
+    coach.playerUsed(_attack); // beat 1 done
+    coach.resync(playersTurn: true); // still my turn: skips the foe beat
+    expect(coach.beat!.abilityId, 'guard');
+    me.ap = 1;
+    final step = coach.step(actor: me, foe: foe, itemsTabOpen: false)!;
+    expect(step.anchor, 'battle-endturn-btn');
+    coach.playerEndedTurn(); // not an End Turn beat: the Guard beat stays
+    expect(coach.beat!.abilityId, 'guard');
+    me.ap = 3;
+    expect(
+      coach.step(actor: me, foe: foe, itemsTabOpen: false)!.anchor,
+      'battle-coach-tile',
+    );
+  });
+
+  test('a slow starter still opens and the turns alternate after the kit', () {
+    final me = _c('me', element: CreatureElement.water);
+    final foe = _c('foe', player: false, element: CreatureElement.plant);
+    me.stats[CreatureStat.speed] = 4; // real speeds: the foe is far faster
+    foe.stats[CreatureStat.speed] = 30;
+    final engine = CombatEngine(
+      players: [me],
+      enemies: [foe],
+      deterministicCombat: true,
+    );
+    expect(engine.currentActor, same(foe), reason: 'the bug: foe opens');
+    applyGuidedKit(me, player: true, against: foe.element);
+    applyGuidedKit(foe, player: false, against: me.element);
+    engine.rescheduleOpening();
+    final order = <String>[];
+    for (var i = 0; i < 6; i++) {
+      order.add(engine.currentActor.id);
+      engine.forceEndTurn(); // endTurn() is player-only by design
+    }
+    expect(order, ['me', 'foe', 'me', 'foe', 'me', 'foe']);
   });
 
   test('a wrong press does not move the script', () {

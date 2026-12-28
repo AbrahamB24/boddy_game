@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme/ui_kit.dart';
 import '../../core/ui/feel.dart';
+import '../../core/ui/motion.dart';
 import '../../core/ui/number_format.dart';
 import '../../core/theme/kit_inputs.dart' show KitField, KitSegment, KitSlider;
 import '../../core/theme/ui_theme.dart';
@@ -321,11 +322,14 @@ class _MarketScreenState extends State<MarketScreen> {
       );
     }
     final stock = res.asMap;
-    return switch (_tab) {
-      _MarketTab.sell => _eraList((r) => _sellCard(r, stock[r] ?? 0)),
-      _MarketTab.exchange => _exchangeBody(stock),
-      _MarketTab.shop => _shopBody(),
-    };
+    return FxSwap(
+      id: _tab,
+      child: switch (_tab) {
+        _MarketTab.sell => _eraList((r) => _sellCard(r, stock[r] ?? 0)),
+        _MarketTab.exchange => _exchangeBody(stock),
+        _MarketTab.shop => _shopBody(),
+      },
+    );
   }
 
   /// The tradeable resources by era, newest first, THREE side by side in a row

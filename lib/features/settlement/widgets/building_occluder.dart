@@ -1,6 +1,6 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../data/iso_grid.dart' show viewFootprint, worldToView;
@@ -16,7 +16,7 @@ String buildingDepthAsset(String artId) =>
 
 /// A monster walking INSIDE a building (the Castle's yard, user 2026-11-03:
 /// "Manchmal sind sie über Gebäuden, obwohl sie dahinter sein sollten"),
-/// with every pixel of it ERASED where the building stands in front of its
+/// with every part of it CUT AWAY where the building stands in front of its
 /// feet.
 ///
 /// The map draws the building, then this. The depth map says, pixel by
@@ -25,13 +25,10 @@ String buildingDepthAsset(String artId) =>
 /// ground is in front of my feet" is exactly "it hides me" — which no split
 /// of the picture into slices could get right everywhere.
 ///
-/// Erasing the monster, not redrawing the building over it: a second copy of
-/// the picture never matches the cached tile under it exactly (grain,
-/// sharpness), and showed as a tinted rectangle wherever a monster walked.
-///
-/// The mask is a colour matrix, no shader: the depth map's red channel minus
-/// the monster's depth, scaled up, becomes alpha, drawn with
-/// [BlendMode.dstOut] into a layer holding only the monster.
+/// The cut is a plain clip path, built from the depth values (user
+/// 2026-12-26: monsters walked over the buildings on the phone). It used to
+/// be a blend-mode eraser, which the phone engine painted black, so the
+/// phone drew the monsters whole, on top of everything.
 class BuildingOccluder extends StatefulWidget {
   final String artId;
 
@@ -71,24 +68,55 @@ class BuildingOccluder extends StatefulWidget {
   State<BuildingOccluder> createState() => _BuildingOccluderState();
 }
 
-/// Forces a layer of its own around the monster + eraser. It must NOT be the
-/// identity matrix: the native engines drop an identity filter and then the
-/// eraser (dstOut) punches a black rectangle into the whole map instead of
-/// just the monster's pixels (user 2026-11-30: "schwarzer Kasten"). The tiny
-/// blue offset is far below one 8-bit step, so the picture is unchanged.
-const _isolate = ColorFilter.matrix(<double>[
-  1, 0, 0, 0, 0, //
-  0, 1, 0, 0, 0, //
-  0, 0, 1, 0, 0.3, //
-  // alpha 0.99: a real change the engines cannot optimise away (phone: black
-  // bar over the walkers at the castle, 2026-12-04); invisible to the eye
-  0, 0, 0, 0.99, 0,
-]);
+/// One depth map's values, a byte per pixel.
+class DepthGrid {
+  final Uint8List values;
+  final int width, height;
+  const DepthGrid(this.values, this.width, this.height);
+
+  /// Everything of [box] (map coordinates) that stays visible: [area] is
+  /// where the picture stands, and pixels deeper than [threshold] are cut
+  /// out. Returned as a path that keeps all but those, for a clip.
+  Path visiblePath(Rect area, Rect box, double threshold) {
+    final path = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Rect.fromLTRB(-1e5, -1e5, 1e5, 1e5));
+    final cut = box.intersect(area);
+    if (cut.isEmpty) return path;
+    final px = area.width / width, py = area.height / height;
+    final x0 = ((cut.left - area.left) / px).floor().clamp(0, width);
+    final x1 = ((cut.right - area.left) / px).ceil().clamp(0, width);
+    final y0 = ((cut.top - area.top) / py).floor().clamp(0, height);
+    final y1 = ((cut.bottom - area.top) / py).ceil().clamp(0, height);
+    for (var y = y0; y < y1; y++) {
+      var from = -1;
+      for (var x = x0; x <= x1; x++) {
+        final front = x < x1 && values[y * width + x] > threshold;
+        if (front) {
+          if (from < 0) from = x;
+        } else if (from >= 0) {
+          path.addRect(
+            Rect.fromLTRB(
+              area.left + from * px,
+              area.top + y * py,
+              area.left + x * px,
+              area.top + (y + 1) * py,
+            ),
+          );
+          from = -1;
+        }
+      }
+    }
+    return path;
+  }
+}
+
+/// Read once per building picture and kept: the bytes, not the image.
+final Map<String, DepthGrid> _grids = {};
 
 class _BuildingOccluderState extends State<BuildingOccluder> {
   ImageStream? _stream;
   ImageStreamListener? _l;
-  ui.Image? _depth;
 
   @override
   void didChangeDependencies() {
@@ -103,20 +131,34 @@ class _BuildingOccluderState extends State<BuildingOccluder> {
   }
 
   void _resolve() {
+    final id = widget.artId;
+    if (_grids.containsKey(id)) return;
     final s = AssetImage(
-      buildingDepthAsset(widget.artId),
+      buildingDepthAsset(id),
     ).resolve(createLocalImageConfiguration(context));
     if (s.key == _stream?.key) return;
     _stop();
     _stream = s;
     _l = ImageStreamListener(
-      (info, _) {
-        if (mounted) setState(() => _depth = info.image);
-      },
+      (info, _) => _read(id, info.image.clone()),
       // no depth map: the monster is simply drawn whole
       onError: (_, _) {},
     );
     s.addListener(_l!);
+  }
+
+  Future<void> _read(String id, ui.Image image) async {
+    final data = await image.toByteData();
+    final w = image.width, h = image.height;
+    image.dispose();
+    if (data == null) return;
+    // RGBA in, the grey value (red) out.
+    final values = Uint8List(w * h);
+    for (var i = 0; i < values.length; i++) {
+      values[i] = data.getUint8(i * 4);
+    }
+    _grids[id] = DepthGrid(values, w, h);
+    if (mounted) setState(() {});
   }
 
   void _stop() {
@@ -133,54 +175,32 @@ class _BuildingOccluderState extends State<BuildingOccluder> {
 
   @override
   Widget build(BuildContext context) {
-    final depth = _depth;
-    // Native (phone): the dstOut eraser layer paints the monster as a black
-    // silhouette (user photos 2026-12-04). Until that is understood, draw the
-    // monster whole there; the web keeps the pixel-exact occlusion.
-    if (depth == null || !kIsWeb) return widget.child;
+    final depth = _grids[widget.artId];
+    if (depth == null) return widget.child;
     return Positioned.fill(
       child: IgnorePointer(
-        // A layer of its own, so the eraser below takes out the MONSTER's
-        // pixels and nothing of the map under it. A colour filter that
-        // changes nothing always gets one; an Opacity of 0.999 rounds to
-        // fully opaque and is drawn without (on the web the eraser then cut
-        // a dark hole into the map).
-        child: ColorFiltered(
-          colorFilter: _isolate,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              widget.child,
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _EraserPainter(widget, depth),
-                ),
-              ),
-            ],
-          ),
+        child: ClipPath(
+          clipper: _InFrontClipper(widget, depth),
+          child: Stack(clipBehavior: Clip.none, children: [widget.child]),
         ),
       ),
     );
   }
 }
 
-class _EraserPainter extends CustomPainter {
+class _InFrontClipper extends CustomClipper<Path> {
   final BuildingOccluder o;
-  final ui.Image depth;
+  final DepthGrid depth;
 
-  _EraserPainter(this.o, this.depth) : super(repaint: o.walkers.pulse);
+  _InFrontClipper(this.o, this.depth) : super(reclip: o.walkers.pulse);
 
   /// How far in front of the feet (in cells along the depth axis) a surface
   /// must stand to hide the monster: its body has some thickness, and the
   /// wall it walks along must not cut into it.
   static const double _margin = 0.3;
 
-  /// How sharply the mask goes from "behind" to "in front": all of it after
-  /// one depth step (a twelfth of a cell on the Castle).
-  static const double _ramp = 255;
-
   @override
-  void paint(Canvas canvas, Size size) {
+  Path getClip(Size size) {
     final w = o.walker;
     final h = o.width * depth.height / depth.width;
     final art = Rect.fromLTWH(o.left, o.bottom - h, o.width, h);
@@ -192,8 +212,7 @@ class _EraserPainter extends CustomPainter {
       foot.dy - w.height * 0.8,
       w.height * 1.4,
       w.height * 1.0,
-    ).intersect(art);
-    if (box.isEmpty) return;
+    );
     final cells = (o.gridW + o.gridH).toDouble();
     // The depth map is in the picture's own frame: on a turned map that is the
     // VIEW frame, so both the feet and the footprint are turned into it first
@@ -202,25 +221,9 @@ class _EraserPainter extends CustomPainter {
     final (bx, by, _, _) = viewFootprint(o.gridX, o.gridY, o.worldW, o.worldH);
     final s = (fx - bx) + (fy - by) + _margin;
     final t = 1 + (s / cells).clamp(0.0, 1.0) * 254;
-    canvas.save();
-    canvas.clipRect(box);
-    canvas.drawImageRect(
-      depth,
-      Rect.fromLTWH(0, 0, depth.width.toDouble(), depth.height.toDouble()),
-      art,
-      Paint()
-        ..blendMode = BlendMode.dstOut
-        ..filterQuality = FilterQuality.low
-        ..colorFilter = ColorFilter.matrix(<double>[
-          0, 0, 0, 0, 0, //
-          0, 0, 0, 0, 0, //
-          0, 0, 0, 0, 0, //
-          _ramp, 0, 0, 0, -_ramp * t,
-        ]),
-    );
-    canvas.restore();
+    return depth.visiblePath(art, box, t);
   }
 
   @override
-  bool shouldRepaint(_EraserPainter old) => old.depth != depth || old.o != o;
+  bool shouldReclip(_InFrontClipper old) => true;
 }

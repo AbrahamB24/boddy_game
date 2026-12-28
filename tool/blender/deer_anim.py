@@ -30,7 +30,8 @@ import monster_rig as mrg  # noqa: E402
 import phoenix_anim as pa  # noqa: E402
 import pro_kit as K  # noqa: E402
 import thunderwake_voxel as tw  # noqa: E402
-from monster_rig import Pose, blink, breath, burst, osc, pulse, ramp  # noqa: E402
+from monster_rig import Pose, blink, burst, osc, pulse, ramp  # noqa: E402
+import live_anchors as la  # noqa: E402
 
 SG = {'p': 1, 'n': -1}
 FLOOR = [0.0]
@@ -173,13 +174,15 @@ def bird_pose(P, n, sg, t, in0, land, off, out, chirps=(), hops=(), flutters=(),
 
 # ── shared pieces ─────────────────────────────────────────────────────────────────────────────────────
 def base(P, t, k=2):
-    """Real breathing: the ribcage swells (more in depth than length), the neck rises a little, head/tail follow with a lag."""
-    b, b1, b2 = (breath(t, k, lag) for lag in (0.0, 0.10, 0.25))
-    P.grow('body', .010 * b, .030 * b, .035 * b)
-    P.add('torso', rot=(0, -.5 * b, 0))
-    P.add('neck', rot=(0, -1.4 * b1, 0))
-    P.add('head', rot=(0, .9 * b2, 0))
-    P.add('tail', rot=(0, 1.6 * b2, 0))
+    """Never still, never inflating (user 2026-12-09): soft integer-frequency sines, zero at t=0 and t=1 - weight shift, neck and
+    head drift, ear twitch, tail flick. k>=2 full (calm/idle), k=1 half (under attack/hurt/walk)."""
+    a = 1.0 if k >= 2 else .5
+    P.add('torso', rot=(.6 * a * osc(t, 1), .5 * a * osc(t, 2), .8 * a * osc(t, 1)))
+    P.add('neck', rot=(0, 1.5 * a * osc(t, 2), 2.0 * a * osc(t, 1)))
+    P.add('head', rot=(1.2 * a * osc(t, 3), 1.5 * a * osc(t, 2), 3.0 * a * osc(t, 1)))
+    P.add('ear_p', rot=(0, 0, 4.0 * a * osc(t, 3)))
+    P.add('ear_n', rot=(0, 0, -4.0 * a * osc(t, 2)))
+    P.add('tail', rot=(0, 2.0 * a * osc(t, 2), 6.0 * a * osc(t, 1)))
     P.add('antler', rot=(0, .0, 0))
     birds_rest(P)
 
@@ -251,7 +254,6 @@ def idle_s2(r, t):
     P.add('torso', rot=(0, -3 * proud, 0))
     P.add('neck', rot=(0, -9 * proud, 3 * shake))
     P.add('head', rot=(2 * shake, -9 * proud - 2 * abs(shake), 16 * shake))
-    P.grow('body', .0, .02 * proud, .035 * proud)
     for s in SG:
         P.add('legf_' + s, rot=(0, -3 * proud, 0))
     ears(P, burst(t, .70, 7, 6) * proud, .5 * proud)
@@ -369,16 +371,23 @@ def _cap(fn, t):
     return c.P
 
 
+def calm(r, t):
+    """The always-on soft loop (player: calm, then now and then the special idle with the birds)."""
+    P = Pose()
+    base(P, t, 2)
+    fin(r, P)
+
+
 def anims(st):
     idle = (idle_s0, idle_s1, idle_s2)[st]
     walk = make_walk(st)
 
     def walk_in(r, t):
-        fin(r, _cap(idle, 0.0).blend(_cap(walk, 0.0), gb.smooth(t)))
+        fin(r, _cap(calm, 0.0).blend(_cap(walk, 0.0), gb.smooth(t)))
 
     def walk_out(r, t):
-        fin(r, _cap(walk, 1.0).blend(_cap(idle, 0.0), gb.smooth(t)))
-    return {'idle': (CFG[st]['idle_frames'], 12, True, idle), 'attack': (20, 16, False, make_attack(st)),
+        fin(r, _cap(walk, 1.0).blend(_cap(calm, 0.0), gb.smooth(t)))
+    return {'calm': (40, 12, True, calm), 'idle': (CFG[st]['idle_frames'], 12, False, idle), 'attack': (26, 16, False, make_attack(st)),
             'hurt': (10, 14, False, make_hurt(st)), 'walk': (8, 10, True, walk),
             'walk_in': (6, 10, False, walk_in), 'walk_out': (6, 10, False, walk_out)}
 
@@ -395,7 +404,7 @@ def _vec(P):
 def check_seams(table, walk):
     KS[0] = 1.0
     dr.BIRDS[:] = [('b1', 1, 'blue', (0, 0, 0), .2)] + ([('b2', -1, 'yellow', (0, 0, 0), .2)] if len(dr.BIRDS) > 1 else [])
-    rv = _vec(_cap(table['idle'][3], 0.0))
+    rv = _vec(_cap(table['calm'][3], 0.0))
     w0, w1 = _vec(_cap(walk, 0.0)), _vec(_cap(walk, 1.0))
     expect = {('walk', 'start'): w1, ('walk', 'end'): w0, ('walk_in', 'end'): w0, ('walk_out', 'start'): w1}
     worst = 0.0
@@ -459,6 +468,7 @@ def main():
     ap.add_argument('--still')
     ap.add_argument('--pose')
     ap.add_argument('--view', default='front')
+    ap.add_argument('--fire', help='write the per-frame live-element anchors (fire.json format) of every clip, no rendering')
     a = ap.parse_args(argv)
     st = a.stage
     cfg = CFG[st]
@@ -483,6 +493,15 @@ def main():
                                 watch=('legf_p', 'legf_n', 'legh_p', 'legh_n', 'head', 'tail'), limit=.25)
             print('CLEARANCE', len(bad), bad[:20])
         return
+    if a.fire:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        K._mats.clear()
+        gb.FW, gb.FH = 560, 448
+        rig = build(st)
+        gb.engine(1)
+        AN = la.auto(rig, line=('body',), carriers=('torso',), tail='tail', head='antler', lo=.12, hi=.88)
+        la.export(rig, table, AN, a.fire, cfg['map_k'])
+        return
     if a.still:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         K._mats.clear()
@@ -504,7 +523,7 @@ def main():
             gb.render_frame(os.path.abspath(a.still.replace('.png', '_%s_%s.png' % (name, tt))))
         return
     mrg.bake(lambda: build(st), table, a.out, a.views, a.samples, a.scale, cfg['map_k'], 'deer', st, cfg['shadow'], only,
-             map_anims=('walk', 'idle'), headings=a.headings.split(','))
+             map_anims=('walk', 'walk_in', 'walk_out', 'calm'), headings=a.headings.split(','))
 
 
 if __name__ == '__main__':

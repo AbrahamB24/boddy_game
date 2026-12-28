@@ -331,14 +331,23 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
           const SizedBox(height: 6),
           // Money alone shows as the red price; a hard stop says why in words.
           if (status.atMax || status.queueFull)
-            Text(
-              status.sentence!,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w400,
-                color: UiPalette.warn,
+            // Shrinks rather than overflowing the low fact row.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(
+                  width: 150,
+                  child: Text(
+                    status.sentence!,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w400,
+                      color: UiPalette.warn,
+                    ),
+                  ),
+                ),
               ),
             )
           else

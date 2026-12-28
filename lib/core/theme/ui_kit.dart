@@ -566,41 +566,27 @@ const LinearGradient kMenuGround = LinearGradient(
 class MenuGround extends StatelessWidget {
   const MenuGround({super.key});
 
-  static const asset = 'assets/images/ui/menu_ground.png';
+  /// The brown of the old block wall, without its blocks (user 2026-12-27:
+  /// "den Hintergrund wieder hinzufügen, aber die Kacheln nicht").
+  static const color = Color(0xFF874E3C);
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        Image.asset(
-          asset,
-          fit: BoxFit.cover,
-          filterQuality: FilterQuality.none,
-          gaplessPlayback: true,
+  Widget build(BuildContext context) => const RepaintBoundary(
+    child: DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          radius: 0.95,
+          colors: [Color(0x00000000), Color(0x59000000)],
         ),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border.fromBorderSide(
-              BorderSide(color: Color(0x1FFFFFFF), width: 8),
-            ),
-          ),
-        ),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              radius: 0.95,
-              colors: [Color(0x00000000), Color(0x59000000)],
-            ),
-          ),
-        ),
-      ],
+      ),
+      child: ColoredBox(color: color, child: SizedBox.expand()),
     ),
   );
 }
 
 /// The ground of a screen that is not a [MenuScaffold] (the sign-in, the
-/// loading screen): the block wall of the monster page over the menu gradient.
+/// loading screen): the same brown as behind the menus.
 class VoxelGround extends StatelessWidget {
   final Widget child;
   const VoxelGround({super.key, required this.child});
@@ -829,11 +815,13 @@ class MenuScaffold extends StatelessWidget {
                     // a smaller title, so the body keeps its room (UI pass
                     // 2026-12-24).
                     final low = context.uiLowHeight;
+                    // No frame round the page (user 2026-12-27): its edge cut
+                    // lists off like an invisible box.
                     final inner = low
-                        ? const EdgeInsets.fromLTRB(10, 2, 6, 4)
-                        : const EdgeInsets.fromLTRB(14, 9, 10, 10);
+                        ? const EdgeInsets.fromLTRB(6, 2, 6, 0)
+                        : const EdgeInsets.fromLTRB(8, 6, 8, 0);
                     return Padding(
-                      padding: EdgeInsets.all(low ? 4 : 8),
+                      padding: EdgeInsets.zero,
                       child: _cardOrBare(
                         inner: inner,
                         uiCard: (body) => uiCard(

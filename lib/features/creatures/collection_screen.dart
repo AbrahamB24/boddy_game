@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../core/ui/kit_pager.dart';
 import '../../core/theme/kit_inputs.dart';
 
 import 'package:flutter/material.dart' hide Text;
@@ -6,6 +7,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/voxel_kit.dart' show vr;
 import '../../core/theme/ui_theme.dart';
+import '../../core/ui/feel.dart';
 import '../../core/ui/pressable.dart';
 import '../common/widgets/filter_pills.dart';
 import '../common/widgets/monster_tile_grid.dart' show kMonsterTileAspect;
@@ -269,7 +271,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
             },
           ),
           _hub(
-            icon: Icons.egg,
+            // The golden egg (user 2026-12-26).
+            art: Image.asset(
+              'assets/images/icons/gold_egg.webp',
+              width: 26,
+              height: 26,
+              cacheWidth: 78,
+              filterQuality: FilterQuality.medium,
+            ),
             tip: 'Breeding · ${mating.length}/${_breeding.breedingSlots}',
             stat: 'Breeding',
             // Something to collect: the gold button.
@@ -774,7 +783,11 @@ class _CollectionScreenState extends State<CollectionScreen> {
     required VoidCallback onTap,
     Color? color,
   }) => InkWell(
-    onTap: onTap,
+    // Menu rows were silent; a quiet tab tick (one gesture: the row flips).
+    onTap: () {
+      Feel.sfx(Sfx.uiTab);
+      onTap();
+    },
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       child: Row(
@@ -836,23 +849,15 @@ class _CollectionScreenState extends State<CollectionScreen> {
         _elementRail(),
         const SizedBox(width: 10),
         Expanded(
-          // Cards scroll up to the hairline under the title: the viewport's
-          // own clip would cut them 8 px below it (the hairline's gap), so
-          // the grid paints unclipped and this clip reaches up to the line.
-          child: ClipRect(
-            clipper: const _ReachUpClipper(8, 8),
-            child: GridView.builder(
-              clipBehavior: Clip.none,
-              padding: const EdgeInsets.only(top: 14, bottom: 10, right: 6),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 156,
-                childAspectRatio: 0.7,
-                mainAxisSpacing: 14,
-                crossAxisSpacing: 14,
-              ),
-              itemCount: list.length,
-              itemBuilder: (_, i) => _tradingCard(list[i]),
-            ),
+          child: KitPagedGrid(
+            padding: const EdgeInsets.only(top: 6, bottom: 8, right: 4),
+            maxItemWidth: 156,
+            aspectRatio: 0.7,
+            minScale: 0.8,
+            spacing: 12,
+            runSpacing: 12,
+            itemCount: list.length,
+            itemBuilder: (_, i) => _tradingCard(list[i]),
           ),
         ),
       ],
@@ -860,21 +865,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
   }
 
   Widget _tradingCard(CreatureInstance c) =>
-      _HoverLift(child: TradingCard(c, onTap: () => _openCreature(c)));
-}
-
-/// Clips to the child's box, but [up] pixels taller at the top.
-class _ReachUpClipper extends CustomClipper<Rect> {
-  final double up;
-  final double down;
-  const _ReachUpClipper(this.up, [this.down = 0]);
-
-  @override
-  Rect getClip(Size size) =>
-      Rect.fromLTWH(0, -up, size.width, size.height + up + down);
-
-  @override
-  bool shouldReclip(_ReachUpClipper old) => old.up != up || old.down != down;
+      _HoverLift(
+        child: TradingCard(c, showHp: true, onTap: () => _openCreature(c)),
+      );
 }
 
 /// Lifts its child a few pixels while the mouse is over it (web/desktop);

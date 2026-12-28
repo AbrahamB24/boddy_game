@@ -91,6 +91,39 @@ Map<CreatureRarity, double> rarityWeights() => {
     r: kSpeciesBalance.of(r).encounterWeightBase.clamp(0.0, double.infinity),
 };
 
+/// [rarityWeights] shifted by a hunt's bias (bias^rank).
+Map<CreatureRarity, double> biasedRarityWeights(double rarityBias) => {
+  for (final e in rarityWeights().entries)
+    e.key: e.value * math.pow(rarityBias, e.key.index).toDouble(),
+};
+
+/// The chance (0..1) of each rarity for a hunt with [rarityBias] — exactly
+/// what [rollEncounter] rolls, for the hunt screens.
+Map<CreatureRarity, double> huntRarityOdds(
+  double rarityBias, {
+  required int dungeonMaxStage,
+}) {
+  final present = {
+    for (final s in catchableSpecies(dungeonMaxStage)) s.rarity,
+  };
+  final weights = biasedRarityWeights(rarityBias);
+  final total = present.fold<double>(0, (sum, r) => sum + (weights[r] ?? 0));
+  return {
+    for (final r in CreatureRarity.values)
+      r: present.contains(r) && total > 0 ? (weights[r] ?? 0) / total : 0.0,
+  };
+}
+
+/// "12%", with one decimal below 1% so a small chance never reads as 0.
+String fmtChance(double p) => p > 0 && p < 0.01
+    ? '${(p * 100).toStringAsFixed(1)}%'
+    : '${(p * 100).round()}%';
+
+/// Rare or better, summed — the one figure a hunt length is compared by.
+double rareOrBetter(Map<CreatureRarity, double> odds) => odds.entries
+    .where((e) => e.key.index >= CreatureRarity.rare.index)
+    .fold(0.0, (sum, e) => sum + e.value);
+
 /// Rolls what a capture expedition finds: rarity first (restricted to
 /// rarities the pool actually offers), then a uniform species within that
 /// rarity. Null when the pool is empty.
@@ -114,10 +147,7 @@ SpeciesDef? rollEncounter(
   for (final s in pool) {
     byRarity.putIfAbsent(s.rarity, () => []).add(s);
   }
-  final weights = {
-    for (final e in rarityWeights().entries)
-      e.key: e.value * math.pow(rarityBias, e.key.index).toDouble(),
-  };
+  final weights = biasedRarityWeights(rarityBias);
   final available = byRarity.keys.toList();
   final total = available.fold<double>(0, (sum, r) => sum + (weights[r] ?? 0));
   if (total <= 0) return pool[rng.nextInt(pool.length)];
@@ -263,10 +293,6 @@ class CaptureHuntOption {
   /// this, and ExpeditionController.creditSteps for how steps reach it.
   final int steps;
 
-  /// How many monsters the hunt brings home (1–3 since 2026-12-22). Each is a
-  /// wild fielded in ONE continuous battle (2026-09-11).
-  final int finds;
-
   /// Steps buy QUALITY, not quantity (user 2026-12-22): multiplies each
   /// rarity's encounter weight by bias^rank — see [rollEncounter].
   final double rarityBias;
@@ -280,55 +306,32 @@ class CaptureHuntOption {
   const CaptureHuntOption({
     required this.id,
     required this.steps,
-    required this.finds,
     required this.label,
     this.rarityBias = 1.0,
     this.levelBonus = 0,
   });
 }
 
-// ── The hunt ladder (user 2026-07-30, revised 2026-09-11, moved to real
-// steps 2026-10-02) ──────────────────────────────────────────
-// A hunt's TEAM still follows the same growing cap Gather already uses
-// (CreaturesController.teamSizeCap) rather than a fixed count tied to the
-// variant — see the launch sheet's own _groupCap. That reverses the
-// 2026-07-30 "every hunt sends exactly one monster" rule, but for a
-// different reason than the one that rule fixed: a longer hunt still never
-// NEEDS more hunters to be reachable at all, it needs them to actually
-// survive fighting through all its finds. All N of a hunt's finds are now
-// fielded as ONE continuous multi-enemy battle (CombatEngine's existing
-// field-of-3-plus-bench mechanic, the same one dungeon/Survival/Training
-// battles already use) instead of N separate back-to-back 1v1s with no HP
-// reset between them — which is what made a solo hunter on a long hunt
-// nearly guaranteed to get KO'd partway through and forfeit every find after
-// that (user: "Das schaffe ich wohl mit nur einem Monster nicht"). Bringing
-// more than one hunter is now a real, useful choice again, not a
-// requirement.
-//
-// The only thing a longer hunt costs is EFFORT (real steps, or gold to skip
-// them — see ExpeditionController.goldSkipCost). Since 2026-12-22 (user: "die
-// Anzahl Schritte soll nicht die Anzahl Kämpfe und Monster, sondern die
-// Seltenheit und das Level beeinflussen") what it buys is QUALITY: finds only
-// climb 1 · 1 · 2 · 2 · 3, while [rarityBias] pushes the rarity odds up the
-// ladder and [levelBonus] raises the wilds' level. Rough odds
-// (common/unc/rare/epic/legendary, legendary only once beaten):
+// ── The hunt ladder ─────────────────────────────────────────
+// EVERY hunt sends ONE monster and finds ONE monster (user 2026-12-26). The
+// only thing a longer hunt costs is EFFORT (real steps, or gold to skip them —
+// see ExpeditionController.goldSkipCost), and what it buys is QUALITY:
+// [rarityBias] pushes the rarity odds up the ladder and [levelBonus] raises
+// the wild's level. Rough odds (common/unc/rare/epic/legendary, legendary
+// only once beaten):
 //   500: 66/22/8/3/0.3 · 1000: 60/25/10/4/1 · 2000: 50/27/14/7/2
 //   5000: 40/27/17/12/4 · 10000: 26/24/21/19/10
-// A longer hunt is never a better finds-per-step deal (test), it is a better
-// CHANCE per find.
 const List<CaptureHuntOption> kCaptureHuntOptions = [
   CaptureHuntOption(
     id: 'h500',
     steps: 500,
-    finds: 1,
     label: '500 steps',
     rarityBias: 0.8,
   ),
-  CaptureHuntOption(id: 'h1000', steps: 1000, finds: 1, label: '1,000 steps'),
+  CaptureHuntOption(id: 'h1000', steps: 1000, label: '1,000 steps'),
   CaptureHuntOption(
     id: 'h2000',
     steps: 2000,
-    finds: 2,
     label: '2,000 steps',
     rarityBias: 1.3,
     levelBonus: 1,
@@ -336,7 +339,6 @@ const List<CaptureHuntOption> kCaptureHuntOptions = [
   CaptureHuntOption(
     id: 'h5000',
     steps: 5000,
-    finds: 2,
     label: '5,000 steps',
     rarityBias: 1.7,
     levelBonus: 2,
@@ -344,7 +346,6 @@ const List<CaptureHuntOption> kCaptureHuntOptions = [
   CaptureHuntOption(
     id: 'h10000',
     steps: 10000,
-    finds: 3,
     label: '10,000 steps',
     rarityBias: 2.2,
     levelBonus: 3,

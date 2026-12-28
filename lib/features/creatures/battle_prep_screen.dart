@@ -6,10 +6,12 @@ import '../../core/theme/ui_theme.dart';
 import '../../core/ui/pressable.dart';
 import '../common/widgets/empty_monster_slot.dart';
 import '../common/widgets/filter_pills.dart';
+import '../guild/guild_bonus_chip.dart';
 import '../onboarding/intro_flow.dart';
 import '../onboarding/intro_spotlight.dart';
 import '../settlement/settlement_controller.dart';
 import 'models/combatant.dart';
+import 'models/creature_enums.dart' show CreatureElement;
 import 'models/creature_instance.dart';
 import 'models/saved_team.dart';
 import 'services/battle_rewards.dart';
@@ -20,6 +22,7 @@ import 'widgets/enemy_card.dart';
 import 'widgets/trading_card.dart';
 import 'widgets/picker_detail_panel.dart';
 import 'widgets/picker_stage.dart';
+import 'widgets/type_chart_screen.dart' show showTypeChart;
 import 'widgets/versus_kit.dart';
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
@@ -152,6 +155,18 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
         children: [
           MenuScaffold(
             title: widget.title,
+            // The effectiveness table, one tap away while picking the team
+            // (user 2026-12-26). Not in the scripted first fight.
+            trailing: _isFirstBattleTutorial
+                ? null
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const GuildBonusChip('battle XP'),
+                      const SizedBox(width: 8),
+                      _typeChartKey(context, _chartStart),
+                    ],
+                  ),
             showClose: !_isFirstBattleTutorial,
             showHairline: false,
             child: _stage(ready),
@@ -183,6 +198,10 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
       ),
     );
   }
+
+  /// The type chart opens on the first foe's own type.
+  CreatureElement? get _chartStart =>
+      _preview ? widget.enemies.first.element : null;
 
   Widget _prepIntroOverlay() => Positioned.fill(
     child: Pressable(
@@ -538,11 +557,20 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
         onPick: (c) => _pick(c, slotIndex),
         chosen: () => _selected.length,
         partySize: widget.partySize,
+        chartStart: _chartStart,
         seat: slotIndex,
         current: slotIndex != null && slotIndex < _selected.length
             ? ready.where((c) => c.id == _selected[slotIndex]).firstOrNull
             : null,
         isTutorial: _isFirstBattleTutorial,
+        blocked: {
+          for (final c in _ctrl.creatures)
+            if (_ctrl.battleBlockReason(c) case final r?) c.id: r,
+        },
+        blockedCreatures: [
+          for (final c in _ctrl.creatures)
+            if (_ctrl.battleBlockReason(c) != null) c,
+        ],
       ),
     );
     if (mounted) setState(() {});
@@ -584,6 +612,37 @@ class _BattlePrepScreenState extends State<BattlePrepScreen> {
   }
 }
 
+/// The header's door to the type chart.
+Widget _typeChartKey(BuildContext context, CreatureElement? initial) =>
+    Pressable(
+      onTap: () => showTypeChart(context, initial: initial),
+      child: Semantics(
+        label: 'Type chart',
+        button: true,
+        child: Container(
+          height: 36,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: menuButton(),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const PixelIcon(
+                Icons.hexagon_outlined,
+                size: 18,
+                color: UiPalette.text,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Type chart',
+                style: Ui.label(size: 12).copyWith(color: UiPalette.text),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
 /// Who fights? — the roster as the Monsters screen's own tiles, with search,
 /// sort (combat power by default: what a battle team is judged on) and a type
 /// filter. A tick marks who is already in the team.
@@ -607,7 +666,14 @@ class _TeamPickerScreen extends StatefulWidget {
   /// one ready monster and dead-zones the rest (search/sort/filter).
   final bool isTutorial;
 
+  /// Monsters that cannot fight now, id → reason. Listed dimmed after the
+  /// ready ones so none vanishes silently.
+  final Map<String, String> blocked;
+  final List<CreatureInstance> blockedCreatures;
+
   const _TeamPickerScreen({
+    this.blocked = const {},
+    this.blockedCreatures = const [],
     required this.ready,
     required this.isPicked,
     required this.onPick,
@@ -615,8 +681,12 @@ class _TeamPickerScreen extends StatefulWidget {
     required this.partySize,
     this.seat,
     this.current,
+    this.chartStart,
     this.isTutorial = false,
   });
+
+  /// The type the chart opens on: the foe's, when there is one to see.
+  final CreatureElement? chartStart;
 
   @override
   State<_TeamPickerScreen> createState() => _TeamPickerScreenState();
@@ -670,6 +740,10 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (!widget.isTutorial) ...[
+              _typeChartKey(context, widget.chartStart),
+              const SizedBox(width: 8),
+            ],
             SizedBox(
               height: 36,
               child: SearchPill(
@@ -745,8 +819,14 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
                 if (close) Navigator.pop(context);
               },
             ),
-      tiles: [for (final c in _filtered) _tile(c)],
-      tileElements: [for (final c in _filtered) c.species?.element],
+      tiles: [
+        for (final c in _filtered) _tile(c),
+        for (final c in _blockedFiltered) _blockedTile(c),
+      ],
+      tileElements: [
+        for (final c in _filtered) c.species?.element,
+        for (final c in _blockedFiltered) c.species?.element,
+      ],
     );
   }
 
@@ -770,6 +850,44 @@ class _TeamPickerScreenState extends State<_TeamPickerScreen> {
       u: u,
     );
   }
+
+  List<CreatureInstance> get _blockedFiltered {
+    final q = _query.trim().toLowerCase();
+    return [
+      for (final c in widget.blockedCreatures)
+        if (q.isEmpty || c.displayName.toLowerCase().contains(q)) c,
+    ];
+  }
+
+  Widget _blockedTile(CreatureInstance c) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Opacity(
+        opacity: 0.4,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final u = box.maxWidth / CreatureCrewCard.width;
+            return SizedBox(
+              width: box.maxWidth,
+              height: CreatureCrewCard.height * u,
+              child: _crewCard(c, u: u),
+            );
+          },
+        ),
+      ),
+      SizedBox(
+        height: 14,
+        child: Center(
+          child: Text(
+            widget.blocked[c.id] ?? '',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Ui.dim(size: 10).copyWith(color: UiPalette.warn),
+          ),
+        ),
+      ),
+    ],
+  );
 
   Widget _tile(CreatureInstance c) {
     final picked = widget.isPicked(c);

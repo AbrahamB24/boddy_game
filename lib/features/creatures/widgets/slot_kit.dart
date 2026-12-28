@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../../core/ui/kit_pager.dart';
 import '../../../core/theme/kit_buttons.dart';
 
 import '../../../core/theme/ui_kit.dart';
@@ -472,15 +473,9 @@ class SlotFamilyLayout extends StatelessWidget {
               Expanded(
                 child: tiles.isEmpty
                     ? Center(child: whenNoTiles ?? const SizedBox.shrink())
-                    : GridView.builder(
-                        padding: EdgeInsets.zero,
-                        gridDelegate:
-                            const SliverGridDelegateWithMaxCrossAxisExtent(
-                              maxCrossAxisExtent: 150,
-                              mainAxisExtent: 146,
-                              mainAxisSpacing: 8,
-                              crossAxisSpacing: 8,
-                            ),
+                    : KitPagedGrid(
+                        maxItemWidth: 150,
+                        itemHeight: 146,
                         itemCount: tiles.length,
                         itemBuilder: (_, i) => tiles[i],
                       ),

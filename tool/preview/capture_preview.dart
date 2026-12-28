@@ -18,7 +18,7 @@ Future<void> main() async {
   final stage = (int.tryParse(q['s'] ?? '1') ?? 1).clamp(0, 2);
   final bait = double.tryParse(q['bait'] ?? '0.3') ?? 0.3;
   final species = SpeciesDef(
-    id: 'blazeling',
+    id: 'infernoclaw',
     name: 'Fire Tiger',
     element: CreatureElement.fire,
     rarity: rar,
@@ -28,7 +28,7 @@ Future<void> main() async {
     },
     stages: [
       for (var i = 0; i < 3; i++)
-        SpeciesStage(name: 'Tiger $i', imageUrl: 'creature-images/blazeling_$i.png'),
+        SpeciesStage(name: 'Tiger $i', imageUrl: 'creature-images/infernoclaw_$i.png'),
     ],
   );
   kSpeciesDefs[species.id] = species;

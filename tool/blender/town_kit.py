@@ -12,6 +12,7 @@ fw_kit.timber_off, a window on every side from auto_wins, flower boxes and beds
 from civic_kit.hall).
 """
 import math
+from mathutils import Vector
 
 import fw_kit as F
 import civic_kit as C
@@ -24,7 +25,7 @@ DORMER_PITCH = None               # a flatter dormer roof (set per building): ke
 DORMER_OE = None                  # the dormer roof overhang at the front (None = the kit default 0.05)
 
 
-def arch_door(M, face, fixed, a, w=0.26, h=0.44):
+def arch_door(M, face, fixed, a, w=0.26, h=0.44, lamps=False):
     """A double plank door in a deep stone surround with a stepped arch top, iron straps
     and a ring, two stone steps, lanterns on both sides and a small tiled hood on
     corbels - the house's face, so it has to look looked-after."""
@@ -44,6 +45,9 @@ def arch_door(M, face, fixed, a, w=0.26, h=0.44):
     # steps
     F.rbox(P(face, fixed, a, G + 0.015, 0.07), D(face, w + 0.2, 0.14, 0.03), (0, 0, 0), M['stone'], bevel=0.004)
     F.rbox(P(face, fixed, a, G + 0.015, 0.15), D(face, w + 0.32, 0.10, 0.03), (0, 0, 0), M['stone'], bevel=0.004)
+    if lamps:                             # a lantern each side (user 2026-12-23)
+        for s in (-1, 1):
+            F.wall_lamp(M, face, fixed, a + s * (w / 2 + 0.15), G + h * 0.9)
 
 
 
@@ -268,7 +272,7 @@ def cellar_bulkhead(M, x, y, face='s', w=0.42):
     F.box(x, y - ln / 2 - 0.05, G, w + 0.16, 0.1, 0.04, M['stone'], bevel=0.003)
 
 
-def wing(M, x0, x1, y0, y1, axis='y', doors=(), skip=(), dormers=(), tall=1.5, x_panels=(), over=(), stone_skip=(), extra_holes=(), skip_up=(), passage=None, passage_y=None, oh=0.14, oe=0.14, win_dz=None, wstep=0.62, jstep=0.14, base_only=False, jskip_e=(), jskip_s=(), dormer_drop=0.0, dormer_back=0.0, dormer_oe=0.05, dormer_oh=0.05, jskip_w=(), snap_wins=False, dormer_h=0.4, plinth_pad=0.04, wins_custom=None, stone_wins=None, gable_windows=True, beds=True):
+def wing(M, x0, x1, y0, y1, axis='y', doors=(), skip=(), dormers=(), tall=1.5, x_panels=(), over=(), stone_skip=(), extra_holes=(), skip_up=(), passage=None, passage_y=None, oh=0.14, oe=0.14, win_dz=None, wstep=0.62, jstep=0.14, base_only=False, jskip_e=(), jskip_s=(), dormer_drop=0.0, dormer_back=0.0, dormer_oe=0.05, dormer_oh=0.05, jskip_w=(), snap_wins=False, dormer_h=0.4, plinth_pad=0.04, wins_custom=None, stone_wins=None, gable_windows=True, beds=True, braces=True, door_lamps=False):
     """Stone ground floor (inset by the jetty), the overhanging timber upper part with a
     steep roof, a window on every side, attic windows (gable windows + dormers on every
     slope). Returns the ridge height.
@@ -302,7 +306,7 @@ def wing(M, x0, x1, y0, y1, axis='y', doors=(), skip=(), dormers=(), tall=1.5, x
             for sg in (-1, 1):
                 F.box(xm_, pc + sg * (pw / 2 - sd / 2), G + ph - 0.24 + 0.06 * st, bx1 - bx0, sd, 0.06, M["stone"], bevel=0.004)
     for (face, a, w, h) in doors:
-        arch_door(M, face, {'s': by0, 'n': by1, 'e': bx1, 'w': bx0}[face], a, w, h)
+        arch_door(M, face, {'s': by0, 'n': by1, 'e': bx1, 'w': bx0}[face], a, w, h, lamps=door_lamps)
     for face, fixed, a0, a1 in (('s', by0, bx0, bx1), ('n', by1, bx0, bx1), ('e', bx1, by0, by1), ('w', bx0, by0, by1)):
         if stone_wins is not None:
             for (sf, sa) in stone_wins:
@@ -332,7 +336,7 @@ def wing(M, x0, x1, y0, y1, axis='y', doors=(), skip=(), dormers=(), tall=1.5, x
     eave = z0 + tall
     # no stone plinth ring on the upper part: it would put stone on the timber sill
     r = C.hall(M, x0, x1, y0, y1, eave, axis=axis, mid=True, z_base=z0, pitch=PITCH,
-               wins=w, wins_up=wu, doors=[], oh=oh, oe=oe, win_dz=win_dz, plinth=False, over=over, extra_holes=extra_holes, beds=beds)
+               wins=w, wins_up=wu, doors=[], oh=oh, oe=oe, win_dz=win_dz, plinth=False, over=over, extra_holes=extra_holes, beds=beds, braces=braces)
     eave = z0 + F.on_grid(tall)
     for (face, fixed, a0, a1, zl, zh) in x_panels:
         xbrace(M, face, fixed, a0, a1, zl, zh)
@@ -344,6 +348,8 @@ def wing(M, x0, x1, y0, y1, axis='y', doors=(), skip=(), dormers=(), tall=1.5, x
     zwin = eave + rise_ * 0.45 - 0.09 - F.DIM["window_small"][1] / 2      # clear UNDER the collar beam
     if gable_windows and zwin >= eave + 0.10:        # ONE attic window, centred, touching no beam
         for face, fixed, a in gabs:
+            if gable_windows is not True and face not in gable_windows:
+                continue
             F.window(M, face, fixed, a, zwin, *F.DIM["window_small"], None, True)
     # ... and dormers on the slopes
     xc, yc = (x0 + x1) / 2, (y0 + y1) / 2
@@ -369,7 +375,7 @@ def _spin(ob, x, y, ang):
     return ob
 
 
-def round_tower(M, x, y, r, z0, h, cone=0.45, base=BASE_H, inside=(), seg=12, flag=False):
+def round_tower(M, x, y, r, z0, h, cone=0.45, base=BASE_H, inside=(), seg=12, flag=False, win_shift=None):
     """A ROUND (12-sided) stair tower (user 2026-12-18: the hex tower was not round enough and
     its beams did not follow the curve). Prism turned so four faces (e, n, w, s) are square to
     the grid: those get real windows. The vertical posts stand on every other corner and the
@@ -403,8 +409,54 @@ def round_tower(M, x, y, r, z0, h, cone=0.45, base=BASE_H, inside=(), seg=12, fl
                 fc = {0: 'e', 3: 'n', 6: 'w', 9: 's'}[k]
                 fixed = (x + (r * cs) if fc == 'e' else x - (r * cs)) if fc in 'ew' else (y + (r * cs) if fc == 'n' else y - (r * cs))
                 a = (y if fc in "ew" else x) - (0.03 if fc in "es" else 0.0)   # a touch to the left on the faces the camera sees
+                a += (win_shift or {}).get(fc, 0.0)
                 F.window(M, fc, fixed, a, zc, *F.DIM['window_small'], None, True)
     _spin(F.cyl(x, y, zh, r * 1.3, 0.02, cone, M['roof'], seg=seg, uv=True), x, y, rot)
     F.cyl(x, y, zh + cone - 0.02, 0.012, 0.006, 0.28, M['iron'], seg=6)
     F.ellipsoid(x, y, zh + cone + 0.28, 0.02, 0.02, 0.025, M['gold'])
     return zh + cone
+
+
+def cut_cylinder(M_CUT, x, y, r, z0=G + 0.02, z1=G + 6.0, seg=12):
+    """Trim everything built so far where a tower will stand, so roofs, beams and windows of the
+    house end AT the tower wall instead of poking into it (user review 2026-12-23)."""
+    import bpy
+    bpy.context.view_layer.update()
+    old = [o for o in bpy.data.objects if o.type == 'MESH']
+    cutter = F.cyl(x, y, z0, r, r, z1 - z0, M_CUT, seg=seg)
+    _spin(cutter, x, y, math.pi / seg)
+    bpy.context.view_layer.update()
+    for o in old:
+        pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        if (max(p.x for p in pts) < x - r or min(p.x for p in pts) > x + r or
+                max(p.y for p in pts) < y - r or min(p.y for p in pts) > y + r or
+                max(p.z for p in pts) < z0):
+            continue
+        if o.data.users > 1:
+            o.data = o.data.copy()
+        md = o.modifiers.new('cut', 'BOOLEAN')
+        md.operation, md.object, md.solver = 'DIFFERENCE', cutter, 'EXACT'
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.modifier_apply(modifier=md.name)
+    bpy.data.objects.remove(cutter)
+
+
+def cut_box(M_CUT, x0, x1, y0, y1, z0, z1):
+    """Hollow a room or doorway out of everything built so far (a real interior, not a painted hole)."""
+    import bpy
+    bpy.context.view_layer.update()
+    old = [o for o in bpy.data.objects if o.type == 'MESH']
+    cutter = F.box((x0 + x1) / 2, (y0 + y1) / 2, z0, x1 - x0, y1 - y0, z1 - z0, M_CUT, bevel=0)
+    bpy.context.view_layer.update()
+    for o in old:
+        pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        if (max(p.x for p in pts) <= x0 or min(p.x for p in pts) >= x1 or max(p.y for p in pts) <= y0
+                or min(p.y for p in pts) >= y1 or max(p.z for p in pts) <= z0 or min(p.z for p in pts) >= z1):
+            continue
+        if o.data.users > 1:
+            o.data = o.data.copy()
+        md = o.modifiers.new('cut', 'BOOLEAN')
+        md.operation, md.object, md.solver = 'DIFFERENCE', cutter, 'EXACT'
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.modifier_apply(modifier=md.name)
+    bpy.data.objects.remove(cutter)

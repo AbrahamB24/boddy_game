@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" font-family="sans-serif" font-size="13">
+  <rect width="640" height="320" fill="#fbf8f2"/>
+  <text x="20" y="28" font-size="16" font-weight="bold" fill="#2b2b2b">Ära II: Tage bis alle Bauten auf Kappe (Sim, aktiver Spieler)</text>
+  <text x="20" y="48" fill="#555">Ziegel-Rezept 1 Holz (vorher) vs. 0,25 Holz (nachher); Ära-I-Kappe je Szenario</text>
+  <g transform="translate(60,70)">
+    <line x1="0" y1="200" x2="560" y2="200" stroke="#888"/>
+    <line x1="0" y1="0" x2="0" y2="200" stroke="#888"/>
+    <!-- scale: 40 days = 200 px -> 5 px/day -->
+    <text x="-8" y="204" text-anchor="end" fill="#555">0</text>
+    <text x="-8" y="104" text-anchor="end" fill="#555">20</text>
+    <text x="-8" y="4" text-anchor="end" fill="#555">40</text>
+    <line x1="0" y1="100" x2="560" y2="100" stroke="#ddd"/>
+    <!-- group 1: t1 6/t2 5 -->
+    <rect x="40" y="112" width="50" height="88" fill="#b5654a"/><text x="65" y="106" text-anchor="middle">17,6</text>
+    <rect x="95" y="147" width="50" height="53" fill="#4a7fb5"/><text x="120" y="141" text-anchor="middle">10,6</text>
+    <text x="92" y="220" text-anchor="middle">Ära-I L6 / Ära-II L5</text>
+    <!-- group 2: t1 7 -->
+    <rect x="220" y="72" width="50" height="128" fill="#b5654a"/><text x="245" y="66" text-anchor="middle">25,5</text>
+    <rect x="275" y="127" width="50" height="73" fill="#4a7fb5"/><text x="300" y="121" text-anchor="middle">14,5</text>
+    <text x="272" y="220" text-anchor="middle">Ära-I L7</text>
+    <!-- group 3: t1 8 -->
+    <rect x="400" y="12" width="50" height="188" fill="#b5654a"/><text x="425" y="6" text-anchor="middle">37,5</text>
+    <rect x="455" y="102" width="50" height="98" fill="#4a7fb5"/><text x="480" y="96" text-anchor="middle">19,5</text>
+    <text x="452" y="220" text-anchor="middle">Ära-I L8</text>
+    <rect x="150" y="234" width="14" height="14" fill="#b5654a"/><text x="170" y="246">vorher (1:1 Holz)</text>
+    <rect x="320" y="234" width="14" height="14" fill="#4a7fb5"/><text x="340" y="246">nachher (0,25 Holz)</text>
+  </g>
+</svg>

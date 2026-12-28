@@ -265,6 +265,9 @@ class FxScene extends StatefulWidget {
   /// Tap jumps to the end (and then closes).
   final bool skippable;
 
+  /// The last frame stays until the player taps (a "Continue" scene).
+  final bool waitForTap;
+
   const FxScene({
     super.key,
     required this.duration,
@@ -272,6 +275,7 @@ class FxScene extends StatefulWidget {
     required this.onDone,
     this.hold = Duration.zero,
     this.skippable = true,
+    this.waitForTap = false,
   });
 
   @override
@@ -305,6 +309,7 @@ class _FxSceneState extends State<FxScene> with SingleTickerProviderStateMixin {
   }
 
   Future<void> _afterEnd() async {
+    if (widget.waitForTap) return;
     if (widget.hold > Duration.zero) {
       await Future<void>.delayed(widget.hold);
     }
@@ -322,7 +327,7 @@ class _FxSceneState extends State<FxScene> with SingleTickerProviderStateMixin {
     if (_c.value < 1) {
       // First tap: jump to the final frame; it then holds (or closes).
       _c.value = 1;
-      if (widget.hold <= Duration.zero) _finish();
+      if (widget.hold <= Duration.zero && !widget.waitForTap) _finish();
     } else {
       _finish();
     }
@@ -359,6 +364,7 @@ Future<void> showFx(
   required Widget Function(BuildContext context, double t, Size size) builder,
   Duration hold = Duration.zero,
   bool skippable = true,
+  bool waitForTap = false,
   Color barrier = const Color(0xCC000000),
 }) {
   return showGeneralDialog<void>(
@@ -378,6 +384,7 @@ Future<void> showFx(
         duration: duration,
         hold: hold,
         skippable: skippable,
+        waitForTap: waitForTap,
         onDone: () => Navigator.of(ctx).pop(),
         builder: builder,
       ),

@@ -5,6 +5,7 @@ import '../../core/theme/kit_inputs.dart';
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_theme.dart';
 import '../../core/ui/game_text.dart';
+import '../../core/ui/motion.dart' show FxSwap;
 import '../../core/ui/pressable.dart';
 import 'hero_look.dart';
 
@@ -105,21 +106,11 @@ class _HeroCreatorScreenState extends State<HeroCreatorScreen> {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Pressable(
+            child: GoldButton(
+              'Use hero',
+              height: 36,
+              expand: true,
               onTap: () => Navigator.of(context).pop(_look),
-              child: Container(
-                height: 36,
-                alignment: Alignment.center,
-                decoration: goldButton(),
-                child: Text(
-                  'Use hero',
-                  style: const TextStyle(
-                    color: UiPalette.ink,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-              ),
             ),
           ),
         ],
@@ -142,13 +133,16 @@ class _HeroCreatorScreenState extends State<HeroCreatorScreen> {
       ),
       const SizedBox(height: 8),
       Expanded(
-        child: ListView(
-          children: [
-            for (final id in _tabFields[_tab]!)
-              // The torch and lantern burn in their own colours.
-              if (id != 'accent' || kHeroTintedItems.contains(_look.get('item')))
-                _row(kHeroFields.firstWhere((f) => f.id == id)),
-          ],
+        child: FxSwap(
+          id: _tab,
+          child: ListView(
+            children: [
+              for (final id in _tabFields[_tab]!)
+                // The torch and lantern burn in their own colours.
+                if (id != 'accent' || kHeroTintedItems.contains(_look.get('item')))
+                  _row(kHeroFields.firstWhere((f) => f.id == id)),
+            ],
+          ),
         ),
       ),
     ],
@@ -174,8 +168,7 @@ class _HeroCreatorScreenState extends State<HeroCreatorScreen> {
                 const SizedBox(height: 3),
                 Text(
                   f.label.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 11,
+                  style: Ui.label(size: 11).copyWith(
                     letterSpacing: 1.1,
                     color: UiPalette.accent,
                   ),
