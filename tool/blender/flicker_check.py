@@ -77,4 +77,5 @@ def main():
     print('FLICKER CLIPS FAILED', bad)
 
 
-main()
+if __name__ == '__main__':
+    main()

@@ -57,6 +57,9 @@ Pulsieren, Funken, Nebel, Blitze, Spiegelglanz, Sporen usw. Es muss **nicht** Vo
 - Der Voxeliser darf nicht überlastet werden: wenige, grosse Formen (Tiger-Mähne
   stürzte bei zu vielen dünnen Flammen mit 10–23 GB ab).
 
+> Voxel-Monster: Abschnitte 4–6 beschreiben die Werkzeuge des Tigers. Für neue Voxel-Monster
+> gilt Abschnitt 8.
+
 ## 3. Animation (Blender, starre Voxelteile)
 
 Clips je Stufe: `calm` (40 f @12, Loop), `idle` (40 f @12, einmalig),
@@ -130,8 +133,33 @@ Frames 560×448 (Karte 544×435), 8 Spalten, WebP q92.
 
 ## 8. Voxel-Monster aus Gemini-Bildern (Erkenntnisse aus Kindlet, 2026-12-27)
 
+**Vor jeder neuen Linie auch Abschnitt 9 lesen.**
+
 Vorbild: `tool/blender/kindlet.py` (Modell), `kindlet_anim.py` (Animation + Karte),
 `kindlet_night.cmd` (Nacht-Render). Neue Linie = diese drei Dateien als Vorlage kopieren.
+
+### 8.0 Schnellweg für das nächste Monster (in dieser Reihenfolge)
+
+1. **Bilder ablegen** `docs/reference/<name>/` (8.2).
+2. **Modell**: `kindlet.py` kopieren, Formen und Farben ersetzen. Nur Standbilder iterieren (8.6).
+   Abnahme des Users abwarten. Vorher abhaken: gleich grosse Voxel, ein Voxel = eine Farbe,
+   Krallen wie Vorlage, Augen-Familie, kein Rouge, nichts schwebt, nichts clippt.
+3. **Idle-Ideen** (je Stufe, tiertypisch) dem User als kurze Tabelle nennen, mit Mund-Einsatz.
+4. **Animation**: `kindlet_anim.py` kopieren und nur anpassen: `CFG` (Hüfte, Hals, Schwanz,
+   Beine, Augenbox, `jaw`), `MAP_SIZE`, `idle()`. Alle anderen Clips und der Mund passen für
+   Vierbeiner unverändert.
+5. **Testen vor dem Render**: `probe` (2 Min) zum Einstellen, dann `strip` (35 Min) einmal
+   für alles. Selbst ansehen: Glied gelöst? Teil im Kopf/Körper verschwunden? Oben oder
+   seitlich abgeschnitten? Boden? Mund geschlossen wie vorher? Ausschnitte vergrössern,
+   kleine Bilder täuschen.
+6. **Grosser Render** (4–5 h) ohne Nachfragen starten, wenn der User "starten" gesagt hat:
+   erst Kampf, dann `map`, beide mit `resume`; `<name>_night.cmd` als Rückfall.
+7. **Ins Spiel kopieren**, dann `blender --background --python tool/blender/monster_check.py -- <name>`
+   (leere Frames, abgeschnitten, Flackern). Nur betroffene Clips neu: `only=walk`.
+8. **Einbau** (8.5), `flutter test` (ca. 6 Min), Player zeigen, SQL-Datei nennen, Commit nur
+   auf Befehl.
+
+Parallel arbeiten: Während Renders laufen Einbau, SQL und Tests erledigen.
 
 ### 8.1 Was der User will (nicht erneut erfragen)
 
@@ -198,6 +226,9 @@ Vorbild: `tool/blender/kindlet.py` (Modell), `kindlet_anim.py` (Animation + Kart
   `jaw` am Kopf (`CFG` `jaw=(Mundlinie, Kinn, Gelenk, halbe Breite)`). Nur Voxel, die bei
   geschlossenem Mund verdeckt sind, werden Mundhöhle/Zunge, so sieht das Gesicht zu gleich aus.
   Zähne ab Stufe 2. Mund in attack, hurt, flee (Hecheln) und im idle.
+- **Spezial-Idles, die angenommen wurden** (Kindlet): Stufe 1 Männchen machen, quietschen,
+  plumpsen; Stufe 2 Katzenwäsche (lecken, wischen, schütteln); Stufe 3 strecken mit Gähnen,
+  aufbäumen, Brüllen. Muster: Vorbereitung, grosse Aktion mit ganzem Körper und Mund, Abschluss.
 - **Aufrichten**: Pose `rear` dreht alles ausser den Hinterbeinen um die Hinterhüfte. Prüfen,
   dass nichts oben aus dem Bild ragt (Stufe 1: Kopf etwas einziehen).
 - **Pfote ans Gesicht**: seitlich am Kopf vorbei führen, sonst verschwindet sie im grossen Kopf.
@@ -225,8 +256,75 @@ Vorbild: `tool/blender/kindlet.py` (Modell), `kindlet_anim.py` (Animation + Kart
 4. Danach Player (`docs/renders/monsters/<name>/player.html`), Flacker-Prüfung, Tests,
    Commit nur auf Befehl.
 
+**Git**: Modell, Anim-Skript, Referenzbilder, Spiel-Sheets und SQL committen. Nicht:
+`docs/renders/monsters/<name>/anim/` (doppelt), Vorschau-Renders, Mockups, Testskripte.
+
+**Abgenommen**: Kindlet samt Animationen (User, 2026-12-28), SQL ausgeführt. Kein Deflicker
+auf Voxel-Sheets (verändert Voxelfarben).
+
 Flacker-Test bei Kindlet (2026-12-28, ohne Deflicker): alles unter 1,2 % ausser zwei Idles
 (1,31 % Stufe 2 vorne, 1,21 % Stufe 3 hinten), im Bereich abgenommener Monster.
-`flicker_check.py` braucht `meta_*.json` neben den Sheets.
-Noch offen bei Kindlet: Prüfung im laufenden Spiel.
+Noch nicht geprüft: Kindlet im laufenden Spiel.
 
+
+## 9. Schneller zum nächsten Monster (Erkenntnisse aus dem Axolotl, 2026-12-28)
+
+Vorlage: `tool/blender/axolotl.py` (Modell), `axolotl_anim.py` (Animation + Karte),
+`axolotl_night.cmd`, `docs/renders/monsters/axolotl/player.html` (Kampf **und** Karte).
+Für vierbeinige Monster mit Schwanz und Anbauteilen am Kopf diese Dateien kopieren.
+
+### 9.1 Von Anfang an so bauen (hat beim Axolotl viele Runden gekostet)
+
+- Gesicht zuerst und **Voxel für Voxel** von der Vorlage ablesen (`sheet_face`: Bitmap in
+  Bild-Koordinaten). Stufe 1 und 2 müssen klar nach dem Tier aussehen, Stufe 1 sehr süss.
+- Gesicht plastisch, Kopfform nicht flach. Kein Rouge, keine zufälligen dunklen Punkte
+  an der Schnauze (Test: jeden dunklen Voxel im Gesicht begründen können).
+- **Krallen**: Voxel wie im Original. **Zehen bei allen Stufen gespreizt**
+  (`voxel_foot`), Füsse rund und hoch genug, nie flachgedrückt, keine Lücken zwischen den
+  Zehenwurzeln.
+- Keine Flossen oder Anhängsel an den Beinen, wenn sie die Form stören.
+- Flache Anbauteile (Kiemen, Fächer, Flossen) von **hinten genauso ausarbeiten** wie von
+  vorne (helle Struktur auf beiden Seiten). Immer alle Ansichten prüfen.
+- Kamm der höchsten Stufe läuft bis auf den Kopf; Brust nicht zu steil; Panzer mit klaren
+  Kanten, nicht "verwaschen". Original wirkt "clean": grosse ruhige Flächen.
+- Automatischer Farbübertrag aus den Planbildern macht das Modell verrauscht (getestet,
+  verworfen).
+
+### 9.2 Animieren
+
+- Vorschläge passend zum Tier in Worten machen und **wählen lassen, bevor** gerendert wird
+  (Axolotl: Niesen mit Blase, Blasen pusten, Brüllen mit aufgestellten Kiemen).
+- Anbauteile einzeln bewegen: beim Bauen die neuen Voxel je Teil mitschreiben
+  (`record_gills`), statt sie nachträglich zu suchen.
+- Dünnes Teil am Gelenk (Schwanzflosse) zeigt beim Drehen eine dunkle Fuge: zweite, leicht
+  kleinere Kopie der Ansatz-Voxel mitbewegen (Teil `seam`).
+- Voxel eines anderen Teils, die auf dem Kopf liegen (Kamm), dem Kopf zuordnen
+  (`over_head`), sonst klafft beim Kopfdrehen ein Schlitz.
+- `still`-Modus mit 12 Testposen je Stufe **vor** dem grossen Render: Fugen, Mund, Schlitze
+  prüfen. Spart den zweiten Nachtlauf.
+- **Kein `deflicker.py`** auf ruhigen Voxel-Monstern ohne Blick aufs Bild: beim Axolotl
+  wurden die Zahlen besser, die Bilder körnig. Immer Original und Ergebnis vergleichen.
+- Flacker-Werte über 1,2 % bei Laufen und grossen Bewegungen sind oft bewegte
+  Voxelkanten; den schlechtesten Frame ansehen. `meta_*.json` braucht `cols`, `frame_w`,
+  `frame_h` auf oberster Ebene.
+- Nachtlauf nicht mit Strg+C im selben Fenster abbrechen; `resume` setzt fort.
+
+### 9.3 Einbau (ca. 15 Minuten, ohne neue Zeichenlogik)
+
+1. `anim/s0..2/*.webp` (17 je Stufe, ohne `still.png`) nach
+   `assets/images/monsters/<name>_s0..2/`; Grösse ca. 15–17 MB je Linie und Stufe.
+2. `monster_sheet.dart`: Kindlet-Block kopieren, `_kd` umbenennen, Art-ID setzen;
+   Einträge in `hasBaked`, `battle`, `forUrl`, `map`. `battleIso` kommt von selbst.
+3. `pubspec.yaml`: alte Ordner gegen neue tauschen.
+4. SQL nur anlegen: Name und `stages`-Namen, Art-ID und Bild-URLs bleiben.
+5. Projektile im Kampf kommen schon in Elementfarbe (`_addFlight`): Spritzer, Strahl und
+   Ähnliches brauchen keinen eigenen Live-Effekt.
+6. `test/monster_sheet_test.dart`: neue Ansichten/Stufen aufnehmen, dann `flutter analyze`
+   und den Test laufen lassen.
+
+### 9.4 Damit der User weniger Runden braucht
+
+- Vorlage und aktuelles Bild nebeneinander, immer alle Figuren **ganz** (nie angeschnitten).
+- Kritikpunkte einzeln abhaken und im selben Bild belegen; die am weitesten entfernte Stufe
+  zuerst.
+- Gilt eine Korrektur für "alle" (Zehen, Rouge, Krallen), sofort hier eintragen.

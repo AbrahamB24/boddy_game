@@ -1,8 +1,9 @@
 """Animations of the Kindlet line: splits the voxel model of kindlet.py into rigid parts and bakes sprite sheets.
 
-    blender --background --python tool/blender/kindlet_anim.py -- OUTDIR [stages 1,2,3] [still | map | mapstill] [resume]
+    blender --background --python tool/blender/kindlet_anim.py -- OUTDIR [stages 1,2,3] [still | strip | probe | map | mapstill] [resume] [only=walk,idle]
 
 `resume` skips every sheet that is already newer than the model and this script.
+`only=` bakes just these clips (after a change to one pose: minutes instead of hours).
 
 Writes OUTDIR/s<N>/{front,back}_{calm,idle,attack,hurt}.webp and side_flee.webp (the catch screen: running
 away, facing left), frames 560x448, 8 columns. `map` writes the settlement-map sheets instead:
@@ -37,6 +38,7 @@ MAP_W, MAP_H, MAP_FEET, MAP_EL = 544, 435, .66, math.radians(30)
 MAP_SIZE = {1: 107.0, 2: 146.0, 3: 165.0}
 LEGS = ('lf', 'rf', 'lh', 'rh')
 PARTS = ('body', 'head', 'jaw', 'tail') + LEGS
+ONLY = next((a[5:].split(',') for a in ARGS if a.startswith('only=')), None)
 MOUTH, TONGUE = k.hexc('4a120e'), k.hexc('e0706c')
 VERTS = {}
 
@@ -437,6 +439,8 @@ def bake_map(st, meshes, pivot, out, still):
         paws = Matrix.Rotation(math.radians(yaw + 45), 3, 'Z') @ Vector((pivot['body'].x, pivot['body'].y, 0))
         cam.location = paws + up * ((MAP_FEET - .5) * MAP_H * scale / MAP_W) - fwd * 900
         for clip in ('walk', 'calm'):
+            if ONLY and clip not in ONLY:
+                continue
             n = CLIPS[clip][0]
             if not still and fresh(f'{out}/{h}_{clip}.webp'):
                 continue
@@ -513,6 +517,8 @@ def main():
                                 ('back', ('calm', 'idle', 'attack', 'hurt'))):
                 aim(view)
                 for clip in clips:
+                    if ONLY and clip not in ONLY:
+                        continue
                     if fresh(f'{out}/{view}_{clip}.webp'):
                         continue
                     n = CLIPS[clip][0]
