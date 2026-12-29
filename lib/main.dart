@@ -9,6 +9,7 @@ import 'core/diagnostics/crash_reporting.dart';
 import 'core/ui/ambience_director.dart';
 import 'core/ui/audio_route_observer.dart';
 import 'core/ui/feel.dart';
+import 'core/ui/game_keyboard.dart';
 import 'core/ui/music_director.dart';
 import 'core/supabase/supabase_client.dart';
 import 'core/theme/app_theme.dart';
@@ -87,6 +88,8 @@ Future<void> main() async {
   MusicDirector.attachLifecycle();
   AmbienceDirector.attachLifecycle();
   GameAnalytics.log('app_open');
+  // The game's own keyboard instead of the system one (phones).
+  if (GameKeyboard.wanted) GameKeyboard.install();
   runApp(const BoddyGameApp());
 }
 
@@ -135,7 +138,11 @@ class BoddyGameApp extends StatelessWidget {
         child: PhoneFrame(
           child: Stack(
             fit: StackFit.expand,
-            children: [child!, const PvpBannerHost()],
+            children: [
+              child!,
+              const PvpBannerHost(),
+              const GameKeyboardHost(),
+            ],
           ),
         ),
       ),
