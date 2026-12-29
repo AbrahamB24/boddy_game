@@ -37,8 +37,6 @@ class StatCurve {
 /// redone after the new 30-monster list). They all show the placeholder; take an
 /// id out once its new line is wired in (MonsterSheets).
 const Set<String> kPlaceholderArtSpecies = {
-  'emberkit',
-  'cinderhawk',
   'droplet',
   'waveshark',
   'tidewhisker',

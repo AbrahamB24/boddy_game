@@ -74,6 +74,9 @@ flutter:
     - assets/images/monsters/kindlet_s0/
     - assets/images/monsters/kindlet_s1/
     - assets/images/monsters/kindlet_s2/
+    - assets/images/monsters/bull_s0/
+    - assets/images/monsters/bull_s1/
+    - assets/images/monsters/bull_s2/
     - assets/images/monsters/octopus_s0/
     - assets/images/monsters/octopus_s1/
     - assets/images/monsters/octopus_s2/

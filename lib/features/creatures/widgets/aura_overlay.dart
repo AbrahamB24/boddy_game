@@ -455,6 +455,66 @@ abstract final class AuraLooks {
     ],
   );
 
+  /// Bull (fire, cinderhawk): the volcano on its back is alive. Always a glowing
+  /// crater with a thin trail of ash smoke and a few rising sparks; in the
+  /// special idle and the attack it erupts (more smoke, a burst of sparks and
+  /// lava bits). One anchor: `crater`, riding on the body.
+  static AuraStyle bull(int stage) => AuraStyle(
+    intensity: _k[stage],
+    layers: [
+      const AuraLayer(
+        kind: AuraKind.glow,
+        anchors: ['crater'],
+        color: Color(0x88FF8A22),
+        color2: Color(0x22FF3A0A),
+        size: .07,
+        pulseHz: .6,
+        pulse: .4,
+        boost: 1.6,
+      ),
+      AuraLayer(
+        kind: AuraKind.smoke,
+        anchors: const ['crater'],
+        color: const Color(0x99564A46),
+        color2: const Color(0x00322C2A),
+        rate: 3.4,
+        size: .03 + .006 * stage,
+        rise: .26,
+        life: 2.1,
+        spread: .035 + .02 * stage,
+        sway: .035,
+        boost: 3.2,
+      ),
+      AuraLayer(
+        kind: AuraKind.motes,
+        anchors: const ['crater'],
+        color: const Color(0xFFFFD27A),
+        color2: const Color(0xFFFF4A10),
+        rate: 3.0,
+        size: .011,
+        rise: .38,
+        life: 1.0,
+        spread: .03 + .015 * stage,
+        sway: .02,
+        boost: 2.5,
+      ),
+      AuraLayer(
+        kind: AuraKind.motes,
+        anchors: const ['crater'],
+        onlyBoost: true,
+        color: const Color(0xFFFFE6A0),
+        color2: const Color(0xFFFF3A08),
+        rate: 22,
+        boost: 1,
+        size: .016,
+        rise: .85,
+        life: .75,
+        spread: .04 + .02 * stage,
+        sway: .05,
+      ),
+    ],
+  );
+
   /// Owl (light, solarion): starlight that fits the night-blue plumage. A
   /// soft halo behind the head breathes, the star mark on the back glows,
   /// cyan star dust drifts off the wing tips and tail, stars twinkle.

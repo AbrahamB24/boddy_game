@@ -335,6 +335,69 @@ abstract final class MonsterSheets {
     for (var s = 0; s < 3; s++) _kdWalkSets(s),
   ];
 
+  // ── Bull line (tool/blender/bull.py + bull_anim.py) ──
+  // The fire bull, a voxel bull with a volcano on its back: Embull, Forgehorn,
+  // Volcanox. Wired to the species id 'cinderhawk' (supabase/monster_names_2026-12-29.sql
+  // sets the names). The flames are part of the body: no live overlay. Calm loop + a
+  // special idle now and then, attack, hurt, and 'flee' (side view, facing
+  // left) for the catch screen; map: calm + walk.
+  // Folders: assets/images/monsters/bull_s<stage>/.
+  static const String _bullId = 'cinderhawk';
+  static const List<double> _blScale = [1.0, 1.1, 1.2];
+
+  static MonsterSheetSet _blView(int stage, bool back) {
+    final d = 'assets/images/monsters/bull_s$stage';
+    final v = back ? 'back' : 'front';
+    return MonsterSheetSet(
+      frameW: 560,
+      frameH: 448,
+      decodeScale: _battleDecode,
+      scale: _blScale[stage],
+      // the live volcano: smoke, sparks and glow on the crater (aura.json from bull_anim.py aura)
+      auraAsset: '$d/aura.json',
+      auraView: v,
+      auraStyle: AuraLooks.bull(stage),
+      anims: {
+        'calm': SheetAnim('$d/${v}_calm.webp', 40, 12),
+        'idle': SheetAnim('$d/${v}_idle.webp', 40, 12, loop: false),
+        'attack': SheetAnim('$d/${v}_attack.webp', 26, 16, loop: false),
+        'hurt': SheetAnim('$d/${v}_hurt.webp', 10, 14, loop: false),
+        if (!back) 'flee': SheetAnim('$d/side_flee.webp', 8, 14),
+      },
+    );
+  }
+
+  static final List<MonsterSheetSet> _blFront = [
+    for (var s = 0; s < 3; s++) _blView(s, false),
+  ];
+  static final List<MonsterSheetSet> _blBack = [
+    for (var s = 0; s < 3; s++) _blView(s, true),
+  ];
+
+  static Map<String, MonsterSheetSet> _blWalkSets(int stage) {
+    final d = 'assets/images/monsters/bull_s$stage';
+    return {
+      for (final h in const ['se', 'ne', 'nw', 'sw'])
+        h: MonsterSheetSet(
+          frameW: 544,
+          frameH: 435,
+          decodeScale: 0.5,
+          scale: _blScale[stage],
+          auraAsset: '$d/aura.json',
+          auraView: h,
+          auraStyle: AuraLooks.bull(stage),
+          anims: {
+            'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
+            'idle': SheetAnim('$d/${h}_calm.webp', 40, 12),
+          },
+        ),
+    };
+  }
+
+  static final List<Map<String, MonsterSheetSet>> _blMap = [
+    for (var s = 0; s < 3; s++) _blWalkSets(s),
+  ];
+
   // ── Octopus line (tool/blender/octopus.py + octopus_anim.py) ──
   // The uncommon shadow monster, a voxel octopus: Inklet, Umbrapus,
   // Noctkraken. Wired to the species id 'umbros' (supabase/octopus_shadow.sql
@@ -388,6 +451,65 @@ abstract final class MonsterSheets {
 
   static final List<Map<String, MonsterSheetSet>> _ocMap = [
     for (var s = 0; s < 3; s++) _ocWalkSets(s),
+  ];
+
+  // ── Salamander line (tool/blender/salamander.py + salamander_anim.py) ──
+  // The common fire monster, a voxel lava salamander: Cindle, Ashscale,
+  // Lavazard. Wired to the species id 'emberkit' (names:
+  // supabase/monster_names_2026-12-29.sql). The flames are part of the body and
+  // lick on their own; the vein glow, the nose puffs (stage 2 idle) and the
+  // sparks of the mace slam (stage 3 idle) are baked into the sheets, so there
+  // is no live overlay. Calm loop + a special idle now and then (1 chases its
+  // tail flame, 2 scrapes and snorts fire, 3 stamps, roars and slams its mace),
+  // attack, hurt, and 'flee' (side view, facing left) for the catch screen;
+  // map: calm + walk. Folders: assets/images/monsters/salamander_s<stage>/.
+  static const String _salamanderId = 'emberkit';
+  static const List<double> _slScale = [1.0, 1.1, 1.2];
+
+  static MonsterSheetSet _slView(int stage, bool back) {
+    final d = 'assets/images/monsters/salamander_s$stage';
+    final v = back ? 'back' : 'front';
+    return MonsterSheetSet(
+      frameW: 560,
+      frameH: 448,
+      decodeScale: _battleDecode,
+      scale: _slScale[stage],
+      anims: {
+        'calm': SheetAnim('$d/${v}_calm.webp', 40, 12),
+        'idle': SheetAnim('$d/${v}_idle.webp', 40, 12, loop: false),
+        'attack': SheetAnim('$d/${v}_attack.webp', 26, 16, loop: false),
+        'hurt': SheetAnim('$d/${v}_hurt.webp', 10, 14, loop: false),
+        if (!back) 'flee': SheetAnim('$d/side_flee.webp', 8, 14),
+      },
+    );
+  }
+
+  static final List<MonsterSheetSet> _slFront = [
+    for (var s = 0; s < 3; s++) _slView(s, false),
+  ];
+  static final List<MonsterSheetSet> _slBack = [
+    for (var s = 0; s < 3; s++) _slView(s, true),
+  ];
+
+  static Map<String, MonsterSheetSet> _slWalkSets(int stage) {
+    final d = 'assets/images/monsters/salamander_s$stage';
+    return {
+      for (final h in const ['se', 'ne', 'nw', 'sw'])
+        h: MonsterSheetSet(
+          frameW: 544,
+          frameH: 435,
+          decodeScale: 0.5,
+          scale: _slScale[stage],
+          anims: {
+            'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
+            'idle': SheetAnim('$d/${h}_calm.webp', 40, 12),
+          },
+        ),
+    };
+  }
+
+  static final List<Map<String, MonsterSheetSet>> _slMap = [
+    for (var s = 0; s < 3; s++) _slWalkSets(s),
   ];
 
   // ── Axolotl line (tool/blender/axolotl.py + axolotl_anim.py) ──
@@ -561,11 +683,11 @@ abstract final class MonsterSheets {
   ];
 
   // ── Dragon line (tool/blender/dragon_anim.py) ──
-  // Hatchling, Young dragon, Great dragon, wired to the species id 'cinderhawk'
-  // (supabase/rename_cinderhawk_to_dragon.sql renames it). One idle per stage.
+  // Hatchling, Young dragon, Great dragon, wired to the species id 'terraking'
+  // (30-monster list: 24 Drache; cinderhawk is the bull now). One idle per stage.
   // Battle front also has attack and hurt, the back view only idle.
   // Folders: assets/images/monsters/dragon_s<stage>/.
-  static const String _dragonId = 'cinderhawk';
+  static const String _dragonId = 'terraking';
   static const List<int> _drIdleFrames = [30, 30, 30];
   static const List<double> _drBattleScale = [0.95, 1.1, 1.3];
   static const List<double> _drMapScale = [0.95, 1.1, 1.3];
@@ -1300,8 +1422,10 @@ abstract final class MonsterSheets {
   static bool hasBaked(String? speciesId) =>
       kPlaceholderArtSpecies.contains(speciesId) ||
       speciesId == _axolotlId ||
+      speciesId == _salamanderId ||
       speciesId == 'glimmergnaw' ||
       speciesId == _kindletId ||
+      speciesId == _bullId ||
       speciesId == _octopusId ||
       speciesId == _hedgehogId ||
       speciesId == _phoenixId ||
@@ -1337,11 +1461,17 @@ abstract final class MonsterSheets {
     if (speciesId == _axolotlId && stage >= 0 && stage < 3) {
       return (back ? _axBack : _axFront)[stage];
     }
+    if (speciesId == _salamanderId && stage >= 0 && stage < 3) {
+      return (back ? _slBack : _slFront)[stage];
+    }
     if (speciesId == 'glimmergnaw' && stage >= 0 && stage < 3) {
       return (back ? _ggBack : _ggFront)[stage];
     }
     if (speciesId == _kindletId && stage >= 0 && stage < 3) {
       return (back ? _kdBack : _kdFront)[stage];
+    }
+    if (speciesId == _bullId && stage >= 0 && stage < 3) {
+      return (back ? _blBack : _blFront)[stage];
     }
     if (speciesId == _octopusId && stage >= 0 && stage < 3) {
       return (back ? _ocBack : _ocFront)[stage];
@@ -1415,6 +1545,12 @@ abstract final class MonsterSheets {
       if (url.contains('creature-images/${_axolotlId}_$s.png')) {
         return (set: _axFront[s], back: false);
       }
+      if (url.contains('creature-images/${_salamanderId}_${s}_back.png')) {
+        return (set: _slBack[s], back: true);
+      }
+      if (url.contains('creature-images/${_salamanderId}_$s.png')) {
+        return (set: _slFront[s], back: false);
+      }
       if (url.contains('creature-images/glimmergnaw_${s}_back.png')) {
         return (set: _ggBack[s], back: true);
       }
@@ -1426,6 +1562,12 @@ abstract final class MonsterSheets {
       }
       if (url.contains('creature-images/${_kindletId}_$s.png')) {
         return (set: _kdFront[s], back: false);
+      }
+      if (url.contains('creature-images/${_bullId}_${s}_back.png')) {
+        return (set: _blBack[s], back: true);
+      }
+      if (url.contains('creature-images/${_bullId}_$s.png')) {
+        return (set: _blFront[s], back: false);
       }
       if (url.contains('creature-images/${_octopusId}_${s}_back.png')) {
         return (set: _ocBack[s], back: true);
@@ -1532,11 +1674,17 @@ abstract final class MonsterSheets {
     if (speciesId == _axolotlId && stage >= 0 && stage < _axMap.length) {
       return _axMap[stage][heading];
     }
+    if (speciesId == _salamanderId && stage >= 0 && stage < _slMap.length) {
+      return _slMap[stage][heading];
+    }
     if (speciesId == 'glimmergnaw' && stage >= 0 && stage < _ggMap.length) {
       return _ggMap[stage][heading];
     }
     if (speciesId == _kindletId && stage >= 0 && stage < _kdMap.length) {
       return _kdMap[stage][heading];
+    }
+    if (speciesId == _bullId && stage >= 0 && stage < _blMap.length) {
+      return _blMap[stage][heading];
     }
     if (speciesId == _octopusId && stage >= 0 && stage < _ocMap.length) {
       return _ocMap[stage][heading];

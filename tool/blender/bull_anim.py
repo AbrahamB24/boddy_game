@@ -1,13 +1,14 @@
 """Animations of the fire bull line: splits the voxel model of bull.py into rigid parts and bakes sprite sheets.
 
     blender --background --factory-startup --python tool/blender/bull_anim.py -- OUTDIR [stages 1,2,3]
-        [still | strip | probe | map | mapstill | check] [resume] [only=walk,idle]
+        [still | strip | probe | map | mapstill | check | aura] [resume] [only=walk,idle]
 
 `resume` skips every sheet that is already newer than the model and this script.
 Writes OUTDIR/s<N>/{front,back}_{calm,idle,attack,hurt}.webp and side_flee.webp (frames 560x448, 8 columns);
 `map` writes {se,ne,nw,sw}_{walk,calm}.webp (544x435, map camera 30 deg). Test modes: `probe` (6 idle/attack
 frames), `strip` (every 2nd frame of the moves), `still` (test poses), `check` (poses only: ground + frame edge).
 The model faces -Y; rx > 0 tips a part's front DOWN (head nods, a leg's hoof swings back, the tail lifts).
+`aura` writes OUTDIR/s<N>/aura.json (anchor 'crater' per frame and clip, no rendering) for the live volcano smoke.
 Light: kindlet.py only.
 """
 import math
@@ -39,6 +40,9 @@ CLIPS = {'calm': (40, 12), 'idle': (40, 12), 'attack': (26, 16), 'hurt': (10, 14
 HEADINGS = {'se': 0, 'ne': 90, 'nw': 180, 'sw': 270}
 MAP_W, MAP_H, MAP_FEET, MAP_EL = 544, 435, .66, math.radians(30)
 MAP_SIZE = {1: 107.0, 2: 146.0, 3: 165.0}
+# volcano crater (y, rim z) in model cells, as in bull.py crater(); the live smoke is born just above the rim
+CRATER = {1: (28.5, 27), 2: (38.5, 56), 3: (41.5, 65)}
+UNIT = 50.0                                                           # one aura 'model unit' = 50 voxels
 LEGS = ('lf', 'rf', 'lh', 'rh')
 PARTS = ('body', 'head', 'jaw', 'tail') + LEGS
 ONLY = next((a[5:].split(',') for a in ARGS if a.startswith('only=')), None)
@@ -82,7 +86,9 @@ def build(st):
 
     pivot = {'head': local(0, *cfg['neck']), 'tail': local(0, *cfg['tail']),
              'body': local(0, (cfg['fl'][1] + cfg['hl'][1]) / 2, cfg['hip']),
-             'rear': local(0, cfg['hl'][1], cfg['hip']), 'kick': local(0, cfg['fl'][1], cfg['hip'])}
+             'rear': local(0, cfg['hl'][1], cfg['hip']), 'kick': local(0, cfg['fl'][1], cfg['hip']),
+             'spin': local(0, (cfg['fl'][1] + cfg['hl'][1]) / 2, 0),
+             'crater': local(0, CRATER[st][0], CRATER[st][1] + 2.5)}
     for name in LEGS:
         cx, cy = cfg['fl' if name[1] == 'f' else 'hl']
         pivot[name] = local(-cx if name[0] == 'l' else cx, cy, cfg['hip'] + 1.5 * cfg['size'])
@@ -173,68 +179,78 @@ def calm(st, t):
 
 
 def idle(st, t):
-    """One thing cattle really do, per stage."""
+    """One thing cattle really do, per stage (1 tail chase + plop, 2 horn show, 3 rear-up roar + stamp + tail whip)."""
     P = Pose(st)
     life(P, st, t)
-    if st == 1:                                   # frolics like a calf: two happy bucks, a hop and a moo
-        for a, big in ((.06, 1.0), (.34, 1.15)):
-            crouch = pulse(t, a, a + .05, a + .06, a + .10)
-            kick = pulse(t, a + .08, a + .14, a + .17, a + .25)
-            P.add('body', z=-1.2 * crouch)
-            P.add('head', rx=8 * crouch - 14 * kick * big, z=-.8 * crouch)
-            P.add('kick', rx=20 * kick * big, z=2.2 * kick)
-            for n in ('lh', 'rh'):
-                P.add(n, rx=30 * kick * big, z=1.0 * kick)
-            P.add('tail', rx=30 * kick)
-        hop = pulse(t, .62, .68, .70, .78)
-        P.add('root', z=6.0 * hop)
+    if st == 1:                                   # chases its own tail: two turns, dizzy, plops on its bottom
+        ease = lambda x: x * x * (3 - 2 * x)
+        x = min(1.0, max(0.0, (t - .10) / .40))
+        spin = pulse(t, .06, .10, .50, .54)
+        P.add('spin', rz=720 * ease(x))
+        P.add('head', rz=34 * pulse(t, .02, .08, .52, .60), rx=6 * spin)
+        P.add('tail', rz=26 * osc(t, 8) * spin, rx=14 * spin)
+        P.add('body', rz=-8 * spin)
+        for n, ph in (('lf', 0.0), ('rh', 0.0), ('rf', math.pi), ('lh', math.pi)):
+            P.add(n, rx=-16 * math.sin(2 * math.pi * 6 * t + ph) * spin, z=1.6 * max(0.0, math.cos(2 * math.pi * 6 * t + ph)) * spin)
+        mouth(P, 16 * (.5 + .5 * osc(t, 6)) * spin)
+        dizzy = pulse(t, .52, .58, .66, .74)           # wobbles, eyes shut, legs give way a little
+        P.add('head', rz=22 * osc(t, 3) * dizzy, rx=8 * dizzy + 6 * osc(t, 4) * dizzy)
+        P.add('body', rz=5 * osc(t, 3) * dizzy, rx=3 * osc(t, 4) * dizzy)
+        P.add('root', x=1.1 * osc(t, 3) * dizzy)
+        P.add('tail', rz=12 * osc(t, 3) * dizzy)
+        plop = pulse(t, .66, .74, .84, .93)            # sits down hard, front end up
+        P.add('rear', rx=-20 * plop, z=-1.0 * plop)
+        P.add('head', rx=-8 * plop)
+        bounce = pulse(t, .72, .75, .76, .80)
+        P.add('rear', rx=-5 * bounce)
+        mouth(P, 22 * pulse(t, .72, .75, .77, .82))
+        P.add('tail', rz=14 * osc(t, 5) * plop)
+        P.closed = .54 < t < .70 or .72 < t < .78
+    elif st == 2:                                 # horn show: shakes its head, jabs the ground, rips the horns up, snorts
+        shake = pulse(t, .03, .08, .22, .28)
+        P.add('head', rz=24 * osc(t, 5) * shake, ry=9 * osc(t, 5) * shake, rx=-4 * shake)
+        P.add('body', rz=3 * osc(t, 5) * shake)
+        P.add('tail', rz=18 * osc(t, 5) * shake)
+        down = pulse(t, .26, .33, .37, .41)            # horns towards the floor
+        rip = pulse(t, .39, .44, .48, .58)             # and up in one pull
+        P.add('head', rx=34 * down - 44 * rip, z=-1.5 * down, y=-1.0 * down)
+        P.add('body', rx=5 * down - 4 * rip)
+        P.add('root', z=-.8 * down)
         for n in ('lf', 'rf'):
-            P.add(n, rx=-22 * hop)
-        for n in ('lh', 'rh'):
-            P.add(n, rx=20 * hop)
-        moo = pulse(t, .80, .84, .91, .96)
-        P.add('head', rx=-16 * moo, ry=9 * osc(t, 7) * moo)
-        mouth(P, 26 * moo + 20 * hop)
-        P.add('tail', rz=22 * osc(t, 8) * moo)
-        P.closed = .20 < t < .27 or .80 < t < .93
-    elif st == 2:                                 # paws the ground, snorts and tosses its horns
-        down = pulse(t, .04, .16, .62, .72)
-        P.add('head', rx=22 * down, z=-2.0 * down, y=-.5 * down)
-        P.add('body', rx=4 * down)
-        for a in (.16, .32, .48):                 # lift, reach forward, scrape back
-            lift = pulse(t, a, a + .05, a + .07, a + .10)
-            drag = pulse(t, a + .08, a + .11, a + .12, a + .16)
-            P.add('rf', rx=-32 * lift + 30 * drag, z=3.5 * lift)
-            P.add('head', rz=4 * lift, rx=4 * drag)
-        P.add('tail', rx=20 * down, rz=20 * osc(t, 4) * down)
-        snort = pulse(t, .63, .65, .67, .70) + pulse(t, .71, .73, .75, .79)
-        P.add('head', rx=9 * snort)
-        mouth(P, 10 * snort)
-        toss = pulse(t, .77, .84, .90, .97)
-        P.add('head', rx=-20 * toss, ry=16 * osc(t, 6) * toss, rz=9 * osc(t, 6) * toss)
-        mouth(P, 24 * pulse(t, .81, .85, .88, .93))
-        P.closed = .63 < t < .76
-    else:                                         # rears up with a roar and stamps down so the ground shakes
-        ready = pulse(t, .04, .14, .18, .28)
+            P.add(n, rx=10 * down - 18 * rip, z=1.6 * rip)
+        P.add('tail', rx=18 * rip)
+        for a in (.60, .68, .76):                      # three snorts: head pushes forward, mouth pops open
+            snort = pulse(t, a, a + .02, a + .04, a + .07)
+            P.add('head', rx=11 * snort, y=-1.3 * snort, rz=3 * osc(t, 12) * snort)
+            P.add('body', rx=-2 * snort)
+            mouth(P, 12 * snort)
+        shake2 = pulse(t, .84, .88, .93, .98)
+        P.add('head', rz=12 * osc(t, 4) * shake2, rx=-6 * shake2)
+        P.closed = .24 < t < .30 or .59 < t < .83
+    else:                                         # rears up, roars with the chest out, stamps down, whips the tail
+        ready = pulse(t, .02, .12, .14, .20)
         P.add('body', z=-1.5 * ready)
         P.add('head', rx=14 * ready)
-        up = pulse(t, .20, .38, .52, .62)
+        up = pulse(t, .14, .30, .48, .60)
         P.add('rear', rx=-24 * up)
         P.add('head', rx=14 * up)
         for n, ph in (('lf', 0.0), ('rf', .5)):
             P.add(n, rx=-26 * up + 10 * osc(t + ph / 5, 5) * up)
-        P.add('tail', rx=22 * up, rz=14 * osc(t, 3) * up)
-        roar = pulse(t, .34, .39, .50, .56)
-        P.add('head', rz=6 * osc(t, 11) * roar, rx=-10 * roar)
-        mouth(P, 16 * roar)
-        stamp = pulse(t, .62, .65, .69, .80)
+        roar = pulse(t, .28, .33, .45, .52)            # head far back, mouth wide, the whole frame shudders
+        P.add('head', rz=5 * osc(t, 11) * roar, rx=-26 * roar)
+        P.add('body', rx=-3 * roar, ry=1.0 * osc(t, 9) * roar)
+        mouth(P, 22 * roar)
+        P.add('tail', rx=22 * up, rz=24 * osc(t, 4) * roar)
+        stamp = pulse(t, .58, .62, .66, .76)
         P.add('body', z=-2.2 * stamp, ry=1.5 * osc(t, 13) * stamp)
         P.add('head', rx=24 * stamp, z=-2.0 * stamp)
-        toss = pulse(t, .78, .85, .89, .97)
+        toss = pulse(t, .72, .79, .83, .92)
         P.add('head', rx=-18 * toss, ry=10 * osc(t, 4) * toss)
         mouth(P, 15 * toss)
-        P.add('tail', rz=18 * osc(t, 5) * (stamp + toss))
-        P.closed = .08 < t < .18
+        whip = pulse(t, .72, .78, .90, .98)
+        P.add('tail', rz=40 * osc(t, 4) * whip, rx=12 * whip)
+        P.add('body', rz=3 * osc(t, 4) * whip)
+        P.closed = .06 < t < .16
     return P
 
 
@@ -306,7 +322,7 @@ def matrices(P, pivot):
              @ Matrix.Rotation(math.radians(rx), 4, 'X'))
         return Matrix.Translation(piv + Vector((x, y, z))) @ r @ Matrix.Translation(-piv)
 
-    root = mat('root', Vector((0, 0, 0)))
+    root = mat('root', Vector((0, 0, 0))) @ mat('spin', pivot['spin'])     # spin = turning on the spot
     rear = root @ mat('rear', pivot['rear'])                  # everything but the hind legs (standing up)
     kick = root @ mat('kick', pivot['kick'])                  # everything but the front legs (bucking)
     standing = 'rear' in P
@@ -519,6 +535,59 @@ def bake_map(st, meshes, pivot, out, still):
         os.remove(tmp)
 
 
+# ─────────────────────────── live element anchors ───────────────────────────
+def aura_points(st, pivot, clip, t, turn, to_px):
+    """Crater anchor (x, y, up x, up y) in cell pixels: the body's crater point and the point 0.1 unit above it."""
+    _, M = pose(st, pivot, clip, t)
+    a = np.array(turn @ M['body'], np.float32)
+    p0 = np.array(pivot['crater'], np.float32)
+    q = [to_px(a[:3, :3] @ p + a[:3, 3]) for p in (p0, p0 + np.array((0, 0, .1 * UNIT), np.float32))]
+    return [round(float(q[0][0]), 1), round(float(q[0][1]), 1), round(float(q[1][0] - q[0][0]), 2),
+            round(float(q[1][1] - q[0][1]), 2)]
+
+
+def aura_export(st, pivot, scale, aims, out):
+    import json
+    res = {'names': ['crater'], 'views': {}}
+    for view in ('front', 'back'):
+        cx, cy = aims[view]
+
+        def to_px(q, cx=cx, cy=cy):
+            ys = q[2] * math.cos(EL) + q[1] * math.sin(EL)
+            return FW / 2 + (q[0] - cx) / scale * FW, FH / 2 - (ys - cy) / scale * FW
+
+        turn = Matrix.Rotation(math.radians(TURN[view]), 4, 'Z')
+        res['views'][view] = {c: [aura_points(st, pivot, c, i / CLIPS[c][0], turn, to_px) for i in range(CLIPS[c][0])]
+                              for c in ('calm', 'idle', 'attack', 'hurt')}
+    cx, cy = aims['side']
+    turn = Matrix.Rotation(math.radians(TURN['side']), 4, 'Z')
+
+    def to_px(q):
+        ys = q[2] * math.cos(EL) + q[1] * math.sin(EL)
+        return FW / 2 + (q[0] - cx) / scale * FW, FH / 2 - (ys - cy) / scale * FW
+
+    res['views']['front']['flee'] = [aura_points(st, pivot, 'flee', i / CLIPS['flee'][0], turn, to_px)
+                                     for i in range(CLIPS['flee'][0])]
+    pts = np.concatenate([VERTS[n] for n in PARTS])                    # the map: same camera as bake_map
+    q = pts @ np.array(Matrix.Rotation(math.radians(45), 3, 'Z'), np.float32).T
+    sx, sy = q[:, 0], q[:, 2] * math.cos(MAP_EL) + q[:, 1] * math.sin(MAP_EL)
+    mscale = math.sqrt(float(np.ptp(sx)) * float(np.ptp(sy))) * MAP_W / MAP_SIZE[st]
+    for h, yaw in HEADINGS.items():
+        rot = Matrix.Rotation(math.radians(yaw + 45), 3, 'Z')
+        paws = rot @ Vector((pivot['body'].x, pivot['body'].y, 0))
+        cys = paws.y * math.sin(MAP_EL) + (MAP_FEET - .5) * MAP_H * mscale / MAP_W
+        turn = Matrix.Rotation(math.radians(yaw + 45), 4, 'Z')
+
+        def to_px(q, paws=paws, cys=cys):
+            ys = q[2] * math.cos(MAP_EL) + q[1] * math.sin(MAP_EL)
+            return MAP_W / 2 + (q[0] - paws.x) / mscale * MAP_W, MAP_H / 2 - (ys - cys) / mscale * MAP_W
+
+        res['views'][h] = {key: [aura_points(st, pivot, clip, i / CLIPS[clip][0], turn, to_px)
+                                 for i in range(CLIPS[clip][0])] for clip, key in (('walk', 'walk'), ('calm', 'idle'))}
+    json.dump(res, open(f'{out}/aura.json', 'w'), separators=(',', ':'))
+    print(f'AURA s{st - 1} written', flush=True)
+
+
 def main():
     stages = [int(a) for a in (ARGS[1] if len(ARGS) > 1 else '1,2,3').split(',')]
     for st in stages:
@@ -531,6 +600,10 @@ def main():
             VERTS[n] = a.reshape(-1, 3)
         out = f'{OUT}/s{st - 1}'
         os.makedirs(out, exist_ok=True)
+        if 'aura' in ARGS:
+            scale, aims = fit(st, pivot)
+            aura_export(st, pivot, scale, aims, out)
+            continue
         if 'map' in ARGS or 'mapstill' in ARGS:
             bake_map(st, meshes, pivot, out, 'mapstill' in ARGS)
             continue

@@ -188,7 +188,7 @@ void main() {
         }
       }
     }
-    for (final id in ['tidelord', 'vineguard', 'blazeling', 'infernoclaw', 'umbros']) {
+    for (final id in ['tidelord', 'vineguard', 'blazeling', 'infernoclaw', 'cinderhawk', 'umbros']) {
       expect(kPlaceholderArtSpecies.contains(id), isFalse, reason: id);
     }
   });
