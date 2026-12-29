@@ -1,0 +1,6 @@
+penguin_anim.py:penguin:0
+penguin_anim.py:penguin:1
+penguin_anim.py:penguin:2
+deer_anim.py:deer:0
+deer_anim.py:deer:1
+deer_anim.py:deer:2

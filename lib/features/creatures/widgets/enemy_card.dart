@@ -10,6 +10,7 @@ import '../models/creature_enums.dart';
 import 'creature_family.dart' show CreatureFigure;
 import 'card_scene.dart';
 import 'rarity_frame.dart';
+import 'trading_card.dart' show kCardShift, kCardZoom;
 import 'versus_kit.dart' show combatantPower;
 import 'type_chart_screen.dart' show typesHittingHard, typesHitHard;
 import '../../common/widgets/flip_card.dart';
@@ -134,10 +135,10 @@ class _EnemyCardFace extends StatelessWidget {
               ),
               Positioned.fill(
                 child: Transform.scale(
-                  scale: 1.1,
+                  scale: kCardZoom,
                   alignment: Alignment.bottomCenter,
                   child: FractionalTranslation(
-                    translation: const Offset(0, 0.09),
+                    translation: const Offset(0, kCardShift),
                     child: CreatureFigure(
                       imageUrl: e.imageUrl,
                       element: element,

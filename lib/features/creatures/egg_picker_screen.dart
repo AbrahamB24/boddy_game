@@ -108,7 +108,10 @@ class _EggPickerScreenState extends State<EggPickerScreen> {
                           // max-extent grid that hands a tile any width up to
                           // its cap.
                           : KitPagedGrid(
-                              padding: const EdgeInsets.only(top: 14, bottom: 8),
+                              padding: const EdgeInsets.only(
+                                top: 14,
+                                bottom: 8,
+                              ),
                               itemWidth: monsterTileWidth(context),
                               itemHeight: monsterTileHeight(context),
                               spacing: kMonsterTileSpacing,
@@ -117,15 +120,13 @@ class _EggPickerScreenState extends State<EggPickerScreen> {
                               itemBuilder: (_, i) {
                                 final egg = options[i];
                                 return pickerPreviewFrame(
-                                        active: egg.id == _preview?.id,
-                                        child: EggCard(
-                                          job: egg,
-                                          selected:
-                                              egg.id == widget.selectedEggId,
-                                          onTap: () =>
-                                              setState(() => _preview = egg),
-                                        ),
-                                      );
+                                  active: egg.id == _preview?.id,
+                                  child: EggCard(
+                                    job: egg,
+                                    selected: egg.id == widget.selectedEggId,
+                                    onTap: () => setState(() => _preview = egg),
+                                  ),
+                                );
                               },
                             ),
                     ),

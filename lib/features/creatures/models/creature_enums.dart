@@ -580,8 +580,7 @@ double get kTrainingXpPerHour => kXpBalance.trainingPerHour;
 /// The half-way point of both breeding curves. For the TIME cut this reads
 /// directly: a building with this much breeding power runs its jobs in half
 /// their base time; ×4 that power gets to −80 %, ×9 to −90 %.
-double get kBreedingK =>
-    GameTuning.i.raw(Dials.breedingK) * kEraStatScale;
+double get kBreedingK => GameTuning.i.raw(Dials.breedingK) * kEraStatScale;
 
 /// The era the settlement has reached, as the stat curves see it (set by the
 /// SettlementController when it loads or a boss opens the next era).
@@ -592,7 +591,8 @@ int kStatCurveEra = 1;
 /// of the build, breeding and healing curves grow with it — a crew of the same
 /// QUALITY cuts the same share of time in every era.
 const double kEraStatStep = 1.6;
-double get kEraStatScale => math.pow(kEraStatStep, kStatCurveEra - 1).toDouble();
+double get kEraStatScale =>
+    math.pow(kEraStatStep, kStatCurveEra - 1).toDouble();
 
 /// Per-gene chance the BETTER parent value is inherited — a FLAT 60 % (user
 /// 2026-07-27: "Der Breedingwert ist irrelevant dafür … ändere die Chance auf
@@ -699,7 +699,8 @@ const String kHealingHutBuildingId = 'healing_hut';
 /// learns a move (see ability_def.dart's learnableAbilitiesFor). Distinct
 /// from [kTrainingGroundsBuildingId]'s sparring battle: that's practice with
 /// what a creature already knows, this is where it learns something new.
-const String kCombatSchoolBuildingId = 'training_grounds'; // the Combat School was merged into the Training Grounds (2026-12-23)
+const String kCombatSchoolBuildingId =
+    'training_grounds'; // the Combat School was merged into the Training Grounds (2026-12-23)
 
 /// Opens the market (sell surplus for gold — see market_screen.dart).
 /// It's also the building that PRODUCES gold, so the place you mint it and the

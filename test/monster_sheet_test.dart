@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:boddygame/features/creatures/models/species_def.dart';
 import 'package:boddygame/features/creatures/widgets/creature_sprite.dart';
 import 'package:boddygame/features/creatures/widgets/monster_sheet.dart';
 
@@ -37,96 +38,57 @@ void main() {
     expect(MonsterSheets.battleIso('tidelord', 3, mine: true), isNull);
     expect(MonsterSheets.battleIso('somebody_else', 0, mine: true), isNull);
     final mine = MonsterSheets.battleIso('tidelord', 1, mine: true)!;
-    for (final a in ['idle', 'walk', 'attack', 'hurt']) {
+    for (final a in ['idle', 'attack', 'hurt']) {
       expect(mine.anims[a], isNotNull, reason: a);
     }
-    expect(mine.anims['idle']!.asset, contains('ne_idle'));
+    expect(mine.anims['idle']!.asset, contains('back_calm'));
     expect(
       MonsterSheets.battleIso('tidelord', 1, mine: false)!.anims['idle']!.asset,
-      contains('sw_idle'),
+      contains('front_calm'),
     );
     // One instance per view, or the player would reload on every rebuild.
     expect(
       identical(mine, MonsterSheets.battleIso('tidelord', 1, mine: true)),
       isTrue,
     );
-    expect(mine.footY, lessThan(1.0));
   });
 
   test('every animation names a bundled sheet with a sane frame count', () {
     final sets = <MonsterSheetSet>[
       MonsterSheets.battle('tidelord', 0, back: false)!,
       MonsterSheets.battle('tidelord', 0, back: true)!,
+      for (var stage = 0; stage < 3; stage++) ...[
+        MonsterSheets.battle('tidelord', stage, back: false)!,
+        MonsterSheets.battle('tidelord', stage, back: true)!,
+      ],
       for (var stage = 0; stage < 3; stage++)
         for (final h in ['se', 'ne', 'nw', 'sw'])
           MonsterSheets.map('tidelord', stage, h)!,
-      // The isometric arena's sheets, built from the map's idle and walk.
-      for (final species in ['tidelord', 'glimmergnaw', 'blazeling', 'droplet', 'solarion', 'cragmole'])
+      // The hedgehog (plant starter): every battle view and map heading.
+      for (var stage = 0; stage < 3; stage++) ...[
+        MonsterSheets.battle('vineguard', stage, back: false)!,
+        MonsterSheets.battle('vineguard', stage, back: true)!,
+        for (final h in ['se', 'ne', 'nw', 'sw'])
+          MonsterSheets.map('vineguard', stage, h)!,
+      ],
+      // The isometric arena's sheets, the battle bakes.
+      for (final species in ['tidelord', 'blazeling', 'umbros'])
         for (var stage = 0; stage < 3; stage++)
           for (final mine in [true, false])
             MonsterSheets.battleIso(species, stage, mine: mine)!,
-      // Glimmergnaw: every stage, every battle view, every map heading.
-      for (var stage = 0; stage < 3; stage++) ...[
-        MonsterSheets.battle('glimmergnaw', stage, back: false)!,
-        MonsterSheets.battle('glimmergnaw', stage, back: true)!,
-        for (final h in ['se', 'ne', 'nw', 'sw'])
-          MonsterSheets.map('glimmergnaw', stage, h)!,
-      ],
-      // Fire tiger line (species id blazeling): calm + idle + attack + hurt, both views.
+      // Phoenix line (species id blazeling): calm + idle + attack + hurt, both views.
       for (var stage = 0; stage < 3; stage++) ...[
         MonsterSheets.battle('blazeling', stage, back: false)!,
         MonsterSheets.battle('blazeling', stage, back: true)!,
         for (final h in ['se', 'ne', 'nw', 'sw'])
           MonsterSheets.map('blazeling', stage, h)!,
       ],
-      // Frost otter line (species id frostpup): calm + idle + attack + hurt, both views, live ice.
+      // Octopus line (species id umbros): calm + idle + attack + hurt, both views.
       for (var stage = 0; stage < 3; stage++) ...[
-        MonsterSheets.battle('frostpup', stage, back: false)!,
-        MonsterSheets.battle('frostpup', stage, back: true)!,
+        MonsterSheets.battle('umbros', stage, back: false)!,
+        MonsterSheets.battle('umbros', stage, back: true)!,
         for (final h in ['se', 'ne', 'nw', 'sw'])
-          MonsterSheets.map('frostpup', stage, h)!,
-      ],
-      // Duck line (species id droplet).
-      for (var stage = 0; stage < 3; stage++) ...[
-        MonsterSheets.battle('droplet', stage, back: false)!,
-        MonsterSheets.battle('droplet', stage, back: true)!,
-        for (final h in ['se', 'ne', 'nw', 'sw'])
-          MonsterSheets.map('droplet', stage, h)!,
-      ],
-      // Owl line (species id solarion): 40-frame idles, five sheet rows.
-      for (var stage = 0; stage < 3; stage++) ...[
-        MonsterSheets.battle('solarion', stage, back: false)!,
-        MonsterSheets.battle('solarion', stage, back: true)!,
-        for (final h in ['se', 'ne', 'nw', 'sw'])
-          MonsterSheets.map('solarion', stage, h)!,
-      ],
-      // Leafwing line (species id mossgator).
-      for (var stage = 0; stage < 3; stage++) ...[
-        MonsterSheets.battle('mossgator', stage, back: false)!,
-        MonsterSheets.battle('mossgator', stage, back: true)!,
-        for (final h in ['se', 'ne', 'nw', 'sw'])
-          MonsterSheets.map('mossgator', stage, h)!,
-      ],
-      // Griffin line (species id cragmole).
-      for (var stage = 0; stage < 3; stage++) ...[
-        MonsterSheets.battle('cragmole', stage, back: false)!,
-        MonsterSheets.battle('cragmole', stage, back: true)!,
-        for (final h in ['se', 'ne', 'nw', 'sw'])
-          MonsterSheets.map('cragmole', stage, h)!,
-      ],
-      // Turtle line (species id tidewhisker): one idle per stage.
-      for (var stage = 0; stage < 3; stage++) ...[
-        MonsterSheets.battle('tidewhisker', stage, back: false)!,
-        MonsterSheets.battle('tidewhisker', stage, back: true)!,
-        for (final h in ['se', 'ne', 'nw', 'sw'])
-          MonsterSheets.map('tidewhisker', stage, h)!,
-      ],
-      // Shadow cat line (species id nightblade): 40-frame idles.
-      for (var stage = 0; stage < 3; stage++) ...[
-        MonsterSheets.battle('nightblade', stage, back: false)!,
-        MonsterSheets.battle('nightblade', stage, back: true)!,
-        for (final h in ['se', 'ne', 'nw', 'sw'])
-          MonsterSheets.map('nightblade', stage, h)!,
+          MonsterSheets.map('umbros', stage, h)!,
       ],
     ];
     for (final s in sets) {
@@ -205,6 +167,30 @@ void main() {
     expect(MonsterSheets.forUrl('$base/mossgator_2_back.png')!.back, isTrue);
     expect(MonsterSheets.hasBaked('mossgator'), isTrue);
     expect(MonsterSheets.forUrl(null), isNull);
+  });
+
+  test('every species without new art shows the bundled placeholder', () {
+    expect(File(MonsterSheets.placeholderAsset).existsSync(), isTrue);
+    for (final id in kPlaceholderArtSpecies) {
+      for (var stage = 0; stage < 3; stage++) {
+        for (final set in [
+          MonsterSheets.battle(id, stage, back: false)!,
+          MonsterSheets.battle(id, stage, back: true)!,
+          MonsterSheets.battleIso(id, stage, mine: true)!,
+          MonsterSheets.map(id, stage, 'se')!,
+          MonsterSheets.forUrl('x/creature-images/${id}_$stage.png')!.set,
+        ]) {
+          expect(
+            set.anims.values.map((a) => a.asset).toSet(),
+            {MonsterSheets.placeholderAsset},
+            reason: '$id $stage',
+          );
+        }
+      }
+    }
+    for (final id in ['tidelord', 'vineguard', 'blazeling', 'infernoclaw', 'umbros']) {
+      expect(kPlaceholderArtSpecies.contains(id), isFalse, reason: id);
+    }
   });
 
   testWidgets('CreatureSprite draws baked art for a Tidelord URL', (t) async {

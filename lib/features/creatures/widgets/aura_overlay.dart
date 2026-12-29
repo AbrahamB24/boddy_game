@@ -264,13 +264,21 @@ class AuraSim {
     }
   }
 
-  void paintBehind(Canvas canvas, Rect cell, Size frame, AuraData? d,
-      Float32List? row) =>
-      _paint(canvas, cell, frame, d, row, true);
+  void paintBehind(
+    Canvas canvas,
+    Rect cell,
+    Size frame,
+    AuraData? d,
+    Float32List? row,
+  ) => _paint(canvas, cell, frame, d, row, true);
 
-  void paintOver(Canvas canvas, Rect cell, Size frame, AuraData? d,
-      Float32List? row) =>
-      _paint(canvas, cell, frame, d, row, false);
+  void paintOver(
+    Canvas canvas,
+    Rect cell,
+    Size frame,
+    AuraData? d,
+    Float32List? row,
+  ) => _paint(canvas, cell, frame, d, row, false);
 
   void _paint(
     Canvas canvas,
@@ -359,7 +367,12 @@ class _Batch {
   void dot(Rect cell, double sc, Offset p, double r, Color c) {
     if (c.a <= .004 || r <= 0) return;
     final s = (r * 2 * sc) / 8;
-    tf.addAll([s, 0, cell.left + p.dx * sc - 4 * s, cell.top + p.dy * sc - 4 * s]);
+    tf.addAll([
+      s,
+      0,
+      cell.left + p.dx * sc - 4 * s,
+      cell.top + p.dy * sc - 4 * s,
+    ]);
     rc.addAll([0, 0, 8, 8]);
     col.add(c.toARGB32());
   }

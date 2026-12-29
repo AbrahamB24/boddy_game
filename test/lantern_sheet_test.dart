@@ -41,5 +41,5 @@ void main() {
       MonsterSheets.forUrl('https://x/creature-images/monolith_2_back.png'),
       isNotNull,
     );
-  });
+  }, skip: 'art retired 2026-12-29: the species shows the placeholder');
 }

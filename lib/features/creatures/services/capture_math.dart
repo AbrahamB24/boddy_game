@@ -103,9 +103,7 @@ Map<CreatureRarity, double> huntRarityOdds(
   double rarityBias, {
   required int dungeonMaxStage,
 }) {
-  final present = {
-    for (final s in catchableSpecies(dungeonMaxStage)) s.rarity,
-  };
+  final present = {for (final s in catchableSpecies(dungeonMaxStage)) s.rarity};
   final weights = biasedRarityWeights(rarityBias);
   final total = present.fold<double>(0, (sum, r) => sum + (weights[r] ?? 0));
   return {
@@ -161,6 +159,20 @@ SpeciesDef? rollEncounter(
     }
   }
   return pool[rng.nextInt(pool.length)];
+}
+
+/// The find of the tutorial's guided hunt: ALWAYS a common, and never of the
+/// chosen starter's element (user 2026-12-28) — the first catch adds a new type
+/// to the team. Uniform over the matching species; null when none is defined.
+SpeciesDef? rollTutorialCatch(
+  math.Random rng, {
+  required CreatureElement? starterElement,
+}) {
+  final pool = [
+    for (final s in kSpeciesDefs.values)
+      if (s.rarity == CreatureRarity.common && s.element != starterElement) s,
+  ];
+  return pool.isEmpty ? null : pool[rng.nextInt(pool.length)];
 }
 
 // ── The catch battle ────────────────────────────────────────

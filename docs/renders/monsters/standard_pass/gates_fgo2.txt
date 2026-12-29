@@ -1,0 +1,18 @@
+frog_anim.py s0 --slide: SLIDE calm     worst planted-foot drift 0.002  legh_n@7 SLIDE idle     worst planted-foot drift 0.002  legh_n@7 SLIDE attack   worst planted-foot drift 0.094  legh_p@17 SLIDE hurt     worst planted-foot drift 0.002  legh_n@1 SLIDE MAX 0.094 
+frog_anim.py s0 --seams: WORST 0.0 
+frog_anim.py s0 --ground: BELOW GROUND 0 [] 
+frog_anim.py s0 --attach: DETACHED 0 [] 
+frog_anim.py s1 --slide: SLIDE calm     worst planted-foot drift 0.003  legf_p@24 SLIDE idle     worst planted-foot drift 0.002  legf_n@loop SLIDE attack   worst planted-foot drift 0.003  legh_n@9 SLIDE hurt     worst planted-foot drift 0.002  legh_n@1 SLIDE MAX 0.003 
+frog_anim.py s1 --seams: WORST 0.0 
+frog_anim.py s1 --ground: BELOW GROUND 0 [] 
+frog_anim.py s1 --attach: DETACHED 0 [] 
+frog_anim.py s2 --slide: SLIDE calm     worst planted-foot drift 0.002  legf_p@14 SLIDE idle     worst planted-foot drift 0.002  legh_n@26 SLIDE attack   worst planted-foot drift 0.002  legf_n@9 SLIDE hurt     worst planted-foot drift 0.002  legf_n@8 SLIDE MAX 0.002 
+frog_anim.py s2 --seams: WORST 0.0 
+frog_anim.py s2 --ground: BELOW GROUND 0 [] 
+frog_anim.py s2 --attach: DETACHED 0 [] 
+goat_anim.py s0 --slide: SLIDE calm     worst planted-foot drift 0.002  legh_n@7 SLIDE idle     worst planted-foot drift 0.002  legh_n@33 SLIDE attack   worst planted-foot drift 0.002  legf_p@24 SLIDE hurt     worst planted-foot drift 0.001  legh_n@8 SLIDE MAX 0.002 
+goat_anim.py s0 --seams: WORST 0.0 
+goat_anim.py s0 --ground: BELOW GROUND 0 [] 
+goat_anim.py s0 --attach: DETACHED 0 [] 
+goat_anim.py s1 --slide: SLIDE calm     worst planted-foot drift 0.002  legh_p@22 SLIDE idle     worst planted-foot drift 0.002  legh_n@2 SLIDE attack   worst planted-foot drift 0.002  legh_p@23 SLIDE hurt     worst planted-foot drift 0.002  legh_n@8 SLIDE MAX 0.002 
+goat_anim.py s1 --seams: WORST 0.0 

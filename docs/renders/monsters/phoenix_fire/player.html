@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Phoenix: Animationen</title>
+<style>
+  body { margin: 0; background: #262626; color: #eee; font: 15px/1.4 system-ui, sans-serif; text-align: center }
+  main { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 12px }
+  figure { margin: 0 } canvas { display: block; width: 448px; max-width: 100%; background: #8c8c8c; border-radius: 8px }
+  button { margin: 4px 3px; padding: 6px 14px; border: 0; border-radius: 6px; background: #444; color: #eee; cursor: pointer }
+  button.on { background: #b23a24 }
+</style>
+<h1>Phoenix</h1>
+<div id="clips"></div>
+<div id="views"></div>
+<main></main>
+<script>
+// name: [Label, Bilder, fps, Bildbreite, Bildhöhe]
+const CLIPS = { auto: ['Wie im Spiel'], calm: ['Ruhig', 40, 12], idle: ['Idle', 40, 10], attack: ['Angriff', 26, 16],
+  hurt: ['Treffer', 10, 14], flee: ['Flucht', 8, 14], walk: ['Karte: Laufen', 8, 10] };
+const VIEWS = { front: 'Vorne', back: 'Hinten' };
+const NAMES = ['Stufe 1: Erster Flugversuch', 'Stufe 2: Gefiederpflege', 'Stufe 3: Wiedergeburt'];
+let clip = 'idle', view = 'front', start = performance.now();
+function bar(id, items, get, set) {
+  const box = document.getElementById(id);
+  for (const [key, val] of Object.entries(items)) {
+    const b = document.createElement('button');
+    b.textContent = Array.isArray(val) ? val[0] : val;
+    b.classList.toggle('on', key === get());
+    b.onclick = () => { set(key); start = performance.now();
+      [...box.children].forEach(o => o.classList.toggle('on', o === b)); };
+    box.append(b);
+  }
+}
+bar('clips', CLIPS, () => clip, k => clip = k);
+bar('views', VIEWS, () => view, k => view = k);
+const cache = {};
+function sheet(stage, name) {
+  const src = `../../../../assets/images/monsters/phoenix_s${stage}/${name}.webp`;
+  if (!cache[src]) { cache[src] = new Image(); cache[src].src = src; }
+  return cache[src];
+}
+const canvases = NAMES.map(name => {
+  const fig = document.createElement('figure');
+  const c = document.createElement('canvas');
+  const cap = document.createElement('figcaption');
+  cap.textContent = name;
+  fig.append(c, cap);
+  document.querySelector('main').append(fig);
+  return c;
+});
+(function tick(now) {
+  const t = Math.max(0, (now - start) / 1000);
+  let c = clip, sec = t;
+  if (c === 'auto') { // ruhig, dann einmal die Idle
+    sec = t % (40 / 12 * 2 + 4);
+    c = sec < 40 / 12 * 2 ? 'calm' : 'idle';
+    if (c === 'idle') sec -= 40 / 12 * 2;
+  }
+  const [, n, fps] = CLIPS[c];
+  const [fw, fh] = c === 'walk' ? [544, 435] : [560, 448];
+  const name = c === 'walk' ? (view === 'front' ? 'se_walk' : 'nw_walk') : c === 'flee' ? 'side_flee' : `${view}_${c}`;
+  const i = Math.floor(sec * fps) % n;
+  canvases.forEach((cv, s) => {
+    if (cv.width !== fw) { cv.width = fw; cv.height = fh; }
+    const g = cv.getContext('2d'), img = sheet(s, name);
+    g.clearRect(0, 0, fw, fh);
+    if (img.complete && img.naturalWidth) g.drawImage(img, (i % 8) * fw, Math.floor(i / 8) * fh, fw, fh, 0, 0, fw, fh);
+  });
+  requestAnimationFrame(tick);
+})(start);
+</script>

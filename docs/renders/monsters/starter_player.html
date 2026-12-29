@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Starter – Animationsplayer</title>
+<style>
+  body { margin: 0; background: #1d2330; color: #eee; font: 15px system-ui, sans-serif; text-align: center; }
+  .row { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 8px; }
+  button { background: #333d52; color: #eee; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; font: inherit; }
+  button.on { background: #e8940f; color: #1d2330; font-weight: 600; }
+  table { margin: 0 auto; border-spacing: 8px; }
+  th { font-weight: 600; }
+  canvas { display: block; border-radius: 8px; background: #6f9e4c; width: 100%; }
+  td { width: 31vw; max-width: 460px; }
+  td.name { width: auto; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="row" id="clips"></div>
+<div class="row" id="views"></div>
+<div class="row" id="opts"></div>
+<table id="grid"></table>
+<p style="opacity:.6">Leertaste Pause · ← → Einzelbild</p>
+<script>
+const MONSTERS = [
+  ['kindlet/anim', 'Feuer: Kindlet'],
+  ['hedgehog/anim', 'Pflanze: Blätter-Igel'],
+  ['axolotl/anim', 'Wasser: Axolotl'],
+];
+const COLS = 8;
+// key: [label, frames, fps, views]
+const BATTLE = ['front', 'back'], MAP = ['sw', 'se', 'nw', 'ne'];
+const CLIPS = {
+  calm: ['Ruhe', 40, 12, BATTLE], idle: ['Spezial', 40, 12, BATTLE], attack: ['Angriff', 26, 16, BATTLE],
+  hurt: ['Treffer', 10, 14, BATTLE], flee: ['Flucht', 8, 14, ['side']],
+  mapwalk: ['Karte: Laufen', 8, 10, MAP], mapcalm: ['Karte: Ruhe', 40, 12, MAP],
+};
+const VIEWS = { front: 'Vorne', back: 'Hinten', side: 'Seite', sw: 'Südwest', se: 'Südost', nw: 'Nordwest', ne: 'Nordost' };
+const BG = { Wiese: '#6f9e4c', Dunkel: '#262b38', Hell: '#e8e4d8' };
+const state = { clip: 'calm', view: 'front', bg: 'Wiese', speed: 1, playing: true, time: 0 };
+let cells = [];
+
+function buttons(id, items, current, pick) {
+  const box = document.getElementById(id);
+  box.innerHTML = '';
+  for (const [value, label] of items) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    if (value === current) b.className = 'on';
+    b.onclick = () => { pick(value); b.blur(); };
+    box.appendChild(b);
+  }
+}
+
+function menus() {
+  buttons('clips', Object.entries(CLIPS).map(([k, v]) => [k, v[0]]), state.clip, v => {
+    state.clip = v;
+    state.time = 0;
+    if (!CLIPS[v][3].includes(state.view)) state.view = CLIPS[v][3][0];
+    menus(); grid();
+  });
+  buttons('views', CLIPS[state.clip][3].map(v => [v, VIEWS[v]]), state.view, v => { state.view = v; menus(); grid(); });
+  buttons('opts', [['pause', state.playing ? 'Pause' : 'Abspielen'], ['speed', `Tempo ${state.speed}×`], ['bg', `Hintergrund: ${state.bg}`]], null, v => {
+    if (v === 'pause') state.playing = !state.playing;
+    if (v === 'speed') state.speed = { 1: 0.5, 0.5: 0.25, 0.25: 1 }[state.speed];
+    if (v === 'bg') { const k = Object.keys(BG); state.bg = k[(k.indexOf(state.bg) + 1) % k.length]; }
+    menus();
+  });
+}
+
+function grid() {
+  const table = document.getElementById('grid');
+  table.innerHTML = '<tr><th></th><th>Stufe 1</th><th>Stufe 2</th><th>Stufe 3</th></tr>';
+  const name = state.clip.startsWith('map') ? state.clip.slice(3) : state.clip;
+  cells = [];
+  for (const [dir, label] of MONSTERS) {
+    const tr = table.insertRow();
+    const th = tr.insertCell();
+    th.className = 'name';
+    th.textContent = label;
+    for (let s = 0; s < 3; s++) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 560; canvas.height = 448;
+      tr.insertCell().appendChild(canvas);
+      const img = new Image();
+      const cell = { canvas, img, failed: false };
+      img.onerror = () => { cell.failed = true; };
+      img.src = `${dir}/s${s}/${state.view}_${name}.webp`;
+      cells.push(cell);
+    }
+  }
+}
+
+function draw() {
+  const [, frames, fps] = CLIPS[state.clip];
+  const frame = Math.floor(state.time * fps) % frames;
+  for (const { canvas, img, failed } of cells) {
+    const g = canvas.getContext('2d');
+    const loaded = img.complete && img.naturalWidth;
+    // Frame size comes from the sheet itself: 8 columns, as many rows as the clip needs.
+    const fw = loaded ? img.naturalWidth / COLS : 560;
+    const fh = loaded ? img.naturalHeight / Math.ceil(frames / COLS) : 448;
+    if (canvas.width !== fw || canvas.height !== fh) { canvas.width = fw; canvas.height = fh; }
+    g.fillStyle = BG[state.bg];
+    g.fillRect(0, 0, fw, fh);
+    if (loaded) g.drawImage(img, (frame % COLS) * fw, Math.floor(frame / COLS) * fh, fw, fh, 0, 0, fw, fh);
+    else {
+      g.fillStyle = '#000';
+      g.textAlign = 'center';
+      g.font = '24px system-ui';
+      g.fillText(failed ? 'fehlt' : 'lädt …', fw / 2, fh / 2);
+    }
+  }
+}
+
+let last = 0;
+function tick(now) {
+  if (state.playing && last) state.time += Math.min(now - last, 100) / 1000 * state.speed;
+  last = now;
+  draw();
+  requestAnimationFrame(tick);
+}
+
+addEventListener('keydown', e => {
+  const [, frames, fps] = CLIPS[state.clip];
+  if (e.key === ' ') { e.preventDefault(); state.playing = !state.playing; }
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    e.preventDefault();
+    const f = (Math.floor(state.time * fps) + (e.key === 'ArrowRight' ? 1 : frames - 1)) % frames;
+    state.playing = false;
+    state.time = (f + 0.5) / fps;
+  } else return;
+  menus();
+});
+
+menus();
+grid();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

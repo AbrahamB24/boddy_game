@@ -460,6 +460,11 @@ Rare 16–20, Uncommon 14–15; Stufe 3 behält den Abstand von 25 Level (Lv 39�
 Ära IV–V). Commons (7–15 / 25–36) und Legendäre (Level = Gebäude) unverändert.
 Gleiche SQL.
 
+**Seltenheitskurve (User 2026-12-28, Max-Level 80; ersetzt den Absatz darüber,
+sobald `supabase/balance_seltenheit_2026-12-28.sql` ausgeführt ist):** Stufe 2 / 3:
+Common 7–15 / 22–32, Uncommon 18–24 / 36–44, Rare 27–33 / 48–55, Epic 36–42 /
+58–65, Legendary 48–50 / 72–75.
+
 ### 4e. Kampf-Design: Fähigkeiten, AP, Buffs/Debuffs (combat-designer, 2026-12-05)
 
 User-Auftrag: „Legendäre stärker, aber alle Fähigkeiten sinnvoll, Buffs und

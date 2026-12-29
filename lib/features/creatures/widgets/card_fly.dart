@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/creature_enums.dart';
 import 'creature_family.dart';
+import 'trading_card.dart' show kCardShift, kCardZoom;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // A monster that flies into a card's picture window (user 2026-12-01: "wenn ein
@@ -9,7 +10,7 @@ import 'creature_family.dart';
 // Position und Grösse erhalten").
 //
 // It is drawn with the very same widgets and numbers the card itself uses for
-// its picture (rim, 1.55×/1.1× scale, shift) — only moved by a transform that
+// its picture (rim, [kCardZoom], [kCardShift]) — only moved by a transform that
 // is the identity at the end of the flight. So when the card then shows its own
 // picture, the two are the same pixels: nothing jumps, nothing resizes.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -21,7 +22,7 @@ class CardFlyMonster extends StatelessWidget {
   /// The finished card, in scene coordinates.
   final Rect card;
 
-  /// An [EnemyCard] (1.1× picture) rather than a [TradingCard] (1.55×).
+  /// An [EnemyCard] rather than a [TradingCard].
   final bool enemy;
 
   /// 0 = standing at [startFeet], 1 = in the card.
@@ -52,8 +53,8 @@ class CardFlyMonster extends StatelessWidget {
     final s = (card.width / 150).clamp(0.55, 1.3);
     final rim = (8 * s).clamp(6.0, 11.0);
     final inner = card.deflate(rim);
-    final scale = enemy ? 1.1 : 1.55;
-    final shift = enemy ? .09 : .12;
+    const scale = kCardZoom;
+    const shift = kCardShift;
     final feet = Offset(
       inner.center.dx,
       inner.bottom + shift * inner.height * scale,

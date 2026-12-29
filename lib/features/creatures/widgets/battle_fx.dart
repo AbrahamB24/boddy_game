@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/voxel_kit.dart' show VoxelBar;
 import '../models/status_effects.dart';
+import 'pixel_arrow.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BATTLE FX (user 2026-12-06: "der Kampf könnte noch Animationen brauchen")
@@ -331,37 +332,10 @@ class _BattleFxOverlayState extends State<BattleFxOverlay>
           clipBehavior: Clip.none,
           children: [
             Positioned.fill(child: CustomPaint(painter: _FxPainter(spec, t))),
-            if (spec.kind == BattleFxKind.statusPop && spec.status != null)
-              Positioned.fill(
-                child: Align(
-                  alignment: Alignment(0, -0.5 - 0.45 * _seg(t, 0, 1)),
-                  child: Opacity(
-                    opacity: t < 0.7
-                        ? 1.0
-                        : (1 - (t - 0.7) / 0.3).clamp(0.0, 1.0),
-                    child: Transform.scale(
-                      scale: _pop(_seg(t, 0, 0.35)) * 1.5,
-                      child: Text(
-                        spec.status!.emoji,
-                        style: const TextStyle(fontSize: 18),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
           ],
         );
       },
     );
-  }
-
-  /// Overshoot pop: 0 → 1.25 → 1.
-  static double _pop(double p) {
-    if (p <= 0) return 0;
-    if (p >= 1) return 1;
-    return p < 0.6
-        ? 1.25 * Curves.easeOut.transform(p / 0.6)
-        : 1.25 - 0.25 * Curves.easeInOut.transform((p - 0.6) / 0.4);
   }
 }
 
@@ -726,21 +700,12 @@ class _FxPainter extends CustomPainter {
       final to = up ? u * 0.2 : u * 0.9;
       final y = from + (to - from) * Curves.easeOut.transform(k);
       final s = u * 0.07;
-      final dir = up ? 1.0 : -1.0;
-      final path = Path()
-        ..moveTo(x - s, y + s * 0.5 * dir)
-        ..lineTo(x, y - s * 0.5 * dir)
-        ..lineTo(x + s, y + s * 0.5 * dir);
-      canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.square
-          ..strokeJoin = StrokeJoin.miter
-          ..strokeWidth = math.max(2.5, u * 0.045)
-          ..color = color.withValues(
-            alpha: math.sin(math.pi * k).clamp(0.0, 1.0),
-          ),
+      paintPixelArrow(
+        canvas,
+        Rect.fromCenter(center: Offset(x, y), width: s * 2.4, height: s * 1.6),
+        kPixelChevronUp,
+        color.withValues(alpha: math.sin(math.pi * k).clamp(0.0, 1.0)),
+        flipY: !up,
       );
     }
   }

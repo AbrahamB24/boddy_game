@@ -466,7 +466,10 @@ class _HatcheryPaneState extends State<HatcheryPane> {
                   ],
                   // A share of the width on a narrow phone (UI pass 2026-12-24).
                   SizedBox(
-                    width: (MediaQuery.sizeOf(context).width * 0.45).clamp(220.0, 320.0),
+                    width: (MediaQuery.sizeOf(context).width * 0.45).clamp(
+                      220.0,
+                      320.0,
+                    ),
                     child: _bagList(eggs, chosen),
                   ),
                   const SizedBox(width: 10),
@@ -852,101 +855,101 @@ class _HatcheryPaneState extends State<HatcheryPane> {
       // scale down inside it.
       child: LayoutBuilder(
         builder: (context, box) {
-        final eggW = (box.maxWidth * 0.45).clamp(110.0, 150.0);
-        // Too narrow for the "genes unknown" note (568 px: it broke into one
-        // word per line) — the "?" power under the egg already says it.
-        final showGenes =
-            job.hasChildGenes || box.maxWidth - eggW - 14 >= 100;
-        return Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: eggW,
-            child: Column(
-              children: [
-                // The facts take what is left above the button and shrink
-                // rather than push it out (2026-11-03: the parents' line, with
-                // ♂/♀ drawn as tall emoji, wrapped and overflowed it by 6 px).
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.topCenter,
-                    child: SizedBox(
-                      width: 150,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Pressable(
-                            onTap: () => _openEgg(job),
-                            child: SizedBox(
-                              width: 62,
-                              height: 80,
-                              child: EggGlyph(job: job),
-                            ),
+          final eggW = (box.maxWidth * 0.45).clamp(110.0, 150.0);
+          // Too narrow for the "genes unknown" note (568 px: it broke into one
+          // word per line) — the "?" power under the egg already says it.
+          final showGenes =
+              job.hasChildGenes || box.maxWidth - eggW - 14 >= 100;
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: eggW,
+                child: Column(
+                  children: [
+                    // The facts take what is left above the button and shrink
+                    // rather than push it out (2026-11-03: the parents' line, with
+                    // ♂/♀ drawn as tall emoji, wrapped and overflowed it by 6 px).
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(
+                          width: 150,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Pressable(
+                                onTap: () => _openEgg(job),
+                                child: SizedBox(
+                                  width: 62,
+                                  height: 80,
+                                  child: EggGlyph(job: job),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                species?.name ?? job.speciesId,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Ui.title(
+                                  size: 18,
+                                ).copyWith(color: UiPalette.text),
+                              ),
+                              Text(
+                                [
+                                  job.hasChildGenes
+                                      ? '$kPowerIcon ${genePower(job.childBase)}'
+                                      : '$kPowerIcon ?',
+                                  if (species != null) species.rarity.label,
+                                ].join(' · '),
+                                style: Ui.value(
+                                  size: 14,
+                                ).copyWith(color: UiPalette.textSoft),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${dad?.displayName ?? '?'} ♂ × ${mum?.displayName ?? '?'} ♀',
+                                maxLines: 1,
+                                textAlign: TextAlign.center,
+                                overflow: TextOverflow.ellipsis,
+                                style: Ui.dim(
+                                  size: 12,
+                                ).copyWith(color: UiPalette.textFaint),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            species?.name ?? job.speciesId,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Ui.title(
-                              size: 18,
-                            ).copyWith(color: UiPalette.text),
-                          ),
-                          Text(
-                            [
-                              job.hasChildGenes
-                                  ? '$kPowerIcon ${genePower(job.childBase)}'
-                                  : '$kPowerIcon ?',
-                              if (species != null) species.rarity.label,
-                            ].join(' · '),
-                            style: Ui.value(
-                              size: 14,
-                            ).copyWith(color: UiPalette.textSoft),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${dad?.displayName ?? '?'} ♂ × ${mum?.displayName ?? '?'} ♀',
-                            maxLines: 1,
-                            textAlign: TextAlign.center,
-                            overflow: TextOverflow.ellipsis,
-                            style: Ui.dim(
-                              size: 12,
-                            ).copyWith(color: UiPalette.textFaint),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      height: 44,
+                      width: double.infinity,
+                      // A greyed button that repeats its own label says it is
+                      // off but not WHY — name what is missing instead.
+                      child: _goldButton(
+                        noHatchery
+                            ? 'No Hatchery'
+                            : free <= 0
+                            ? 'All full'
+                            : 'Incubate',
+                        canPlace ? () => _place(job) : null,
+                        sub: species == null
+                            ? null
+                            : '⏱ ${_hoursLabel(_hatchHours(species))}',
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 6),
-                SizedBox(
-                  height: 44,
-                  width: double.infinity,
-                  // A greyed button that repeats its own label says it is
-                  // off but not WHY — name what is missing instead.
-                  child: _goldButton(
-                    noHatchery
-                        ? 'No Hatchery'
-                        : free <= 0
-                        ? 'All full'
-                        : 'Incubate',
-                    canPlace ? () => _place(job) : null,
-                    sub: species == null
-                        ? null
-                        : '⏱ ${_hoursLabel(_hatchHours(species))}',
-                  ),
-                ),
+              ),
+              if (showGenes) ...[
+                const SizedBox(width: 14),
+                Expanded(child: _geneGrid(job)),
               ],
-            ),
-          ),
-          if (showGenes) ...[
-            const SizedBox(width: 14),
-            Expanded(child: _geneGrid(job)),
-          ],
-        ],
-      );
+            ],
+          );
         },
       ),
     );

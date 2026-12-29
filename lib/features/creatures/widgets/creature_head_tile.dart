@@ -85,7 +85,7 @@ class CreatureHeadTile extends StatelessWidget {
                             child: Opacity(
                               opacity: face.ko ? 0.35 : 1,
                               child: Transform.scale(
-                                scale: 1.55,
+                                scale: 1.3,
                                 alignment: Alignment.bottomCenter,
                                 child: FractionalTranslation(
                                   translation: const Offset(0, 0.13),

@@ -429,11 +429,25 @@ class ExpeditionController extends ChangeNotifier {
     // EVERY species is in the pool (user 2026-07-27) — not a per-area guest
     // list. Only the legendaries are gated, and only by having been beaten.
     final stage = SettlementController().dungeonMaxStage;
-    final found = rollEncounter(
-      _rng,
-      dungeonMaxStage: stage,
-      rarityBias: option.rarityBias,
-    );
+    // The tutorial's guided hunt is not left to the dice — see
+    // [rollTutorialCatch].
+    final tutorialFind = settlement.introStep == IntroStep.firstCapture
+        ? rollTutorialCatch(
+            _rng,
+            starterElement: creatures.creatures
+                .where((c) => c.isStarter)
+                .firstOrNull
+                ?.species
+                ?.element,
+          )
+        : null;
+    final found =
+        tutorialFind ??
+        rollEncounter(
+          _rng,
+          dungeonMaxStage: stage,
+          rarityBias: option.rarityBias,
+        );
     // A list, because a payload from before may still carry several finds.
     final rolled = <String>[if (found != null) found.id];
     if (rolled.isEmpty) {

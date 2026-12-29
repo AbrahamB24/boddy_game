@@ -47,24 +47,24 @@ class VersusFan extends StatelessWidget {
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var i = 0; i < n; i++)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-            child: Transform.translate(
-              offset: Offset(
-                0,
-                (down ? 1 : -1) * ((i - (n - 1) / 2).abs() * 5),
-              ),
-              child: Transform.rotate(
-                angle: (i - (n - 1) / 2) * step,
-                child: SizedBox(width: tileW, height: tileH, child: cards[i]),
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 0; i < n; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: Transform.translate(
+                offset: Offset(
+                  0,
+                  (down ? 1 : -1) * ((i - (n - 1) / 2).abs() * 5),
+                ),
+                child: Transform.rotate(
+                  angle: (i - (n - 1) / 2) * step,
+                  child: SizedBox(width: tileW, height: tileH, child: cards[i]),
+                ),
               ),
             ),
-          ),
-      ],
+        ],
       ),
     );
   }

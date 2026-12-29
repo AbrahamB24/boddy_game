@@ -1,0 +1,7 @@
+owlplant_anim.py s0 --seams: WORST 0.0 
+owlplant_anim.py s0 --ground: BELOW GROUND 0 [] 
+owlplant_anim.py s0 --attach: DETACHED 1 [('attack', 12, 'head', 0.031)] 
+owlplant_anim.py s0 --slide: SLIDE calm     worst planted-foot drift 0.002  legf_n@19 SLIDE idle     worst planted-foot drift 0.002  legf_n@19 SLIDE attack   worst planted-foot drift 0.106  legf_p@13 SLIDE hurt     worst planted-foot drift 0.062  legf_n@2 SLIDE MAX 0.106 
+owlplant_anim.py s1 --seams: WORST 0.0 
+owlplant_anim.py s1 --ground: 
+owlplant_anim.py s1 --attach: 

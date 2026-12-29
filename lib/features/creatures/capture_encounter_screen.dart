@@ -220,7 +220,9 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
     final ctrl = ExpeditionController();
     final stillPending = <Combatant>[];
     for (final wild in _pendingWilds) {
-      final kept = await ctrl.claimPendingWild(wild); // over capacity -> the box
+      final kept = await ctrl.claimPendingWild(
+        wild,
+      ); // over capacity -> the box
       if (kept == null) stillPending.add(wild);
     }
     if (mounted) setState(() => _pendingWilds = stillPending);

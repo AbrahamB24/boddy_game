@@ -111,30 +111,30 @@ class _TypeChartScreenState extends State<TypeChartScreen> {
         Expanded(
           child: LayoutBuilder(
             builder: (context, c) => Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // The ring scales to fit, so on a narrow phone it gives up the
-              // width the words need (UI pass 2026-12-24).
-              SizedBox(
-                width: (c.maxWidth * 0.5).clamp(250.0, 392.0),
-                child: zoneBox(
-                  padding: const EdgeInsets.all(6),
-                  child: _Ring(
-                    selected: _sel,
-                    onPick: (e) => setState(() => _sel = e),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // The ring scales to fit, so on a narrow phone it gives up the
+                // width the words need (UI pass 2026-12-24).
+                SizedBox(
+                  width: (c.maxWidth * 0.5).clamp(250.0, 392.0),
+                  child: zoneBox(
+                    padding: const EdgeInsets.all(6),
+                    child: _Ring(
+                      selected: _sel,
+                      onPick: (e) => setState(() => _sel = e),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              // Cross-fades to the newly picked type instead of snapping.
-              Expanded(
-                child: FxSwap(
-                  id: _sel,
-                  child: _InfoCard(type: _sel),
+                const SizedBox(width: 14),
+                // Cross-fades to the newly picked type instead of snapping.
+                Expanded(
+                  child: FxSwap(
+                    id: _sel,
+                    child: _InfoCard(type: _sel),
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           ),
         ),
       ],

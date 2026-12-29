@@ -33,6 +33,37 @@ class StatCurve {
   }
 }
 
+/// Species whose new voxel art is not built yet (user 2026-12-29: every monster is
+/// redone after the new 30-monster list). They all show the placeholder; take an
+/// id out once its new line is wired in (MonsterSheets).
+const Set<String> kPlaceholderArtSpecies = {
+  'emberkit',
+  'cinderhawk',
+  'droplet',
+  'waveshark',
+  'tidewhisker',
+  'sprout',
+  'mossgator',
+  'thornwood',
+  'frostpup',
+  'snowmote',
+  'glacielle',
+  'permafrost',
+  'sparkit',
+  'zappuppy',
+  'voltglider',
+  'thunderwake',
+  'pebblet',
+  'cragmole',
+  'monolith',
+  'terraking',
+  'glimmergnaw',
+  'prismalynx',
+  'solarion',
+  'shadowmouse',
+  'nightblade',
+};
+
 /// One of the 3 evolution stages: its display name and uploaded PNGs — the
 /// front view ([imageUrl], used everywhere) and an optional BACK view
 /// ([backImageUrl], shown for the player's own monster in battle; front is the
@@ -205,7 +236,18 @@ class SpeciesDef {
     abilities: abilities,
   );
 
-  SpeciesStage stageAt(int stage) => stages[stage.clamp(0, stages.length - 1)];
+  SpeciesStage stageAt(int stage) {
+    final i = stage.clamp(0, stages.length - 1);
+    final s = stages[i];
+    if (!kPlaceholderArtSpecies.contains(id)) return s;
+    // A picture URL even where the table has none, so every view finds the
+    // placeholder through MonsterSheets.forUrl. Never written back.
+    return SpeciesStage(
+      name: s.name,
+      imageUrl: 'creature-images/${id}_$i.png',
+      backImageUrl: 'creature-images/${id}_${i}_back.png',
+    );
+  }
 
   /// Evolution level required to advance FROM [stage] (0 or 1).
   int evoLevelFrom(int stage) => stage == 0 ? evoLevel1 : evoLevel2;

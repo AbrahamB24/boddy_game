@@ -760,7 +760,7 @@ class CombatEngine extends ChangeNotifier {
       lastEvents.clear();
       lastAbility = null;
       actionSeq++;
-      lastAction = '🔄 ${target.name} steps up!';
+      lastAction = '${target.name} steps up!';
       // Resume whatever the empty slot interrupted — the end of a turn, or
       // nothing at all when an ally fell during somebody else's.
       _advanceIfPending();
@@ -785,7 +785,7 @@ class CombatEngine extends ChangeNotifier {
     lastEvents.clear();
     lastAbility = null;
     actionSeq++;
-    lastAction = '🔄 ${target.name} steps up!';
+    lastAction = '${target.name} steps up!';
     _afterAction(target);
     return null;
   }
@@ -817,7 +817,7 @@ class CombatEngine extends ChangeNotifier {
       lastEvents.clear();
       lastAbility = null;
       actionSeq++;
-      lastAction = '🔄 ${target.name} steps up!';
+      lastAction = '${target.name} steps up!';
       _advanceIfPending();
       _checkOutcome();
       notifyListeners();
@@ -836,7 +836,7 @@ class CombatEngine extends ChangeNotifier {
     lastEvents.clear();
     lastAbility = null;
     actionSeq++;
-    lastAction = '🔄 ${target.name} steps up!';
+    lastAction = '${target.name} steps up!';
     _afterAction(target);
     return null;
   }
@@ -861,7 +861,7 @@ class CombatEngine extends ChangeNotifier {
     lastEvents.clear();
     lastAbility = null;
     actionSeq++;
-    lastAction = '🎒 ${actor.name} uses an item';
+    lastAction = '${actor.name} uses an item';
     _afterAction(actor);
     return null;
   }
@@ -888,7 +888,7 @@ class CombatEngine extends ChangeNotifier {
     lastEvents.clear();
     lastAbility = null;
     actionSeq++;
-    lastAction = '🪤 ${actor.name} tries a catch';
+    lastAction = '${actor.name} tries a catch';
     _afterAction(actor);
     return null;
   }
@@ -1031,9 +1031,7 @@ class CombatEngine extends ChangeNotifier {
           final who = targets.length == 1 && identical(targets.first, actor)
               ? ''
               : ' → ${targets.map((t) => t.name).join(', ')}';
-          parts.add(
-            '${ability.selfBuff!.emoji} ${ability.selfBuff!.label}$who',
-          );
+          parts.add('${ability.selfBuff!.label}$who');
         }
       case AbilityKind.heal:
         for (final t in targets) {
@@ -1111,7 +1109,7 @@ class CombatEngine extends ChangeNotifier {
     if (ability.cleanse) {
       final status = t.cureMainStatus();
       final debuffs = t.clearSecondaryDebuffs();
-      if (status || debuffs) parts.add('🧼 ${t.name} cleansed');
+      if (status || debuffs) parts.add('${t.name} cleansed');
     }
   }
 
@@ -1239,9 +1237,7 @@ class CombatEngine extends ChangeNotifier {
           turns: ability.inflictMainTurns,
           value: ability.inflictMainValue,
         );
-        parts.add(
-          '${t.name} ${ability.inflictMain!.emoji} ${ability.inflictMain!.label}',
-        );
+        parts.add('${t.name} ${ability.inflictMain!.label}');
         lastEvents.add(
           CombatEvent(target: t, actor: actor, status: ability.inflictMain),
         );
@@ -1253,9 +1249,7 @@ class CombatEngine extends ChangeNotifier {
           turns: ability.inflictDebuffTurns,
           value: ability.inflictDebuffValue,
         );
-        parts.add(
-          '${t.name} ${ability.inflictDebuff!.emoji} ${ability.inflictDebuff!.label}',
-        );
+        parts.add('${t.name} ${ability.inflictDebuff!.label}');
         // Rides alongside the damage event just added above, rather
         // than replacing it — the hit still flashes/shakes AND the
         // red-lines-falling cue plays over the same target (see
@@ -1851,10 +1845,10 @@ class CombatEngine extends ChangeNotifier {
     if (outcome != null) return;
     if (aliveEnemies.isEmpty) {
       outcome = CombatOutcome.victory;
-      lastAction = '$lastAction\n🏆 Victory!';
+      lastAction = '$lastAction\nVictory!';
     } else if (alivePlayers.isEmpty) {
       outcome = CombatOutcome.defeat;
-      lastAction = '$lastAction\n💀 Defeat…';
+      lastAction = '$lastAction\nDefeat…';
     }
   }
 }

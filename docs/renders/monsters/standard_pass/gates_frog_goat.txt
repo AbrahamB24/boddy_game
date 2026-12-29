@@ -1,0 +1,9 @@
+frog_anim.py s0 --seams: WORST 0.0 
+frog_anim.py s0 --ground: BELOW GROUND 0 [] 
+frog_anim.py s0 --attach: DETACHED 0 [] 
+frog_anim.py s0 --slide: SLIDE calm     worst planted-foot drift 0.106  legh_p@34 SLIDE idle     worst planted-foot drift 0.097  legh_p@33 SLIDE attack   worst planted-foot drift 0.214  legh_n@15 SLIDE hurt     worst planted-foot drift 0.228  legh_p@2 SLIDE MAX 0.228 
+frog_anim.py s1 --seams: WORST 0.0 
+frog_anim.py s1 --ground: BELOW GROUND 0 [] 
+frog_anim.py s1 --attach: 
+frog_anim.py s1 --slide: 
+frog_anim.py s2 --seams: WORST 0.0 

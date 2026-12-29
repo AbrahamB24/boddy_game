@@ -42,24 +42,19 @@ class ElementRail extends StatelessWidget {
         );
         final icon = side >= 34 ? 24.0 : 16.0;
         Widget button(CreatureElement e) => Tooltip(
-                message: e.label,
-                child: Pressable(
-                  onTap: () => onToggle(e),
-                  child: Container(
-                    width: side + 4,
-                    height: side,
-                    alignment: Alignment.center,
-                    // The kit's stepped plate: gold while this type is on.
-                    decoration: selected.contains(e)
-                        ? selectedTab()
-                        : menuButton(),
-                    child: GameIcon(
-                      pickerElementIconKey(e),
-                      size: icon,
-                    ),
-                  ),
-                ),
-              );
+          message: e.label,
+          child: Pressable(
+            onTap: () => onToggle(e),
+            child: Container(
+              width: side + 4,
+              height: side,
+              alignment: Alignment.center,
+              // The kit's stepped plate: gold while this type is on.
+              decoration: selected.contains(e) ? selectedTab() : menuButton(),
+              child: GameIcon(pickerElementIconKey(e), size: icon),
+            ),
+          ),
+        );
         // Flush with the left edge of the page — the same line as the title
         // and the incubator cards under it (user 2026-12-06).
         return Column(

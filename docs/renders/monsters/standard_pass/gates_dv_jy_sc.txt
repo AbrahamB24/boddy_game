@@ -1,0 +1,23 @@
+deer_anim.py s0 --seams: WORST 0.0 
+deer_anim.py s0 --ground: BELOW GROUND 0 [] 
+deer_anim.py s0 --clear: CLEARANCE 0 [] 
+deer_anim.py s1 --seams: WORST 0.0 
+deer_anim.py s1 --ground: BELOW GROUND 0 [] 
+deer_anim.py s1 --clear: CLEARANCE 0 [] 
+deer_anim.py s2 --seams: WORST 0.0 
+deer_anim.py s2 --ground: BELOW GROUND 0 [] 
+deer_anim.py s2 --clear: CLEARANCE 0 [] 
+jelly_anim.py s0 --seams: WORST 0.0 
+jelly_anim.py s0 --ground: BELOW GROUND 0 [] 
+jelly_anim.py s1 --seams: WORST 0.0 
+jelly_anim.py s1 --ground: BELOW GROUND 0 [] 
+jelly_anim.py s2 --seams: WORST 0.0 
+jelly_anim.py s2 --ground: BELOW GROUND 0 [] 
+shadowcat_anim.py s0 --seams: WORST 0.0 
+shadowcat_anim.py s0 --ground: BELOW GROUND 0 [] 
+shadowcat_anim.py s0 --clear: CLEARANCE 0 [] 
+shadowcat_anim.py s1 --seams: WORST 0.0 
+shadowcat_anim.py s1 --ground: BELOW GROUND 0 [] 
+shadowcat_anim.py s1 --clear: CLEARANCE 0 [] 
+shadowcat_anim.py s2 --seams: WORST 0.0 
+shadowcat_anim.py s2 --ground: BELOW GROUND 0 [] 

@@ -13,10 +13,11 @@ SpeciesDef _species(
   String id,
   CreatureRarity rarity, {
   double catchRate = 1.0,
+  CreatureElement element = CreatureElement.fire,
 }) => SpeciesDef(
   id: id,
   name: id,
-  element: CreatureElement.fire,
+  element: element,
   rarity: rarity,
   catchRate: catchRate,
   stats: const {},
@@ -105,6 +106,30 @@ void main() {
           speciesPoolIds: ['mouse'],
         );
       expect(catchableSpecies(0).map((s) => s.id), contains('stray'));
+    });
+  });
+
+  group('rollTutorialCatch', () {
+    test('always a common, never of the starter element', () {
+      kSpeciesDefs
+        ..clear()
+        ..addAll({
+          for (final r in CreatureRarity.values)
+            for (final e in CreatureElement.values)
+              '${r.name}_${e.name}': _species(
+                '${r.name}_${e.name}',
+                r,
+                element: e,
+              ),
+        });
+      for (final starter in kStarterElements) {
+        final rng = math.Random(1);
+        for (var i = 0; i < 300; i++) {
+          final s = rollTutorialCatch(rng, starterElement: starter)!;
+          expect(s.rarity, CreatureRarity.common);
+          expect(s.element, isNot(starter));
+        }
+      }
     });
   });
 

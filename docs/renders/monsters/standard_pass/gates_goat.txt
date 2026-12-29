@@ -1,0 +1,12 @@
+goat_anim.py s0 --seams: WORST 6.815 
+goat_anim.py s0 --ground: Traceback (most recent call last):     raise RuntimeError('groups without a rig part (would vanish): %s' % missing) RuntimeError: groups without a rig part (would vanish): ['eye_n'] 
+goat_anim.py s0 --attach: Traceback (most recent call last):     raise RuntimeError('groups without a rig part (would vanish): %s' % missing) RuntimeError: groups without a rig part (would vanish): ['eye_n'] 
+goat_anim.py s0 --slide: Traceback (most recent call last):     raise RuntimeError('groups without a rig part (would vanish): %s' % missing) RuntimeError: groups without a rig part (would vanish): ['eye_n'] 
+goat_anim.py s1 --seams: WORST 0.0 
+goat_anim.py s1 --ground: Traceback (most recent call last):     raise RuntimeError('groups without a rig part (would vanish): %s' % missing) RuntimeError: groups without a rig part (would vanish): ['eye_n'] 
+goat_anim.py s1 --attach: Traceback (most recent call last):     raise RuntimeError('groups without a rig part (would vanish): %s' % missing) RuntimeError: groups without a rig part (would vanish): ['eye_n'] 
+goat_anim.py s1 --slide: SLIDE calm     worst planted-foot drift 0.009  legf_p@32 SLIDE idle     worst planted-foot drift 0.023  legf_p@6 SLIDE attack   worst planted-foot drift 0.100  legf_p@16 SLIDE hurt     worst planted-foot drift 0.009  legh_n@3 SLIDE MAX 0.100 
+goat_anim.py s2 --seams: WORST 0.0 
+goat_anim.py s2 --ground: BELOW GROUND 0 [] 
+goat_anim.py s2 --attach: DETACHED 0 [] 
+goat_anim.py s2 --slide: SLIDE calm     worst planted-foot drift 0.010  legf_p@10 SLIDE idle     worst planted-foot drift 0.009  legf_p@32 SLIDE attack   worst planted-foot drift 0.055  legh_p@15 SLIDE hurt     worst planted-foot drift 0.006  legf_p@9 SLIDE MAX 0.055 

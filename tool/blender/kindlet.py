@@ -774,6 +774,15 @@ def mesh(m, V=None, col=None, mid=None, claws=None):
             verts += [(x + a - mid[0], y + b - mid[1], z + c) for a, b, c in quad]
             faces.append((n, n + 1, n + 2, n + 3))
             cols += [(*lin[x, y, z], 1.0)] * 4
+    # small blocks in voxel coordinates, for details finer than the body grid (teeth)
+    for lo, hi, colour in getattr(m, 'fine', ()):
+        c = np.array(colour)
+        tone = (*np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4), 1.0)
+        for _, quad in FACES:
+            n = len(verts)
+            verts += [tuple((hi[i] if q[i] else lo[i]) - (mid[i] if i < 2 else 0) for i in range(3)) for q in quad]
+            faces.append((n, n + 1, n + 2, n + 3))
+            cols += [tone] * 4
     # curved, rounded claws: rings along a path that leaves the toe and hooks down to the floor
     smooth_from = len(faces)
     rings, sides = 4, 6                      # few flat facets: between voxel and round

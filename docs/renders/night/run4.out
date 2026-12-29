@@ -1,0 +1,31 @@
+=== small_house start 13:06:06
+=== small_house ok 13:13:40
+=== large_house start 13:13:40
+=== large_house ok 13:30:16
+=== small_wood_camp start 13:30:16
+=== small_wood_camp ok 13:53:23
+=== small_quarry start 13:53:23
+=== small_quarry ok 14:16:24
+=== storehouse start 14:16:24
+=== storehouse ok 15:19:33
+=== fish_shop start 15:19:34
+=== fish_shop ok 15:47:36
+=== hatchery start 15:47:36
+=== hatchery ok 16:56:32
+=== breeding_hut start 16:56:32
+=== breeding_hut ok 17:55:21
+=== healing_hut start 17:55:21
+!!! healing_hut FAILED
+Traceback (most recent call last):
+  File "C:\Users\hirschi\Documents\GitHub\boddy_game\tool\blender\make_building.py", line 575, in <module>
+    main()
+    ~~~~^^
+=== builder_camp start 18:16:52
+=== builder_camp ok 19:36:26
+=== scout_post start 19:36:26
+=== scout_post ok 06:43:44
+=== trading_post start 06:43:44
+=== trading_post ok 06:43:58
+=== training_grounds start 06:43:58
+=== training_grounds ok 06:44:07
+=== gold_vault start 06:44:07

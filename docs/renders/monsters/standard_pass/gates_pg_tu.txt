@@ -1,0 +1,15 @@
+penguin_anim.py s0 --seams: WORST 0.0 
+penguin_anim.py s0 --ground: BELOW GROUND 0 [] 
+penguin_anim.py s1 --seams: WORST 0.0 
+penguin_anim.py s1 --ground: BELOW GROUND 0 [] 
+penguin_anim.py s2 --seams: WORST 0.0 
+penguin_anim.py s2 --ground: BELOW GROUND 0 [] 
+turtle_anim.py s0 --seams: WORST 0.0 
+turtle_anim.py s0 --ground: BELOW GROUND 0 [] 
+turtle_anim.py s0 --clearance: CLEARANCE VIOLATIONS 0 [] 
+turtle_anim.py s1 --seams: WORST 0.0 
+turtle_anim.py s1 --ground: BELOW GROUND 0 [] 
+turtle_anim.py s1 --clearance: CLEARANCE VIOLATIONS 0 [] 
+turtle_anim.py s2 --seams: WORST 0.0 
+turtle_anim.py s2 --ground: BELOW GROUND 0 [] 
+turtle_anim.py s2 --clearance: CLEARANCE VIOLATIONS 0 [] 

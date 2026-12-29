@@ -1,0 +1,15 @@
+ground calm      worst 0.000 
+ground idle      worst 0.000 
+ground attack    worst 0.000 
+ground hurt      worst 0.000 
+ground walk      worst 0.000 
+ground walk_in   worst 0.000 
+ground walk_out  worst 0.000 
+BELOW GROUND 0 []
+SLIDE calm     worst planted-foot drift 0.000 units     | all feet off the floor max 0.000 @-1
+SLIDE idle     worst planted-foot drift 0.000 units  hleg_p@27   | all feet off the floor max 0.010 @12
+SLIDE attack   worst planted-foot drift 0.000 units  fleg_p@14   | all feet off the floor max 0.000 @17
+SLIDE hurt     worst planted-foot drift 0.000 units  hleg_p@6   | all feet off the floor max 0.000 @8
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

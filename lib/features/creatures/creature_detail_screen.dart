@@ -466,7 +466,10 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
     // A FRACTION of the width, clamped (responsiveness pass 2026-09-18) — a
     // landscape phone's long axis runs from ~667 px to this app's 932 px cap.
     // A narrow phone (568 px) gives the panels the room (UI pass 2026-12-24).
-    final artW = (w * 0.27).clamp(w < UiBreak.compactWidth ? 140.0 : 190.0, 260.0);
+    final artW = (w * 0.27).clamp(
+      w < UiBreak.compactWidth ? 140.0 : 190.0,
+      260.0,
+    );
     const railW = 70.0;
     const gap = 8.0;
     final contentLeft = artW + railW + gap * 2;

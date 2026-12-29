@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../../core/theme/ui_kit.dart' show UiPalette, goldButton, goldButtonInk;
+import '../../../core/theme/ui_kit.dart'
+    show UiPalette, goldButton, goldButtonInk;
 import '../../../core/theme/ui_theme.dart';
 import '../../../core/theme/voxel_icons.dart' show GameIcon;
 import '../../../core/theme/voxel_kit.dart' show vr;

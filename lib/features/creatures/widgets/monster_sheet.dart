@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../models/species_def.dart' show kPlaceholderArtSpecies;
 import 'aura_overlay.dart';
 import 'fire_overlay.dart';
 import 'ice_overlay.dart';
@@ -112,44 +113,10 @@ class MonsterSheetSet {
 /// Which creatures have baked, animated 3D sprites. Everything else keeps its
 /// flat network PNG, so a species can move over one at a time.
 abstract final class MonsterSheets {
-  static const String _t = 'assets/images/monsters/tidelord';
-
   // Every 560 x 448 battle sheet decodes at HALF size (user 2026-11-09: slow on
   // phones). A full 16-frame sheet is 4480 x 896 = 16 MB of texture; at 0.5 it
   // is 4 MB, decodes ~4x faster, and is still sharp at the ~200 px it is shown.
   static const double _battleDecode = 0.5;
-
-  static const MonsterSheetSet _tidelordFront = MonsterSheetSet(
-    frameW: 560,
-    frameH: 448,
-    decodeScale: _battleDecode,
-    anims: {'idle': SheetAnim('$_t/front_idle.webp', 16, 12)},
-  );
-  static const MonsterSheetSet _tidelordBack = MonsterSheetSet(
-    frameW: 560,
-    frameH: 448,
-    decodeScale: _battleDecode,
-    anims: {'idle': SheetAnim('$_t/back_idle.webp', 16, 12)},
-  );
-
-  /// Evolutions: Oceanking (stage 1) and Abyssal Titan (stage 2). Same sheet
-  /// layout as the pup, own folders.
-  static MonsterSheetSet _evo(int stage, bool back, double scale) {
-    final d = 'assets/images/monsters/tidelord_s$stage';
-    final v = back ? 'back' : 'front';
-    return MonsterSheetSet(
-      frameW: 560,
-      frameH: 448,
-      decodeScale: _battleDecode,
-      scale: scale,
-      anims: {'idle': SheetAnim('$d/${v}_idle.webp', 16, 12)},
-    );
-  }
-
-  static final MonsterSheetSet _oceankingFront = _evo(1, false, 1.2);
-  static final MonsterSheetSet _oceankingBack = _evo(1, true, 1.2);
-  static final MonsterSheetSet _titanFront = _evo(2, false, 1.4);
-  static final MonsterSheetSet _titanBack = _evo(2, true, 1.4);
 
   /// A line baked to the fire tiger standard by tool/blender/std_bake_queue.sh
   /// (shipped with tool/blender/std_ship.sh): calm (always-on soft loop) +
@@ -211,40 +178,40 @@ abstract final class MonsterSheets {
     };
   }
 
+  // A phone has less texture memory than a browser tab.
+  static const double _arenaDecode = kIsWeb ? 0.75 : 0.625;
+
   static final Map<String, MonsterSheetSet> _isoCache = {};
   static const List<double> _isoScale = [1.0, 1.2, 1.4];
 
-  /// Battle art for the ISOMETRIC arena (user 2026-11-08, forest arena): the
-  /// same camera as the settlement map, so a monster stands on the arena's
-  /// ground like a tree does. [mine] stands at the lower left facing up-right
-  /// (the map's 'ne' heading), the enemy at the upper right facing down-left
-  /// ('sw').
+  /// Battle art for the ISOMETRIC arena (user 2026-11-08). [mine] stands at
+  /// the lower left facing up-right, seen from behind; the enemy at the upper
+  /// right faces down-left.
   ///
-  /// Built from the MAP sheets, which only have idle and walk: the attack plays
-  /// the walk cycle while the battle screen lunges the monster across the
-  /// ground, and a hit is the idle with the screen's own shake and flash. Real
-  /// attack and hurt bakes in these headings would replace the two aliases here
-  /// and nothing else. Null when the creature has no baked art.
+  /// SHARP (user 2026-12-28: "beim Kampf wirken die Monster verwaschen"): the
+  /// battle bakes, not the map walkers. Both look from the same camera, but in
+  /// a map sheet the creature is only ~170 px of a 544 px cell (85 px decoded)
+  /// and was blown up to several times that; a battle cell holds it about
+  /// twice as large, and is decoded larger too ([_arenaDecode]).
+  ///
+  /// The special idle of the two-tier lines is left out: its sheet would be
+  /// another ~20 MB of texture per fighter. Lines without attack/hurt bakes
+  /// (in this view) play their idle there. Null when there is no baked art.
   static MonsterSheetSet? battleIso(
     String? speciesId,
     int stage, {
     required bool mine,
   }) {
     if (stage < 0 || stage > 2) return null;
-    final base = map(speciesId, stage, mine ? 'ne' : 'sw');
+    final base = battle(speciesId, stage, back: mine);
     if (base == null) return null;
     return _isoCache.putIfAbsent('$speciesId/$stage/$mine', () {
-      final walk = base.anims['walk']!;
-      final idle = base.anims['idle']!;
+      final idle = base.anims['calm'] ?? base.anims['idle']!;
       return MonsterSheetSet(
         frameW: base.frameW,
         frameH: base.frameH,
-        // Same 0.5 as the map walkers: the arena draws the very same files, so
-        // map and battle share ONE decoded texture per sheet, not two.
-        decodeScale: 0.5,
+        decodeScale: _arenaDecode,
         scale: _isoScale[stage],
-        footX: mine ? 0.55 : 0.50,
-        footY: 0.75,
         lampAsset: base.lampAsset,
         lampView: base.lampView,
         lampStyle: base.lampStyle,
@@ -254,7 +221,14 @@ abstract final class MonsterSheets {
         fireAsset: base.fireAsset,
         fireView: base.fireView,
         fireStyle: base.fireStyle,
-        anims: {'idle': idle, 'walk': walk, 'attack': walk, 'hurt': idle},
+        iceAsset: base.iceAsset,
+        iceView: base.iceView,
+        iceStyle: base.iceStyle,
+        anims: {
+          'idle': idle,
+          'attack': base.anims['attack'] ?? idle,
+          'hurt': base.anims['hurt'] ?? idle,
+        },
       );
     });
   }
@@ -361,15 +335,184 @@ abstract final class MonsterSheets {
     for (var s = 0; s < 3; s++) _kdWalkSets(s),
   ];
 
-  // ── Phoenix line (tool/blender/phoenix_anim.py, phoenix_anim12.py) ──
-  // Cinderchick, Flamewing, Solarphoenix, wired to the species id 'blazeling'
-  // (supabase/rename_blazeling_to_phoenix.sql renames it). One idle per stage:
-  // peck, ruffle, rear up and roar. Battle front also has attack and hurt, the
-  // back view only idle. Folders: assets/images/monsters/phoenix_s<stage>/.
+  // ── Octopus line (tool/blender/octopus.py + octopus_anim.py) ──
+  // The uncommon shadow monster, a voxel octopus: Inklet, Umbrapus,
+  // Noctkraken. Wired to the species id 'umbros' (supabase/octopus_shadow.sql
+  // sets the names). No live overlay. Calm loop + a special idle now and then,
+  // attack, hurt, and 'flee' (side view, facing left) for the catch screen;
+  // map: calm + walk. Folders: assets/images/monsters/octopus_s<stage>/.
+  static const String _octopusId = 'umbros';
+  static const List<double> _ocScale = [1.0, 1.1, 1.2];
+
+  static MonsterSheetSet _ocView(int stage, bool back) {
+    final d = 'assets/images/monsters/octopus_s$stage';
+    final v = back ? 'back' : 'front';
+    return MonsterSheetSet(
+      frameW: 560,
+      frameH: 448,
+      decodeScale: _battleDecode,
+      scale: _ocScale[stage],
+      anims: {
+        'calm': SheetAnim('$d/${v}_calm.webp', 40, 12),
+        'idle': SheetAnim('$d/${v}_idle.webp', 40, 12, loop: false),
+        'attack': SheetAnim('$d/${v}_attack.webp', 26, 16, loop: false),
+        'hurt': SheetAnim('$d/${v}_hurt.webp', 10, 14, loop: false),
+        if (!back) 'flee': SheetAnim('$d/side_flee.webp', 8, 14),
+      },
+    );
+  }
+
+  static final List<MonsterSheetSet> _ocFront = [
+    for (var s = 0; s < 3; s++) _ocView(s, false),
+  ];
+  static final List<MonsterSheetSet> _ocBack = [
+    for (var s = 0; s < 3; s++) _ocView(s, true),
+  ];
+
+  static Map<String, MonsterSheetSet> _ocWalkSets(int stage) {
+    final d = 'assets/images/monsters/octopus_s$stage';
+    return {
+      for (final h in const ['se', 'ne', 'nw', 'sw'])
+        h: MonsterSheetSet(
+          frameW: 544,
+          frameH: 435,
+          decodeScale: 0.5,
+          scale: _ocScale[stage],
+          anims: {
+            'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
+            'idle': SheetAnim('$d/${h}_calm.webp', 40, 12),
+          },
+        ),
+    };
+  }
+
+  static final List<Map<String, MonsterSheetSet>> _ocMap = [
+    for (var s = 0; s < 3; s++) _ocWalkSets(s),
+  ];
+
+  // ── Axolotl line (tool/blender/axolotl.py + axolotl_anim.py) ──
+  // The water starter, a voxel axolotl: Bubbli, Ripplotl, Abyssotl. Wired to
+  // the species id 'tidelord' (supabase/axolotl_water_starter.sql sets the
+  // names). Calm loop + a special idle now and then, attack, hurt, and 'flee'
+  // (side view, facing left) for the catch screen; map: calm + walk.
+  // Folders: assets/images/monsters/axolotl_s<stage>/.
+  static const String _axolotlId = 'tidelord';
+  static const List<double> _axScale = [1.0, 1.1, 1.2];
+
+  static MonsterSheetSet _axView(int stage, bool back) {
+    final d = 'assets/images/monsters/axolotl_s$stage';
+    final v = back ? 'back' : 'front';
+    return MonsterSheetSet(
+      frameW: 560,
+      frameH: 448,
+      decodeScale: _battleDecode,
+      scale: _axScale[stage],
+      anims: {
+        'calm': SheetAnim('$d/${v}_calm.webp', 40, 12),
+        'idle': SheetAnim('$d/${v}_idle.webp', 40, 12, loop: false),
+        'attack': SheetAnim('$d/${v}_attack.webp', 26, 16, loop: false),
+        'hurt': SheetAnim('$d/${v}_hurt.webp', 10, 14, loop: false),
+        if (!back) 'flee': SheetAnim('$d/side_flee.webp', 8, 14),
+      },
+    );
+  }
+
+  static final List<MonsterSheetSet> _axFront = [
+    for (var s = 0; s < 3; s++) _axView(s, false),
+  ];
+  static final List<MonsterSheetSet> _axBack = [
+    for (var s = 0; s < 3; s++) _axView(s, true),
+  ];
+
+  static Map<String, MonsterSheetSet> _axWalkSets(int stage) {
+    final d = 'assets/images/monsters/axolotl_s$stage';
+    return {
+      for (final h in const ['se', 'ne', 'nw', 'sw'])
+        h: MonsterSheetSet(
+          frameW: 544,
+          frameH: 435,
+          decodeScale: 0.5,
+          scale: _axScale[stage],
+          anims: {
+            'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
+            'idle': SheetAnim('$d/${h}_calm.webp', 40, 12),
+          },
+        ),
+    };
+  }
+
+  static final List<Map<String, MonsterSheetSet>> _axMap = [
+    for (var s = 0; s < 3; s++) _axWalkSets(s),
+  ];
+
+  // ── Hedgehog line (tool/blender/hedgehog.py + hedgehog_anim.py) ──
+  // The plant starter, a voxel leaf hedgehog: Thornling, Bramblepaw,
+  // Grovelord. Wired to the species id 'vineguard'
+  // (supabase/hedgehog_plant_starter.sql sets the names). The leaves are part
+  // of the body: no live overlay. Calm loop + a special idle now and then,
+  // attack, hurt, and 'flee' (side view, facing left) for the catch screen;
+  // map: calm + walk. Folders: assets/images/monsters/hedgehog_s<stage>/.
+  static const String _hedgehogId = 'vineguard';
+  static const List<double> _hhScale = [1.0, 1.1, 1.2];
+
+  static MonsterSheetSet _hhView(int stage, bool back) {
+    final d = 'assets/images/monsters/hedgehog_s$stage';
+    final v = back ? 'back' : 'front';
+    return MonsterSheetSet(
+      frameW: 560,
+      frameH: 448,
+      decodeScale: _battleDecode,
+      scale: _hhScale[stage],
+      anims: {
+        'calm': SheetAnim('$d/${v}_calm.webp', 40, 12),
+        'idle': SheetAnim('$d/${v}_idle.webp', 40, 12, loop: false),
+        'attack': SheetAnim('$d/${v}_attack.webp', 26, 16, loop: false),
+        'hurt': SheetAnim('$d/${v}_hurt.webp', 10, 14, loop: false),
+        if (!back) 'flee': SheetAnim('$d/side_flee.webp', 8, 14),
+      },
+    );
+  }
+
+  static final List<MonsterSheetSet> _hhFront = [
+    for (var s = 0; s < 3; s++) _hhView(s, false),
+  ];
+  static final List<MonsterSheetSet> _hhBack = [
+    for (var s = 0; s < 3; s++) _hhView(s, true),
+  ];
+
+  static Map<String, MonsterSheetSet> _hhWalkSets(int stage) {
+    final d = 'assets/images/monsters/hedgehog_s$stage';
+    return {
+      for (final h in const ['se', 'ne', 'nw', 'sw'])
+        h: MonsterSheetSet(
+          frameW: 544,
+          frameH: 435,
+          decodeScale: 0.5,
+          scale: _hhScale[stage],
+          anims: {
+            'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
+            'idle': SheetAnim('$d/${h}_calm.webp', 40, 12),
+          },
+        ),
+    };
+  }
+
+  static final List<Map<String, MonsterSheetSet>> _hhMap = [
+    for (var s = 0; s < 3; s++) _hhWalkSets(s),
+  ];
+
+  // ── Phoenix line (tool/blender/phoenix_fire.py + phoenix_fire_anim.py) ──
+  // The uncommon fire bird, voxel: Cinderchick, Flamewing, Solarphoenix, wired
+  // to the species id 'blazeling' (supabase/rename_blazeling_to_phoenix.sql
+  // sets the names). Wings rest folded and open in the clips. No live overlay.
+  // Idles: first flight attempt, preening and stretching, rising with a call.
+  // Calm loop, attack, hurt, 'flee' (side view, facing left); map: calm + walk.
+  // The camera holds the spread wings, so the resting bird sits smaller in its
+  // frame: the battle scale makes up for it.
+  // Folders: assets/images/monsters/phoenix_s<stage>/.
   static const String _phoenixId = 'blazeling';
-  static const List<int> _pxIdleFrames = [28, 30, 30];
-  static const List<double> _pxBattleScale = [1.0, 1.2, 1.4];
-  static const List<double> _pxMapScale = [1.0, 1.15, 1.3];
+  static const List<double> _pxBattleScale = [1.0, 1.3, 1.4];
+  static const List<double> _pxMapScale = [1.0, 1.1, 1.2];
 
   static MonsterSheetSet _pxView(int stage, bool back) {
     final d = 'assets/images/monsters/phoenix_s$stage';
@@ -380,11 +523,11 @@ abstract final class MonsterSheets {
       decodeScale: _battleDecode,
       scale: _pxBattleScale[stage],
       anims: {
-        'idle': SheetAnim('$d/${v}_idle.webp', _pxIdleFrames[stage], 12),
-        if (!back) ...{
-          'attack': SheetAnim('$d/front_attack.webp', 16, 16, loop: false),
-          'hurt': SheetAnim('$d/front_hurt.webp', 10, 14, loop: false),
-        },
+        'calm': SheetAnim('$d/${v}_calm.webp', 40, 12),
+        'idle': SheetAnim('$d/${v}_idle.webp', 40, 10, loop: false),
+        'attack': SheetAnim('$d/${v}_attack.webp', 26, 16, loop: false),
+        'hurt': SheetAnim('$d/${v}_hurt.webp', 10, 14, loop: false),
+        if (!back) 'flee': SheetAnim('$d/side_flee.webp', 8, 14),
       },
     );
   }
@@ -401,13 +544,13 @@ abstract final class MonsterSheets {
     return {
       for (final h in const ['se', 'ne', 'nw', 'sw'])
         h: MonsterSheetSet(
-          frameW: stage == 0 ? 543 : 544,
-          frameH: stage == 0 ? 434 : 435,
+          frameW: 544,
+          frameH: 435,
           decodeScale: 0.5,
           scale: _pxMapScale[stage],
           anims: {
             'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
-            'idle': SheetAnim('$d/${h}_idle.webp', _pxIdleFrames[stage], 12),
+            'idle': SheetAnim('$d/${h}_calm.webp', 40, 12),
           },
         ),
     };
@@ -1125,11 +1268,42 @@ abstract final class MonsterSheets {
     for (var s = 0; s < 3; s++) _lnWalkSets(s),
   ];
 
+  // ── Placeholder ([kPlaceholderArtSpecies]) ──
+  // One still picture answers every animation of every view.
+  static const String placeholderAsset =
+      'assets/images/monsters/placeholder/placeholder.webp';
+
+  static MonsterSheetSet _placeholder(int stage, {double? decode}) =>
+      MonsterSheetSet(
+        frameW: 560,
+        frameH: 448,
+        cols: 1,
+        decodeScale: decode ?? _battleDecode,
+        scale: const [1.0, 1.1, 1.2][stage],
+        anims: const {
+          'calm': SheetAnim(placeholderAsset, 1, 1),
+          'idle': SheetAnim(placeholderAsset, 1, 1, loop: false),
+          'attack': SheetAnim(placeholderAsset, 1, 1, loop: false),
+          'hurt': SheetAnim(placeholderAsset, 1, 1, loop: false),
+          'walk': SheetAnim(placeholderAsset, 1, 1),
+        },
+      );
+
+  static final List<MonsterSheetSet> _phBattle = [
+    for (var s = 0; s < 3; s++) _placeholder(s),
+  ];
+  static final List<MonsterSheetSet> _phMap = [
+    for (var s = 0; s < 3; s++) _placeholder(s, decode: 0.5),
+  ];
+
   /// Species that have baked, animated art (battle, lists, map).
   static bool hasBaked(String? speciesId) =>
-      speciesId == 'tidelord' ||
+      kPlaceholderArtSpecies.contains(speciesId) ||
+      speciesId == _axolotlId ||
       speciesId == 'glimmergnaw' ||
       speciesId == _kindletId ||
+      speciesId == _octopusId ||
+      speciesId == _hedgehogId ||
       speciesId == _phoenixId ||
       speciesId == _dragonId ||
       speciesId == _duckId ||
@@ -1150,30 +1324,6 @@ abstract final class MonsterSheets {
   /// All three stages share one frame size; the evolutions fill it like the
   /// pup does, and [MonsterSheetSet.scale] draws them bigger on the map (a
   /// little less than in battle, so the roads do not look crowded).
-  static Map<String, MonsterSheetSet> _walkSets(int stage, double scale) {
-    final d = stage == 0 ? _t : '${_t}_s$stage';
-    return {
-      for (final h in const ['se', 'ne', 'nw', 'sw'])
-        h: MonsterSheetSet(
-          // The evolutions' frame rounds one pixel smaller (see monster_walk.py).
-          frameW: stage == 0 ? 544 : 543,
-          frameH: stage == 0 ? 435 : 434,
-          decodeScale: 0.5,
-          scale: scale,
-          anims: {
-            'walk': SheetAnim('$d/${h}_walk.webp', 8, 10),
-            'idle': SheetAnim('$d/${h}_idle.webp', 8, 8),
-          },
-        ),
-    };
-  }
-
-  static final List<Map<String, MonsterSheetSet>> _tidelordMap = [
-    _walkSets(0, 1.0),
-    _walkSets(1, 1.15),
-    _walkSets(2, 1.3),
-  ];
-
   /// Battle art for a creature, or null when it has none (-> flat sprite).
   /// [back] is the player's own monster seen from behind.
   static MonsterSheetSet? battle(
@@ -1181,19 +1331,23 @@ abstract final class MonsterSheets {
     int stage, {
     required bool back,
   }) {
-    if (speciesId == 'tidelord') {
-      return switch (stage) {
-        0 => back ? _tidelordBack : _tidelordFront,
-        1 => back ? _oceankingBack : _oceankingFront,
-        2 => back ? _titanBack : _titanFront,
-        _ => null,
-      };
+    if (kPlaceholderArtSpecies.contains(speciesId)) {
+      return stage >= 0 && stage < 3 ? _phBattle[stage] : null;
+    }
+    if (speciesId == _axolotlId && stage >= 0 && stage < 3) {
+      return (back ? _axBack : _axFront)[stage];
     }
     if (speciesId == 'glimmergnaw' && stage >= 0 && stage < 3) {
       return (back ? _ggBack : _ggFront)[stage];
     }
     if (speciesId == _kindletId && stage >= 0 && stage < 3) {
       return (back ? _kdBack : _kdFront)[stage];
+    }
+    if (speciesId == _octopusId && stage >= 0 && stage < 3) {
+      return (back ? _ocBack : _ocFront)[stage];
+    }
+    if (speciesId == _hedgehogId && stage >= 0 && stage < 3) {
+      return (back ? _hhBack : _hhFront)[stage];
     }
     if (speciesId == _phoenixId && stage >= 0 && stage < 3) {
       return (back ? _pxBack : _pxFront)[stage];
@@ -1243,25 +1397,24 @@ abstract final class MonsterSheets {
   /// the URL is not one of ours. [back] is the back-view sprite.
   static ({MonsterSheetSet set, bool back})? forUrl(String? url) {
     if (url == null) return null;
-    if (url.contains('creature-images/tidelord_0_back.png')) {
-      return (set: _tidelordBack, back: true);
-    }
-    if (url.contains('creature-images/tidelord_0.png')) {
-      return (set: _tidelordFront, back: false);
-    }
-    if (url.contains('creature-images/tidelord_1_back.png')) {
-      return (set: _oceankingBack, back: true);
-    }
-    if (url.contains('creature-images/tidelord_1.png')) {
-      return (set: _oceankingFront, back: false);
-    }
-    if (url.contains('creature-images/tidelord_2_back.png')) {
-      return (set: _titanBack, back: true);
-    }
-    if (url.contains('creature-images/tidelord_2.png')) {
-      return (set: _titanFront, back: false);
+    for (final id in kPlaceholderArtSpecies) {
+      if (!url.contains('creature-images/${id}_')) continue;
+      for (var s = 0; s < 3; s++) {
+        if (url.contains('creature-images/${id}_${s}_back.png')) {
+          return (set: _phBattle[s], back: true);
+        }
+        if (url.contains('creature-images/${id}_$s.png')) {
+          return (set: _phBattle[s], back: false);
+        }
+      }
     }
     for (var s = 0; s < 3; s++) {
+      if (url.contains('creature-images/${_axolotlId}_${s}_back.png')) {
+        return (set: _axBack[s], back: true);
+      }
+      if (url.contains('creature-images/${_axolotlId}_$s.png')) {
+        return (set: _axFront[s], back: false);
+      }
       if (url.contains('creature-images/glimmergnaw_${s}_back.png')) {
         return (set: _ggBack[s], back: true);
       }
@@ -1273,6 +1426,18 @@ abstract final class MonsterSheets {
       }
       if (url.contains('creature-images/${_kindletId}_$s.png')) {
         return (set: _kdFront[s], back: false);
+      }
+      if (url.contains('creature-images/${_octopusId}_${s}_back.png')) {
+        return (set: _ocBack[s], back: true);
+      }
+      if (url.contains('creature-images/${_octopusId}_$s.png')) {
+        return (set: _ocFront[s], back: false);
+      }
+      if (url.contains('creature-images/${_hedgehogId}_${s}_back.png')) {
+        return (set: _hhBack[s], back: true);
+      }
+      if (url.contains('creature-images/${_hedgehogId}_$s.png')) {
+        return (set: _hhFront[s], back: false);
       }
       if (url.contains('creature-images/${_phoenixId}_${s}_back.png')) {
         return (set: _pxBack[s], back: true);
@@ -1359,14 +1524,25 @@ abstract final class MonsterSheets {
   /// Map-walking art for a creature heading [heading] ('se', 'ne', 'nw',
   /// 'sw'), or null — what the road walkers ask for.
   static MonsterSheetSet? map(String? speciesId, int stage, String heading) {
-    if (speciesId == 'tidelord' && stage >= 0 && stage < _tidelordMap.length) {
-      return _tidelordMap[stage][heading];
+    if (kPlaceholderArtSpecies.contains(speciesId)) {
+      return stage >= 0 && stage < 3 && const ['se', 'ne', 'nw', 'sw'].contains(heading)
+          ? _phMap[stage]
+          : null;
+    }
+    if (speciesId == _axolotlId && stage >= 0 && stage < _axMap.length) {
+      return _axMap[stage][heading];
     }
     if (speciesId == 'glimmergnaw' && stage >= 0 && stage < _ggMap.length) {
       return _ggMap[stage][heading];
     }
     if (speciesId == _kindletId && stage >= 0 && stage < _kdMap.length) {
       return _kdMap[stage][heading];
+    }
+    if (speciesId == _octopusId && stage >= 0 && stage < _ocMap.length) {
+      return _ocMap[stage][heading];
+    }
+    if (speciesId == _hedgehogId && stage >= 0 && stage < _hhMap.length) {
+      return _hhMap[stage][heading];
     }
     if (speciesId == _phoenixId && stage >= 0 && stage < _pxMap.length) {
       return _pxMap[stage][heading];
@@ -1428,7 +1604,9 @@ Future<Rect> _opaqueBounds(ui.Image img, MonsterSheetSet set) async {
   for (var y = 0; y < ch; y++) {
     final row = y * img.width * 4;
     for (var x = 0; x < cw; x++) {
-      if (data.getUint8(row + x * 4 + 3) > 24) {
+      // Near-opaque only: the baked ground shadow is translucent, and counted
+      // as part of the creature it pushed it off centre and shrank it.
+      if (data.getUint8(row + x * 4 + 3) > 215) {
         if (x < x0) x0 = x;
         if (x > x1) x1 = x;
         if (y < y0) y0 = y;
@@ -1546,6 +1724,13 @@ void _trimSheets() {
 Iterable<String> _sheetKeysOf(String speciesId, int stage) sync* {
   for (final back in const [false, true]) {
     final set = MonsterSheets.battle(speciesId, stage, back: back);
+    if (set == null) continue;
+    for (final a in set.anims.values) {
+      yield _sheetKey(a.asset, _decodeWidthOf(set));
+    }
+  }
+  for (final mine in const [true, false]) {
+    final set = MonsterSheets.battleIso(speciesId, stage, mine: mine);
     if (set == null) continue;
     for (final a in set.anims.values) {
       yield _sheetKey(a.asset, _decodeWidthOf(set));
@@ -1706,22 +1891,20 @@ Future<void> precacheMonsterSheets(
   }
   // Only what was loaded stays pinned.
   pinMonsterSheets(budget == null ? creatures : loaded);
-  // Walkers and arena sheets are the bulk (~15 MB per species/stage): they
+  // Walker sheets are the bulk: they
   // load in the BACKGROUND, one after the other, and are not waited for -
-  // and stop when the budget is spent. The battle screen waits for its own
-  // combatants' sheets anyway.
+  // and stop when the budget is spent. The arena's sheets are too big to load
+  // for the whole collection: the battle screen loads its combatants'.
   () async {
     for (final c in loaded) {
       if (budget != null && sheetCacheBytes >= budget) break;
       await precacheMonsterWalkSheets(c.speciesId, c.stage);
-      await precacheBattleSheets(c.speciesId, c.stage);
     }
   }();
 }
 
-/// The isometric arena's sheets (idle + walk, both sides) for one creature -
-/// what a fight draws. Shares its textures with the map walkers. The battle
-/// screen calls this for every combatant before the fighters walk on. Never
+/// The isometric arena's sheets for one creature - what a fight draws. The
+/// battle screen calls this for every combatant before the fighters walk on. Never
 /// throws.
 Future<void> precacheBattleSheets(String? speciesId, int stage, {bool? mine}) =>
     Future.wait([
@@ -1729,7 +1912,7 @@ Future<void> precacheBattleSheets(String? speciesId, int stage, {bool? mine}) =>
       // so the battle asks for just that heading: half the decodes.
       for (final m in mine == null ? const [true, false] : [mine])
         if (MonsterSheets.battleIso(speciesId, stage, mine: m) case final set?)
-          for (final anim in {set.anims['idle']!, set.anims['walk']!})
+          for (final anim in set.anims.values.toSet())
             _loadSheet(
               anim.asset,
               width: _decodeWidthOf(set),

@@ -1,0 +1,142 @@
+05:51.422  cycles           | WARNING CUEW initialization failed: Error opening the library
+08:28.610  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_00.png'
+frame front calm 0
+11:00.079  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_01.png'
+frame front calm 1
+13:14.610  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_02.png'
+frame front calm 2
+15:50.204  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_03.png'
+frame front calm 3
+18:21.454  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_04.png'
+frame front calm 4
+20:57.032  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_05.png'
+frame front calm 5
+24:06.391  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_06.png'
+frame front calm 6
+26:25.875  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_07.png'
+frame front calm 7
+28:44.407  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_08.png'
+frame front calm 8
+30:34.875  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_09.png'
+frame front calm 9
+32:19.094  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_10.png'
+frame front calm 10
+34:12.125  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_11.png'
+frame front calm 11
+36:05.500  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_12.png'
+frame front calm 12
+38:34.750  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_13.png'
+frame front calm 13
+41:05.594  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_14.png'
+frame front calm 14
+43:49.422  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_15.png'
+frame front calm 15
+46:19.829  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_16.png'
+frame front calm 16
+48:50.313  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_17.png'
+frame front calm 17
+50:48.532  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_18.png'
+frame front calm 18
+53:14.844  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_19.png'
+frame front calm 19
+55:49.172  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_20.png'
+frame front calm 20
+58:05.063  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_21.png'
+frame front calm 21
+01:00:06.016  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_22.png'
+frame front calm 22
+01:01:57.500  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_23.png'
+frame front calm 23
+01:03:51.594  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_24.png'
+frame front calm 24
+01:05:51.157  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_25.png'
+frame front calm 25
+01:07:27.985  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_26.png'
+frame front calm 26
+01:08:58.454  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_27.png'
+frame front calm 27
+01:11:15.547  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_28.png'
+frame front calm 28
+01:13:17.954  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_29.png'
+frame front calm 29
+01:15:11.735  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_30.png'
+frame front calm 30
+01:17:36.141  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_31.png'
+frame front calm 31
+01:19:42.891  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_32.png'
+frame front calm 32
+01:21:35.672  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_33.png'
+frame front calm 33
+01:23:40.688  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_34.png'
+frame front calm 34
+01:25:31.094  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_35.png'
+frame front calm 35
+01:27:04.641  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_36.png'
+frame front calm 36
+01:28:41.969  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_37.png'
+frame front calm 37
+01:30:04.297  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_38.png'
+frame front calm 38
+01:31:24.532  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_calm_39.png'
+frame front calm 39
+WARNING front_calm: art touches the cell edge (cut off): [(0, 'R'), (1, 'R'), (2, 'R'), (3, 'R'), (4, 'R'), (5, 'R'), (6, 'R'), (7, 'R'), (8, 'LR'), (9, 'R'), (10, 'R'), (11, 'R'), (12, 'R'), (13, 'R'), (14, 'R'), (15, 'R'), (16, 'R'), (17, 'R'), (18, 'R'), (19, 'R'), (20, 'R'), (21, 'R'), (22, 'R'), (23, 'R'), (24, 'R'), (25, 'R'), (26, 'R'), (27, 'R'), (28, 'R'), (29, 'R'), (30, 'R'), (31, 'R'), (32, 'R'), (33, 'R'), (34, 'R'), (35, 'R'), (36, 'R'), (37, 'R'), (38, 'R'), (39, 'R')]
+01:34:36.844  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_00.png'
+frame front idle 0
+01:36:17.797  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_01.png'
+frame front idle 1
+01:37:54.313  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_02.png'
+frame front idle 2
+01:39:51.579  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_03.png'
+frame front idle 3
+01:41:55.157  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_04.png'
+frame front idle 4
+01:44:01.141  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_05.png'
+frame front idle 5
+01:45:50.110  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_06.png'
+frame front idle 6
+01:47:52.875  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_07.png'
+frame front idle 7
+01:49:56.547  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_08.png'
+frame front idle 8
+01:52:07.594  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_09.png'
+frame front idle 9
+01:54:21.204  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_10.png'
+frame front idle 10
+01:56:10.954  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_11.png'
+frame front idle 11
+01:58:34.141  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_12.png'
+frame front idle 12
+02:00:44.000  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_13.png'
+frame front idle 13
+02:02:52.141  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_14.png'
+frame front idle 14
+02:05:01.735  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_15.png'
+frame front idle 15
+02:07:11.079  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_16.png'
+frame front idle 16
+02:09:24.719  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_17.png'
+frame front idle 17
+02:11:12.563  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_18.png'
+frame front idle 18
+02:12:53.657  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_19.png'
+frame front idle 19
+02:14:30.891  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_20.png'
+frame front idle 20
+02:16:28.204  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_21.png'
+frame front idle 21
+02:18:29.922  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_22.png'
+frame front idle 22
+02:20:41.938  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_23.png'
+frame front idle 23
+02:23:33.266  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_24.png'
+frame front idle 24
+02:26:09.813  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_25.png'
+frame front idle 25
+02:28:43.204  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_26.png'
+frame front idle 26
+02:31:00.907  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_27.png'
+frame front idle 27
+02:32:57.766  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_28.png'
+frame front idle 28
+02:35:23.157  render           | Saved: 'C:\Users\hirschi\Documents\GitHub\boddy_game\docs\renders\monsters\gorilla_std\s0\_frames\front_idle_29.png'
+frame front idle 29

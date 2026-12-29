@@ -390,11 +390,16 @@ class FireSim {
       c,
       r * 1.6,
       Paint()
-        ..shader = ui.Gradient.radial(c, r * 1.6, [
-          hc.withValues(alpha: .30 * br),
-          hc.withValues(alpha: .10 * br),
-          hc.withValues(alpha: 0),
-        ], const [0, .55, 1])
+        ..shader = ui.Gradient.radial(
+          c,
+          r * 1.6,
+          [
+            hc.withValues(alpha: .30 * br),
+            hc.withValues(alpha: .10 * br),
+            hc.withValues(alpha: 0),
+          ],
+          const [0, .55, 1],
+        )
         ..blendMode = BlendMode.plus,
     );
     canvas.drawCircle(
@@ -435,9 +440,7 @@ class FireSim {
       f = f * f * (3 - 2 * f);
       if (f < .02) continue;
       final pxu = up.distance / .1;
-      final flick = style.pulse > 0
-          ? 1.0
-          : (.85 + .15 * math.sin(_t * 12 + i));
+      final flick = style.pulse > 0 ? 1.0 : (.85 + .15 * math.sin(_t * 12 + i));
       final r = .13 * pxu * (1 + boost * .4) * flick;
       final s = (r * 2 * sc) / 8;
       tf.addAll([

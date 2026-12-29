@@ -7,6 +7,7 @@ Agent, der ein Monster baut, animiert, backt oder einbaut, hält sich daran.
 
 **Neue Voxel-Monster aus Gemini-Bildern (ab 2026-12-27): zuerst Abschnitt 8 lesen.**
 Er ersetzt dort, wo er abweicht, die Abschnitte 1–6 (Referenz: Kindlet).
+**Licht:** für alle Monster gleich und fest, siehe 8.3; kein Skript setzt eigene Werte.
 
 Stufen: der User zählt **Stufe 1–3**, im Code/Dateinamen heissen sie `s0`–`s2`.
 
@@ -203,13 +204,27 @@ Parallel arbeiten: Während Renders laufen Einbau, SQL und Tests erledigen.
   **danach in `*_anim.py` `CFG` (Halsgelenk und Augenbox) um dasselbe d mitziehen.**
 - `drop_floating` muss "floating voxels removed: 0" melden.
 
-### 8.3 Farben und Licht (abgenommen)
+### 8.3 Licht (verbindlich für alle Monster) und Farben
 
-- Fell `c24e22 / a03a18 / 802713`, Creme `f0d8b6 / d6b48c`, Braun `45211a / 2c1410`.
+**Ein Licht für jedes Monster** (User, 2026-12-28). Quelle ist allein `tool/blender/kindlet.py`;
+Modell-, Anim- und Kartenskripte übernehmen es und **überschreiben es nicht** (kein
+`K.SUNS`, `K.WORLD`, `K.AO_FLOOR` in einem Linienskript).
+
+| Grösse | Wert |
+|---|---|
+| Hauptschein (Sonne) | Stärke 4.15, Drehung (40, 0, −38), warm (1.0, 0.93, 0.83) |
+| Fülllicht (Sonne) | Stärke 0.4, Drehung (68, 0, 52), kühl (0.86, 0.9, 1.0) |
+| Sonnenwinkel | 10° |
+| Umgebungslicht `WORLD` | 0.22, Farbe (0.75, 0.76, 0.8) |
+| Fugen `AO_FLOOR` | 0.26, AO-Abstand 3.5 |
+| View-Transform | "Standard" |
+
+- Wirkt ein Monster zu dunkel, zu flach oder farbstichig, werden **seine Farben** angepasst,
+  nicht das Licht. Der User wollte zweimal **mehr** Kontrast.
+- Keine Ausnahmen: auch der Axolotl nutzt seit 2026-12-28 dieses Licht (User). Passen Farben darunter
+  nicht, werden die Farben angepasst.
 - Farben gegen das Referenzbild **messen** (Helligkeits-Perzentile), nicht schätzen.
-- Harter Hauptschein von oben links, wenig Aufhellung, dunkle Fugen: `SUNS`, `WORLD = .22`,
-  `AO_FLOOR = .26`, Sonnenwinkel 10°, View-Transform "Standard". Der User wollte zweimal
-  **mehr** Kontrast. Stills und Animation teilen sich diese Konstanten.
+- Fell Kindlet: `c24e22 / a03a18 / 802713`, Creme `f0d8b6 / d6b48c`, Braun `45211a / 2c1410`.
 
 ### 8.4 Animation und Ansichten
 
@@ -217,6 +232,8 @@ Parallel arbeiten: Während Renders laufen Einbau, SQL und Tests erledigen.
   Bein löst. Clips: calm, idle (je Stufe eigen), attack, hurt, **flee** (Seitenansicht,
   Blick nach links) und walk (Trab).
 - Kampf: 560×448, Kamera 28°, Drehung vorne −40°, hinten −136°, Flucht −72°.
+  Die Hinten-Ansicht schaut nach links oben; die Arena spiegelt sie (`battle_screen.dart`,
+  `_sprite`), damit die eigene Reihe zum Gegner blickt. Nicht zusätzlich im Bake drehen.
 - **Karte nicht vergessen** (Modus `map`): se/ne/nw/sw × walk (8) + calm (40), 544×435,
   Kamera 30°, Drehung = Richtung + 45°, Pfotenmitte bei 66 % Höhe, Sprite-Grösse
   (Wurzel aus Breite × Höhe) 107 / 146 / 165 px. Die Arena benutzt diese Karten-Sheets.

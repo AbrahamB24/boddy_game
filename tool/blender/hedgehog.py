@@ -520,13 +520,6 @@ def stage1():
     tuft = m.both(lambda: m.poly([(233, 100), (256, 88), (258, 185), (248, 172), (233, 150)]))
     m.add(tuft & (m.s >= 582) & (m.s < 600), LEAF)
     m.paint(tuft & (m.s < 600) & (np.abs(m.u - 256) < 5) & (m.v > 105), VEIN)
-    # the sprout on top: stem and two leaves
-    stem = (np.abs(m.u - 256) < 9) & (np.abs(m.s - 676) < 8.4) & (m.v > 66) & (m.v < 135)
-    m.add(stem, VEIN)
-    sprout = m.both(lambda: m.poly([(191, 46), (222, 46), (240, 62), (256, 74), (256, 92), (228, 88), (206, 70)]))
-    sprout &= np.abs(m.s - 676) < 8.4
-    m.add(sprout, LEAF)
-    m.paint(sprout & (m.v > 72), VEIN)
     m.mark('head')
     return m
 

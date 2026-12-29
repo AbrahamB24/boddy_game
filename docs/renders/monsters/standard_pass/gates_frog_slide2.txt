@@ -1,0 +1,1 @@
+frog_anim.py s0 --slide: SLIDE calm     worst planted-foot drift 0.002  legh_n@7 SLIDE idle     worst planted-foot drift 0.066  legh_n@25 SLIDE attack   worst planted-foot drift 0.230  legh_p@15 SLIDE hurt     worst planted-foot drift 0.097  legh_n@5 SLIDE MAX 0.230 

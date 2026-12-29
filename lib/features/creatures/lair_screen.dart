@@ -108,10 +108,7 @@ class _LairScreenState extends State<LairScreen> {
                       ),
                     ),
                   )
-                : FxSwap(
-                    id: _tab,
-                    child: _tab == 0 ? _myLairs() : _market(),
-                  ),
+                : FxSwap(id: _tab, child: _tab == 0 ? _myLairs() : _market()),
           ),
         ],
       ),

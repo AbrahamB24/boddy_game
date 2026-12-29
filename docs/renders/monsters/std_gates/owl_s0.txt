@@ -1,0 +1,40 @@
+calm      start max deviation = 0.000 
+calm      end   max deviation = 0.000 tail[4]
+idle      start max deviation = 0.000 
+idle      end   max deviation = 0.000 tail[4]
+attack    start max deviation = 0.000 
+attack    end   max deviation = 0.000 tail[4]
+hurt      start max deviation = 0.000 
+hurt      end   max deviation = 0.000 tail[4]
+walk      start max deviation = 0.000 
+walk      end   max deviation = 0.000 leg_p[4]
+walk_in   start max deviation = 0.000 
+walk_in   end   max deviation = 0.000 
+walk_out  start max deviation = 0.000 
+walk_out  end   max deviation = 0.000 
+GROW FRAMES 0 
+WORST 0.0
+ground calm      worst 0.000 
+ground idle      worst 0.000 
+ground attack    worst 0.000 
+ground hurt      worst 0.000 
+ground walk      worst 0.000 
+ground walk_in   worst 0.000 
+ground walk_out  worst 0.000 
+BELOW GROUND 0 []
+SLIDE calm     worst planted-foot drift 0.000 units  
+SLIDE idle     worst planted-foot drift 0.000 units  leg_p@34
+SLIDE attack   worst planted-foot drift 0.075 units  leg_n@11
+SLIDE hurt     worst planted-foot drift 0.019 units  leg_n@9
+rest gaps {'head': 0.013, 'tail': 0.018, 'wing_p': 0.0, 'wing_n': 0.0, 'leg_p': 0.0, 'leg_n': 0.0}
+attach calm      worst +0.005 wing_p
+attach idle      worst +0.089 wing_p
+attach attack    worst +0.055 wing_p
+attach hurt      worst +0.021 wing_p
+attach walk      worst +0.025 leg_n
+attach walk_in   worst +0.017 leg_p
+attach walk_out  worst +0.022 leg_p
+DETACHED 23 [('idle', 30, 'wing_p', 0.071), ('idle', 30, 'wing_n', 0.065), ('idle', 32, 'wing_p', 0.089), ('idle', 32, 'wing_n', 0.081), ('attack', 4, 'wing_p', 0.031), ('attack', 6, 'wing_p', 0.051), ('attack', 6, 'wing_n', 0.046), ('attack', 8, 'wing_p', 0.053), ('attack', 8, 'wing_n', 0.048), ('attack', 10, 'wing_p', 0.051), ('attack', 10, 'wing_n', 0.046), ('attack', 12, 'wing_p', 0.055), ('attack', 12, 'wing_n', 0.049), ('attack', 14, 'wing_p', 0.055), ('attack', 14, 'wing_n', 0.05), ('attack', 16, 'wing_p', 0.051), ('attack', 16, 'wing_n', 0.046), ('attack', 18, 'wing_p', 0.054), ('attack', 18, 'wing_n', 0.048), ('attack', 20, 'wing_p', 0.053), ('attack', 20, 'wing_n', 0.048), ('attack', 22, 'wing_p', 0.044), ('attack', 22, 'wing_n', 0.04)]
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

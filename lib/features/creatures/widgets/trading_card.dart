@@ -24,6 +24,13 @@ import 'rarity_frame.dart';
 /// tinted by the type, the monster on block tiles in its colour, level and
 /// gender on the picture, a dark band with name, rarity and power, the blocky HP
 /// bar. Fills whatever box it is given (aspect ≈ 0.7).
+/// How the monster sits in a card's picture window: scaled about the bottom
+/// edge and shifted down by a fraction of the window (negative = up). The
+/// figure fills the window on its own ([CreatureFigure.tight]); more than this
+/// cuts the compact voxel monsters off (user 2026-12-28). Also card_fly.dart.
+const double kCardZoom = 0.98;
+const double kCardShift = -0.08;
+
 class TradingCard extends StatelessWidget {
   final CreatureInstance? creature;
   final VoidCallback? onTap;
@@ -159,12 +166,10 @@ class TradingCard extends StatelessWidget {
                         child: Opacity(
                           opacity: ko ? 0.35 : 1,
                           child: Transform.scale(
-                            // Bigger (user 2026-12-01), still standing on the
-                            // bottom edge.
-                            scale: 1.55,
+                            scale: kCardZoom,
                             alignment: Alignment.bottomCenter,
                             child: FractionalTranslation(
-                              translation: const Offset(0, 0.12),
+                              translation: const Offset(0, kCardShift),
                               child: CreatureFigure(
                                 imageUrl: c.imageUrl,
                                 element: element,
@@ -206,11 +211,10 @@ class TradingCard extends StatelessWidget {
                                     Expanded(
                                       child: FitText(
                                         c.displayName,
-                                        style: Ui.title(size: 19 * s)
-                                            .copyWith(
-                                              color: Colors.white,
-                                              shadows: _edge,
-                                            ),
+                                        style: Ui.title(size: 19 * s).copyWith(
+                                          color: Colors.white,
+                                          shadows: _edge,
+                                        ),
                                       ),
                                     ),
                                     SizedBox(width: 4 * s),

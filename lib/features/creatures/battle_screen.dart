@@ -49,6 +49,7 @@ import 'services/pvp_combatant_snapshot.dart';
 import 'services/pvp_sync_service.dart';
 import 'widgets/battle_scene.dart';
 import 'widgets/battle_fx.dart';
+import 'widgets/pixel_arrow.dart';
 import 'widgets/creature_backdrop.dart';
 import 'widgets/level_up_fx.dart';
 import 'widgets/creature_card.dart';
@@ -1404,9 +1405,9 @@ class _BattleScreenState extends State<BattleScreen>
     if (events.isEmpty) {
       // Actions with nothing to float: a switch, an item, a skipped turn.
       final la = _engine.lastAction;
-      if (la.startsWith('🔄')) {
+      if (la.contains('steps up!')) {
         Feel.sfx(Sfx.switchIn, volume: 0.9);
-      } else if (la.startsWith('🎒')) {
+      } else if (la.contains('uses an item')) {
         // An item that did something already sounded its effect (heal,
         // buff, cleanse) in [_applyItemEffect]: one gesture, one sound.
         final cued = _itemCueAt;
@@ -3390,7 +3391,7 @@ class _BattleScreenState extends State<BattleScreen>
         Feel.sfx(buff.sfx, volume: 0.9);
         _itemCueAt = DateTime.now();
         _addSpriteFx(actor, BattleFxKind.buff, color: const Color(0xFFFFE08A));
-        _flashMessage('${chosen.emoji} ${actor.name} — ${buff.name}!');
+        _flashMessage('${actor.name} — ${buff.name}!');
       case ItemKind.cureStatus:
         // The item's own magnitude IS its reliability (user 2026-09-15's
         // weak/strong remedies — see ItemKind.cureStatus's own doc).
@@ -3402,9 +3403,7 @@ class _BattleScreenState extends State<BattleScreen>
         final cured = worked && actor.cureMainStatus(chosen.cureMainStatus);
         if (cured) _itemCleansed(actor);
         _flashMessage(
-          cured
-              ? '${chosen.emoji} ${actor.name} is cured!'
-              : '${chosen.emoji} ${actor.name} — no effect.',
+          cured ? '${actor.name} is cured!' : '${actor.name} — no effect.',
         );
       case ItemKind.cureDebuffs:
         final worked =
@@ -3414,8 +3413,8 @@ class _BattleScreenState extends State<BattleScreen>
         if (cleansed) _itemCleansed(actor);
         _flashMessage(
           cleansed
-              ? '${chosen.emoji} ${actor.name} is cleansed!'
-              : '${chosen.emoji} ${actor.name} — no effect.',
+              ? '${actor.name} is cleansed!'
+              : '${actor.name} — no effect.',
         );
       default: // heal
         final heal = healFromItem(
@@ -3427,7 +3426,7 @@ class _BattleScreenState extends State<BattleScreen>
         Feel.sfx(Sfx.heal, volume: 0.9);
         _itemCueAt = DateTime.now();
         _addSpriteFx(actor, BattleFxKind.heal);
-        _flashMessage('${chosen.emoji} ${actor.name} +$heal HP');
+        _flashMessage('${actor.name} +$heal HP');
     }
     {
       // Using an item always costs a flat kItemApCost AP (user 2026-09-05) —
@@ -4090,7 +4089,7 @@ class _BattleScreenState extends State<BattleScreen>
   /// [_catchSucceed]).
   void _catchMiss() {
     final name = _catchWild?.name ?? 'It';
-    _flashMessage('💨 $name slipped free!');
+    _flashMessage('$name slipped free!');
     _resolveCatchAttempt();
   }
 
@@ -5311,7 +5310,7 @@ class _BattleScreenState extends State<BattleScreen>
                   child: IgnorePointer(
                     child: Center(
                       child: CustomPaint(
-                        size: const Size(22, 16),
+                        size: const Size(21, 18),
                         painter: _TurnArrowPainter(color: markColor),
                       ),
                     ),
@@ -5364,23 +5363,29 @@ class _BattleScreenState extends State<BattleScreen>
         maxHeight: cell,
         minWidth: 0,
         maxWidth: double.infinity,
-        child: MonsterSheetPlayer(
-          set: sheets,
-          anim: anim,
-          height: cell,
-          // All monsters about the same size in a fight (user 2026-11-16): the
-          // sheets draw evolutions bigger (set.scale 1.0 / 1.2 / 1.4), so that
-          // growth is divided out here and everyone stands at the middle
-          // stage's size.
-          // Now by the creature's real opaque height (monster_sheet normH),
-          // so a tall owl and a squat duck stand equally tall.
-          // Bigger (user 2026-11-16: "die Monster sind relativ klein", the enemy
-          // Tidelord "viel zu klein"): taller, and a long body (seal, walrus)
-          // may be much wider than before instead of being shrunk to fit 1.4.
-          normH: 0.38,
-          normMaxAspect: 2.3,
-          flash: flash,
-          flashColor: flashColor,
+        // The back bakes look up-LEFT, but my rank has to face the enemy at the
+        // upper right: mirrored here, live effects and lunge included.
+        child: Transform.flip(
+          flipX: back,
+          child: MonsterSheetPlayer(
+            set: sheets,
+            anim: anim,
+            height: cell,
+            // All monsters about the same size in a fight (user 2026-11-16): the
+            // sheets draw evolutions bigger (set.scale 1.0 / 1.2 / 1.4), so that
+            // growth is divided out here and everyone stands at the middle
+            // stage's size.
+            // Now by the creature's real opaque height (monster_sheet normH),
+            // so a tall owl and a squat duck stand equally tall.
+            // Bigger (user 2026-11-16: "die Monster sind relativ klein", the enemy
+            // Tidelord "viel zu klein"): taller, and a long body (seal, walrus)
+            // may be much wider than before instead of being shrunk to fit 1.4.
+            // 0.32 since the ground shadow no longer counts as the creature.
+            normH: 0.32,
+            normMaxAspect: 2.0,
+            flash: flash,
+            flashColor: flashColor,
+          ),
         ),
       ),
     );
@@ -5573,13 +5578,12 @@ class _BattleScreenState extends State<BattleScreen>
         if (line.iconUrl != null) ...[
           ClipRRect(
             borderRadius: vr(3),
-            child: Image.network(
-              line.iconUrl!,
+            child: CreatureSprite(
+              url: line.iconUrl!,
               width: 14,
               height: 14,
               fit: BoxFit.cover,
-              cacheWidth: decodeWidthFor(context, 14),
-              errorBuilder: (_, _, _) => const SizedBox(width: 14, height: 14),
+              fallback: const SizedBox(width: 14, height: 14),
             ),
           ),
           const SizedBox(width: 5),
@@ -5627,15 +5631,13 @@ class _BattleScreenState extends State<BattleScreen>
                     if (line.iconUrl != null) ...[
                       ClipRRect(
                         borderRadius: vr(3),
-                        child: Image.network(
-                          line.iconUrl!,
-                          width: 16,
-                          height: 16,
-                          fit: BoxFit.cover,
-                          cacheWidth: decodeWidthFor(context, 16),
-                          errorBuilder: (_, _, _) =>
-                              const SizedBox(width: 16, height: 16),
-                        ),
+                        child: CreatureSprite(
+              url: line.iconUrl!,
+              width: 16,
+              height: 16,
+              fit: BoxFit.cover,
+              fallback: const SizedBox(width: 16, height: 16),
+            ),
                       ),
                       const SizedBox(width: 6),
                     ],
@@ -7055,25 +7057,13 @@ class _EffectivenessArrow extends CustomPainter {
   const _EffectivenessArrow({required this.color, required this.up});
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final p = Path();
-    if (up) {
-      p
-        ..moveTo(w / 2, 0)
-        ..lineTo(w, h)
-        ..lineTo(0, h)
-        ..close();
-    } else {
-      p
-        ..moveTo(w / 2, h)
-        ..lineTo(w, 0)
-        ..lineTo(0, 0)
-        ..close();
-    }
-    canvas.drawPath(p, Paint()..color = color);
-  }
+  void paint(Canvas canvas, Size size) => paintPixelArrow(
+    canvas,
+    Offset.zero & size,
+    kPixelTriangleUp,
+    color,
+    flipY: !up,
+  );
 
   @override
   bool shouldRepaint(_EffectivenessArrow old) =>
@@ -7218,33 +7208,19 @@ class _BelowFeetClipper extends CustomClipper<Rect> {
   bool shouldReclip(covariant CustomClipper<Rect> oldClipper) => false;
 }
 
-/// A chunky down-pointing arrow with a dark outline (turn / target marker).
+/// The turn / target marker: a pixel arrow pointing down, with a dark rim.
 class _TurnArrowPainter extends CustomPainter {
   final Color color;
   const _TurnArrowPainter({required this.color});
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final path = Path()
-      ..moveTo(w * 0.3, 0)
-      ..lineTo(w * 0.7, 0)
-      ..lineTo(w * 0.7, h * 0.45)
-      ..lineTo(w, h * 0.45)
-      ..lineTo(w * 0.5, h)
-      ..lineTo(0, h * 0.45)
-      ..lineTo(w * 0.3, h * 0.45)
-      ..close();
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = const Color(0xFF1A1208)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..strokeJoin = StrokeJoin.round,
-    );
-    canvas.drawPath(path, Paint()..color = color);
-  }
+  void paint(Canvas canvas, Size size) => paintPixelArrow(
+    canvas,
+    Offset.zero & size,
+    kPixelArrowDown,
+    color,
+    outline: const Color(0xFF1A1208),
+  );
 
   @override
   bool shouldRepaint(_TurnArrowPainter old) => old.color != color;

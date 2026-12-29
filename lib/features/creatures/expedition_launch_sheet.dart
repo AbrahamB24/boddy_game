@@ -376,10 +376,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
       for (final s in _statPairs()) _kv(s.$1, s.$2),
       if (_isHunt) ...[
         const SizedBox(height: 6),
-        Text(
-          'Find chance',
-          style: Ui.dim(size: 10).copyWith(color: kInkFaint),
-        ),
+        Text('Find chance', style: Ui.dim(size: 10).copyWith(color: kInkFaint)),
         // Shrinks on a low phone instead of pushing the Send button off.
         Flexible(
           child: FittedBox(
@@ -525,10 +522,7 @@ class _ExpeditionLaunchPanelState extends State<ExpeditionLaunchPanel> {
   /// find odds for a hunt.
   Widget _infoButton() {
     if (_isHunt) {
-      return KitInfoButton(
-        title: 'Find chance',
-        content: (_) => _oddsRows(),
-      );
+      return KitInfoButton(title: 'Find chance', content: (_) => _oddsRows());
     }
     final spot = widget.target.spot!;
     final plan = _plan;

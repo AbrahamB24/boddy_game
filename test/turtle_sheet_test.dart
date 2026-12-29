@@ -26,5 +26,5 @@ void main() {
       }
     }
     expect(MonsterSheets.forUrl('https://x/creature-images/tidewhisker_1.png'), isNotNull);
-  });
+  }, skip: 'art retired 2026-12-29: the species shows the placeholder');
 }

@@ -1,0 +1,40 @@
+calm      start max deviation = 0.000 
+calm      end   max deviation = 0.000 tail[5]
+idle      start max deviation = 0.000 
+idle      end   max deviation = 0.000 tail[5]
+attack    start max deviation = 0.000 
+attack    end   max deviation = 0.000 tail[5]
+hurt      start max deviation = 0.000 
+hurt      end   max deviation = 0.000 tail[5]
+walk      start max deviation = 0.000 
+walk      end   max deviation = 0.000 tail[5]
+walk_in   start max deviation = 0.000 
+walk_in   end   max deviation = 0.000 
+walk_out  start max deviation = 0.000 
+walk_out  end   max deviation = 0.000 
+GROW FRAMES 0 
+WORST 0.0
+ground calm      worst 0.000 
+ground idle      worst 0.000 
+ground attack    worst 0.000 
+ground hurt      worst 0.000 
+ground walk      worst 0.000 
+ground walk_in   worst 0.000 
+ground walk_out  worst 0.000 
+BELOW GROUND 0 []
+SLIDE calm     worst planted-foot drift 0.000 units  
+SLIDE idle     worst planted-foot drift 0.000 units  hleg_p@27
+SLIDE attack   worst planted-foot drift 0.000 units  fleg_p@15
+SLIDE hurt     worst planted-foot drift 0.027 units  hleg_p@2
+rest gaps {'head': 0.031, 'tail': 0.093, 'wing_p': 0.141, 'wing_n': 0.143, 'fleg_p': 0.035, 'fleg_n': 0.032, 'hleg_p': 0.038, 'hleg_n': 0.035}
+attach calm      worst +0.002 hleg_n
+attach idle      worst +0.004 head
+attach attack    worst +0.005 hleg_n
+attach hurt      worst +0.005 head
+attach walk      worst +0.007 hleg_n
+attach walk_in   worst +0.005 hleg_n
+attach walk_out  worst +0.007 hleg_n
+DETACHED 0 []
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

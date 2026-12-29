@@ -1,0 +1,40 @@
+calm      start max deviation = 0.000 
+calm      end   max deviation = 0.000 tail[5]
+idle      start max deviation = 0.000 
+idle      end   max deviation = 0.000 wing_p[3]
+attack    start max deviation = 0.000 
+attack    end   max deviation = 0.000 tail[5]
+hurt      start max deviation = 0.000 
+hurt      end   max deviation = 0.000 tail[5]
+walk      start max deviation = 0.000 
+walk      end   max deviation = 0.000 tail[5]
+walk_in   start max deviation = 0.000 
+walk_in   end   max deviation = 0.000 
+walk_out  start max deviation = 0.000 
+walk_out  end   max deviation = 0.000 
+GROW FRAMES 0 
+WORST 0.0
+ground calm      worst 0.000 
+ground idle      worst 0.000 
+ground attack    worst 0.000 
+ground hurt      worst 0.000 
+ground walk      worst 0.000 
+ground walk_in   worst 0.000 
+ground walk_out  worst 0.000 
+BELOW GROUND 0 []
+SLIDE calm     worst planted-foot drift 0.090 units  legf_p@15   | all feet off the floor max 0.000 @11
+SLIDE idle     worst planted-foot drift 0.074 units  legf_p@6   | all feet off the floor max 0.020 @21
+SLIDE attack   worst planted-foot drift 0.068 units  legf_p@11   | all feet off the floor max 0.001 @20
+SLIDE hurt     worst planted-foot drift 0.007 units  legh_p@6   | all feet off the floor max 0.002 @1
+rest gaps {'head': 0.067, 'tail': 0.021, 'wing_p': 0.22, 'wing_n': 0.215, 'legf_p': 0.035, 'legf_n': 0.034, 'legh_p': 0.049, 'legh_n': 0.049}
+attach calm      worst +0.007 wing_p
+attach idle      worst +0.004 head
+attach attack    worst +0.016 head
+attach hurt      worst +0.002 legh_n
+attach walk      worst +0.006 legf_p
+attach walk_in   worst +0.003 legf_p
+attach walk_out  worst +0.006 legf_p
+DETACHED 0 []
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

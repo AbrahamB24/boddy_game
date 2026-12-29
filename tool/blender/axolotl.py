@@ -27,9 +27,6 @@ HEAD3 = h('70c4d8')                                 # the adult's head is lit br
 G_LIGHT, G_BACK, G_BACK_D = h('f7909f'), h('d9546c'), h('c4465e')
 
 K.REF = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'docs', 'reference', 'axolotl')
-# neutral light: the warm fire-starter key would turn the aqua green
-K.SUNS = ((3.85, (38, 0, -36), (1.0, 0.97, 0.95)), (0.7, (68, 0, 52), (0.9, 0.93, 1.0)))
-K.WORLD, K.AO_FLOOR = 0.40, 0.36
 
 
 class Axo(K.Model):

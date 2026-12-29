@@ -864,10 +864,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
     );
   }
 
-  Widget _tradingCard(CreatureInstance c) =>
-      _HoverLift(
-        child: TradingCard(c, showHp: true, onTap: () => _openCreature(c)),
-      );
+  Widget _tradingCard(CreatureInstance c) => _HoverLift(
+    child: TradingCard(c, showHp: true, onTap: () => _openCreature(c)),
+  );
 }
 
 /// Lifts its child a few pixels while the mouse is over it (web/desktop);

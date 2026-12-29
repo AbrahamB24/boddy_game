@@ -73,12 +73,12 @@ void main() {
     w.dispose();
   });
 
-  test('only species with walk sheets walk (for now: the Tidelord)', () {
+  test('only species with walk sheets walk', () {
     final w = RoadWalkers();
     final other = CreatureInstance(
       id: 'x',
       userId: 'u',
-      speciesId: 'pebblet',
+      speciesId: 'somebody_else',
       gender: CreatureGender.male,
       statBase: const {},
       statSlope: const {},
