@@ -3,7 +3,7 @@ import '../../../core/theme/kit_buttons.dart';
 
 import '../../../core/theme/ui_kit.dart';
 import '../../../core/theme/ui_theme.dart';
-import '../../../core/theme/voxel_kit.dart' show vr;
+import '../../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../../core/ui/game_text.dart';
 
 /// THE left-hand detail card every monster picker shares now (user
@@ -162,7 +162,7 @@ Widget pickerPreviewFrame({required Widget child, required bool active}) =>
     !active
     ? child
     : Container(
-        decoration: BoxDecoration(
+        decoration: blockBox(
           borderRadius: vr(20),
           border: Border.all(color: UiPalette.gold, width: 2.5),
         ),

@@ -1,336 +1,653 @@
-"""Duck line (3 stages): jointed rig + ONE idle per stage, attack, hurt, walk. Same rig/bake pipeline as the phoenix.
+"""Animations of the duck line (Puddlo, Wavebill, Maelmallard): splits the voxel model of duck.py into rigid parts and
+bakes sprite sheets. Same outputs, frame sizes, camera and light as phoenix_fire_anim.py / kindlet_anim.py.
 
-    blender --background --python tool/blender/duck_anim.py -- --stage 0 --out docs/renders/monsters/duck_anim/s0 \
-        [--views front,map] [--headings se,ne] [--only idle,attack] [--samples 32] [--scale 1.0]
-    ... --seams      every clip starts/ends in the rest pose (walk has in/out clips)
-    ... --clearance  feet and wings never sink into the body, in any frame
-    ... --still x.png --pose idle:0.4 [--view front]
+    blender --background --factory-startup --python tool/blender/duck_anim.py -- OUTDIR [stages 1,2,3]
+        [probe | strip | check | map | mapstill | wings] [resume] [only=walk,idle]
 
-Rules (memory 'animation-principles'): ONE idle per stage and all three different
-  s0 = looks around with a head tilt and a wing flutter, s1 = ruffles: quick wing flaps, tail leaf whips, a hop,
-  s2 = stretches its neck up, quacks twice with half-spread wings.
-Real breathing (the single body mesh swells), nothing may flicker, cut or sink.
-Rotations: rot y > 0 tips the top FORWARD (head nods down), a wing that points back lifts with rot y > 0 and spreads
-outwards with rot z = -side * angle.
+Stages 1 and 2 rest with the wings folded; stage 2 has a second, spread wing (the pose of the reference sheets), and a
+clip swaps to it while it still lies back along the body, so the wing reads as opening. Stage 3 has arms and always
+carries its great wings open, as on the sheet; its clips only move them. The model faces -Y;
+rx > 0 tips a part's front down (the tail lifts), rz > 0 turns the head towards +x.
 """
 import math
 import os
 import sys
+import time
+
+T0 = time.time()
 
 import bpy
-from mathutils import Vector
+import numpy as np
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import duck as dk  # noqa: E402
-import glimmergnaw_bake as gb  # noqa: E402
-import monster_rig as mrg  # noqa: E402
-import phoenix_anim as pa  # noqa: E402
-import pro_kit as K  # noqa: E402
-import thunderwake_voxel as tw  # noqa: E402
-from monster_rig import Pose, blink, breath, burst, osc, pulse, ramp  # noqa: E402
+import duck as D  # noqa: E402
+import kindlet as k  # noqa: E402
 
-SG = {'p': 1, 'n': -1}
-DARKEN = .66                                       # the game's sprite light lifts colours towards pastel (see phoenix_anim12):
-SAT = 1.35                                         # darker AND more saturated bases land on the intended colours
-STAGE_TONE = {0: (2.4, .80), 1: (1.55, .80), 2: (1.35, .66)}     # (saturation x, value x) per stage, tuned on stills
-CFG = {
-    0: dict(shadow=(.40, .32, -.04), map_k=1.25, amp=1.0, idle_frames=28),
-    1: dict(shadow=(.46, .36, -.04), map_k=1.35, amp=1.0, idle_frames=30),
-    2: dict(shadow=(.52, .34, -.06), map_k=1.45, amp=1.0, idle_frames=30),
-}
-INFO = {}
+ARGS = sys.argv[sys.argv.index('--') + 1:]
+OUT = os.path.abspath(ARGS[0])
+FW, FH, COLS = 560, 448, 8
+EL = math.radians(28)
+TURN = {'front': -40, 'back': -136, 'side': -72}
+CLIPS = {'calm': (40, 12), 'idle': (40, 10), 'attack': (26, 16), 'hurt': (10, 14), 'flee': (8, 14), 'walk': (8, 10)}
+HEADINGS = {'se': 0, 'ne': 90, 'nw': 180, 'sw': 270}
+MAP_W, MAP_H, MAP_FEET, MAP_EL = 544, 435, .66, math.radians(30)
+MAP_SIZE = {1: 107.0, 2: 146.0, 3: 165.0}
+ONLY = next((a[5:].split(',') for a in ARGS if a.startswith('only=')), None)
+VERTS = {}
+CENTRE = [0.0]
 
 
-def _dark(hexcol):
-    import colorsys
-    c = hexcol.lstrip('#')
-    r, g, b = (int(c[i:i + 2], 16) / 255 for i in (0, 2, 4))
-    h, s, v = colorsys.rgb_to_hsv(r, g, b)
-    sat, dk_ = STAGE_TONE.get(_dark.stage, (SAT, DARKEN))
-    r, g, b = colorsys.hsv_to_rgb(h, min(1.0, s * sat), v * dk_)
-    return '#%02x%02x%02x' % (int(r * 255), int(g * 255), int(b * 255))
+SCALE = [1.0]                                              # moves are written in sheet cells
+STAGE = [1]                                                # the stage being posed
+
+
+def gi(name):
+    return D.GROUPS.index(name) + 1
+
+
+# ─────────────────────────── rig ───────────────────────────
+def model(st, pose):
+    m = D.STAGES[st](pose) if st > 1 else D.STAGES[st]()
+    D.clean(m)
+    return m
 
 
 def build(st):
-    _dark.stage = st
-    pal = {k: (v if k in ('dark', 'white', 'eyewhite') else _dark(v)) for k, v in dk.pal_for(st).items()}
-    b = pa.G(pal, 1.0)
-    tw.DEPTH = 8
-    info = dk.build(b, st)
-    INFO[st] = info
-    groups = {}
-    for o in b.objs:
-        groups.setdefault(o['grp'], []).append(o)
-    sh, hp, an = info['shoulder'], info['hip'], info['ankle']
-    ex, ey, ez = info['eye']
-    parts = {
-        'torso': ('root', info['torso']),
-        'body': ('torso', info['torso']),
-        'head': ('torso', info['neck']),
-        'bill': ('head', info['hinge']),
-        'tail': ('torso', info['tail']),
-    }
-    for s, sg in SG.items():
-        parts['eye_' + s] = ('head', (ex, sg * ey, ez))
-        parts['wing_' + s] = ('torso', (sh[0], sg * sh[1], sh[2]))
-        parts['leg_' + s] = ('root', (hp[0], sg * hp[1], hp[2]))
-        parts['foot_' + s] = ('leg_' + s, (an[0], sg * an[1], an[2]))
-    return mrg.Rig(parts, groups)
+    folded = model(st, 'folded') if st < 3 else None
+    spread = model(st, 'spread') if st > 1 else None
+    if st > 1:
+        m = model(st, 'bare')
+        if st == 3:                                        # a round shoulder joint under the root of each great wing
+            f = getattr(m, 'f', 1.0)
+            for sx in (-9, 9):
+                m.set_group('body')
+                m.add(m.ell((sx * f, 29.0 * f, 52.0 * f), (3.6 * f,) * 3) & ~m.V, D.NAVY)
+    else:
+        m = model(1, 'folded')
+        wings = (m.G == gi('wl')) | (m.G == gi('wr'))
+        m.V, m.G = m.V & ~wings, np.where(wings, 0, m.G)
+    f = SCALE[0] = getattr(m, 'f', 1.0)                  # voxels per sheet cell (stage 3 is built finer)
+    G = np.where(m.V, m.G, 0)
+    G[m.V & (G == 0)] = gi('body')
+    inner = m.V.copy()
+    for axis in range(3):
+        inner &= np.roll(m.V, 1, axis) & np.roll(m.V, -1, axis)
+
+    parts = {n: G == gi(n) for n in ('body', 'head', 'jaw', 'tail', 'll', 'lr', 'al', 'ar', 'crest')}
+    if st == 2:                                            # the long neck bends on its own, the head rides on it
+        neck = parts['body'] & (m.z >= 43) & (np.abs(m.x + .5) <= 5) & (m.y >= 13) & (m.y <= 24)
+        parts['body'] = parts['body'] & ~neck
+        parts['neck'] = neck
+    colours = {n: m.C for n in parts}
+
+    def near(mask, n):
+        for _ in range(n):
+            grown = mask.copy()
+            for axis in range(3):
+                grown |= np.roll(mask, 1, axis) | np.roll(mask, -1, axis)
+            mask = grown
+        return mask
+
+    # hidden overlap at every joint: the parent keeps a buried copy of the child's root, so no gap ever opens
+    joints = [('head', 'neck' if 'neck' in parts else 'body'), ('neck', 'body'), ('tail', 'body'), ('ll', 'body'),
+              ('lr', 'body'), ('al', 'body'), ('ar', 'body'), ('crest', 'head'), ('jaw', 'head')]
+    plugs = {}
+    for child, parent in joints:
+        if child in parts and parts[child].any():
+            plugs[parent] = plugs.get(parent, False) | (parts[child] & inner & near(parts.get(parent, parts['body']), round(3 * f)))
+    for parent, plug in plugs.items():
+        parts[parent] = parts[parent] | plug
+
+    for side, name in (('l', 'wl'), ('r', 'wr')):
+        if folded is not None:
+            parts['wf' + side], colours['wf' + side] = folded.V & (folded.G == gi(name)), folded.C
+        if spread is not None:
+            parts['ws' + side], colours['ws' + side] = spread.V & (spread.G == gi(name)), spread.C
+
+    a = {n: Vector(v) for n, v in m.anchor.items()}
+    pivot = {'body': a['hip'], 'rear': Vector((0, a['hip'].y + 6, a['hip'].z)), 'head': a.get('head', a['neck']),
+             'neck': a['neck'], 'jaw': a['jaw'], 'tail': a['tail'], 'll': a['ll'], 'lr': a['lr'],
+             'al': a.get('al', a['hip']), 'ar': a.get('ar', a['hip']), 'crest': a.get('crest', a['neck']),
+             'wfl': a['wl'], 'wfr': a['wr'], 'wsl': a['wl'], 'wsr': a['wr']}
+
+    # closed eyes: the eye voxels turn into face with a lid line
+    head_c = colours['head']
+    dark = np.zeros(m.V.shape, bool)
+    for c in (D.EYE_K, D.EYE_N, D.GLINT, D.SCLERA):
+        dark |= np.abs(head_c - np.array(c, np.float32)).sum(-1) < .02
+    front = 14 if st < 3 else 16
+    eye = parts['head'] & dark & (m.y <= front * f + (2 if f > 1 else 0))
+    if st == 1:
+        eye &= (m.z >= 27) & (m.z <= 32)
+    elif st == 2:
+        eye &= (m.z >= 52) & (m.z <= 57)
+    else:
+        eye &= (m.z >= 65.5 * f) & (m.z <= 70.5 * f)
+    lid = head_c.copy()
+    lid[eye] = D.HEAD3 if st == 3 else (D.WHITE1 if st == 1 else D.WHITE2)
+    if eye.any():
+        line = int(np.median(m.z[eye])) - (0 if st == 3 else 1)
+        lid[eye & (m.z >= line) & (m.z < line + round(f))] = D.EYE_K
+
+    mid = [-m.x0, -m.y0]
+    meshes = {n: k.mesh(m, V=V, col=colours[n], mid=mid, claws=[])[0] for n, V in parts.items() if V.any()}
+    meshes['head_closed'] = k.mesh(m, V=parts['head'], col=lid, mid=mid, claws=[])[0]
+    leaves = D.leaf_mesh(m, None, meshes['body'].materials[0])
+    if leaves:
+        meshes['leaves'] = leaves
+    CENTRE[0] = float(np.mean([m.y[parts['body']].min(), m.y[parts['body']].max() + 1]))
+    print('parts', {n: int(v.sum()) for n, v in parts.items()}, 'eye voxels', int(eye.sum()), flush=True)
+    return meshes, pivot
 
 
-# ── poses ─────────────────────────────────────────────────────
-def base(P, t, k=2):
-    """Real breathing: the body mesh swells, shoulders and wings follow, head and tail lag. Same at t=0 and t=1."""
-    b, b1, b2, b3 = (breath(t, k, lag) for lag in (0.0, 0.08, 0.18, 0.30))
-    P.grow('body', .032 * b, .022 * b, .030 * b)
-    P.add('torso', rot=(0, -.9 * b, 0))
-    P.add('head', d=(0, 0, .008 * b1), rot=(0, -1.0 * b1, 0))
-    for s, sg in SG.items():
-        P.add('wing_' + s, rot=(0, 1.2 * b1, -sg * 1.4 * b3))
-    P.add('tail', rot=(0, .9 * b2, 0))
-    P.add('root', rot=(.6 * osc(t, 1), 0, .4 * osc(t, 1, .25)))
+# ─────────────────────────── poses ───────────────────────────
+def osc(t, f):
+    return math.sin(2 * math.pi * f * t)
 
 
-def eyes(P, closed):
-    s = max(.08, 1 - .92 * closed)
-    P.set_scale('eye_p', (1, 1, s))
-    P.set_scale('eye_n', (1, 1, s))
+def pulse(t, a, b, c, d):
+    if t <= a or t >= d:
+        return 0.0
+    x = (t - a) / (b - a) if t < b else (1.0 if t <= c else (d - t) / (d - c))
+    return x * x * (3 - 2 * x)
 
 
-def idle_s0(r, t):
-    """Duckling: looks to the right, then left, with a cute head tilt, a quick wing flutter and a little hop."""
+class Pose(dict):
+    closed = False
+
+    def __init__(self):
+        super().__init__()
+        self.open = {'l': False, 'r': False}
+
+    def add(self, name, rx=0, ry=0, rz=0, x=0, y=0, z=0):
+        o = self.setdefault(name, [0.0] * 6)
+        for i, val in enumerate((rx, ry, rz, x, y, z)):
+            o[i] += val
+
+
+def wing(P, side, amount, up=0.0, back=0.0, twist=0.0):
+    """Open one spread wing by `amount` 0..1 towards `up` degrees above and `back` degrees behind the sheet's pose.
+    Stage 3: the wing is open already and only moves by `amount` of those angles."""
+    sign = -1 if side == 'l' else 1
+    if STAGE[0] == 3:
+        P.add('ws' + side, ry=-sign * up * amount, rz=sign * back * amount, rx=twist)
+        return
+    if amount <= .12:
+        return
+    P.open[side] = True
+    u = -62 + (up + 62) * amount
+    b = 80 + (back - 80) * amount
+    P.add('ws' + side, ry=-sign * u, rz=sign * b, rx=twist)
+
+
+def flap_small(P, side, up):
+    """The folded wing lifting off the flank. Stage 3: a light stroke of the open wing."""
+    sign = -1 if side == 'l' else 1
+    if STAGE[0] == 3:
+        P.add('ws' + side, ry=-sign * .35 * up)
+        return
+    P.add('wf' + side, ry=-sign * up)
+
+
+def arms(P, out=0.0, fwd=0.0):
+    """Maelmallard's arms: `out` raises them sideways, `fwd` swings them to the front."""
+    P.add('al', ry=out, rx=-fwd)
+    P.add('ar', ry=-out, rx=-fwd)
+
+
+def life(P, st, t):
+    breath = .5 - .5 * math.cos(2 * math.pi * 2 * t)
+    P.add('head', rx=1.8 * osc(t, 1), ry=2.0 * osc(t, 1), rz=5.0 * osc(t, 1), z=.35 * breath)
+    P.add('neck', rx=1.6 * osc(t, 1), rz=2.0 * osc(t, 1))
+    P.add('tail', rz=4.0 * osc(t, 1), rx=1.4 * (1 - math.cos(2 * math.pi * t)))
+    P.add('crest', rx=2.0 * osc(t - .1, 1), rz=2.0 * osc(t - .15, 1))
+    for side in 'lr':
+        flap_small(P, side, 2.0 * breath if st < 3 else 9.0 * breath - 3.0)
+    if st == 3:
+        arms(P, out=2.5 * breath, fwd=1.5 * osc(t, 1))
+
+
+def calm(st, t):
     P = Pose()
-    base(P, t, 2)
-    yaw = gb.curve(t, [(0, 0), (.14, 1), (.32, 1), (.46, -1), (.66, -1), (.80, 0), (1, 0)])
-    tilt = gb.curve(t, [(0, 0), (.14, 1), (.32, 1), (.46, -1), (.66, -1), (.80, 0), (1, 0)])
-    flut = pulse(t, .70, .74, .88, .92)
-    hop = pulse(t, .80, .86, .88, .94)
-    P.add('head', rot=(8 * tilt, -2 * abs(yaw), 30 * yaw))
-    P.add('torso', rot=(0, 0, 8 * yaw))
-    P.add('root', d=(0, 0, .035 * hop))
-    P.add('bill', rot=(0, 5 * pulse(t, .10, .13, .22, .26), 0))
-    for s, sg in SG.items():
-        P.add('wing_' + s, rot=(0, 10 * flut * (.5 + .5 * math.sin(2 * math.pi * 7 * t)) + 4 * hop, -sg * (14 * flut * math.sin(2 * math.pi * 7 * t + .3) + 6 * hop)))
-        P.add('foot_' + s, rot=(0, -3 * hop, 0))
-    P.add('tail', rot=(0, 0, 14 * burst(t, .70, 5, 3.5) + 5 * math.sin(2 * math.pi * t)))
-    eyes(P, blink(t, .50))
-    r.apply(P)
+    life(P, st, t)
+    P.add('head', ry=8 * pulse(t, .58, .64, .78, .84))                 # a curious tilt
+    P.closed = .40 < t < .46
+    return P
 
 
-def idle_s1(r, t):
-    """Yellow duck: ruffles up: head shake, quick triple wing flap, the tail leaf whips back, a small hop."""
+def idle(st, t):
     P = Pose()
-    base(P, t, 2)
-    fade = 1 - ramp(t, .74, .94)
-    H = burst(t, .08, 3.5, 3.2, 26) * fade
-    flap = pulse(t, .22, .28, .56, .62)
-    ph = 2 * math.pi * 3 * (t - .22)
-    hop = pulse(t, .26, .34, .38, .46)
-    P.add('head', rot=(0, -.15 * H, H))
-    P.add('torso', rot=(0, 0, .26 * burst(t, .105, 3.5, 3.2, 26) * fade))
-    P.add('root', d=(0, 0, .05 * hop), rot=(0, 0, .10 * burst(t, .13, 3.5, 3.2, 26) * fade))
-    P.add('tail', rot=(0, -10 * flap + 3 * burst(t, .16, 3.5, 3.2, 20) * fade, 12 * burst(t, .16, 3.5, 3.2, 26) * fade))
-    P.add('bill', rot=(0, 7 * pulse(t, .08, .12, .20, .30), 0))
-    for s, sg in SG.items():
-        P.add('wing_' + s, rot=(0, 34 * flap * (.5 + .5 * math.sin(ph)) + 3 * hop, -sg * (22 * flap * (.5 + .5 * math.sin(ph)))))
-        P.add('foot_' + s, rot=(0, -6 * hop, 0))
-        P.add('leg_' + s, rot=(0, -4 * hop, 0))
-    eyes(P, .6 * pulse(t, .08, .12, .5, .7))
-    r.apply(P)
+    life(P, st, t)
+    if st == 1:                  # Gründeln: tips over, head to the ground, tail up waggling; comes up and shakes it off
+        dive = pulse(t, .06, .20, .46, .56)
+        waggle = pulse(t, .18, .24, .42, .48)
+        P.add('body', rx=30 * dive)
+        P.add('head', rx=14 * dive, ry=6 * osc(t, 7) * waggle)
+        P.add('tail', rx=10 * dive, rz=26 * osc(t, 7) * waggle)
+        for n, s_ in (('ll', 1), ('lr', -1)):
+            P.add(n, rx=s_ * 9 * osc(t, 7) * waggle)
+        for side in 'lr':
+            flap_small(P, side, 20 * dive)
+        P.closed = .20 < t < .44
+        shake = pulse(t, .60, .64, .76, .82)
+        P.add('body', ry=8 * osc(t, 12) * shake)
+        P.add('head', ry=13 * osc(t, 12) * shake, rz=9 * osc(t, 12) * shake)
+        P.add('tail', rz=14 * osc(t, 12) * shake)
+        for side in 'lr':
+            flap_small(P, side, 46 * shake * abs(osc(t, 6)))
+        chirp = pulse(t, .83, .86, .88, .91) + pulse(t, .91, .93, .95, .98)
+        P.add('jaw', rx=32 * chirp)
+        P.add('head', rx=-12 * pulse(t, .82, .86, .94, .98))
+        P.add('root', z=4.0 * pulse(t, .83, .87, .88, .93))
+    elif st == 2:                # rears up, throws its wings wide and beats them three times, then fans the tail
+        up_ = pulse(t, .06, .22, .62, .76)
+        opened = pulse(t, .08, .26, .60, .74)
+        beats = pulse(t, .24, .30, .52, .60)
+        stroke = math.sin(2 * math.pi * (t - .24) / .12) * beats
+        for side in 'lr':
+            wing(P, side, opened, up=2 + 26 * stroke, back=2 + 12 * math.cos(2 * math.pi * (t - .24) / .12) * beats)
+        P.add('body', rx=-13 * up_)
+        P.add('neck', rx=-14 * up_)
+        P.add('head', rx=-6 * up_)
+        P.add('root', z=2.4 * up_ + 1.2 * stroke)
+        P.add('tail', rx=14 * up_ + 5 * stroke)
+        P.add('jaw', rx=30 * pulse(t, .34, .39, .46, .52))
+        wag = pulse(t, .76, .80, .92, .97)
+        P.add('tail', rz=24 * osc(t, 9) * wag, rx=10 * wag)
+        P.add('body', ry=4 * osc(t, 9, ) * wag)
+        look = pulse(t, .78, .83, .90, .96)
+        P.add('neck', rz=16 * look)
+        P.add('head', rz=20 * look, ry=10 * look)
+        P.closed = .80 < t < .86
+    else:                        # war cry: bows, unfurls the great wings, flexes both arms, roars to the sky
+        bow = pulse(t, .02, .12, .16, .24)
+        P.add('body', rx=10 * bow)
+        P.add('head', rx=10 * bow)                     # the beak stops at the collar
+        P.add('tail', rz=6 * bow)
+        P.closed = .06 < t < .18
+        opened = pulse(t, .16, .34, .74, .90)
+        pump = pulse(t, .40, .46, .66, .72)
+        beat = math.sin(2 * math.pi * (t - .40) / .16) * pump
+        for side in 'lr':
+            wing(P, side, opened, up=8 * pulse(t, .24, .34, .72, .80) + 16 * beat, back=2 + 8 * math.cos(2 * math.pi * (t - .40) / .16) * pump)
+        flex = pulse(t, .26, .40, .70, .82)
+        arms(P, out=34 * flex + 7 * beat, fwd=16 * flex)
+        roar = pulse(t, .38, .46, .64, .72)
+        P.add('body', rx=-7 * flex, z=-1.0 * flex)
+        P.add('head', rx=-20 * roar, rz=3 * osc(t, 15) * roar)
+        P.add('jaw', rx=34 * roar + 3 * osc(t, 17) * roar)
+        P.add('crest', rx=-6 * roar + 3 * osc(t, 8) * roar)
+        P.add('tail', rz=9 * osc(t, 3) * flex, rx=8 * flex)
+        settle_ = pulse(t, .86, .90, .92, .97)
+        P.add('head', ry=9 * osc(t, 11) * settle_)
+    return P
 
 
-def idle_s2(r, t):
-    """Blue duck: stretches its neck up, half-spreads its wings and quacks twice, then settles."""
+def attack(st, t):
     P = Pose()
-    base(P, t, 2)
-    up = pulse(t, .08, .26, .74, .90)
-    q1 = pulse(t, .30, .34, .38, .42)
-    q2 = pulse(t, .46, .50, .54, .58)
-    quack = q1 + q2
-    spread = pulse(t, .24, .38, .56, .74)
-    P.add('torso', rot=(0, -5 * up, 0))
-    P.add('root', d=(-.01 * up, 0, .02 * up), rot=(0, -3 * up, 0))
-    P.add('head', d=(0, 0, .03 * up), rot=(0, -10 * up - 6 * quack, 0))
-    P.add('bill', rot=(0, 26 * quack, 0))
-    for s, sg in SG.items():
-        P.add('wing_' + s, rot=(0, 10 * spread + 4 * quack, -sg * (16 * spread + 3 * quack)))
-        P.add('foot_' + s, rot=(0, 3 * up, 0))
-    P.add('tail', rot=(0, -8 * up + 4 * quack, 8 * math.sin(2 * math.pi * 2 * t) * spread))
-    eyes(P, blink(t, .08) + .25 * quack)
-    r.apply(P)
+    crouch = pulse(t, 0, .22, .30, .40)
+    lunge = pulse(t, .30, .44, .54, .74)
+    P.add('root', y=3.0 * crouch - 10.0 * lunge, z=-1.0 * crouch + 5.0 * pulse(t, .32, .44, .48, .62))
+    P.add('body', rx=-6 * crouch + 10 * lunge)
+    P.add('neck', rx=-18 * crouch + {1: 14, 2: 24, 3: 4}[st] * lunge)
+    P.add('head', rx=-8 * crouch + (8 if st < 3 else 6) * lunge, y=-1.0 * lunge)
+    P.add('tail', rx=16 * lunge)
+    for n in ('ll', 'lr'):
+        P.add(n, rx=10 * crouch - 30 * lunge, z=2.0 * lunge)
+    spread = pulse(t, .10, .28, .58, .80)
+    for side in 'lr':
+        if st > 1:
+            wing(P, side, spread, up=30 - 44 * pulse(t, .34, .46, .52, .66), back=14 * crouch - 12 * lunge)
+        else:
+            flap_small(P, side, 62 * spread * abs(osc(t, 5)))
+    if st == 3:
+        arms(P, out=30 * crouch + 8 * lunge, fwd=-30 * crouch + 78 * lunge)
+    P.add('jaw', rx=32 * pulse(t, .26, .40, .48, .56))
+    return P
 
 
-def make_attack(A, st):
-    def attack(r, t):
-        P = Pose()
-        base(P, t, 1)
-        wind = gb.curve(t, [(0, 0), (.30, 1), (.42, 0), (1, 0)])
-        hit = gb.curve(t, [(0, 0), (.30, 0), (.48, 1), (.62, .8), (1, 0)])
-        bite = gb.curve(t, [(0, 0), (.28, 0), (.38, 1), (.47, 1), (.52, 0), (1, 0)])
-        hop = pulse(t, .34, .44, .52, .64)
-        P.add('root', d=(-.05 * wind + .20 * A * hit, 0, -.025 * wind + .03 * hop), rot=(0, -6 * wind + 8 * hit, 0))
-        P.add('torso', rot=(0, -4 * wind + 8 * hit, 0))
-        P.add('head', d=(.04 * hit, 0, 0), rot=(0, -12 * wind + 26 * hit, 0))
-        P.add('bill', rot=(0, 8 * wind + 24 * bite, 0))
-        for s, sg in SG.items():
-            P.add('wing_' + s, rot=(0, 14 * wind - 4 * hit, -sg * (16 * wind + 10 * hit)))
-            P.add('leg_' + s, rot=(0, -30 * hit if s == 'p' else -12 * hit, 0))
-            P.add('foot_' + s, rot=(0, 8 * hit, 0))
-        P.add('tail', rot=(0, -10 * wind + 14 * hit, 0))
-        eyes(P, .4 * hit)
-        r.apply(P)
-    return attack
-
-
-def pose_hurt(r, t):
+def hurt(st, t):
     P = Pose()
-    base(P, t, 1)
-    hit = gb.curve(t, [(0, 0), (.15, 1), (.40, .5), (.70, .12), (1, 0)])
-    wob = math.sin(t * 2 * math.pi * 3) * (1 - t)
-    P.add('root', d=(-.09 * hit, .01 * wob, 0), rot=(3 * wob, -8 * hit, 4 * wob))
-    P.add('torso', rot=(0, -6 * hit, 0))
-    P.add('head', rot=(0, -16 * hit, 10 * wob))
-    P.add('bill', rot=(0, 14 * hit, 0))
-    for s, sg in SG.items():
-        P.add('wing_' + s, rot=(0, 14 * hit, -sg * (20 * hit + 8 * hit * math.cos(t * 9))))
-        P.add('leg_' + s, rot=(0, (12 if s == 'p' else -8) * hit, 0))
-    P.add('tail', rot=(0, 14 * hit, 20 * hit * math.cos(t * 6)))
-    eyes(P, .9 * hit)
-    r.apply(P)
-    r.flash(.9 if t < .12 else (.45 if t < .28 else 0.0))
+    hit = pulse(t, 0, .2, .32, .96)
+    P.add('root', y=5.0 * hit, x=.9 * osc(t, 3) * (1 - t))
+    P.add('body', rx=-8 * hit)
+    P.add('neck', rx=-18 * hit, rz=8 * osc(t, 2) * (1 - t))
+    P.add('head', rx=-14 * hit)
+    P.add('tail', rx=12 * hit)
+    for side in 'lr':
+        if st > 1:
+            wing(P, side, .55 * hit, up=14, back=30)
+        else:
+            flap_small(P, side, 46 * hit)
+    if st == 3:
+        arms(P, out=26 * hit, fwd=-14 * hit)
+    P.add('jaw', rx=28 * pulse(t, .05, .2, .4, .7))
+    P.closed = .1 < t < .7
+    return P
 
 
-def pose_walk(r, t):
-    """A duck's waddle: the body rolls over the planted leg, legs swing alternately, head bobs, tail wags."""
+def flee(st, t):
+    """Waddles off at a run, wings half open and beating."""
     P = Pose()
-    base(P, t, 1)
-    s = 2 * math.pi * t
-    for nm, sgn in (('p', 1), ('n', -1)):
-        th = -28 * sgn * math.sin(s)
-        lf = max(0.0, sgn * math.cos(s))
-        P.add('leg_' + nm, d=(0, 0, .035 * lf), rot=(sgn * 12 * lf, th, 0))
-        P.add('foot_' + nm, rot=(0, -.5 * th - 16 * lf, 0))
-        P.add('wing_' + nm, rot=(0, 2 * math.sin(2 * s) + 1.0, -sgn * (2.5 + 2 * math.sin(2 * s - .8))))
-    P.add('root', d=(0, 0, .016 * (1 - math.cos(2 * s)) / 2), rot=(-6 * math.sin(s), 3 + 2 * math.cos(2 * s), 4 * math.sin(s)))
-    P.add('torso', d=(.008 * math.sin(s - 1.4), 0, 0), rot=(2.5 * math.sin(s), -1.5 * math.cos(2 * s), 0))
-    P.add('head', d=(.025 * math.sin(s - 1.0), 0, 0), rot=(4 * math.sin(s), -3 * math.cos(2 * s), -4 * math.sin(s)))
-    P.add('tail', rot=(0, 3 * math.cos(2 * s), 14 * math.sin(s + .6)))
-    r.apply(P)
+    a = 2 * math.pi * t
+    for n, ph in (('ll', 0.0), ('lr', math.pi)):
+        P.add(n, rx=-32 * math.sin(a + ph), z=3.0 * max(0.0, math.cos(a + ph)))
+    P.add('root', z=2.2 * abs(math.sin(a)))
+    P.add('body', rx=9 + 3 * math.sin(2 * a), ry=5 * math.sin(a))
+    P.add('neck', rx=12 - 4 * math.sin(2 * a))
+    P.add('head', rx=-7, ry=-5 * math.sin(a))
+    P.add('tail', rx=18 + 7 * math.sin(2 * a + 1), rz=8 * math.sin(a))
+    for side in 'lr':
+        if st > 1:
+            wing(P, side, .62, up=10 + 30 * math.sin(2 * a), back=36)
+        else:
+            flap_small(P, side, 36 + 32 * math.sin(2 * a))
+    if st == 3:
+        P.add('al', rx=32 * math.sin(a))
+        P.add('ar', rx=-32 * math.sin(a))
+    P.add('jaw', rx=16 + 8 * math.sin(2 * a))
+    return P
 
 
-class _Cap:
-    def apply(self, P):
-        self.P = P
-
-    def flash(self, v):
-        pass
-
-
-def _cap(fn, t):
-    c = _Cap()
-    fn(c, t)
-    return c.P
-
-
-def anims(st):
-    idle = (idle_s0, idle_s1, idle_s2)[st]
-
-    def walk_in(r, t):
-        r.apply(_cap(idle, 0.0).blend(_cap(pose_walk, 0.0), gb.smooth(t)))
-
-    def walk_out(r, t):
-        r.apply(_cap(pose_walk, 1.0).blend(_cap(idle, 0.0), gb.smooth(t)))
-    A = (.9, 1.0, 1.15)[st]
-    return {'idle': (CFG[st]['idle_frames'], 12, True, idle), 'attack': (16, 16, False, make_attack(A, st)),
-            'hurt': (10, 14, False, pose_hurt), 'walk': (8, 10, True, pose_walk),
-            'walk_in': (6, 10, False, walk_in), 'walk_out': (6, 10, False, walk_out)}
+def walk(st, t):
+    P = Pose()
+    a = 2 * math.pi * t
+    for n, ph in (('ll', 0.0), ('lr', math.pi)):
+        P.add(n, rx=-22 * math.sin(a + ph), z=2.4 * max(0.0, math.cos(a + ph)))
+    # no body roll or bob: on the map it moves less than a voxel and only makes every edge shimmer (flicker 3-4 %)
+    P.add('tail', rz=8 * math.sin(a))
+    if st == 3:
+        P.add('al', rx=10 * math.sin(a))
+        P.add('ar', rx=-10 * math.sin(a))
+    return P
 
 
-def _vec(P):
-    out = {}
-    for n in set(P.d) | set(P.gro) | set(P.scale):
-        out[n] = list(P.d.get(n, [0, 0, 0])) + list(P.rot.get(n, [0, 0, 0])) + list(P.gro.get(n, [0, 0, 0]))
-        s = P.scale.get(n)
-        out[n] += [x - 1 for x in s] if isinstance(s, tuple) else [(s - 1)] * 3 if s is not None else [0, 0, 0]
+def wings_pose(st, t):
+    """Test only: folded at t = 0, then opening to the sheet's pose."""
+    P = Pose()
+    for side in 'lr':
+        wing(P, side, t)
+    return P
+
+
+ANIMS = {'calm': calm, 'idle': idle, 'attack': attack, 'hurt': hurt, 'flee': flee, 'walk': walk, 'wings': wings_pose}
+
+
+def matrices(P, pivot):
+    def mat(name, piv):
+        rx, ry, rz, x, y, z = P.get(name, [0] * 6)
+        r = (Matrix.Rotation(math.radians(rz), 4, 'Z') @ Matrix.Rotation(math.radians(ry), 4, 'Y')
+             @ Matrix.Rotation(math.radians(rx), 4, 'X'))
+        return Matrix.Translation(piv + Vector((x, y, z)) * SCALE[0]) @ r @ Matrix.Translation(-piv)
+
+    root = Matrix.Translation((0, -CENTRE[0], 0)) @ mat('root', Vector((0, 0, 0)))
+    rear = root @ mat('rear', pivot['rear'])
+    body = rear @ mat('body', pivot['body'])
+    neck = body @ mat('neck', pivot['neck'])
+    head = neck @ mat('head', pivot['head'])
+    out = {'body': body, 'leaves': body, 'neck': neck, 'head': head, 'jaw': head @ mat('jaw', pivot['jaw']),
+           'crest': head @ mat('crest', pivot['crest']), 'tail': body @ mat('tail', pivot['tail']),
+           'al': body @ mat('al', pivot['al']), 'ar': body @ mat('ar', pivot['ar']),
+           'll': rear @ mat('ll', pivot['ll']), 'lr': rear @ mat('lr', pivot['lr'])}
+    for side, sign in (('l', -1), ('r', 1)):
+        # a fraction of a voxel off the grid: the wing lies on the body without two faces in one plane
+        off = Matrix.Translation((sign * .2, .17, .13))
+        for kind in ('wf', 'ws'):
+            name = kind + side
+            out[name] = body @ off @ mat(name, pivot[name])
     return out
 
 
-def check_seams(table):
-    rv = _vec(_cap(table['idle'][3], 0.0))
-    w0, w1 = _vec(_cap(pose_walk, 0.0)), _vec(_cap(pose_walk, 1.0))
-    expect = {('walk', 'start'): w1, ('walk', 'end'): w0, ('walk_in', 'end'): w0, ('walk_out', 'start'): w1}
-    worst = 0.0
-    for name, (n, fps, loop, fn) in table.items():
-        for t, tag in ((0.0, 'start'), (1.0, 'end')):
-            v = _vec(_cap(fn, t))
-            target = expect.get((name, tag), rv)
-            dev, where = 0.0, ''
-            for part in set(v) | set(target):
-                a, b2 = v.get(part, [0] * 12), target.get(part, [0] * 12)
-                for i, (x, y) in enumerate(zip(a, b2)):
-                    d = abs(x - y) * (1.0 if i in (3, 4, 5) else 100.0)
-                    if d > dev:
-                        dev, where = d, '%s[%d]' % (part, i)
-            worst = max(worst, dev)
-            print('%-9s %-5s max deviation = %.3f %s%s' % (name, tag, dev, where, '' if dev < 0.05 else '   <-- JUMP'))
-    print('WORST', round(worst, 3))
+def shown(P, meshes):
+    """The parts seen in this pose: each wing folded or spread."""
+    names = ['body', 'leaves', 'neck', 'head', 'jaw', 'crest', 'tail', 'al', 'ar', 'll', 'lr']
+    names += [('ws' if 'ws' + s in meshes and (P.open[s] or 'wf' + s not in meshes) else 'wf') + s for s in 'lr']
+    return [n for n in names if n in meshes]
+
+
+def low(M, name):
+    a = np.array(M[name], np.float32)
+    return float((VERTS[name] @ a[2, :3] + a[2, 3]).min())
+
+
+def settle(M, names, pivot, grounded):
+    """Nothing below the floor in any frame: the tail lifts, feet stand on the floor, else the figure rises."""
+    if 'tail' in names and low(M, 'tail') < 0:
+        piv = pivot['tail']
+        base = M['tail'].copy()
+        for deg in range(1, 40):
+            M['tail'] = base @ Matrix.Translation(piv) @ Matrix.Rotation(math.radians(deg), 4, 'X') @ Matrix.Translation(-piv)
+            if low(M, 'tail') >= -.05:
+                break
+    if grounded:
+        for n in ('ll', 'lr'):
+            z = low(M, n)
+            if z < 1.5:
+                M[n] = Matrix.Translation((0, 0, -z)) @ M[n]
+    z = min(low(M, n) for n in names if n in VERTS)
+    if z < -.05:
+        for n in M:
+            M[n] = Matrix.Translation((0, 0, -z)) @ M[n]
+    return M
+
+
+def posed(meshes, pivot, st, clip, t):
+    STAGE[0] = st
+    P = ANIMS[clip](st, t)
+    names = shown(P, meshes)
+    airborne = clip == 'flee' or P.get('root', [0] * 6)[5] > 1.5
+    return P, names, settle(matrices(P, pivot), names, pivot, not airborne)
+
+
+# ─────────────────────────── scene ───────────────────────────
+def scene(meshes, scale):
+    sc = bpy.context.scene
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o)
+    objs = {}
+    for name in meshes:
+        if name == 'head_closed':
+            continue
+        o = bpy.data.objects.new(name, meshes[name])
+        sc.collection.objects.link(o)
+        objs[name] = o
+    cam = bpy.data.cameras.new('c')
+    cam.type, cam.ortho_scale, cam.clip_end = 'ORTHO', scale, 4000
+    co = bpy.data.objects.new('c', cam)
+    co.rotation_euler = (math.radians(90) - EL, 0, 0)
+    sc.collection.objects.link(co)
+    sc.camera = co
+    D.lights()                                               # kindlet's light, unchanged (standard 8.3)
+    me = bpy.data.meshes.new('floor')
+    me.from_pydata([(-400, -400, -.02), (400, -400, -.02), (400, 400, -.02), (-400, 400, -.02)], [], [(0, 1, 2, 3)])
+    floor = bpy.data.objects.new('floor', me)
+    floor.is_shadow_catcher = True
+    floor.visible_diffuse = floor.visible_glossy = False
+    sc.collection.objects.link(floor)
+    sc.render.engine = 'CYCLES'
+    cy = sc.cycles
+    cy.samples, cy.use_adaptive_sampling, cy.seed, cy.use_animated_seed = 48, False, 7, False
+    print('device', D.use_gpu(), flush=True)
+    sc.render.film_transparent = True
+    sc.render.use_persistent_data = True
+    sc.view_settings.view_transform = 'Standard'
+    sc.render.resolution_x, sc.render.resolution_y = FW, FH
+    return objs
+
+
+def frame(objs, meshes, pivot, st, view, clip, t, path, yaw=None):
+    P, names, M = posed(meshes, pivot, st, clip, t)
+    turn = Matrix.Rotation(math.radians(TURN[view] if yaw is None else yaw), 4, 'Z')
+    objs['head'].data = meshes['head_closed' if P.closed else 'head']
+    for n, o in objs.items():
+        o.hide_render = n not in names
+        if n in M:
+            o.matrix_world = turn @ M[n]
+    bpy.context.scene.render.filepath = path
+    t1 = time.time()
+    bpy.ops.render.render(write_still=True)
+    if 'probe' in ARGS:
+        print(f'frame {time.time() - t1:.1f}s at {time.time() - T0:.0f}s', flush=True)
+    return k.pixels(path)
+
+
+def save_sheet(path, frames):
+    fh, fw = frames[0].shape[:2]
+    rows = math.ceil(len(frames) / COLS)
+    sheet = np.zeros((rows * fh, COLS * fw, 4), np.float32)
+    for i, f in enumerate(frames):
+        y, x = divmod(i, COLS)
+        sheet[y * fh:(y + 1) * fh, x * fw:(x + 1) * fw] = f
+    im = bpy.data.images.new('sheet', COLS * fw, rows * fh, alpha=True)
+    im.pixels.foreach_set(sheet[::-1].ravel())
+    im.filepath_raw = path
+    im.file_format = 'WEBP' if path.endswith('.webp') else 'PNG'
+    im.save(quality=92)
+    bpy.data.images.remove(im)
+
+
+def fresh(path):
+    here = os.path.dirname(os.path.abspath(__file__))
+    newest = max(os.path.getmtime(os.path.join(here, n)) for n in ('duck.py', 'duck_anim.py'))
+    return 'resume' in ARGS and os.path.exists(path) and os.path.getmtime(path) > newest
+
+
+def cloud(meshes, pivot, st, clips, turn):
+    """Screen box of every pose of these clips in one view: the camera must hold all of them."""
+    box = [1e9, -1e9, 1e9, -1e9]
+    rot = np.array(Matrix.Rotation(math.radians(turn), 3, 'Z'), np.float32)
+    for clip in clips:
+        n = CLIPS[clip][0]
+        for i in range(n):
+            _, names, M = posed(meshes, pivot, st, clip, i / n)
+            for name in names:
+                if name not in VERTS:
+                    continue
+                a = np.array(M[name], np.float32)
+                q = (VERTS[name] @ a[:3, :3].T + a[:3, 3]) @ rot.T
+                sx, sy = q[:, 0], q[:, 2] * math.cos(EL) + q[:, 1] * math.sin(EL)
+                box = [min(box[0], sx.min()), max(box[1], sx.max()), min(box[2], sy.min()), max(box[3], sy.max())]
+    return [float(v) for v in box]
+
+
+def bake_map(st, meshes, pivot, out, still):
+    P, names, M = posed(meshes, pivot, st, 'calm', 0)
+    pts = []
+    for n in names:
+        if n in VERTS:
+            a = np.array(M[n], np.float32)
+            pts.append(VERTS[n] @ a[:3, :3].T + a[:3, 3])
+    pts = np.concatenate(pts)
+    q = pts @ np.array(Matrix.Rotation(math.radians(45), 3, 'Z'), np.float32).T
+    sx, sy = q[:, 0], q[:, 2] * math.cos(MAP_EL) + q[:, 1] * math.sin(MAP_EL)
+    scale = math.sqrt(float(np.ptp(sx)) * float(np.ptp(sy))) * MAP_W / MAP_SIZE[st]
+    objs = scene(meshes, scale)
+    sc = bpy.context.scene
+    sc.render.resolution_x, sc.render.resolution_y = MAP_W, MAP_H
+    sc.cycles.samples = 32
+    cam = sc.camera
+    cam.rotation_euler = (math.radians(90) - MAP_EL, 0, 0)
+    fwd = Vector((0, math.cos(MAP_EL), -math.sin(MAP_EL)))
+    up = Vector((0, math.sin(MAP_EL), math.cos(MAP_EL)))
+    tmp = f'{out}/_frame.png'
+    shots = []
+    for h, yaw in HEADINGS.items():
+        feet = (pivot['ll'] + pivot['lr']) / 2
+        paws = Matrix.Rotation(math.radians(yaw + 45), 3, 'Z') @ Vector((feet.x, feet.y - CENTRE[0], 0))
+        cam.location = paws + up * ((MAP_FEET - .5) * MAP_H * scale / MAP_W) - fwd * 900
+        for clip in ('walk', 'calm'):
+            if ONLY and clip not in ONLY:
+                continue
+            n = CLIPS[clip][0]
+            if not still and fresh(f'{out}/{h}_{clip}.webp'):
+                continue
+            todo = [1] if still else range(n)
+            frames = [frame(objs, meshes, pivot, st, 'front', clip, i / n, tmp, yaw=yaw + 45) for i in todo]
+            if still:
+                shots += frames
+            else:
+                save_sheet(f'{out}/{h}_{clip}.webp', frames)
+                print(f'BAKED s{st - 1} {h}_{clip} ({n} frames)', flush=True)
+    if still:
+        save_sheet(f'{out}/mapstill.png', shots)
+    if os.path.exists(tmp):
+        os.remove(tmp)
 
 
 def main():
-    argv = sys.argv[sys.argv.index('--') + 1:]
-    import argparse
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--stage', type=int, required=True)
-    ap.add_argument('--out', default='docs/renders/monsters/duck_anim/tmp')
-    ap.add_argument('--views', default='front')
-    ap.add_argument('--headings', default='se,ne,nw,sw')
-    ap.add_argument('--only', default='')
-    ap.add_argument('--samples', type=int, default=32)
-    ap.add_argument('--scale', type=float, default=1.0)
-    ap.add_argument('--seams', action='store_true')
-    ap.add_argument('--clearance', action='store_true')
-    ap.add_argument('--still')
-    ap.add_argument('--pose')
-    ap.add_argument('--view', default='front')
-    a = ap.parse_args(argv)
-    st = a.stage
-    cfg = CFG[st]
-    table = anims(st)
-    only = [x for x in a.only.split(',') if x] or None
-    if a.seams:
-        check_seams(table)
-        return
-    if a.clearance:
+    stages = [int(a) for a in (ARGS[1] if len(ARGS) > 1 else '1,2,3').split(',')]
+    for st in stages:
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        K._mats.clear()
-        rig = build(st)
-        i = INFO[st]
-        bad = mrg.clearance(rig, table, ellipsoid=(i['body_c'], i['body_r']), tilt=i['tilt'],
-                            watch=('foot_p', 'foot_n', 'wing_p', 'wing_n'))
-        print('VIOLATIONS', len(bad), bad[:30])
-        return
-    if a.still:
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-        K._mats.clear()
-        gb.FW, gb.FH = int(560 * a.scale), int(448 * a.scale)
-        gb.ANIMS = {k: v for k, v in table.items() if k not in ('walk', 'walk_in', 'walk_out')}
-        rig = build(st)
-        gb.engine(a.samples)
-        gb.shadow_catcher(5.0)
-        sh = gb.contact_shadow(0)
-        sh.scale = (cfg['shadow'][0], cfg['shadow'][1], 1)
-        sh.location = (cfg['shadow'][2], 0, .004)
-        cam_loc = gb.battle_camera(rig, gb.VIEWS[a.view])
-        gb.lights(cam_loc, Vector((0, 0, .5)), .25)
-        name, tt = a.pose.split(':')
-        rig.reset()
-        table[name][3](rig, float(tt))
-        bpy.context.view_layer.update()
-        gb.render_frame(os.path.abspath(a.still))
-        return
-    mrg.bake(lambda: build(st), table, a.out, a.views, a.samples, a.scale, cfg['map_k'], 'duck', st, cfg['shadow'], only,
-             map_anims=('walk', 'walk_in', 'walk_out', 'idle'), headings=a.headings.split(','))
+        meshes, pivot = build(st)
+        VERTS.clear()
+        for n, me in meshes.items():
+            if n == 'leaves':
+                continue
+            a = np.empty(len(me.vertices) * 3, np.float32)
+            me.vertices.foreach_get('co', a)
+            VERTS[n] = a.reshape(-1, 3)
+        print(f'built s{st - 1} at {time.time() - T0:.0f}s', flush=True)
+        out = f'{OUT}/s{st - 1}'
+        os.makedirs(out, exist_ok=True)
+        if 'map' in ARGS or 'mapstill' in ARGS:
+            bake_map(st, meshes, pivot, out, 'mapstill' in ARGS)
+            continue
+        # one camera scale per stage that holds every frame of every battle clip, spread wings included
+        ext = {v: cloud(meshes, pivot, st, ('flee',) if v == 'side' else ('calm', 'idle', 'attack', 'hurt'), t)
+               for v, t in TURN.items()}
+        scale = max(max((e[1] - e[0]) / .94, (e[3] - e[2]) / (.90 * FH / FW)) for e in ext.values())
+        print(f'scale s{st - 1} {scale:.0f} boxes', {v: [round(x) for x in e] for v, e in ext.items()}, flush=True)
+        objs = scene(meshes, scale)
+        cam = bpy.context.scene.camera
+        fwd = Vector((0, math.cos(EL), -math.sin(EL)))
+        up = Vector((0, math.sin(EL), math.cos(EL)))
+
+        def aim(view):                                      # feet on the same line in every view
+            e = ext[view]
+            cam.location = Vector(((e[0] + e[1]) / 2, 0, 0)) + up * (e[2] + scale * FH / FW * (.5 - .05)) - fwd * 900
+
+        tmp = f'{out}/_frame.png'
+        if 'probe' in ARGS:                                       # a few idle frames, for tuning
+            aim('front')
+            save_sheet(f'{out}/probe.png', [frame(objs, meshes, pivot, st, 'front', 'idle', t, tmp)
+                                            for t in (0, .14, .30, .38, .50, .66, .80, .86)])
+        elif 'wings' in ARGS:                                     # folded -> spread, front and back
+            shots = []
+            for view in ('front', 'back'):
+                aim(view)
+                shots += [frame(objs, meshes, pivot, st, view, 'wings', t, tmp) for t in (0, .14, .5, 1.0)]
+            save_sheet(f'{out}/wings.png', shots)
+        elif 'check' in ARGS:                                     # a few attack, hurt and flee frames, rough
+            bpy.context.scene.cycles.samples = 16
+            shots = []
+            for view, clip, t in (('front', 'calm', 0), ('front', 'attack', .24), ('front', 'attack', .46), ('back', 'attack', .46),
+                                  ('back', 'calm', 0), ('front', 'hurt', .24), ('side', 'flee', .1), ('side', 'flee', .6)):
+                aim(view)
+                shots.append(frame(objs, meshes, pivot, st, view, clip, t, tmp))
+            save_sheet(f'{out}/check.png', shots)
+        elif 'strip' in ARGS:
+            for clip, step in (('idle', 2), ('attack', 2), ('hurt', 1), ('flee', 1)):
+                view = 'side' if clip == 'flee' else 'front'
+                aim(view)
+                n = CLIPS[clip][0]
+                save_sheet(f'{out}/strip_{clip}.png',
+                           [frame(objs, meshes, pivot, st, view, clip, i / n, tmp) for i in range(0, n, step)])
+        else:
+            for view, clips in (('side', ('flee',)), ('front', ('calm', 'idle', 'attack', 'hurt')),
+                                ('back', ('calm', 'idle', 'attack', 'hurt'))):
+                aim(view)
+                for clip in clips:
+                    if ONLY and clip not in ONLY:
+                        continue
+                    if fresh(f'{out}/{view}_{clip}.webp'):
+                        continue
+                    n = CLIPS[clip][0]
+                    frames = [frame(objs, meshes, pivot, st, view, clip, i / n, tmp) for i in range(n)]
+                    save_sheet(f'{out}/{view}_{clip}.webp', frames)
+                    print(f'BAKED s{st - 1} {view}_{clip} ({n} frames)', flush=True)
+        if os.path.exists(tmp):
+            os.remove(tmp)
 
 
-if __name__ == '__main__':
-    main()
+main()

@@ -24,7 +24,7 @@ import 'services/expedition_controller.dart';
 import 'services/expedition_targets.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/pressable.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../core/ui/game_text.dart';
 
 // ── The Expeditions hub (rebuilt 2026-07-25, redrawn 2026-07-29, reskinned
@@ -576,7 +576,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
 
   Widget _typeSwitch(ExpeditionTargetKind kind) => Container(
     padding: const EdgeInsets.all(3),
-    decoration: BoxDecoration(
+    decoration: blockBox(
       color: UiPalette.text.withValues(alpha: 0.07),
       borderRadius: vr(10),
     ),
@@ -611,7 +611,7 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
     child: Container(
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
+      decoration: blockBox(
         color: active ? UiPalette.gold : Colors.transparent,
         borderRadius: vr(8),
       ),
@@ -814,18 +814,18 @@ class _ExpeditionsBodyState extends State<ExpeditionsBody> {
                 ),
               ),
             ),
-            const SizedBox(width: 6),
-            Text(
-              locked
-                  ? 'Locked'
-                  : 'Rare+ ${fmtChance(rareOrBetter(huntRarityOdds(option.rarityBias, dungeonMaxStage: _settlement.dungeonMaxStage)))}',
-              maxLines: 1,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w400,
-                color: UiPalette.textFaint,
+            if (locked) ...[
+              const SizedBox(width: 6),
+              Text(
+                'Locked',
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w400,
+                  color: UiPalette.textFaint,
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),

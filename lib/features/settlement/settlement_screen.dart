@@ -1733,8 +1733,15 @@ class _SettlementScreenState extends State<SettlementScreen>
   bool get _showBuildCarousel =>
       (_buildUnlocked &&
           !_mapModeActive &&
-          (_buildOpen || _introHandledByBuildCarousel)) ||
+          (_buildOpen || _introHandledByBuildCarousel) &&
+          !_introSiteRising) ||
       _showTrayCarousel;
+
+  /// The Scout Post step's site is placed and still going up: nothing left to
+  /// pick, so the build menu (and its spotlight) steps aside until it stands.
+  bool get _introSiteRising =>
+      _ctrl.introStep == IntroStep.buildScoutPost &&
+      _ctrl.buildings.any((b) => b.buildingTypeId == kScoutPostBuildingId);
 
   /// Umbaumodus's tray, standing in for the map's own small banner (user
   /// 2026-09-22: "wenn ich recall all mache, sollen das Baumenü geöffnet
@@ -1936,10 +1943,12 @@ class _SettlementScreenState extends State<SettlementScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: maybeScroll(
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
+                    // The tabs stand still; only the goals under them scroll
+                    // (user 2026-12-29).
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                           if (starter.isNotEmpty) ...[
                             KitTabs<bool>(
                               expand: true,
@@ -1956,31 +1965,31 @@ class _SettlementScreenState extends State<SettlementScreen>
                             ),
                             const SizedBox(height: 10),
                           ],
-                          if (showStarter && starter.isNotEmpty) ...[
-                            Text(
-                              'Do these in any order — each one pays the wood '
-                              'and stone for your next buildings.',
-                              style: Ui.dim(
-                                size: 11,
-                              ).copyWith(color: UiPalette.textSoft),
+                        if (starterTab)
+                          Flexible(
+                            child: SingleChildScrollView(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (final g in starter)
+                                    _starterGoalRow(g, progress, setLocal),
+                                ],
+                              ),
                             ),
-                            const SizedBox(height: 10),
-                            for (final g in starter)
-                              _starterGoalRow(g, progress, setLocal),
-                          ] else ...[
-                            Text(
-                              'Three fresh goals every day. Finish all three '
-                              "for today's chest.",
-                              style: Ui.dim(
-                                size: 11,
-                              ).copyWith(color: UiPalette.textSoft),
-                            ),
-                            const SizedBox(height: 10),
-                            for (var i = 0; i < tasks.length; i++)
-                              _dailyTaskRow(i, tasks[i], setLocal),
-                          ],
+                          )
+                        else ...[
+                          Text(
+                            'Three fresh goals every day. Finish all three '
+                            "for today's chest.",
+                            style: Ui.dim(
+                              size: 11,
+                            ).copyWith(color: UiPalette.textSoft),
+                          ),
+                          const SizedBox(height: 10),
+                          for (var i = 0; i < tasks.length; i++)
+                            _dailyTaskRow(i, tasks[i], setLocal),
                         ],
-                      ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -2042,7 +2051,7 @@ class _SettlementScreenState extends State<SettlementScreen>
               height: 26,
               margin: const EdgeInsets.symmetric(horizontal: 2),
               alignment: Alignment.center,
-              decoration: BoxDecoration(
+              decoration: blockBox(
                 borderRadius: vr(8),
                 color: on
                     ? UiPalette.gold
@@ -2979,7 +2988,7 @@ class _SettlementScreenState extends State<SettlementScreen>
               onTap: () => _ctrl.addSteps(500),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
+                decoration: blockBox(
                   color: const Color(0xCC2B1B10),
                   border: Border.all(color: const Color(0xFFE8C77A), width: 1),
                 ),
@@ -3254,7 +3263,7 @@ class _SettlementScreenState extends State<SettlementScreen>
           'Bag',
           () => openBag(context),
           // NEW items, not the total held; clears when the Bag opens.
-          badge: NewItems().total,
+          badge: NewItems().totalWithin(_ctrl.items),
         ),
         QuickPadItem(Icons.person, 'Profile', _showProfile),
       ],

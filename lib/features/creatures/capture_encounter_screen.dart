@@ -20,7 +20,7 @@ import 'services/creatures_controller.dart';
 import 'widgets/creature_card.dart';
 import 'widgets/versus_kit.dart';
 import 'widgets/wild_preview.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../core/ui/game_text.dart';
 
 // The catch moment (user design, 2026-07-15; QTE moved INTO the battle
@@ -314,7 +314,7 @@ class _CaptureEncounterScreenState extends State<CaptureEncounterScreen> {
             right: -2,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(
+              decoration: blockBox(
                 color: UiPalette.gold,
                 borderRadius: vr(6),
                 border: Border.all(color: UiPalette.goldDeep),

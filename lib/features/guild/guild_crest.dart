@@ -5,7 +5,7 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_theme.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../core/ui/game_text.dart';
 import '../../core/ui/pressable.dart';
 
@@ -525,7 +525,7 @@ class CrestCreator extends StatelessWidget {
           child: Container(
             width: 18,
             height: 18,
-            decoration: BoxDecoration(
+            decoration: blockBox(
               color: kCrestColors[i],
               borderRadius: vr(4),
               border: Border.all(color: _ink.withValues(alpha: 0.6)),

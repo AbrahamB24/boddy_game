@@ -75,6 +75,34 @@ abstract final class Voxel {
 /// BorderRadius.circular(r).
 BorderRadius vr(double r) => BorderRadius.circular(r >= 18 ? 4 : (r >= 8 ? 3 : 2));
 
+/// [BoxDecoration]'s arguments, drawn as a [VoxelShape]: the same fill,
+/// outline and shadow with block corners instead of smooth ones. For every
+/// rectangular box; circles stay [BoxDecoration].
+ShapeDecoration blockBox({
+  Color? color,
+  Gradient? gradient,
+  DecorationImage? image,
+  BorderRadiusGeometry? borderRadius,
+  BoxBorder? border,
+  List<BoxShadow>? boxShadow,
+}) {
+  final side = border is Border ? border.top : null;
+  final round = borderRadius is BorderRadius ? borderRadius.topLeft.x : 0.0;
+  return ShapeDecoration(
+    color: color,
+    gradient: gradient,
+    image: image,
+    shadows: boxShadow,
+    shape: VoxelShape(
+      notch: round >= 3 ? 2 : 1,
+      bevel: false,
+      shade: false,
+      edge: side?.color ?? const Color(0x00000000),
+      lines: (side?.width ?? 0) / Voxel.unit,
+    ),
+  );
+}
+
 /// A rectangle whose corners are cut in whole blocks (a stair of [notch]
 /// blocks), with a bevel and an outline drawn in [paint].
 ///

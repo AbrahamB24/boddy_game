@@ -11,7 +11,7 @@ import '../services/pvp_notifier.dart';
 import '../services/pvp_service.dart';
 import '../social_screen.dart';
 import 'social_kit.dart';
-import '../../../core/theme/voxel_kit.dart' show vr;
+import '../../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../../core/ui/game_text.dart';
 
 /// Where a banner's main button goes: into the lobby (loading the match
@@ -166,7 +166,7 @@ class _Banner extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460),
         child: DecoratedBox(
-          decoration: BoxDecoration(
+          decoration: blockBox(
             borderRadius: vr(14),
             gradient: const LinearGradient(
               begin: Alignment.topCenter,

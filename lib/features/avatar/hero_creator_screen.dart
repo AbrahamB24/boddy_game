@@ -8,6 +8,7 @@ import '../../core/ui/game_text.dart';
 import '../../core/ui/motion.dart' show FxSwap;
 import '../../core/ui/pressable.dart';
 import 'hero_look.dart';
+import '../../core/theme/voxel_kit.dart';
 
 /// The hero creator (user 2026-12-22): build a little voxel figure for the
 /// profile from a body, a head and an item. Pops the chosen [HeroLook] when
@@ -204,7 +205,7 @@ class _HeroCreatorScreenState extends State<HeroCreatorScreen> {
       key: ValueKey('${f.id}:$i'),
       width: 34,
       height: 34,
-      decoration: BoxDecoration(
+      decoration: blockBox(
         color: f.colors![i],
         border: Border.all(
           color: on ? UiPalette.gold : UiPalette.tan,

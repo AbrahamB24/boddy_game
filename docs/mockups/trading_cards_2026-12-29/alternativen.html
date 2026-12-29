@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>20 Alternativen zur Trading Card</title>
+<style>
+@font-face{font-family:J;src:url(../../../assets/fonts/Jersey15-Regular.ttf)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0b1c22;color:#e8dcc0;font-family:J,monospace;padding:18px;width:1240px}
+h1{font-size:30px;font-weight:400;color:#ffd45a}
+p.sub{font-size:15px;opacity:.75;margin-bottom:6px}
+.row{display:flex;align-items:flex-end;gap:22px;padding:16px 0 4px}
+.cell{display:flex;flex-direction:column;align-items:center;gap:8px}
+.cell small{font-size:13px;line-height:1.1;opacity:.7;text-align:center}
+.grid{display:flex;flex-wrap:wrap;gap:26px 40px;padding-top:16px}
+.c{position:relative;overflow:hidden;line-height:1;color:#fff;flex:none}
+.a{position:absolute;display:flex;align-items:flex-end;justify-content:center}
+.a img{max-width:100%;max-height:100%;object-fit:contain;image-rendering:auto}
+.t{position:absolute;white-space:nowrap}
+.sh{text-shadow:1px 0 #06121a,-1px 0 #06121a,0 1px #06121a,0 -1px #06121a,0 2px 3px #000a}
+.bar{position:absolute;background:#06121a;border:1px solid #000}
+.bar i{display:block;height:100%;background:repeating-linear-gradient(90deg,#3fd07c 0 6px,#1d8a50 6px 7px)}
+</style></head><body><div id="out"></div>
+<script>
+const M=[
+ {f:'kindlet_s2',n:'Pyrelord',e:'🔥',el:'fire',c:'#e2602b',d:'#5a1c0b',r:'Legendär',rc:'#ffb22e',p:486,lv:24,hp:.82},
+ {f:'axolotl_s2',n:'Abyssotl',e:'💧',el:'water',c:'#2f9fd6',d:'#0b3352',r:'Selten',rc:'#4aa8ff',p:352,lv:19,hp:1},
+ {f:'phoenix_s1',n:'Pyrewing',e:'🔥',el:'fire',c:'#e8892c',d:'#5c2408',r:'Ungewöhnlich',rc:'#4fd07a',p:241,lv:14,hp:.55},
+ {f:'octopus_s2',n:'Noctkraken',e:'🌑',el:'shadow',c:'#8a58c8',d:'#1f1038',r:'Episch',rc:'#c56bff',p:398,lv:21,hp:.93},
+ {f:'hedgehog_s1',n:'Bramblespike',e:'🌿',el:'plant',c:'#5aa83c',d:'#17350f',r:'Gewöhnlich',rc:'#b9c4c9',p:167,lv:11,hp:.7}];
+const bg=m=>`url(../../../assets/images/cards/bg_${m.el}_1.webp) center/cover`;
+const rank=m=>['Gewöhnlich','Ungewöhnlich','Selten','Episch','Legendär'].indexOf(m.r);
+const box=(x,y,w,h,st='',inner='')=>`<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;${st}">${inner}</div>`;
+const art=(m,x,y,w,h,st='')=>`<div class="a" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${st}"><img src="${m.img}"></div>`;
+/* head close-up */
+const head=(m,x,y,w,h,st='',z=1.55)=>box(x,y,w,h,`overflow:hidden;${st}`,`<img src="${m.img}" style="position:absolute;width:${z*100}%;left:${-w*(m.f.startsWith('phoenix')?-.2:.06)}px;top:${h*.03}px">`);
+const txt=(s,size,st)=>`<div class="t" style="font-size:${size}px;${st}">${s}</div>`;
+/* centred, shrinks to fit */
+const mid=(s,w,y,max,st='')=>txt(s,Math.max(9,Math.min(max,w/(String(s).length*.46))),`left:0;width:${w}px;text-align:center;top:${y}px;${st}`);
+const sh=h=>h.replace('class="t"','class="t sh"');
+const hp=(m,x,y,w,h)=>box(x,y,w,h,'background:#06121a;border:1px solid #000',`<div style="width:${m.hp*100}%;height:100%;background:${m.hp>.6?'#3fd07c':'#ffb22e'}"></div>`);
+const el=(w,h,inner,st='')=>`<div style="position:relative;width:${w}px;height:${h}px;line-height:1;color:#fff;flex:none;${st}">${inner}</div>`;
+const shadow=(x,y,w,h)=>box(x,y,w,h,'border-radius:50%;background:radial-gradient(#000b,transparent 70%)');
+const HEX='polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)';
+const SHIELD='polygon(0 0,100% 0,100% 58%,82% 82%,50% 100%,18% 82%,0 58%)';
+
+const D=[
+['Freisteller','Kein Rahmen, keine Box: nur Monster, Bodenschatten und Name.',(m,s,u,T)=>el(s,s*1.15,
+ shadow(s*.08,s*.68,s*.84,s*.2)+art(m,0,0,s,s*.84)+(T>1?sh(mid(m.n,s,s*.89,22*u))+sh(mid(`Lv ${m.lv} · ⚔ ${m.p}`,s,s*1.03,13*u,`color:${m.rc}`)):T?sh(mid(m.p,s,s*.92,13)):''))],
+
+['Medaillon','Runde Münze mit Seltenheits-Ring; Level als Siegel unten.',(m,s,u,T)=>el(s,s*1.22,
+ box(0,0,s,s,`border-radius:50%;background:${m.rc};box-shadow:0 3px 6px #0008`)+box(5*u,5*u,s-10*u,s-10*u,`border-radius:50%;background:${bg(m)};overflow:hidden`,art(m,s*.04,s*.08,s*.82,s*.8))+
+ (T?box(s/2-s*.19,s*.87,s*.38,Math.max(12,s*.18),`background:#101d24;border:2px solid ${m.rc};border-radius:9px;text-align:center;font-size:${Math.max(10,s*.12)}px;line-height:${Math.max(9,s*.15)}px`,m.lv):'')+(T>1?mid(m.n,s,s*1.09,19*u):''))],
+
+['Lebensring','Der Ring IST die HP-Anzeige – Zustand auf einen Blick, ideal fürs Heilen und Kämpfen.',(m,s,u,T)=>el(s,s*1.24,
+ box(0,0,s,s,`border-radius:50%;background:conic-gradient(${m.hp>.6?'#3fd07c':'#ffb22e'} ${m.hp*360}deg,#24343c 0)`)+box(Math.max(3,8*u),Math.max(3,8*u),s-2*Math.max(3,8*u),s-2*Math.max(3,8*u),`border-radius:50%;background:radial-gradient(${m.c},${m.d});overflow:hidden`)+art(m,s*.1,s*.1,s*.8,s*.78)+
+ (T>1?mid(m.n,s,s*1.04,19*u)+mid(`⚔ ${m.p}`,s,s*1.16,13*u,'color:#ffd45a'):''))],
+
+['Waben','Sechsecke, die lückenlos ineinandergreifen – viele Monster auf wenig Platz.',(m,s,u,T)=>el(s,s*1.15,
+ box(0,0,s,s*1.15,`background:${m.rc};clip-path:${HEX}`)+box(3*u+1,3*u+1,s-6*u-2,s*1.15-6*u-2,`background:${bg(m)};clip-path:${HEX}`)+art(m,s*.1,s*.14,s*.8,s*.72)+
+ (T>1?box(3*u,s*.78,s-6*u,20*u,'background:#08131ad9')+mid(m.n,s,s*.78+3*u,17*u)+sh(mid(m.p,s,s*.96,15*u,'color:#ffd45a')):''))],
+
+['Schwebende Insel','Jedes Monster auf seinem eigenen Stück Voxel-Welt, frei schwebend.',(m,s,u,T)=>{const g={fire:['#5a3a34','#2c1c1c'],water:['#4fc3ee','#1f6d99'],shadow:['#6a4a94','#2e1d48'],plant:['#6cbf45','#7a5432']}[m.el];
+ return el(s,s*1.25,box(0,s*.6,s,s*.3,`background:${g[0]};clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)`)+box(0,s*.75,s/2,s*.32,`background:${g[1]};clip-path:polygon(0 0,100% 47%,100% 100%,55% 72%,0 40%)`)+box(s/2,s*.75,s/2,s*.32,`background:${g[1]};filter:brightness(.7);clip-path:polygon(0 47%,100% 0,100% 40%,45% 72%,0 100%)`)+
+ art(m,s*.08,0,s*.84,s*.8)+(T>1?sh(mid(m.n,s,s*1.1,18*u)):''))}],
+
+['Listenzeile','Breite Zeile statt Hochformat: Kopf, Name, HP und Stärke nebeneinander – am schnellsten zu vergleichen.',(m,s,u,T)=>{const w=s*(s<60?2.4:2.5),h=s*(s<60?.7:.5),v=s/150;
+ return el(w,h,box(0,0,w,h,`background:#14262e;border-left:${Math.max(3,5*v)}px solid ${m.rc}`)+head(m,6*v,0,h*1.1,h,`background:radial-gradient(${m.c}aa,transparent 70%)`)+
+ txt(m.n,Math.max(11,22*v),`left:${h*1.1+12*v}px;top:${T>1?12*v:h*.1}px`)+(T>1?txt(`Lv ${m.lv} ${m.e}`,13*v,`left:${h*1.1+12*v}px;top:${38*v}px;opacity:.7`)+hp(m,h*1.1+12*v,56*v,w*.36,7*v)+txt(m.p,28*v,`right:${10*v}px;top:${22*v}px;color:#ffd45a`):hp(m,h*1.1+12*v,h*.68,w*.42,Math.max(3,h*.12))))},'col'],
+
+['Hängeschild','Das Monster steht frei, darunter baumelt ein Holzschild wie an den Gebäuden.',(m,s,u,T)=>el(s,s*1.3,
+ shadow(s*.1,s*.66,s*.8,s*.18)+art(m,0,0,s,s*.8)+(T>1?box(s*.24,s*.84,2,s*.12,'background:#9a9488')+box(s*.76,s*.84,2,s*.12,'background:#9a9488')+box(s*.06,s*.94,s*.88,s*.34,'background:repeating-linear-gradient(0deg,#7a4a24 0 9px,#66391a 9px 11px);border:2px solid #2a1808')+mid(m.n,s,s*.98,19*u,'color:#ffe9b8')+mid(`Lv ${m.lv} · ⚔ ${m.p}`,s,s*1.13,12*u,'color:#e2c08a'):T?box(s*.15,s*.9,s*.7,15,'background:#66391a;text-align:center;font-size:12px;line-height:15px',m.p):''))],
+
+['Regalfigur','Sammler-Regal: Figuren stehen auf Brettern, kleines Messingschild an der Kante.',(m,s,u,T)=>el(s,s*1.12,
+ box(0,0,s,s*.84,'background:linear-gradient(#1a2a30,#24363d)')+shadow(s*.08,s*.68,s*.84,s*.16)+art(m,s*.03,s*.04,s*.94,s*.77)+box(0,s*.83,s,s*.15,'background:linear-gradient(#a8743c,#6b4420);box-shadow:0 5px 6px #0009')+
+ (T>1?box(s*.12,s*.85,s*.76,s*.12,'background:linear-gradient(#f0d488,#b48d3c)')+mid(m.n,s,s*.86,14*u,'color:#3a2600')+mid(`⚔ ${m.p}`,s,s*1.01,13*u,`color:${m.rc}`):'')),'tight'],
+
+['Stallbox','Wie ein Stall auf dem Hof: Monster schaut über die halbe Tür, passt zu Zucht und Heilhaus.',(m,s,u,T)=>el(s,s*1.2,
+ box(0,0,s,s*1.2,'background:#4a2c14;border:3px solid #2a1808')+box(s*.07,s*.08,s*.86,s*.82,`background:radial-gradient(circle at 50% 40%,${m.d},#140d08);border-radius:${s*.4}px ${s*.4}px 0 0`)+art(m,s*.06,s*.1,s*.88,s*.76)+
+ box(s*.07,s*.78,s*.86,s*.36,'background:repeating-linear-gradient(90deg,#8a5a2c 0 14px,#6e4420 14px 16px);border:2px solid #2a1808')+(T>1?mid(m.n,s,s*.84,18*u,'text-shadow:0 1px #000')+hp(m,s*.2,s*1.02,s*.6,6*u):'')+box(s*.02,s*.02,Math.max(5,10*u),Math.max(5,10*u),`background:${m.rc};border-radius:50%`))],
+
+['Glasbehälter','Forscher-Terrarium mit Korken – passt zum Fangen und Schlüpfen.',(m,s,u,T)=>el(s,s*1.32,
+ box(s*.3,0,s*.4,s*.13,'background:#a8743c;border:2px solid #3b2412;border-radius:4px')+box(0,s*.11,s,s*1.02,`background:linear-gradient(${m.c}22,${m.c}55);border:${Math.max(1,3*u)}px solid #bfe4ea;border-radius:${s*.22}px ${s*.22}px ${s*.1}px ${s*.1}px`)+art(m,s*.08,s*.2,s*.84,s*.82)+
+ box(s*.09,s*.2,s*.08,s*.6,'background:linear-gradient(#ffffffaa,#ffffff11);border-radius:9px')+(T>1?box(s*.14,s*.94,s*.72,s*.15,'background:#f4ead2;border:1px solid #5b4426')+mid(m.n,s,s*.96,15*u,'color:#33240f')+mid(`Lv ${m.lv} · ⚔ ${m.p}`,s,s*1.18,13*u):''))],
+
+['Siegerpodest','Steinsockel mit eingemeisselter Stärke – für Team-Aufstellung und Arena.',(m,s,u,T)=>el(s,s*1.28,
+ art(m,0,0,s,s*.84)+box(s*.1,s*.76,s*.8,s*.14,'background:#aab4b8;border-radius:50%')+box(s*.1,s*.83,s*.8,s*.34,`background:linear-gradient(90deg,#7b868b,#98a2a6,#5c666b);border-radius:0 0 50% 50%/0 0 22% 22%;border-bottom:${Math.max(2,4*u)}px solid ${m.rc}`)+
+ (T?mid(m.p,s,s*.92,Math.max(11,26*u),'color:#2b3236'):'')+(T>1?mid(m.n,s,s*1.19,17*u):''))],
+
+['Ahnenporträt','Gemälde im Goldrahmen mit Kopf im Grossformat – der Charakter zählt.',(m,s,u,T)=>el(s,s*1.34,
+ box(0,0,s,s*1.1,`border-radius:50%;background:linear-gradient(135deg,#ffe7a0,#9a6f1e 40%,#f0d07a 65%,#7a5512);box-shadow:0 3px 7px #0008`)+head(m,7*u,7*u,s-14*u,s*1.1-14*u,`border-radius:50%;background:radial-gradient(${m.c},${m.d})`,1.6)+
+ (T>1?box(s*.1,s*1.07,s*.8,s*.14,'background:#3a2a10;border:1px solid #c9a24b')+mid(m.n,s,s*1.09,15*u,'color:#f3e3b4')+mid(`Lv ${m.lv}`,s,s*1.23,12*u,`color:${m.rc}`):''))],
+
+['Spielwelt-HUD','Wie auf der Karte: Name und HP schweben über dem Monster, sonst nichts.',(m,s,u,T)=>el(s,s*1.15,
+ box(0,s*.72,s,s*.34,'border-radius:50%;background:repeating-conic-gradient(#3f8a3a 0 20deg,#468f3f 20deg 40deg)')+shadow(s*.12,s*.78,s*.76,s*.18)+art(m,s*.05,s*.2,s*.9,s*.72)+
+ (T>1?sh(mid(`${m.e} ${m.n}`,s,0,17*u))+hp(m,s*.2,19*u,s*.6,7*u)+box(s*.02,17*u,s*.16,13*u,`background:${m.rc};color:#111;text-align:center;font-size:${11*u}px;line-height:${13*u}px`,m.lv):hp(m,s*.15,s*.1,s*.7,Math.max(3,s*.06))))],
+
+['Kartennadel','Tropfenförmige Nadel mit Kopf – für Karte, Expeditionen und Teamleisten.',(m,s,u,T)=>el(s,s*1.42,
+ box(s*.1,s*.1,s*.8,s*.8,`background:${m.rc};border-radius:50% 50% 0 50%;transform:rotate(45deg);box-shadow:3px 3px 7px #0008`)+head(m,s*.15,s*.15,s*.7,s*.7,`border-radius:50%;background:radial-gradient(${m.c},${m.d})`,1.55)+shadow(s*.3,s*1.05,s*.4,s*.1)+
+ (T>1?mid(m.n,s,s*1.18,17*u)+mid(`⚔ ${m.p}`,s,s*1.31,13*u,'color:#ffd45a'):''))],
+
+['Wappenschild','Schild in Typfarbe wie ein Ritterwappen – sehr klar in kleinen Grössen.',(m,s,u,T)=>el(s,s*1.28,
+ box(0,0,s,s*1.28,`background:${m.rc};clip-path:${SHIELD}`)+box(3*u+1,3*u+1,s-6*u-2,s*1.28-8*u-2,`background:linear-gradient(115deg,${m.c} 50%,${m.d} 50%);clip-path:${SHIELD}`)+art(m,s*.06,s*.08,s*.88,s*.68)+
+ (T>1?box(0,s*.76,s,21*u,'background:#f4ead2;border:1px solid #2a1808')+mid(m.n,s,s*.76+3*u,17*u,'color:#2a1808')+sh(mid(m.p,s,s*.96,20*u,'color:#ffd45a')):''))],
+
+['Bestiarium-Seite','Aufgeschlagenes Buch: links Notizen, rechts das Bild. Für die Detailansicht.',(m,s,u,T)=>{const w=s*1.7,h=s*1.05,v=s/150;
+ return el(w,h,box(0,0,w,h,'background:#7a3b22;border-radius:4px')+box(5*v,5*v,w-10*v,h-10*v,'background:linear-gradient(90deg,#f1e3bd 44%,#c9b58a 50%,#f1e3bd 56%)')+
+ art(m,w*.5,h*.06,w*.46,h*.86)+(T>1?txt(m.n,Math.min(19*v,w*.42/(m.n.length*.46)),`left:${11*v}px;top:${14*v}px;color:#4a2a10`)+box(11*v,36*v,w*.36,1,'background:#4a2a10')+
+ ['Stufe '+(+m.f.slice(-1)+1),'Level '+m.lv,'Stärke '+m.p,m.r].map((t,i)=>txt(t,13*v,`left:${11*v}px;top:${(46+i*19)*v}px;color:#5b4426`)).join('')+hp(m,11*v,h-28*v,w*.36,8*v):art(m,w*.04,h*.2,w*.42,h*.6,'filter:brightness(0) opacity(.5)')))},'col'],
+
+['Kampfbanner','Schräger Streifen über die Breite wie bei der Kämpferwahl.',(m,s,u,T)=>{const w=s*(s<60?2.3:2.4),h=s*(s<60?.75:.55),v=s/150,cut='polygon(8% 0,100% 0,92% 100%,0 100%)';
+ return el(w,h,box(0,0,w,h,`background:${m.rc};clip-path:${cut}`)+box(3,3,w-6,h-6,`background:linear-gradient(90deg,${m.d},${m.c});clip-path:${cut}`)+head(m,w*.56,0,w*.34,h,'',1.3)+
+ sh(txt(m.n.toUpperCase(),Math.min(22*v<11?11:22*v,w*.5/(m.n.length*.5)),`left:${w*.1}px;top:${h*.16}px`))+sh(txt(T>1?`Lv ${m.lv}  ⚔ ${m.p}`:m.p,Math.max(10,16*v),`left:${w*.09}px;top:${h*.62}px;color:#ffd45a`)))},'col'],
+
+['Inventar-Platz','Gleiche Kachel wie im Bag: Monster als Gegenstand, Level in der Ecke.',(m,s,u,T)=>el(s,s,
+ box(0,0,s,s,`background:#0f2028;border:${Math.max(1,4*u)}px solid #2f4b56;box-shadow:inset ${3*u}px ${3*u}px 0 #0007,inset -${2*u}px -${2*u}px 0 #ffffff14`)+box(s*.08,s*.08,s*.84,s*.84,`background:radial-gradient(${m.c}77,transparent 68%)`)+art(m,s*.08,s*.08,s*.84,s*.8)+
+ (T?sh(txt(m.lv,Math.max(10,20*u),`right:${6*u}px;bottom:${5*u}px`)):'')+box(5*u,5*u,Math.max(5,11*u),Math.max(5,11*u),`background:${m.rc}`)+(T>1?hp(m,8*u,s-12*u,s*.6,5*u):''))],
+
+['Seelenkugel','Leuchtende Kugel in der Typfarbe – gefangene Monster als Kostbarkeit.',(m,s,u,T)=>el(s,s*1.24,
+ box(0,0,s,s,`border-radius:50%;background:radial-gradient(circle at 50% 58%,${m.c}dd,${m.d} 72%);box-shadow:0 0 ${s*.14}px ${m.rc},inset 0 0 ${s*.12}px #000a`)+art(m,s*.12,s*.14,s*.76,s*.72)+box(s*.18,s*.08,s*.36,s*.17,'border-radius:50%;background:linear-gradient(#ffffffaa,#ffffff00);transform:rotate(-24deg)')+
+ (T>1?mid(m.n,s,s*1.05,18*u)+mid(`Lv ${m.lv} · ⚔ ${m.p}`,s,s*1.17,12*u,`color:${m.rc}`):''))],
+
+['Gehege','Gar keine Einzelkacheln: alle Monster stehen zusammen auf einer Wiese, Antippen wählt aus.',null,'scene'],
+];
+/* one living meadow instead of tiles */
+function scene(w,h,count){const spots=[[.03,.3],[.22,.08],[.40,.36],[.59,.06],[.76,.32]];
+ let s=box(0,0,w,h,'background:linear-gradient(#8fd0ee 0 22%,#5aa844 22%,#3f8a3a)')+box(0,h*.18,w,h*.08,'background:repeating-linear-gradient(90deg,#8a5a2c 0 5px,transparent 5px 18px);border-top:3px solid #8a5a2c');
+ const order=spots.slice(0,count).map((p,i)=>[i,p[0]*5/Math.max(count,1.4),p[1]]).sort((a,b)=>a[2]-b[2]);
+ for(const [i,x,y] of order){const m=M[i],mw=Math.min(w*.24*5/Math.max(count,2.2),h*.62),px=x*w,py=y*h+h*.06;
+  s+=shadow(px,py+mw*.72,mw,mw*.2)+art(m,px,py,mw,mw*.85);
+  if(mw>80)s+=sh(txt(m.n,Math.max(10,mw*.13),`left:${px}px;width:${mw}px;text-align:center;top:${py+mw*.9}px;${i===2?'color:#ffd45a':''}`));
+  if(i===2||count===1)s+=box(px+mw/2-6,py-8,12,9,'background:#ffd45a;clip-path:polygon(0 0,100% 0,50% 100%)');}
+ return el(w,h,s,'overflow:hidden')}
+
+const draw=(d,m,s)=>d[2](m,s,s/150,s<60?0:s<100?1:2);
+function group(d,label,items,cls){return `<div class="cell"><div style="display:flex;flex-direction:${cls==='col'?'column':'row'};gap:${cls==='col'?6:cls==='tight'?0:12}px;align-items:${cls==='col'?'flex-start':'flex-end'}">${items}</div><small>${label}</small></div>`}
+function row(d,n){
+ let h=`<h2 style="font-weight:400;font-size:22px;color:#ffd45a;padding-top:20px">A${n} · ${d[0]}</h2><p class="sub">${d[1]}</p><div class="row" style="padding-top:8px">`;
+ if(d[3]==='scene')h+=group(d,'Detail / Übersicht',scene(520,250,5))+group(d,'mittel',scene(280,150,3))+group(d,'klein',scene(130,80,2))+group(d,'winzig',scene(60,50,1));
+ else{const c=d[3],pick=(n-1)%5,three=[0,1,2].map(i=>M[(pick+i)%5]);
+  h+=group(d,'Detail',draw(d,M[pick],c==='col'?190:220),c)+group(d,'Bibliothek / Auswahl',three.map(m=>draw(d,m,c==='col'?118:130)).join(''),c)
+   +group(d,'Leiste / Fächer',three.map(m=>draw(d,m,72)).join(''),c)+group(d,'Heilbett',three.map(m=>draw(d,m,44)).join(''),c);}
+ return h+'</div>';}
+function frame(src){return new Promise(res=>{const i=new Image();i.onload=()=>{
+ const fw=560,fh=448,c=document.createElement('canvas');c.width=fw;c.height=fh;const g=c.getContext('2d');g.drawImage(i,0,0,fw,fh,0,0,fw,fh);
+ const a=g.getImageData(0,0,fw,fh).data;let x0=fw,y0=fh,x1=0,y1=0;
+ for(let y=0;y<fh;y++)for(let x=0;x<fw;x++)if(a[(y*fw+x)*4+3]>40){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+ const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);res(o.toDataURL());};i.src=src;});}
+(async()=>{
+ for(const m of M)m.img=await frame(`../../../assets/images/monsters/${m.f}/front_calm.webp`);
+ const q=new URLSearchParams(location.search),p=+q.get('p');let html='';
+ if(p){html=`<h1>Alternativen zur Trading Card · Blatt ${p} von 4</h1>`+D.slice((p-1)*5,p*5).map((d,i)=>row(d,(p-1)*5+i+1)).join('');}
+ else{html='<h1>20 Alternativen zur Trading Card</h1><div class="grid" style="gap:30px 20px">'+D.map((d,i)=>{
+   const inner=d[3]==='scene'?scene(228,200,4):draw(d,M[i%5],d[3]==='col'?(d[0]==='Bestiarium-Seite'?134:100):150);
+   return `<div class="cell" style="width:228px;justify-content:flex-end">${inner}<small style="font-size:18px">A${i+1} · ${d[0]}</small></div>`}).join('')+'</div>';}
+ document.getElementById('out').innerHTML=html;
+})();
+</script></body></html>

@@ -8,7 +8,7 @@ import 'package:flutter/material.dart' hide Text;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/theme/ui_kit.dart';
-import '../../core/theme/voxel_kit.dart' show vr, VoxelBar;
+import '../../core/theme/voxel_kit.dart' show vr, VoxelBar, blockBox;
 import '../../core/ui/feel.dart';
 import '../../core/ui/motion.dart' show FxSwap;
 import '../../core/ui/snack.dart';
@@ -1367,7 +1367,7 @@ class _GuildScreenState extends State<GuildScreen> {
                                     Container(
                                       width: _compact ? 40 : 52,
                                       height: _compact ? 40 : 52,
-                                      decoration: BoxDecoration(
+                                      decoration: blockBox(
                                         color: UiPalette.well,
                                         borderRadius: vr(8),
                                       ),
@@ -1463,7 +1463,7 @@ class _GuildScreenState extends State<GuildScreen> {
                         Container(
                           width: 36,
                           height: 36,
-                          decoration: BoxDecoration(
+                          decoration: blockBox(
                             color: UiPalette.well,
                             borderRadius: vr(6),
                           ),
@@ -1500,7 +1500,7 @@ class _GuildScreenState extends State<GuildScreen> {
                   Container(
                     height: 40,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(
+                    decoration: blockBox(
                       borderRadius: vr(8),
                       border: Border.all(color: UiPalette.tan.withValues(alpha: 0.5)),
                     ),
@@ -1983,7 +1983,7 @@ class _GuildScreenState extends State<GuildScreen> {
                                     constraints: const BoxConstraints(maxWidth: 340),
                                     padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
                                     decoration: mine
-                                        ? BoxDecoration(
+                                        ? blockBox(
                                             color: UiPalette.gold.withValues(alpha: 0.24),
                                             borderRadius: vr(10),
                                             border: Border.all(color: UiPalette.goldDeep),

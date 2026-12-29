@@ -13,7 +13,7 @@ import 'services/messages_service.dart';
 import 'social_actions.dart';
 import 'social_controller.dart';
 import 'widgets/social_kit.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
@@ -338,7 +338,7 @@ class _ChatPaneState extends State<ChatPane> {
     child: Center(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-        decoration: BoxDecoration(
+        decoration: blockBox(
           color: UiPalette.tan.withValues(alpha: 0.18),
           borderRadius: vr(8),
         ),
@@ -359,7 +359,7 @@ class _ChatPaneState extends State<ChatPane> {
         padding: const EdgeInsets.fromLTRB(12, 7, 12, 5),
         constraints: const BoxConstraints(maxWidth: 320),
         decoration: mine
-            ? BoxDecoration(
+            ? blockBox(
                 color: UiPalette.gold.withValues(alpha: 0.24),
                 borderRadius: vr(10),
                 border: Border.all(color: UiPalette.goldDeep),

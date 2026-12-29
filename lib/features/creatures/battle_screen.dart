@@ -67,7 +67,7 @@ import '../common/widgets/monster_tile_grid.dart';
 import '../settlement/widgets/building_icon.dart';
 import '../../core/ui/motion.dart' show FxNudge;
 import '../../core/ui/pressable.dart';
-import '../../core/theme/voxel_kit.dart' show vr, VoxelBackdrop, VoxelShape;
+import '../../core/theme/voxel_kit.dart' show vr, VoxelBackdrop, VoxelShape, blockBox;
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
@@ -2380,6 +2380,20 @@ class _BattleScreenState extends State<BattleScreen>
             showRing: !_scriptInfoNoRing,
             dim: !_scriptInfoNoRing,
           ),
+        // Fleeing is off while the tutorial runs (user 2026-12-29). The dimming
+        // above would swallow a tap on the Flee key without a word, so this
+        // sits over it, riding the key, and says why.
+        if (_fleeForbidden && _engine.outcome == null)
+          CompositedTransformFollower(
+            link: _fleeLink,
+            showWhenUnlinked: false,
+            child: GestureDetector(
+              key: const ValueKey('tutorial-flee-guard'),
+              behavior: HitTestBehavior.opaque,
+              onTap: _confirmFlee,
+              child: SizedBox.fromSize(size: _fleeLink.leaderSize),
+            ),
+          ),
         // On top of everything, tutorial callouts included: they come up
         // underneath and are simply revealed once the intro has left.
         if (_intro && _engine.players.isNotEmpty && _engine.enemies.isNotEmpty)
@@ -3064,7 +3078,7 @@ class _BattleScreenState extends State<BattleScreen>
             margin: const EdgeInsets.only(right: 4),
             width: 16,
             height: 8,
-            decoration: BoxDecoration(
+            decoration: blockBox(
               color: i < ap ? UiPalette.gold : Colors.transparent,
               borderRadius: vr(3),
               border: Border.all(
@@ -3752,7 +3766,7 @@ class _BattleScreenState extends State<BattleScreen>
                         horizontal: 7,
                         vertical: 1,
                       ),
-                      decoration: BoxDecoration(
+                      decoration: blockBox(
                         color: UiPalette.gold,
                         borderRadius: vr(8),
                       ),
@@ -3944,7 +3958,19 @@ class _BattleScreenState extends State<BattleScreen>
     ),
   );
 
+  /// Marks the Flee key, so [_fleeForbidden]'s tap guard can sit exactly on it.
+  final _fleeLink = LayerLink();
+
+  /// The tutorial's fights cannot be run from.
+  bool get _fleeForbidden =>
+      !widget.isPvp && SettlementController().introStep.isActive;
+
   Future<void> _confirmFlee() async {
+    if (_fleeForbidden) {
+      Feel.deny();
+      context.snack('You can\'t flee during the tutorial.');
+      return;
+    }
     final ok = await kitConfirm(
       context,
       // PvP: "Flee" reads oddly for surrendering to another player (it's
@@ -4249,10 +4275,13 @@ class _BattleScreenState extends State<BattleScreen>
             top: 0,
             bottom: 0,
             child: Center(
-              child: _glassKey(
-                Icons.flag,
-                widget.isPvp ? 'Give up' : 'Flee',
-                _engine.outcome == null ? _confirmFlee : null,
+              child: CompositedTransformTarget(
+                link: _fleeLink,
+                child: _glassKey(
+                  Icons.flag,
+                  widget.isPvp ? 'Give up' : 'Flee',
+                  _engine.outcome == null ? _confirmFlee : null,
+                ),
               ),
             ),
           ),
@@ -5791,7 +5820,7 @@ class _BattleScreenState extends State<BattleScreen>
                 Positioned.fill(
                   child: IgnorePointer(
                     child: DecoratedBox(
-                      decoration: BoxDecoration(
+                      decoration: blockBox(
                         borderRadius: vr(10),
                         border: Border.all(color: UiPalette.gold, width: 2),
                       ),
@@ -5925,9 +5954,13 @@ class _BattleScreenState extends State<BattleScreen>
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: UiPalette.paperBottom,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(3)),
-      ),
+      shape: const VoxelShape(
+              notch: 2,
+              bevel: false,
+              shade: false,
+              edge: Color(0x00000000),
+              lines: 0,
+            ),
       builder: (ctx) => Padding(
         padding: EdgeInsets.fromLTRB(
           16,

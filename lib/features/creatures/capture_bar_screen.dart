@@ -1,4 +1,4 @@
-import '../../core/theme/voxel_kit.dart' show VoxelBar;
+import '../../core/theme/voxel_kit.dart' show VoxelBar, blockBox;
 import '../../core/theme/kit_buttons.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -391,7 +391,7 @@ class _CaptureBarScreenState extends State<CaptureBarScreen>
 
   Widget _plate(Widget child) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-    decoration: BoxDecoration(
+    decoration: blockBox(
       color: UiPalette.well.withValues(alpha: 0.82),
       border: Border.all(color: UiPalette.tanShadow, width: 2),
     ),

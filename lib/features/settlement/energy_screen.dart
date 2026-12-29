@@ -7,7 +7,7 @@ import 'data/building_definitions.dart';
 import 'models/energy_model.dart';
 import 'services/step_tracker_service.dart';
 import 'settlement_controller.dart';
-import '../../core/theme/voxel_kit.dart' show vr, Voxel;
+import '../../core/theme/voxel_kit.dart' show vr, Voxel, blockBox;
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
@@ -311,7 +311,7 @@ class EnergyBattery extends StatelessWidget {
               Expanded(
                 child: Container(
                   padding: EdgeInsets.all(cellPadding),
-                  decoration: BoxDecoration(
+                  decoration: blockBox(
                     borderRadius: vr(radius),
                     border: Border.all(color: borderColor, width: borderWidth),
                     color: UiPalette.text.withValues(alpha: 0.05),

@@ -4,7 +4,7 @@ import '../../../core/theme/ui_kit.dart';
 import '../../../core/theme/ui_theme.dart';
 import '../../../core/ui/pressable.dart';
 import '../models/pvp_match.dart';
-import '../../../core/theme/voxel_kit.dart' show vr;
+import '../../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../../core/ui/game_text.dart';
 import '../../avatar/avatar_service.dart';
 import '../../avatar/player_portrait.dart';
@@ -103,7 +103,7 @@ class _SocialAvatarState extends State<SocialAvatar> {
       return Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(
+        decoration: blockBox(
           color: UiPalette.tan.withValues(alpha: 0.35),
           border: Border.all(color: UiPalette.tan, width: 1.5),
         ),
@@ -117,8 +117,7 @@ class _SocialAvatarState extends State<SocialAvatar> {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.rectangle,
+      decoration: blockBox(
         gradient: RadialGradient(
           center: const Alignment(-0.3, -0.45),
           colors: [Color.lerp(color, Colors.white, 0.3)!, color],
@@ -155,7 +154,7 @@ Widget socialRow({
     constraints: BoxConstraints(minHeight: height),
     padding: padding,
     decoration: warm
-        ? BoxDecoration(
+        ? blockBox(
             borderRadius: vr(12),
             gradient: LinearGradient(
               begin: Alignment.topCenter,
@@ -247,7 +246,7 @@ class StageChip extends StatelessWidget {
         : UiPalette.textFaint;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
+      decoration: blockBox(
         color: fill,
         borderRadius: vr(8),
         border: Border.all(color: edge),

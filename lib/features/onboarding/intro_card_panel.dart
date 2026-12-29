@@ -14,6 +14,7 @@ import '../social/social_actions.dart' show confirmDialog;
 import 'intro_companion.dart';
 import 'intro_flow.dart';
 import '../../core/ui/game_text.dart';
+import '../../core/theme/voxel_kit.dart';
 
 /// The new-player guidance card, shown over the settlement map for as long as
 /// the intro chain runs. Deliberately a card the player can ignore rather than
@@ -314,7 +315,7 @@ class _Segment extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     height: 6,
-    decoration: BoxDecoration(
+    decoration: blockBox(
       border: Border.all(color: UiPalette.tan.withValues(alpha: 0.55)),
     ),
     child: Align(

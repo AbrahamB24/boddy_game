@@ -27,7 +27,7 @@ import 'profile_overview.dart';
 import 'data/building_definitions.dart';
 import 'settlement_controller.dart';
 import 'widgets/day_night.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
@@ -186,7 +186,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // pushing them to the bottom whenever there IS room.
     return Container(
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
+      decoration: blockBox(
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -217,7 +217,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         // Name plate
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(color: plate, borderRadius: vr(8)),
+          decoration: blockBox(color: plate, borderRadius: vr(8)),
           child: Row(
             children: [
               Expanded(
@@ -245,7 +245,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Pressable(
             onTap: _editAvatar,
             child: Container(
-              decoration: BoxDecoration(
+              decoration: blockBox(
                 color: UiPalette.well,
                 borderRadius: vr(8),
                 border: Border.all(color: UiPalette.tanShadow, width: 3),
@@ -264,7 +264,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         // The team that defends for you, shown like a shelf.
         Container(
           padding: const EdgeInsets.fromLTRB(8, 5, 8, 6),
-          decoration: BoxDecoration(color: plate, borderRadius: vr(8)),
+          decoration: blockBox(color: plate, borderRadius: vr(8)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -839,7 +839,7 @@ class _Switch extends StatelessWidget {
     height: 23,
     padding: const EdgeInsets.all(3),
     alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-    decoration: BoxDecoration(
+    decoration: blockBox(
       color: value
           ? UiPalette.gold
           : UiPalette.tan.withValues(alpha: 0.22),

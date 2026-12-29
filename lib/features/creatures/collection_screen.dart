@@ -5,7 +5,7 @@ import '../../core/theme/kit_inputs.dart';
 import 'package:flutter/material.dart' hide Text;
 
 import '../../core/theme/ui_kit.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, VoxelShape;
 import '../../core/theme/ui_theme.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/pressable.dart';
@@ -611,10 +611,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
           elevation: 10,
           position: PopupMenuPosition.under,
           padding: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: vr(8),
-            side: const BorderSide(color: UiPalette.tan, width: 2),
-          ),
+          shape: const VoxelShape(edge: UiPalette.tan, shade: false),
           onSelected: (name) => setState(() {
             final mode = _SortMode.values.byName(name);
             if (mode == _sort) {

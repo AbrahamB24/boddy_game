@@ -1,4 +1,4 @@
-import '../../core/theme/voxel_kit.dart' show VoxelBar;
+import '../../core/theme/voxel_kit.dart' show VoxelBar, blockBox;
 import '../../core/theme/kit_buttons.dart';
 import 'dart:async';
 import '../guild/guild_help.dart';
@@ -719,7 +719,7 @@ class _HatcheryPaneState extends State<HatcheryPane> {
             width: 32,
             height: 32,
             margin: const EdgeInsets.only(left: 4),
-            decoration: BoxDecoration(
+            decoration: blockBox(
               color: UiPalette.tanShadow.withValues(alpha: 0.35),
               borderRadius: vr(9),
             ),

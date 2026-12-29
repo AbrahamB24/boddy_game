@@ -479,19 +479,7 @@ ShapeDecoration raisedTile({
   double radius = 12,
   Color? edge,
   double lines = 1,
-  // Softly rounded corners instead of the stair cut (user 2026-11-30, the
-  // resource and building boxes).
-  bool rounded = false,
-}) => rounded
-    ? ShapeDecoration(
-        color: locked ? UiPalette.lockedTop : UiPalette.tileTop,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radius),
-          side: BorderSide(color: edge ?? Voxel.outline, width: lines),
-        ),
-        shadows: voxelDrop(depth: 3, color: UiPalette.tanShadow),
-      )
-    : ShapeDecoration(
+}) => ShapeDecoration(
         // One shaded tone, a stair-cut pixel outline and a hard slab of shadow: a
         // block standing on the card, the same finish as every other tile. [edge] /
         // [lines] recolour and thicken the outline (a selected or flagged tile).
@@ -596,19 +584,15 @@ class VoxelGround extends StatelessWidget {
       Stack(fit: StackFit.expand, children: [const MenuGround(), child]);
 }
 
-/// Pushes [page] as an ordinary full screen, with a short fade. Every
+/// Pushes [page] as an ordinary full screen, without a transition. Every
 /// [MenuScaffold] page is pushed with this so the whole app opens its menus the
 /// same way.
 Future<T?> pushMenu<T>(BuildContext context, Widget page) =>
     Navigator.of(context).push<T>(
       PageRouteBuilder<T>(
-        transitionDuration: const Duration(milliseconds: 180),
-        reverseTransitionDuration: const Duration(milliseconds: 140),
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
         pageBuilder: (_, _, _) => page,
-        transitionsBuilder: (_, animation, _, child) => FadeTransition(
-          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-          child: child,
-        ),
       ),
     );
 
@@ -968,7 +952,7 @@ Widget uiSurface({
   required Widget child,
   BorderRadius radius = const BorderRadius.vertical(top: Radius.circular(4)),
 }) => DecoratedBox(
-  decoration: BoxDecoration(
+  decoration: blockBox(
     color: UiPalette.paperTop,
     borderRadius: radius,
     border: Border.all(color: Voxel.outline, width: 2),

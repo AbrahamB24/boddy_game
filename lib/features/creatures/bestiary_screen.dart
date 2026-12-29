@@ -1,4 +1,4 @@
-import '../../core/theme/voxel_kit.dart' show VoxelBackdrop;
+import '../../core/theme/voxel_kit.dart' show VoxelBackdrop, blockBox;
 import 'package:flutter/material.dart' hide Text;
 
 import '../../core/ui/kit_pager.dart';
@@ -201,7 +201,7 @@ class _BestiaryScreenState extends State<BestiaryScreen> {
       // line; an unreached line is the kit's grey locked tile.
       child: Container(
         decoration: discovered
-            ? BoxDecoration(
+            ? blockBox(
                 borderRadius: vr(15),
                 border: Border.all(
                   color: species.rarity.color.withValues(alpha: 0.75),

@@ -12,7 +12,7 @@ import '../../../core/theme/strategy_theme.dart'
     show chunkyDecoration, strategyDarken;
 import '../../../core/ui/duration_format.dart';
 import '../../../core/ui/snack.dart';
-import '../../creatures/models/creature_enums.dart' show kHealingHutBuildingId;
+import '../../creatures/models/creature_enums.dart' show kHealingHutBuildingId, kScoutPostBuildingId;
 import '../../onboarding/intro_flow.dart';
 import '../../onboarding/intro_spotlight.dart';
 import '../data/building_art.dart';
@@ -178,9 +178,15 @@ class SettlementMapState extends State<SettlementMap>
     if (_aimType == kHealingHutBuildingId) {
       return step == IntroStep.buildHealingHut;
     }
-    if (_aimType == 'road' && !_chaining) return step == IntroStep.buildRoad;
+    if (_aimType == kScoutPostBuildingId) {
+      return step == IntroStep.buildScoutPost;
+    }
+    if (_aimType == 'road' && !_chaining) return _isIntroRoadStep(step);
     return false;
   }
+
+  static bool _isIntroRoadStep(IntroStep step) =>
+      step == IntroStep.buildRoad || step == IntroStep.buildScoutRoad;
 
   /// The fixed cell [typeId] must open on while [_tutorialPlacementLocked]
   /// would apply to it, or null outside those two cases.
@@ -188,6 +194,13 @@ class SettlementMapState extends State<SettlementMap>
     kHealingHutBuildingId
         when widget.ctrl.introStep == IntroStep.buildHealingHut =>
       (kTutorialHealingHutX, kTutorialHealingHutY),
+    kScoutPostBuildingId
+        when widget.ctrl.introStep == IntroStep.buildScoutPost =>
+      (kTutorialScoutPostX, kTutorialScoutPostY),
+    'road' when widget.ctrl.introStep == IntroStep.buildScoutRoad => (
+      kTutorialScoutRoadX,
+      kTutorialScoutRoadY,
+    ),
     'road' when widget.ctrl.introStep == IntroStep.buildRoad => (
       kTutorialRoadX,
       kTutorialRoadY,
@@ -752,6 +765,9 @@ class SettlementMapState extends State<SettlementMap>
           if (typeId == kHealingHutBuildingId) {
             _aimRotation = kTutorialHealingHutRotation;
           }
+          if (typeId == kScoutPostBuildingId) {
+            _aimRotation = kTutorialScoutPostRotation;
+          }
         });
         // Zoomed IN on the tutorial's fixed spot (pro pass 2026-11-25): at the
         // fully-zoomed-out home pose the Hospital was a postage stamp half
@@ -947,9 +963,9 @@ class SettlementMapState extends State<SettlementMap>
     // tile places and the session closes outright, with no hand-off to the
     // chain brush below.
     final isTutorialRoad =
-        isNewRoad && widget.ctrl.introStep == IntroStep.buildRoad;
-    if (isNewRoad) {
-      unawaited(widget.ctrl.advanceIntro(IntroStep.buildRoad));
+        isNewRoad && _isIntroRoadStep(widget.ctrl.introStep);
+    if (isTutorialRoad) {
+      unawaited(widget.ctrl.advanceIntro(widget.ctrl.introStep));
     }
     final chainHead = widget.ctrl.lastPlacedId;
     _clearAim();
@@ -3278,7 +3294,7 @@ class SettlementMapState extends State<SettlementMap>
       _txCtrl.value,
       isoBounds(_chainX, _chainY, 1, 1),
     );
-    final laying = widget.ctrl.introStep == IntroStep.buildRoad;
+    final laying = _isIntroRoadStep(widget.ctrl.introStep);
     return [
       for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
         if (_chainCanStep(dx, dy))

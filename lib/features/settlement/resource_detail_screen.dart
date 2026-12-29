@@ -14,7 +14,7 @@ import 'settlement_controller.dart';
 import 'sheets/building_detail_dialog.dart';
 import 'widgets/building_icon.dart';
 import '../common/widgets/pop_tile.dart';
-import '../../core/theme/voxel_kit.dart' show VoxelBar;
+import '../../core/theme/voxel_kit.dart' show VoxelBar, blockBox;
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
@@ -427,7 +427,7 @@ class _ResourceDetailScreenState extends State<ResourceDetailScreen> {
 
   Widget _chip(String text, Color color) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    decoration: BoxDecoration(
+    decoration: blockBox(
       color: color.withValues(alpha: 0.18),
       border: Border.all(color: color, width: 1.5),
       borderRadius: BorderRadius.circular(6),

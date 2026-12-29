@@ -3,7 +3,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/ui_theme.dart';
 import '../../core/theme/voxel_icons.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../core/ui/feel.dart';
 import '../../core/ui/game_text.dart';
 import '../../core/ui/pressable.dart';
@@ -46,7 +46,7 @@ Widget gChip(
   double size = 10,
 }) => Container(
   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-  decoration: BoxDecoration(
+  decoration: blockBox(
     color: fill,
     borderRadius: vr(8),
     border: Border.all(color: edge ?? UiPalette.tan.withValues(alpha: 0.55)),
@@ -89,7 +89,7 @@ Widget pips(int on, int total, {double size = 11, Color? color}) => Row(
         width: size,
         height: size,
         margin: const EdgeInsets.only(right: 3),
-        decoration: BoxDecoration(
+        decoration: blockBox(
           color: i < on ? (color ?? UiPalette.gold) : UiPalette.well,
           border: Border.all(
             color: i < on
@@ -146,7 +146,7 @@ Widget monsterPicture(String? url, double size) => SizedBox(
 Widget statusDot({Color? color}) => Container(
   width: 10,
   height: 10,
-  decoration: BoxDecoration(
+  decoration: blockBox(
     color: color ?? UiPalette.better,
     border: Border.all(color: UiPalette.tanShadow, width: 2),
   ),
@@ -229,7 +229,7 @@ class _RailBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-    decoration: BoxDecoration(color: UiPalette.warn, borderRadius: vr(6)),
+    decoration: blockBox(color: UiPalette.warn, borderRadius: vr(6)),
     child: Text(
       count > 99 ? '99+' : '$count',
       style: Ui.label(size: 10).copyWith(color: UiPalette.ink),

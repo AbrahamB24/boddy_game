@@ -4,7 +4,7 @@ import '../../../core/ui/kit_pager.dart';
 import '../../../core/theme/ui_kit.dart';
 import '../../../core/theme/ui_theme.dart';
 import '../../../core/theme/voxel_icons.dart';
-import '../../../core/theme/voxel_kit.dart' show vr;
+import '../../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../../core/ui/game_text.dart';
 import '../../../core/ui/pressable.dart';
 import '../../common/widgets/monster_tile_grid.dart';
@@ -102,7 +102,7 @@ Widget _pickerDelta(int d) {
   final c = d > 0 ? UiPalette.better : const Color(0xFFFF7A66);
   return Container(
     padding: const EdgeInsets.fromLTRB(1, 0, 6, 0),
-    decoration: BoxDecoration(
+    decoration: blockBox(
       color: c.withValues(alpha: 0.16),
       borderRadius: vr(3),
     ),
@@ -149,7 +149,7 @@ Widget pickerPlateRow(String label, String value, {Color? valueColor}) =>
 /// (a figure, a progress readout).
 Widget pickerBanner(String label, String text, {Widget? trailing}) => Container(
   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-  decoration: BoxDecoration(
+  decoration: blockBox(
     color: const Color(0xFF0E2A36).withValues(alpha: 0.5),
     borderRadius: vr(10),
     border: Border.all(color: UiPalette.tan.withValues(alpha: 0.7)),
@@ -519,7 +519,7 @@ class _PickerStageState extends State<PickerStage> {
       padding: bare ? EdgeInsets.zero : const EdgeInsets.fromLTRB(8, 8, 8, 4),
       decoration: bare
           ? null
-          : BoxDecoration(
+          : blockBox(
               color: UiPalette.tan.withValues(alpha: 0.18),
               borderRadius: vr(10),
               border: Border.all(color: UiPalette.tan.withValues(alpha: 0.9)),
@@ -576,7 +576,7 @@ class _PickerStageState extends State<PickerStage> {
     final miniW = miniH * asp;
     return Container(
       padding: EdgeInsets.all(pad),
-      decoration: BoxDecoration(
+      decoration: blockBox(
         borderRadius: vr(12),
         border: Border.all(color: UiPalette.tan.withValues(alpha: 0.9)),
       ),
@@ -706,7 +706,7 @@ class _PickerStageState extends State<PickerStage> {
                 width: cardW,
                 height: cardH,
                 child: DecoratedBox(
-                  decoration: BoxDecoration(
+                  decoration: blockBox(
                     borderRadius: vr(14),
                     color: UiPalette.tan.withValues(alpha: 0.12),
                   ),

@@ -11,6 +11,8 @@ import 'package:boddygame/features/creatures/services/capture_math.dart';
 import 'package:boddygame/features/creatures/services/gather_math.dart';
 import 'package:boddygame/features/onboarding/intro_flow.dart';
 import 'package:boddygame/features/settlement/data/building_definitions.dart';
+import 'package:boddygame/features/settlement/models/placed_building.dart';
+import 'package:boddygame/features/settlement/services/game_engine.dart';
 
 const _area = AreaDef(
   id: 'a',
@@ -172,14 +174,64 @@ void main() {
       expect(at(IntroStep.firstCapture), lessThan(at(IntroStep.secondNode)));
     });
 
+    test('stored numbers are unique and the old ones never move', () {
+      final stored = [for (final s in IntroStep.values) s.stored];
+      expect(stored.toSet().length, stored.length);
+      // Every finished account holds 9.
+      expect(IntroStep.done.stored, 9);
+      expect(IntroStep.secondNode.stored, 8);
+      for (final s in IntroStep.values) {
+        expect(IntroStep.fromStored(s.stored), s);
+      }
+    });
+
+    test('the Scout Post comes after battle 2 and fits beside the Castle', () {
+      expect(
+        IntroStep.buildScoutPost.index,
+        greaterThan(IntroStep.secondNode.index),
+      );
+      expect(buildingUnlockBattle('scout_post'), 2);
+      PlacedBuilding at(String id, String type, int x, int y, [int rot = 0]) =>
+          PlacedBuilding(
+            id: id,
+            settlementId: 's',
+            buildingTypeId: type,
+            gridX: x,
+            gridY: y,
+            level: 1,
+            rotation: rot,
+            placedAt: DateTime.utc(2026),
+            constructionSecondsRequired: 0,
+            constructionSecondsBuilt: 0,
+            isComplete: true,
+          );
+      final castle = at('c', 'castle', kMainHallStartX, kMainHallStartY);
+      final road = at('r', 'road', kTutorialScoutRoadX, kTutorialScoutRoadY);
+      final post = at(
+        'p',
+        'scout_post',
+        kTutorialScoutPostX,
+        kTutorialScoutPostY,
+        kTutorialScoutPostRotation,
+      );
+      expect(
+        GameEngine.isAreaBuildable(post.gridX, post.gridY, 6, 6, [castle]),
+        isTrue,
+      );
+      expect(
+        GameEngine.connectedBuildingIds([castle, road, post]),
+        contains('p'),
+      );
+    });
+
     test('every build step points at a real bundled building', () {
       for (final entry in kIntroBuildSteps.entries) {
         expect(
-          kFallbackBuildingDefs.containsKey(entry.key),
+          kFallbackBuildingDefs.containsKey(entry.value),
           isTrue,
-          reason: '${entry.key} is not a bundled building',
+          reason: '${entry.value} is not a bundled building',
         );
-        expect(introBuildTarget(entry.value), entry.key);
+        expect(introBuildTarget(entry.key), entry.value);
       }
       // Steps that aren't build steps have no target.
       expect(introBuildTarget(IntroStep.pickStarter), isNull);
@@ -195,11 +247,11 @@ void main() {
     test('an out-of-range persisted value reads as done, never as step 0', () {
       // The failure that matters: a veteran whose column is missing/garbage
       // must NOT be dropped back into the tutorial with a fresh jumpstart.
-      expect(IntroStep.fromIndex(-1), IntroStep.done);
-      expect(IntroStep.fromIndex(99), IntroStep.done);
-      expect(IntroStep.fromIndex(0), IntroStep.welcome);
+      expect(IntroStep.fromStored(-1), IntroStep.done);
+      expect(IntroStep.fromStored(99), IntroStep.done);
+      expect(IntroStep.fromStored(0), IntroStep.welcome);
       expect(
-        IntroStep.fromIndex(IntroStep.done.index),
+        IntroStep.fromStored(IntroStep.done.stored),
         IntroStep.done,
       );
     });

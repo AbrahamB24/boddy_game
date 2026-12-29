@@ -33,6 +33,12 @@ class NewItems extends ChangeNotifier {
   /// slots.
   int get total => _counts.values.fold(0, (s, n) => s + n);
 
+  /// [total], but never more of an item than [owned] still holds.
+  int totalWithin(Map<String, int> owned) => _counts.entries.fold(0, (s, e) {
+    final held = owned[e.key] ?? 0;
+    return s + (e.value < held ? e.value : held);
+  });
+
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -66,6 +72,19 @@ class NewItems extends ChangeNotifier {
   void add(String itemId, int n) {
     if (n <= 0) return;
     _counts[itemId] = (_counts[itemId] ?? 0) + n;
+    _persist();
+    notifyListeners();
+  }
+
+  /// One of [itemId] was used up: what is gone cannot still be new.
+  void used(String itemId) {
+    final n = _counts[itemId];
+    if (n == null) return;
+    if (n <= 1) {
+      _counts.remove(itemId);
+    } else {
+      _counts[itemId] = n - 1;
+    }
     _persist();
     notifyListeners();
   }

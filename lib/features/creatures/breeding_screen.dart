@@ -30,7 +30,7 @@ import 'widgets/picker_detail_panel.dart';
 import 'widgets/picker_stage.dart';
 import '../common/widgets/recess_bar.dart';
 import '../../core/ui/pressable.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
@@ -481,7 +481,7 @@ class _BreedingPaneState extends State<BreedingPane> {
             margin: const EdgeInsets.all(12),
             constraints: const BoxConstraints(maxHeight: 360, maxWidth: 520),
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-            decoration: BoxDecoration(
+            decoration: blockBox(
               gradient: const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,

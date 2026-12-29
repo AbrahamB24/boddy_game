@@ -6,6 +6,7 @@ import '../../core/ui/game_text.dart';
 import '../../core/ui/pressable.dart';
 import '../creatures/models/creature_instance.dart';
 import '../creatures/widgets/creature_card.dart';
+import '../../core/theme/voxel_kit.dart';
 
 /// The "you got your first monster" moment (tutorial pro pass 2026-11-25).
 ///
@@ -54,7 +55,7 @@ class StarterWelcomeCard extends StatelessWidget {
         // The box wears the starter's type colour (user 2026-12-06).
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
+          decoration: blockBox(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,

@@ -6,7 +6,7 @@ import '../../../core/theme/ui_kit.dart'
     show UiPalette, goldButton, goldButtonInk;
 import '../../../core/theme/ui_theme.dart';
 import '../../../core/theme/voxel_icons.dart' show GameIcon;
-import '../../../core/theme/voxel_kit.dart' show vr;
+import '../../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../../core/ui/feel.dart';
 import '../../../core/ui/fx_kit.dart';
 import '../../../core/ui/game_text.dart';
@@ -272,7 +272,7 @@ class _LevelUpScene extends StatelessWidget {
       width: 96,
       margin: const EdgeInsets.symmetric(horizontal: 4),
       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-      decoration: BoxDecoration(
+      decoration: blockBox(
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,

@@ -3,7 +3,7 @@ import '../../core/theme/kit_inputs.dart';
 
 import 'package:flutter/material.dart' hide Text;
 
-import '../../core/theme/voxel_kit.dart' show VoxelBar, vr;
+import '../../core/theme/voxel_kit.dart' show VoxelBar, vr, blockBox;
 import '../../core/theme/ui_kit.dart';
 import '../../core/ui/feel.dart';
 import '../../core/ui/game_text.dart';
@@ -225,7 +225,7 @@ class _LairScreenState extends State<LairScreen> {
                       horizontal: 16,
                       vertical: 8,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: blockBox(
                       color: canPay
                           ? UiPalette.tan.withValues(alpha: 0.7)
                           : UiPalette.tan.withValues(alpha: 0.25),
@@ -335,7 +335,7 @@ class _LairScreenState extends State<LairScreen> {
                   horizontal: 14,
                   vertical: 8,
                 ),
-                decoration: BoxDecoration(
+                decoration: blockBox(
                   color: UiPalette.tan.withValues(alpha: 0.7),
                   borderRadius: vr(10),
                 ),

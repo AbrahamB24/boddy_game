@@ -17,7 +17,7 @@ import 'widgets/creature_family.dart';
 import 'widgets/picker_detail_panel.dart';
 import 'widgets/picker_stage.dart';
 import '../../core/ui/pressable.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
@@ -362,7 +362,7 @@ class _TeamsScreenState extends State<TeamsScreen> {
         builder: (context, candidates, rejected) => candidates.isEmpty
             ? inner
             : DecoratedBox(
-                decoration: BoxDecoration(
+                decoration: blockBox(
                   borderRadius: vr(10),
                   border: Border.all(color: UiPalette.gold, width: 3),
                 ),

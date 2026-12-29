@@ -21,7 +21,7 @@ import 'models/settlement.dart' show CraftJob;
 import 'services/crafting.dart';
 import 'settlement_controller.dart';
 import 'work_screen.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
@@ -155,7 +155,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
         title: 'Crafting',
         trailing: Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-          decoration: BoxDecoration(
+          decoration: blockBox(
             color: UiPalette.tan.withValues(alpha: 0.18),
             borderRadius: vr(9),
           ),
@@ -380,7 +380,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
             bottom: -4,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-              decoration: BoxDecoration(
+              decoration: blockBox(
                 color: UiPalette.accent,
                 borderRadius: vr(7),
               ),
@@ -607,7 +607,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
 
   Widget _canTile(int can) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-    decoration: BoxDecoration(
+    decoration: blockBox(
       color: UiPalette.tan.withValues(alpha: 0.18),
       borderRadius: vr(12),
     ),
@@ -842,7 +842,7 @@ class _CraftingScreenState extends State<CraftingScreen> {
             padding: narrow
                 ? const EdgeInsets.all(6)
                 : const EdgeInsets.only(left: 10, right: 4),
-            decoration: BoxDecoration(
+            decoration: blockBox(
               color: UiPalette.warn.withValues(alpha: 0.12),
               borderRadius: vr(10),
               border: Border.all(

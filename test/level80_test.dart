@@ -135,7 +135,7 @@ void main() {
     expect(ladder('healing_hut', (d, l) => d.healSlotsAt(l)),
         [4, 5, 6, 7, 7, 8, 9, 9]);
     expect(ladder('builder_camp', (d, l) => d.buildSlotsAt(l)),
-        [2, 2, 3, 3, 3, 4, 4, 4]);
+        [3, 3, 4, 4, 4, 5, 5, 5]);
     expect(ladder('breeding_hut', (d, l) => d.concurrentJobsAt(l)),
         [3, 4, 4, 5, 6, 6, 7, 8]);
     expect(ladder('trading_post', (d, l) => d.tradePercentAt(l).round()),

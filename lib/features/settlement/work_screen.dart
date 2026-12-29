@@ -22,7 +22,7 @@ import 'services/work_overview.dart';
 import 'settlement_controller.dart';
 import 'sheets/building_detail_dialog.dart';
 import 'widgets/building_icon.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../core/ui/game_text.dart';
 
 /// THE WORKFORCE PAGE (user 2026-09-19, "Variante 6, Besetzung im Blick", with
@@ -325,7 +325,7 @@ class _WorkScreenState extends State<WorkScreen> {
   Widget _note(String text, {bool warn = false}) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     decoration: warn
-        ? BoxDecoration(
+        ? blockBox(
             color: UiPalette.warn.withValues(alpha: 0.1),
             borderRadius: vr(12),
             border: Border.all(color: UiPalette.warn.withValues(alpha: 0.4)),
@@ -584,7 +584,7 @@ class _WorkScreenState extends State<WorkScreen> {
 
   Widget _unlinkedRow(BuildingDef def) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-    decoration: BoxDecoration(
+    decoration: blockBox(
       color: UiPalette.warn.withValues(alpha: 0.1),
       borderRadius: vr(12),
       border: Border.all(color: UiPalette.warn.withValues(alpha: 0.4)),

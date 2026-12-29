@@ -22,7 +22,7 @@ import 'data/resource_icons.dart';
 import 'data/workshop_role_effects.dart';
 import 'models/placed_building.dart';
 import 'settlement_controller.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
@@ -429,7 +429,7 @@ class _AssignWorkersScreenState extends State<AssignWorkersScreen> {
                 Container(
                   padding: const EdgeInsets.all(3),
                   decoration: swapping
-                      ? BoxDecoration(
+                      ? blockBox(
                           borderRadius: vr(14),
                           border: Border.all(color: UiPalette.gold, width: 2.5),
                         )

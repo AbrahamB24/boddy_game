@@ -16,8 +16,8 @@ void main() {
   });
 
   test('finishing the last step queues the closing card', () async {
-    final ctrl = SettlementController()..introStep = IntroStep.secondNode;
-    await ctrl.advanceIntro(IntroStep.secondNode);
+    final ctrl = SettlementController()..introStep = IntroStep.buildScoutRoad;
+    await ctrl.advanceIntro(IntroStep.buildScoutRoad);
     expect(ctrl.introStep, IntroStep.done);
     expect(ctrl.introGraduationPending, isTrue);
   });

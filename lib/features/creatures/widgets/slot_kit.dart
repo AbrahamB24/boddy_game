@@ -6,7 +6,7 @@ import '../../../core/theme/ui_kit.dart';
 import '../../../core/theme/ui_theme.dart';
 import '../../../core/ui/pressable.dart';
 import '../../common/widgets/recess_bar.dart';
-import '../../../core/theme/voxel_kit.dart' show vr;
+import '../../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/ui/game_text.dart';
 
@@ -160,7 +160,7 @@ class FreeSlotCard extends StatelessWidget {
         ),
         child: Container(
           alignment: Alignment.center,
-          decoration: BoxDecoration(
+          decoration: blockBox(
             color: UiPalette.gold.withValues(alpha: 0.16),
             borderRadius: vr(12),
           ),

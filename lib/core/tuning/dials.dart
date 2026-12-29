@@ -175,10 +175,8 @@ final List<Dial> kDials = [
     section: 'Slots ohne Gebäude',
     label: 'Baustellen',
     help: 'Wie viele Gebäude gleichzeitig gebaut werden können.',
-    // 1 → 2 (2026-12-16, docs/balancing.md §13): "mehrere Dinge parallel" from
-    // the first minute; with one slot an active player had only 1–3 buildings on
-    // level 5 after a week (sim_aera1.js).
-    def: 2,
+    // 1 (user 2026-12-29): one site at the start, the Builders Hall gives more.
+    def: 1,
     kind: DialKind.count,
   ),
   Dial(
@@ -189,11 +187,8 @@ final List<Dial> kDials = [
     help:
         'Wie viele Bauten vorgemerkt werden können, bevor ein Gebäude '
         'weitere freischaltet.',
-    // 0 → 1 (2026-11-28b): with one build slot and no queue a player who checks
-    // in four times a day starts at most four builds — the full era-I town took
-    // ~8 days although the wood was there by day 6. One pre-paid build in line
-    // keeps the site busy between check-ins (sim: day 8.0 → 6.3).
-    def: 1,
+    // 0 (user 2026-12-29): no queue until the Builders Hall stands.
+    def: 0,
     kind: DialKind.count,
   ),
   Dial(

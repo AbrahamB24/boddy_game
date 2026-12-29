@@ -598,7 +598,12 @@ class _OverworldScreenState extends State<OverworldScreen> {
     // code finally popped). SettlementController is a singleton the
     // settlement screen already reacts to, so advancing it after leaving
     // this route still lands correctly; nothing here needs `context` again.
-    if (introNodeStep == IntroStep.firstNode) Navigator.pop(context);
+    // Battle 2 leads home too (user 2026-12-29): the Scout Post is built there.
+    final goHome =
+        introNodeStep == IntroStep.firstNode ||
+        (introNodeStep == IntroStep.secondNode &&
+            outcome == CombatOutcome.victory);
+    if (goHome) Navigator.pop(context);
     // Only clearing the CURRENT node moves the line forward.
     if (outcome == CombatOutcome.victory && isFrontier) {
       await _settlement.advanceBattlesCleared(toBattle: node.battleNumber);
@@ -607,7 +612,7 @@ class _OverworldScreenState extends State<OverworldScreen> {
       // The card moves on to the next battle.
       _selected = null;
     }
-    if (introNodeStep == IntroStep.firstNode) return;
+    if (goHome) return;
     if (!mounted) return;
     setState(() {});
   }

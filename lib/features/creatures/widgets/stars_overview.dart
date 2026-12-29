@@ -7,7 +7,7 @@ import '../../common/widgets/recess_bar.dart';
 import '../services/battle_stars.dart';
 import '../services/star_overview.dart';
 import 'star_row.dart';
-import '../../../core/theme/voxel_kit.dart' show vr;
+import '../../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/ui/game_text.dart';
 
@@ -130,7 +130,7 @@ class StarsOverviewBody extends StatelessWidget {
   Widget _cell(BattleStarsEntry b) => Container(
     width: 46,
     padding: const EdgeInsets.symmetric(vertical: 4),
-    decoration: BoxDecoration(
+    decoration: blockBox(
       color: b.cleared
           ? UiPalette.text.withValues(alpha: 0.07)
           : UiPalette.text.withValues(alpha: 0.03),

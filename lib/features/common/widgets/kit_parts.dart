@@ -9,6 +9,7 @@ import '../../settlement/widgets/sheet_paper.dart' show kActionGreen;
 import 'kit_page.dart';
 import '../../../core/ui/pressable.dart';
 import '../../../core/ui/game_text.dart';
+import '../../../core/theme/voxel_kit.dart';
 
 // ── The pieces a parchment SCREEN is made of ───────────────────────────────
 //
@@ -131,8 +132,7 @@ class KitInfoButton extends StatelessWidget {
       width: 20,
       height: 20,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.rectangle,
+      decoration: blockBox(
         border: Border.all(color: kAccent.withValues(alpha: 0.6)),
       ),
       child: Text('i', style: Ui.label(size: 11).copyWith(color: kAccent)),

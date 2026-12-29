@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
 
 import '../theme/ui_kit.dart';
-import '../theme/voxel_kit.dart' show vr;
+import '../theme/voxel_kit.dart' show vr, blockBox;
 import 'feel.dart';
 import 'game_text.dart';
 
@@ -191,7 +191,7 @@ class _ToastViewState extends State<_ToastView>
                     horizontal: 14,
                     vertical: 9,
                   ),
-                  decoration: BoxDecoration(
+                  decoration: blockBox(
                     gradient: const LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,

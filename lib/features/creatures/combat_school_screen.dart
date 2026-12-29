@@ -16,7 +16,7 @@ import 'services/creatures_controller.dart';
 import 'services/training_cost.dart';
 import 'widgets/creature_family.dart';
 import 'widgets/slot_kit.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../core/ui/game_text.dart';
 import '../onboarding/context_hint.dart';
 
@@ -150,7 +150,7 @@ class _CombatSchoolScreenState extends State<CombatSchoolScreen> {
 
   Widget _readout(int training, int? cap, int queued, int? qCap) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-    decoration: BoxDecoration(
+    decoration: blockBox(
       color: UiPalette.tan.withValues(alpha: 0.18),
       borderRadius: vr(9),
     ),

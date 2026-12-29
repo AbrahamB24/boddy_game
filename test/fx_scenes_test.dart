@@ -142,14 +142,14 @@ void main() {
     });
   }
 
-  testWidgets('subtle page turn pushes and pops without an exception', (
+  testWidgets('page changes push and pop without an exception', (
     t,
   ) async {
     final nav = GlobalKey<NavigatorState>();
     await t.pumpWidget(
       MaterialApp(
         navigatorKey: nav,
-        theme: ThemeData(pageTransitionsTheme: kSubtleTurnTransitions),
+        theme: ThemeData(pageTransitionsTheme: kInstantTransitions),
         home: const Scaffold(body: Text('A')),
       ),
     );

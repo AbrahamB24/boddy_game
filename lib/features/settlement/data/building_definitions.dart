@@ -823,6 +823,18 @@ int get kTutorialHealingHutY => kTutorialRoadY + 1;
 /// (3,0) facing north, exactly onto [kTutorialRoadX]/[kTutorialRoadY].
 const int kTutorialHealingHutRotation = 2;
 
+// The Scout Post and its road (user 2026-12-29): WEST of the Castle, the 6x6
+// post plus one road cell fitting the 7 free cells exactly. Rotation 3 puts its
+// door east, onto [kTutorialScoutRoadX]/[kTutorialScoutRoadY].
+BuildingDef get _scoutPostDef =>
+    kBuildingDefs['scout_post'] ?? kFallbackBuildingDefs['scout_post']!;
+int get kTutorialScoutRoadX => kMainHallStartX - 1;
+// In front of the Castle's west GATE (kBuildingEntrance['castle']), 5 cells down.
+int get kTutorialScoutRoadY => kMainHallStartY + 5;
+int get kTutorialScoutPostX => kTutorialScoutRoadX - _scoutPostDef.gridW;
+int get kTutorialScoutPostY => kTutorialScoutRoadY - 2;
+const int kTutorialScoutPostRotation = 3;
+
 // ── Building effect (authoring authorable, per era) ─────────
 // The rich, per-era effect palette that lives in the `effects` jsonb alongside
 // workshops and the legacy buildSpeed/population/queueSlots bonuses. Each entry
@@ -2627,6 +2639,7 @@ const Map<String, (double, double)> kChimneyAnchor = {
 };
 
 const Map<String, int> kBuildingUnlockBattle = {
+  'scout_post': 2, // the tutorial builds it right after battle 2.
   'healing_hut': 1, // "Nach dem 1. Kampf" — heal up right after the first win.
   'large_house': 3, // more housing than the starting Small House
   'fish_shop': 4,

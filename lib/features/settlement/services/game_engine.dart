@@ -310,6 +310,18 @@ class GameEngine {
     return cells;
   }
 
+  /// Whether any cell of the footprint is water. A Building Plot must be asked
+  /// this on its own: water is never "buildable", so a plot in the sea used to
+  /// pass as "new ground next to yours" (user 2026-12-29).
+  static bool touchesWater(int x, int y, int w, int h) {
+    for (int dx = 0; dx < w; dx++) {
+      for (int dy = 0; dy < h; dy++) {
+        if (isWaterCell(x + dx, y + dy)) return true;
+      }
+    }
+    return false;
+  }
+
   /// [region] lets a caller pass an already-built region set. Without it this
   /// rebuilds the whole thing — and it's called from the placement ghost on
   /// every pointer move, so the drag path was rebuilding it per frame.

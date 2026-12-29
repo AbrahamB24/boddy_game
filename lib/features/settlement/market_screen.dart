@@ -31,7 +31,7 @@ import 'services/gold_economy.dart';
 import 'services/trade_caravan.dart';
 import 'services/trade_center.dart';
 import 'settlement_controller.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 
@@ -244,7 +244,7 @@ class _MarketScreenState extends State<MarketScreen> {
       // The purse: every price on the page is in gold.
       trailing: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(
+        decoration: blockBox(
           color: UiPalette.tan.withValues(alpha: 0.18),
           borderRadius: vr(9),
         ),
@@ -517,7 +517,7 @@ class _MarketScreenState extends State<MarketScreen> {
       Container(
         height: 34,
         padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
+        decoration: blockBox(
           color: UiPalette.tan.withValues(alpha: 0.2),
           borderRadius: vr(12),
         ),
@@ -531,7 +531,7 @@ class _MarketScreenState extends State<MarketScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(
+                  decoration: blockBox(
                     color: i == index ? UiPalette.gold : Colors.transparent,
                     borderRadius: vr(9),
                     border: i == index
@@ -790,7 +790,7 @@ class _MarketScreenState extends State<MarketScreen> {
         width: 112,
         height: 36,
         padding: const EdgeInsets.only(left: 9, right: 7),
-        decoration: BoxDecoration(
+        decoration: blockBox(
           color: _ink.withValues(alpha: live ? 0.07 : 0.04),
           borderRadius: vr(10),
           border: Border.all(
@@ -943,7 +943,7 @@ class _MarketScreenState extends State<MarketScreen> {
                               horizontal: 4,
                               vertical: 1,
                             ),
-                            decoration: BoxDecoration(
+                            decoration: blockBox(
                               color: UiPalette.accent,
                               borderRadius: vr(7),
                             ),
@@ -1145,8 +1145,7 @@ class _MarketScreenState extends State<MarketScreen> {
       child: Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.rectangle,
+        decoration: blockBox(
           color: next
               ? UiPalette.gold.withValues(alpha: 0.28)
               : UiPalette.tan.withValues(alpha: 0.1),

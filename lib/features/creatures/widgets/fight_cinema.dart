@@ -9,6 +9,7 @@ import '../models/combatant.dart';
 import '../services/creatures_controller.dart';
 import 'enemy_card.dart';
 import 'trading_card.dart';
+import '../../../core/theme/voxel_kit.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // FIGHT CINEMA (user 2026-11-30, mockups 7 + 8 + 9)
@@ -581,7 +582,7 @@ class CatchStamp extends StatelessWidget {
                           horizontal: 22,
                           vertical: 6,
                         ),
-                        decoration: BoxDecoration(
+                        decoration: blockBox(
                           color: _cream.withValues(alpha: .9),
                           border: Border.all(color: color, width: 4),
                         ),

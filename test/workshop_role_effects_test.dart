@@ -127,28 +127,26 @@ void main() {
     });
 
     test('an effect worth nothing yet says WHEN, instead of vanishing', () {
-      // THE bug: the Builder Camp's two grants both start at 0 and arrive at a
-      // level, so its Effects card was empty until Lv 3 while the Upgrade panel
-      // right below it already promised them. (Its build slot arrives at Lv 1
-      // since 2026-11-28b; the queue slot still waits for Lv 8.)
-      final camp = kFallbackBuildingDefs['builder_camp']!;
+      // THE bug: a grant that starts at 0 and arrives at a later level left
+      // the Effects card empty while the Upgrade panel already promised it.
+      final camp = kFallbackBuildingDefs['healing_hut']!;
       final atOne = {
         for (final r in buildingEffectCardRows(camp, 1, 1)) r.label: r,
       };
-      final sites = atOne[buildingEffectLabel('queueSlots')]!;
+      final sites = atOne[buildingEffectLabel('healQueue')]!;
       expect(sites.pending, isTrue);
       expect(sites.value, startsWith('from Lv '));
       expect(
         sites.value,
-        contains('${firstLevelWithEffect(camp, 'queueSlots', '', 1)}'),
+        contains('${firstLevelWithEffect(camp, 'healQueue', '', 1)}'),
       );
       // …and once it HAS arrived the row states the number, not the level.
       final arrived = {
         for (final r in buildingEffectCardRows(camp, 1, 24)) r.label: r,
       };
-      expect(arrived[buildingEffectLabel('queueSlots')]!.pending, isFalse);
+      expect(arrived[buildingEffectLabel('healQueue')]!.pending, isFalse);
       expect(
-        arrived[buildingEffectLabel('queueSlots')]!.value,
+        arrived[buildingEffectLabel('healQueue')]!.value,
         isNot(contains('from Lv')),
       );
     });

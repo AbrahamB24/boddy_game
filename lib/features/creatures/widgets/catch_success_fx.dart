@@ -9,6 +9,7 @@ import 'card_fly.dart';
 import 'creature_family.dart';
 import 'monster_voxels.dart';
 import 'enemy_card.dart';
+import '../../../core/theme/voxel_kit.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CATCH SUCCESS (user 2026-12-01, mock-ups C10 + C8 + N7)
@@ -269,7 +270,7 @@ class _CatchScene extends StatelessWidget {
                       horizontal: h * .04,
                       vertical: h * .012,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: blockBox(
                       color: const Color(0xF0F1E6CF),
                       border: Border.all(
                         color: const Color(0xFFC24E33),
@@ -303,7 +304,7 @@ class _CatchScene extends StatelessWidget {
                     horizontal: h * .04,
                     vertical: h * .025,
                   ),
-                  decoration: BoxDecoration(
+                  decoration: blockBox(
                     color: const Color(0xFF241810),
                     border: Border.all(color: kFxGold, width: h * .007),
                     borderRadius: BorderRadius.circular(h * .025),

@@ -75,10 +75,10 @@ void main() {
       expect(kBaseExpeditionSlots, 0);
       expect(kBaseCaravanSlots, 0);
       // 1 → 2 (2026-12-16, docs/balancing.md §13): several builds in parallel.
-      expect(kBaseBuildSlots, 2);
-      // 0 → 1 in the build-curve pass (2026-11-28b, docs/balancing.md §11):
-      // one pre-paid build in line keeps the site busy between check-ins.
-      expect(kBaseQueueSlots, 1);
+      expect(kBaseBuildSlots, 1);
+      // 0 again (user 2026-12-29): one site and no queue at the start — only
+      // the Builders Hall gives more.
+      expect(kBaseQueueSlots, 0);
       // The global level curves: ×1.5/×2.0 (2026-11-28b) → ×1.35/×1.8
       // (2026-12-16, §13, era-I cap level 10).
       expect(kBuildingCostGrowth, 1.35);

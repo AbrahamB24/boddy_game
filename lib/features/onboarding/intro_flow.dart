@@ -20,7 +20,11 @@
 //   6. firstCapture     — hunt: the wild cannot be K.O.'d and a missed QTE
 //                         tap just restarts the ring — the catch always lands
 //   7. secondNode       — win the second overworld node; cannot be lost,
-//                         same mechanism as firstNode. Done.
+//                         same mechanism as firstNode
+//   8. buildScoutPost   — build the Scout Post (node 2 just unlocked it)
+//   9. buildScoutRoad   — link it to the Castle. Done: without this pair there
+//                         is no expedition slot after the tutorial
+//                         (user 2026-12-29).
 //
 // Ends here on purpose (user 2026-08-20): later concepts (resource buildings,
 // research, etc.) get their own steps once designed, rather than dragging
@@ -53,25 +57,35 @@
 /// region boss. the authoring "restart intro" remains the manual override.
 const bool kIntroEnabled = true;
 
-/// Steps of the tutorial, in order. Persisted as the index on
-/// `profiles.intro_step`; anything out of range reads as [done] so an older
-/// or newer client can never trap a player in a step it doesn't know.
+/// Steps of the tutorial, in order. Persisted as [stored] on
+/// `profiles.intro_step` — NOT as the enum index, so a step added later never
+/// renumbers what accounts already hold ([done] stays 9). Anything unknown
+/// reads as [done] so an older or newer client can never trap a player in a
+/// step it doesn't know.
 enum IntroStep {
-  welcome,
-  pickStarter,
-  firstNode,
-  buildHealingHut,
-  buildRoad,
-  assignHealer,
-  healStarter,
-  firstCapture,
-  secondNode,
-  done;
+  welcome(0),
+  pickStarter(1),
+  firstNode(2),
+  buildHealingHut(3),
+  buildRoad(4),
+  assignHealer(5),
+  healStarter(6),
+  firstCapture(7),
+  secondNode(8),
+  buildScoutPost(10),
+  buildScoutRoad(11),
+  done(9);
 
-  static IntroStep fromIndex(int index) =>
-      (index >= 0 && index < IntroStep.values.length)
-      ? IntroStep.values[index]
-      : IntroStep.done;
+  const IntroStep(this.stored);
+
+  /// The number written to the database. Never change one; a new step takes
+  /// the next free number.
+  final int stored;
+
+  static IntroStep fromStored(int value) => IntroStep.values.firstWhere(
+    (s) => s.stored == value,
+    orElse: () => IntroStep.done,
+  );
 
   /// True while the tutorial is still running — this is also exactly the
   /// window in which the jumpstart (acceleration + bent rules) applies.
@@ -82,7 +96,7 @@ enum IntroStep {
       this == IntroStep.done ? done : IntroStep.values[index + 1];
 }
 
-/// The tutorial told as five CHAPTERS (redesign 2026-12-11). Nine loose steps
+/// The tutorial told as six CHAPTERS (redesign 2026-12-11). Nine loose steps
 /// read as a to-do list; five chapters, each with a goal and a finish line,
 /// read as a story the player can see the end of. The persisted unit stays the
 /// step (no migration) — a chapter is purely a grouping of steps.
@@ -91,7 +105,8 @@ enum IntroChapter {
   firstBattle('First Battle', 'Win your first fight on the map.'),
   hospital('The Hospital', 'Build it, link it, staff it, use it.'),
   theHunt('The Hunt', 'Catch a second monster.'),
-  pushOn('Push On', 'Take the next battle with your new team.');
+  pushOn('Push On', 'Take the next battle with your new team.'),
+  scoutPost('Scout Post', 'Open the way to expeditions.');
 
   final String title;
   final String goal;
@@ -112,6 +127,7 @@ enum IntroChapter {
     IntroStep.healStarter => hospital,
     IntroStep.firstCapture => theHunt,
     IntroStep.secondNode => pushOn,
+    IntroStep.buildScoutPost || IntroStep.buildScoutRoad => scoutPost,
     IntroStep.done => null,
   };
 
@@ -177,8 +193,8 @@ IntroCard? introCardFor(IntroStep step) => switch (step) {
           "Let's find yours.",
     ],
     body:
-        'Five short chapters: pick a monster, win a fight, build a '
-        'hospital, catch a second monster, and push on.',
+        'Six short chapters: pick a monster, win a fight, build a '
+        'hospital, catch a second monster, push on and send out scouts.',
     ctaLabel: 'Let\'s go',
     destination: IntroDestination.collection,
   ),
@@ -307,24 +323,35 @@ IntroCard? introCardFor(IntroStep step) => switch (step) {
     ctaLabel: 'Open the map',
     destination: IntroDestination.map,
   ),
+  IntroStep.buildScoutPost => const IntroCard(
+    title: 'Build a Scout Post',
+    body:
+        'Expeditions need a Scout Post. Your monsters set out from there to '
+        'hunt and to gather.',
+    destination: IntroDestination.build,
+  ),
+  IntroStep.buildScoutRoad => const IntroCard(
+    title: 'Connect the Scout Post',
+    body:
+        'Lay a road from the Scout Post to the Castle. Without it no '
+        'expedition can leave.',
+    destination: IntroDestination.build,
+  ),
   IntroStep.done => null,
 };
 
-/// The building each build-step waits for, keyed by step — used by the
-/// settlement tick's completion hook (advance on FINISHED, not on placed)
-/// and by the build menu to know which row to spotlight.
-const Map<String, IntroStep> kIntroBuildSteps = {
-  'healing_hut': IntroStep.buildHealingHut,
-  'road': IntroStep.buildRoad,
+/// What each build step waits for — used by the settlement's completion hooks
+/// (advance on FINISHED, not on placed) and by the build menu to know which row
+/// to spotlight.
+const Map<IntroStep, String> kIntroBuildSteps = {
+  IntroStep.buildHealingHut: 'healing_hut',
+  IntroStep.buildRoad: 'road',
+  IntroStep.buildScoutPost: 'scout_post',
+  IntroStep.buildScoutRoad: 'road',
 };
 
 /// The building type a build step wants, or null when [step] isn't one.
-String? introBuildTarget(IntroStep step) {
-  for (final entry in kIntroBuildSteps.entries) {
-    if (entry.value == step) return entry.key;
-  }
-  return null;
-}
+String? introBuildTarget(IntroStep step) => kIntroBuildSteps[step];
 
 /// What finishing chapter 4 ("The Hunt", the first catch) puts in the bag
 /// (user 2026-12-16): Trail Boots = 500 steps, opened from the bag through

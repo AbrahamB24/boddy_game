@@ -2,7 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../../core/theme/ui_kit.dart';
 import '../../core/theme/voxel_icons.dart';
-import '../../core/theme/voxel_kit.dart' show VoxelBar;
+import '../../core/theme/voxel_kit.dart' show VoxelBar, blockBox;
 import '../arena/arena_service.dart';
 import '../creatures/models/combatant.dart';
 import '../guild/guild_kit.dart';
@@ -322,7 +322,7 @@ class ProfileOverview extends StatelessWidget {
                       child: Container(
                         width: 8,
                         height: 8,
-                        decoration: BoxDecoration(
+                        decoration: blockBox(
                           color: i < m.reached ? UiPalette.gold : UiPalette.well,
                           border: Border.all(
                             color: i < m.reached ? UiPalette.goldDeep : UiPalette.tanShadow,

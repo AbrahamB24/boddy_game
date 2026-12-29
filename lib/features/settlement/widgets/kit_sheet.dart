@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/ui_kit.dart';
-import '../../../core/theme/voxel_kit.dart' show vr;
+import '../../../core/theme/voxel_kit.dart' show vr, blockBox;
 
 /// The bottom sheet every settlement menu wears (user 2026-07-27: "Bag und
 /// Energy sollen im gleichen Stil gestaltet werden wie die anderen neueren
@@ -67,7 +67,7 @@ class KitSheet extends StatelessWidget {
                 child: Container(
                   width: 36,
                   height: 4,
-                  decoration: BoxDecoration(
+                  decoration: blockBox(
                     color: UiPalette.textFaint.withValues(alpha: 0.35),
                     borderRadius: vr(2),
                   ),

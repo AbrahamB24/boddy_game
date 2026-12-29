@@ -98,7 +98,7 @@ class SettlementService {
     try {
       await supabase.from('profiles').upsert({
         'id': userId,
-        'intro_step': IntroStep.welcome.index,
+        'intro_step': IntroStep.welcome.stored,
       });
     } catch (_) {
       // Pre-migration deployment (0005_intro_step.sql not applied): the
@@ -436,7 +436,7 @@ class SettlementService {
         // reset even though this doc comment already promised "step 0" and
         // the confirm dialog promises "The intro starts over" (user report
         // 2026-09-30: resetting progress did not restart the tutorial).
-        'intro_step': IntroStep.welcome.index,
+        'intro_step': IntroStep.welcome.stored,
       });
     } catch (_) {
       // Pre-migration deployment: drop the columns that may not exist yet
@@ -674,9 +674,9 @@ class SettlementService {
           .select('intro_step')
           .eq('id', userId)
           .maybeSingle();
-      return (row?['intro_step'] as num?)?.toInt() ?? IntroStep.done.index;
+      return (row?['intro_step'] as num?)?.toInt() ?? IntroStep.done.stored;
     } catch (_) {
-      return IntroStep.done.index;
+      return IntroStep.done.stored;
     }
   }
 

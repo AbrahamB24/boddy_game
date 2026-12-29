@@ -57,6 +57,7 @@ import 'building_upgrade_sheet.dart';
 import '../../../core/ui/pressable.dart';
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/ui/game_text.dart';
+import '../../../core/theme/voxel_kit.dart';
 
 // Training battle vs. 1-3 random wild creatures near the team's level.
 // Lives at the Training Grounds (user decision 2026-07-17, moved off the
@@ -247,8 +248,12 @@ Future<void> showBuildingDetailDialog(
             // The app's default DialogTheme draws a faint border around the
             // Dialog's own bounds; this dialog lets the art rise past them
             // (Clip.none), so the shape carries no side.
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(3)),
+            shape: const VoxelShape(
+              notch: 2,
+              bevel: false,
+              shade: false,
+              edge: Color(0x00000000),
+              lines: 0,
             ),
             insetPadding: EdgeInsets.symmetric(
               horizontal: 14,
@@ -2556,8 +2561,7 @@ Widget _upgradeBar(
                   )
                 : queueFull
                 ? Text(
-                    'Build queue is full (${ctrl.maxBuildSlots} active + '
-                    '${ctrl.maxQueueSlots} queued) — free a slot first.',
+                    ctrl.buildFullMessage,
                     style: Ui.dim(size: 11).copyWith(color: UiPalette.warn),
                   )
                 // A level that moves nothing says so, rather than leaving a

@@ -550,23 +550,21 @@ final Map<String, BuildingEffects> kBuildingEffects = {
       ),
     ],
     effects: [
-      // Queue places (§14): +1 at L8 (era I) and L18 (era II) as before,
-      // then L40 / L70 — 1 + 4 = 5 waiting in the endgame.
+      // Before the hall there is ONE build site and no queue (user
+      // 2026-12-29) — both come from here.
+      // Queue places: 1 with the hall, +1 at L8 / L18 / L40 / L70 = 5.
       BuildingEffect(
         type: 'queueSlots',
-        value: 0,
+        value: 1,
         levelSteps: stepsAt(const [8, 18, 40, 70]),
       ),
-      // The second build slot comes with the Builder Camp ITSELF (was its
-      // level 3; 2026-11-28b, docs/balancing.md §11): "1 slot at the start,
-      // 2 early" — the camp unlocks at battle 4, i.e. on day 1–2.
-      // Build sites (§14): +1 with the hall, +1 at L10 (end of era I), L30
-      // and L55 — with the base 2: 3 → 4 → 5 → 6. The hall is unique
-      // (maxCount 1), so this is the whole ladder.
+      // Build sites: +1 with the hall, +1 at L4 / L10 / L30 / L55 — with the
+      // base 1: 2 → 3 → 4 → 5 → 6. The hall is unique (maxCount 1), so this
+      // is the whole ladder.
       BuildingEffect(
         type: 'buildSlots',
         value: 1,
-        levelSteps: stepsAt(const [10, 30, 55]),
+        levelSteps: stepsAt(const [4, 10, 30, 55]),
       ),
     ],
   ),

@@ -9,7 +9,7 @@ import 'ranking_pane.dart' show FriendActivityCard;
 import 'social_actions.dart';
 import 'social_controller.dart';
 import 'widgets/social_kit.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../core/ui/game_text.dart';
 
 /// Where friends are made and unmade: search a username and add, answer the
@@ -170,7 +170,7 @@ class _FriendsPaneState extends State<FriendsPane> {
 
   Widget _tag(String text) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(
+    decoration: blockBox(
       borderRadius: vr(8),
       border: Border.all(color: UiPalette.tan.withValues(alpha: 0.55)),
     ),

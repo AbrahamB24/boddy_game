@@ -84,8 +84,8 @@ update public.building_defs b set
   effects = (
     select coalesce(jsonb_agg(case
     when t.e->>'type' = 'workshop' and t.e->>'resource' = 'construction' then t.e || '{"slots":1,"slotSteps":{"4":1,"8":1,"12":1,"16":1,"20":1,"24":1,"29":1,"33":1,"37":1,"41":1,"45":1,"49":1,"53":1,"58":1,"62":1,"66":1,"70":1,"74":1,"78":1}}'::jsonb
-    when t.e->>'type' = 'queueSlots' and coalesce(t.e->>'key', '') = '' then (t.e - 'levelFactor') || '{"value":0.0,"levelSteps":{"8":1.0,"18":1.0,"40":1.0,"70":1.0}}'::jsonb
-    when t.e->>'type' = 'buildSlots' and coalesce(t.e->>'key', '') = '' then (t.e - 'levelFactor') || '{"value":1.0,"levelSteps":{"10":1.0,"30":1.0,"55":1.0}}'::jsonb
+    when t.e->>'type' = 'queueSlots' and coalesce(t.e->>'key', '') = '' then (t.e - 'levelFactor') || '{"value":1.0,"levelSteps":{"8":1.0,"18":1.0,"40":1.0,"70":1.0}}'::jsonb
+    when t.e->>'type' = 'buildSlots' and coalesce(t.e->>'key', '') = '' then (t.e - 'levelFactor') || '{"value":1.0,"levelSteps":{"4":1.0,"10":1.0,"30":1.0,"55":1.0}}'::jsonb
     else t.e end order by t.ord), '[]'::jsonb)
     from jsonb_array_elements(b.effects) with ordinality as t(e, ord)
   )

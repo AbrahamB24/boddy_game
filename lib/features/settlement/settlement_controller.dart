@@ -93,6 +93,7 @@ enum PlacementProblem {
   offMap('Outside the map'),
   overlap(null),
   outsideLand('Outside your land'),
+  water('Not on the water'),
   plotMustExtend('A plot has to extend your land');
 
   final String? label;
@@ -525,7 +526,7 @@ class SettlementController extends ChangeNotifier {
       battlesCleared = profile['battles_cleared'] ?? 0;
       survivalBestFloor = profile['survival_best_floor'] ?? 0;
       battleStars = await starsF;
-      introStep = IntroStep.fromIndex(await introF);
+      introStep = IntroStep.fromStored(await introF);
       // Tutorial master switch: coerce to done in memory WITHOUT persisting,
       // so re-enabling kIntroEnabled resumes the account where the DB says.
       // Everything tutorial-related (overlay, card, jumpstart, bent rules)
@@ -541,12 +542,18 @@ class SettlementController extends ChangeNotifier {
         // docs/balancing.md §6 says must not happen.
         if (dungeonMaxStage > 1) {
           introStep = IntroStep.done;
-          unawaited(_svc.saveIntroStep(userId, introStep.index));
+          unawaited(_svc.saveIntroStep(userId, introStep.stored));
         } else if (introStep == IntroStep.pickStarter &&
             CreaturesController().creatures.isNotEmpty) {
           // Owning a creature demonstrably means step 1 is done.
           introStep = IntroStep.pickStarter.next;
-          unawaited(_svc.saveIntroStep(userId, introStep.index));
+          unawaited(_svc.saveIntroStep(userId, introStep.stored));
+        } else if (introStep == IntroStep.buildScoutPost &&
+            buildings.any(
+              (b) => b.buildingTypeId == kScoutPostBuildingId && b.isComplete,
+            )) {
+          introStep = introStep.next;
+          unawaited(_svc.saveIntroStep(userId, introStep.stored));
         }
       }
       // introStep decides which answer connectedBuildingIds caches, and it
@@ -561,6 +568,10 @@ class SettlementController extends ChangeNotifier {
         'stone=${resources!.stone.toStringAsFixed(0)} '
         'buildings=${buildings.length}',
       );
+
+      // Plots laid in the sea before that was refused (user 2026-12-29) claim
+      // no land but still used up an unlock: take them away and pay them back.
+      await _removeSeaPlots();
 
       // Load-time migration: if more active builds than slots, queue the excess.
       {
@@ -1735,7 +1746,8 @@ class SettlementController extends ChangeNotifier {
     if (def.isBuildPlot) {
       // Must extend the territory: adjacent to it, but NOT entirely on ground
       // you can already build on (user 2026-07-17).
-      return GameEngine.touchesBuildableRegion(
+      return !GameEngine.touchesWater(x, y, def.gridW, def.gridH) &&
+          GameEngine.touchesBuildableRegion(
             x,
             y,
             def.gridW,
@@ -1796,9 +1808,36 @@ class SettlementController extends ChangeNotifier {
         return PlacementProblem.overlap;
       }
     }
-    if (def.isBuildPlot) return PlacementProblem.plotMustExtend;
+    if (def.isBuildPlot) {
+      return GameEngine.touchesWater(x, y, def.gridW, def.gridH)
+          ? PlacementProblem.water
+          : PlacementProblem.plotMustExtend;
+    }
     return PlacementProblem.outsideLand;
   }
+
+  Future<void> _removeSeaPlots() async {
+    final sunk = [
+      for (final b in buildings)
+        if (placedDefOf(b) case final def?
+            when def.isBuildPlot &&
+                GameEngine.touchesWater(b.gridX, b.gridY, def.gridW, def.gridH))
+          b,
+    ];
+    for (final b in sunk) {
+      await _svc.deleteBuilding(b.id);
+      buildings = [...buildings]..removeWhere((x) => x.id == b.id);
+      resources = resources?.grant(placedDefOf(b)!.resourceCost);
+      _buildingsDirty = true;
+    }
+  }
+
+  /// Why nothing more can be started. Without a queue (no Builders Hall yet)
+  /// "0 queued" would read like a fault, so it names the way out instead.
+  String get buildFullMessage => maxQueueSlots == 0
+      ? 'Your builders are busy. Wait for the site to finish, or build the '
+            'Builders Hall for more.'
+      : 'Build queue is full ($maxBuildSlots active + $maxQueueSlots queued)';
 
   // ── Build slot helpers ────────────────────────────────────
   int get maxBuildSlots {
@@ -1998,8 +2037,9 @@ class SettlementController extends ChangeNotifier {
         // Tutorial build steps advance on COMPLETION, not on placement — the
         // guard inside advanceIntro ignores buildings that aren't the
         // current step's target.
-        final introBuildStep = kIntroBuildSteps[b.buildingTypeId];
-        if (introBuildStep != null) unawaited(advanceIntro(introBuildStep));
+        if (introBuildTarget(introStep) == b.buildingTypeId) {
+          unawaited(advanceIntro(introStep));
+        }
       }
     }
 
@@ -2179,6 +2219,7 @@ class SettlementController extends ChangeNotifier {
     for (var i = 0; i < count; i++) {
       final n = removeItem(next, itemId);
       if (n == null) return 'You have none left';
+      NewItems().used(itemId);
       next = n;
     }
     settlement = s.copyWith(items: next);
@@ -2210,6 +2251,7 @@ class SettlementController extends ChangeNotifier {
     if (s == null) return 'Not loaded';
     final next = removeItem(s.items, itemId);
     if (next == null) return 'You have none left';
+    NewItems().used(itemId);
     settlement = s.copyWith(items: next);
     notifyListeners();
     await _persist();
@@ -2653,6 +2695,9 @@ class SettlementController extends ChangeNotifier {
       return 'Space is occupied';
     }
     if (def.isBuildPlot) {
+      if (GameEngine.touchesWater(x, y, def.gridW, def.gridH)) {
+        return 'A Building Plot cannot be laid on the water';
+      }
       final region = GameEngine.buildableRegionCells(buildings);
       // A plot only makes sense on NEW ground: reject one placed entirely
       // inside land you can already build on (user 2026-07-17).
@@ -2696,7 +2741,7 @@ class SettlementController extends ChangeNotifier {
       } else if (queued < maxQueueSlots) {
         shouldQueue = true;
       } else {
-        return 'Build queue is full ($maxBuildSlots active + $maxQueueSlots queued)';
+        return buildFullMessage;
       }
     }
 
@@ -2779,7 +2824,7 @@ class SettlementController extends ChangeNotifier {
     } else if (queued < maxQueueSlots) {
       shouldQueue = true;
     } else {
-      return 'Build queue is full ($maxBuildSlots active + $maxQueueSlots queued)';
+      return buildFullMessage;
     }
 
     _applyTick(DateTime.now().toUtc());
@@ -3600,6 +3645,7 @@ class SettlementController extends ChangeNotifier {
     if (earned <= 0) return '${def.name} can\'t be sold.';
     final next = removeItem(s.items, itemId);
     if (next == null) return 'You have none left';
+    NewItems().used(itemId);
     // Same ceiling rule as grantResources: only what is ADDED is limited,
     // a redeemed pack's overflow elsewhere is never trimmed.
     resources = res.withProductionCapped(
@@ -3704,8 +3750,9 @@ class SettlementController extends ChangeNotifier {
     // flips isComplete directly rather than through a tick. Without this a
     // gold-skipped building left the step exactly where it was, still
     // asking to build the thing that was just finished (user 2026-09-06).
-    final introBuildStep = kIntroBuildSteps[b.buildingTypeId];
-    if (introBuildStep != null) unawaited(advanceIntro(introBuildStep));
+    if (introBuildTarget(introStep) == b.buildingTypeId) {
+      unawaited(advanceIntro(introStep));
+    }
     // The same two side effects the tick's completion sweep has — a
     // gold-finished building used to count for nothing towards the daily
     // "Finish buildings" goal and never appeared in the event feed.
@@ -3756,7 +3803,7 @@ class SettlementController extends ChangeNotifier {
       introChapterJustDone = fromChapter;
       notifyListeners();
     }
-    if (introStep == IntroStep.done && from == IntroStep.secondNode) {
+    if (introStep == IntroStep.done && from == IntroStep.buildScoutRoad) {
       introGraduationPending = true;
       notifyListeners();
     }
@@ -3822,6 +3869,6 @@ class SettlementController extends ChangeNotifier {
     if (wasActive != step.isActive) _connectedCache = null;
     notifyListeners();
     final userId = _userId;
-    if (userId != null) await _svc.saveIntroStep(userId, step.index);
+    if (userId != null) await _svc.saveIntroStep(userId, step.stored);
   }
 }

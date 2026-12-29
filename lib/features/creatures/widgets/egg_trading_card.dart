@@ -3,7 +3,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../../../core/theme/ui_kit.dart';
 import '../../../core/theme/ui_theme.dart';
 import '../../../core/theme/voxel_icons.dart';
-import '../../../core/theme/voxel_kit.dart' show VoxelShape, Voxel, vr;
+import '../../../core/theme/voxel_kit.dart' show VoxelShape, Voxel, vr, blockBox;
 import '../../../core/ui/game_text.dart';
 import '../../../core/ui/pressable.dart';
 import '../models/breeding_job.dart';
@@ -234,7 +234,7 @@ class EggTradingCard extends StatelessWidget {
               bottom: -4,
               child: IgnorePointer(
                 child: DecoratedBox(
-                  decoration: BoxDecoration(
+                  decoration: blockBox(
                     border: Border.all(color: UiPalette.gold, width: 3),
                     borderRadius: vr(6),
                   ),

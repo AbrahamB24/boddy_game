@@ -7,7 +7,7 @@ import '../../../core/theme/ui_theme.dart';
 import '../../../core/ui/motion.dart' show FxSwap;
 import '../../../core/ui/pressable.dart';
 import '../models/creature_enums.dart';
-import '../../../core/theme/voxel_kit.dart' show vr;
+import '../../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../../core/theme/game_icon_data.dart' show kEmojiToIcon;
 import '../../../core/theme/voxel_icons.dart' show GameIcon;
 import '../../../core/ui/game_text.dart';
@@ -434,7 +434,7 @@ class _InfoCard extends StatelessWidget {
               Container(
                 width: 10,
                 height: 10,
-                decoration: BoxDecoration(color: dot, borderRadius: vr(3)),
+                decoration: blockBox(color: dot, borderRadius: vr(3)),
               ),
               const SizedBox(width: 6),
               Text(
@@ -476,7 +476,7 @@ class _InfoCard extends StatelessWidget {
           const SizedBox(width: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-            decoration: BoxDecoration(color: bg, borderRadius: vr(9)),
+            decoration: blockBox(color: bg, borderRadius: vr(9)),
             child: Text(
               _mult(v),
               style: Ui.value(size: 11).copyWith(color: fg),

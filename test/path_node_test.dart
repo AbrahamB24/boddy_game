@@ -139,8 +139,8 @@ void main() {
     });
 
     test('a building no node grants is simply not path-gated', () {
-      expect(kBuildingUnlockBattle.containsKey('scout_post'), isFalse);
-      expect(buildingUnlockBattle('scout_post'), 0);
+      expect(kBuildingUnlockBattle.containsKey('storehouse'), isFalse);
+      expect(buildingUnlockBattle('storehouse'), 0);
     });
   });
 

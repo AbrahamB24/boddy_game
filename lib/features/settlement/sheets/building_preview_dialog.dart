@@ -12,7 +12,7 @@ import '../data/resource_icons.dart';
 import '../data/workshop_role_effects.dart';
 import '../settlement_controller.dart';
 import '../widgets/building_icon.dart';
-import '../../../core/theme/voxel_kit.dart' show vr;
+import '../../../core/theme/voxel_kit.dart' show vr, VoxelShape, blockBox;
 import '../../../core/theme/voxel_icons.dart';
 import '../../../core/ui/game_text.dart';
 
@@ -135,9 +135,13 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(3)),
-      ),
+      shape: const VoxelShape(
+              notch: 2,
+              bevel: false,
+              shade: false,
+              edge: Color(0x00000000),
+              lines: 0,
+            ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: SizedBox(
         width: (size.width - 28).clamp(320.0, 660.0),
@@ -275,7 +279,7 @@ class _BuildingPreviewState extends State<_BuildingPreview> {
 
   Widget _fact(IconData icon, String text) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(
+    decoration: blockBox(
       color: UiPalette.tan.withValues(alpha: 0.18),
       borderRadius: vr(9),
     ),

@@ -35,11 +35,11 @@ GLOW = {
     "pane_glow": ("glow", 0.45, 6.0), "lamp": ("flicker", 0.7, 1.0), **C.LAMP_GLOW,
 }
 W, H = 4, 4
-ENTRANCE = [("s", 2), ("n", 1)]      # the jetty tip (x = 0.5) and the back door (x = -0.5)
+ENTRANCE = ("n", 1)                  # the back door only — the jetty is no entrance (user 2026-12-29)
 CHIMNEY = (-0.3, 1.4, G + 3.2)      # z set by build() from the real ridge
 HEADROOM = 1.0
-# cells the monsters may walk (grid x from the west, y from the NORTH): jetty, then the walk to the door
-WALKWAY_TO = [(2, 3), (2, 2), (2, 1), (1, 2), (1, 1), (1, 0)]
+# cells the monsters may walk (grid x from the west, y from the NORTH): the back door's own cell
+WALKWAY_TO = [(1, 0)]
 
 UP = 0.06                           # the platform lies close to the ground; land and decks share this level
 WZ = G + 0.01                       # the pond is sunk into the ground; water surface

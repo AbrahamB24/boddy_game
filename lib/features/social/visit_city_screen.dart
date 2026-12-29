@@ -10,7 +10,7 @@ import '../settlement/services/settlement_read_service.dart';
 import '../settlement/sheets/building_info_popup.dart';
 import '../settlement/widgets/visit_settlement_map.dart';
 import 'widgets/social_kit.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../core/ui/game_text.dart';
 
 /// A friend's city, read-only (user 2026-09-19, Holz palette): the real map
@@ -135,7 +135,7 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
   Widget _namePlate() => Container(
     height: 46,
     padding: const EdgeInsets.fromLTRB(8, 0, 16, 0),
-    decoration: BoxDecoration(
+    decoration: blockBox(
       borderRadius: vr(14),
       gradient: const LinearGradient(
         begin: Alignment.topCenter,
@@ -177,7 +177,7 @@ class _VisitCityScreenState extends State<VisitCityScreen> {
   Widget _hint() => IgnorePointer(
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
+      decoration: blockBox(
         color: const Color(0xD10B252A),
         borderRadius: vr(12),
       ),

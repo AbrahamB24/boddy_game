@@ -209,7 +209,9 @@ class _BuildingCarouselState extends State<BuildingCarousel> {
     final spotlightTarget =
         introTarget != null &&
         sections.any((s) => s.defs.any((d) => d.id == introTarget));
-    final requiresManualCategory = ctrl.introStep == IntroStep.buildRoad;
+    final requiresManualCategory =
+        ctrl.introStep == IntroStep.buildRoad ||
+        ctrl.introStep == IntroStep.buildScoutRoad;
     final targetCategory = spotlightTarget
         ? categoryOfBuilding(kBuildingDefs[introTarget]!)
         : null;
@@ -699,7 +701,7 @@ Widget _darkPill({required Widget child, EdgeInsetsGeometry? padding}) =>
     Container(
       padding:
           padding ?? const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
+      decoration: blockBox(
         color: UiPalette.ink.withValues(alpha: 0.82),
         borderRadius: vr(10),
       ),
@@ -731,12 +733,14 @@ class _SlotChips extends StatelessWidget {
             '$active/${ctrl.maxBuildSlots}',
             active >= ctrl.maxBuildSlots,
           ),
-          const SizedBox(width: 12),
-          _chip(
-            Icons.hourglass_bottom,
-            '$queued/${ctrl.maxQueueSlots}',
-            queued >= ctrl.maxQueueSlots,
-          ),
+          if (ctrl.maxQueueSlots > 0 || queued > 0) ...[
+            const SizedBox(width: 12),
+            _chip(
+              Icons.hourglass_bottom,
+              '$queued/${ctrl.maxQueueSlots}',
+              queued >= ctrl.maxQueueSlots,
+            ),
+          ],
         ],
       ),
     );

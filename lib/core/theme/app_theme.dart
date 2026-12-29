@@ -57,7 +57,7 @@ ThemeData buildParchmentTheme() {
 
   return ThemeData(
     // The subtle page turn between screens (user 2026-12-01, mock-up T11).
-    pageTransitionsTheme: kSubtleTurnTransitions,
+    pageTransitionsTheme: kInstantTransitions,
     // DARK again (user 2026-07-31: "setzte das ganze app in den darkmode").
     //
     // This flag is not decoration: it decides every Material default the theme

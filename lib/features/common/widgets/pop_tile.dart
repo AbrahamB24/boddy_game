@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/theme/ui_kit.dart';
 import '../../../core/theme/ui_theme.dart';
-import '../../../core/theme/voxel_kit.dart' show Voxel;
+import '../../../core/theme/voxel_kit.dart' show Voxel, blockBox;
 import '../../../core/ui/game_text.dart';
 import '../../../core/ui/motion.dart';
 import '../../../core/ui/pressable.dart';
@@ -106,7 +106,7 @@ class PopTile extends StatelessWidget {
               top: over + 5,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                decoration: BoxDecoration(
+                decoration: blockBox(
                   color: badgeOff ? UiPalette.textFaint : UiPalette.gold,
                   border: Border.all(color: Voxel.outline, width: 1.5),
                 ),

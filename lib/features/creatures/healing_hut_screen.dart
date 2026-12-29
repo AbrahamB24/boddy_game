@@ -22,7 +22,7 @@ import 'widgets/creature_family.dart';
 import 'widgets/slot_kit.dart';
 import 'widgets/trading_card.dart';
 import '../common/widgets/recess_bar.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../core/ui/game_text.dart';
 
 /// The Healing Hut (user 2026-09-20, "Variante 2, Slot-Karten").
@@ -575,7 +575,7 @@ class _HealingHutScreenState extends State<HealingHutScreen> {
       painter: const DashedRRectPainter(color: UiPalette.goldDeep, radius: 12),
       child: Container(
         alignment: Alignment.center,
-        decoration: BoxDecoration(
+        decoration: blockBox(
           color: UiPalette.gold.withValues(alpha: 0.16),
           borderRadius: vr(12),
         ),

@@ -32,7 +32,7 @@ import 'data/resource_icons.dart';
 import 'resources_screen.dart' show ResourceShelves;
 import 'services/new_items.dart';
 import 'settlement_controller.dart';
-import '../../core/theme/voxel_kit.dart' show vr;
+import '../../core/theme/voxel_kit.dart' show vr, blockBox;
 import '../../core/ui/game_text.dart';
 
 /// The bag: everything the settlement owns that isn't a resource.
@@ -224,7 +224,7 @@ class _BagScreenState extends State<BagScreen>
     if (_tab == _BagTab.eggs) _markDrawerSeen();
     final eggs = _prepEggs(allEggs);
     int newIn(Iterable<MapEntry<String, int>> list) =>
-        list.fold<int>(0, (s, e) => s + (_newSnapshot[e.key] ?? 0));
+        list.fold<int>(0, (s, e) => s + _newOf(e.key, e.value));
     return MenuScaffold(
       // No icon (user 2026-07-27) — the newer menus name themselves in words.
       title: 'Bag',
@@ -335,7 +335,7 @@ class _BagScreenState extends State<BagScreen>
   /// The drawers as an icon rail, each badged with how much in it is new.
   Widget _tabRail(Map<_BagTab, int> counts) => Container(
     padding: const EdgeInsets.all(3),
-    decoration: BoxDecoration(
+    decoration: blockBox(
       color: UiPalette.tan.withValues(alpha: 0.18),
       borderRadius: vr(12),
     ),
@@ -573,6 +573,12 @@ class _BagScreenState extends State<BagScreen>
     );
   }
 
+  /// How many of [id] to mark as new — never more than are [held].
+  int _newOf(String id, int held) {
+    final n = _newSnapshot[id] ?? 0;
+    return n < held ? n : held;
+  }
+
   /// One item as a square tile: its glyph, its name, how many, and a gold dot
   /// when some arrived since the bag was last opened. The chosen one wears an
   /// amber rim.
@@ -583,7 +589,7 @@ class _BagScreenState extends State<BagScreen>
     ValueChanged<String> onSelect,
   ) {
     final def = kItemDefs[id];
-    final newCount = _newSnapshot[id] ?? 0;
+    final newCount = _newOf(id, count);
     // The same box as the resource shelves (user 2026-12-06): the glyph big and
     // hanging over the top edge, the name, the count; a gold badge marks what
     // arrived since the bag was last opened.
@@ -711,7 +717,7 @@ class _BagScreenState extends State<BagScreen>
     // How many of THIS item arrived since the bag was last opened (user
     // 2026-08-29: "die entsprechenden Items markieren, welche neu sind und
     // wieviele") — off the frozen snapshot, not NewItems' live map.
-    final newCount = _newSnapshot[id] ?? 0;
+    final newCount = _newOf(id, count);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Column(
@@ -768,7 +774,7 @@ class _BagScreenState extends State<BagScreen>
                         horizontal: 6,
                         vertical: 2,
                       ),
-                      decoration: BoxDecoration(
+                      decoration: blockBox(
                         color: UiPalette.gold.withValues(alpha: 0.32),
                         borderRadius: vr(6),
                         border: Border.all(color: UiPalette.goldDeep),
@@ -1031,7 +1037,7 @@ class _NewTag extends StatelessWidget {
   Widget build(BuildContext context) => IgnorePointer(
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
+      decoration: blockBox(
         color: UiPalette.gold,
         borderRadius: vr(6),
         border: Border.all(color: UiPalette.goldDeep),

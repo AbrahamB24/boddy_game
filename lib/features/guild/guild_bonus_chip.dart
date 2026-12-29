@@ -5,6 +5,7 @@ import '../../core/theme/ui_theme.dart';
 import '../../core/theme/voxel_icons.dart';
 import '../../core/ui/game_text.dart';
 import 'guild_service.dart';
+import '../../core/theme/voxel_kit.dart';
 
 /// THE GUILD BONUS, WHERE IT ACTS (user 2026-12-26: "den Bonus der Gilde in den
 /// entsprechenden Menüs anzeigen … alles ersichtlich"). One small plate that
@@ -27,7 +28,7 @@ class GuildBonusChip extends StatelessWidget {
       final pct = (g.bonus * 100).round();
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
+        decoration: blockBox(
           color: UiPalette.gold.withValues(alpha: 0.18),
           border: Border.all(color: UiPalette.gold, width: 1.5),
           borderRadius: BorderRadius.circular(6),

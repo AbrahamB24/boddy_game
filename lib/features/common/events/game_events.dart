@@ -144,7 +144,7 @@ class GameEventLog extends ChangeNotifier {
           final e = GameEvent.fromJson((item as Map).cast<String, dynamic>());
           // Insert-sorted so persisted history slots correctly around any live
           // events that were added while the file was still loading.
-          if (e != null) _insertSorted(e);
+          if (e != null && _noteworthy(e.kind)) _insertSorted(e);
         }
         _cap();
       }
@@ -176,6 +176,7 @@ class GameEventLog extends ChangeNotifier {
   /// shows the real time, not when the resolver happened to run on screen
   /// open. Defaults to now for live events.
   void add(GameEventKind kind, String message, {DateTime? at, String? ref}) {
+    if (!_noteworthy(kind)) return;
     // A LIVE event (no timestamp: it is happening now) is heard as well as
     // read — a finished building, a hatched egg, a level. An offline one is a
     // digest line and stays silent.
@@ -192,6 +193,12 @@ class GameEventLog extends ChangeNotifier {
     _persist();
     notifyListeners();
   }
+
+  /// Items received, crafted, bought or used are not worth a line in the bell
+  /// (user 2026-12-29: "bitte nur die relevanten Sachen notieren"): the bag
+  /// and its "new" badge already show them. [GameEventKind.craft] is exactly
+  /// those.
+  static bool _noteworthy(GameEventKind kind) => kind != GameEventKind.craft;
 
   DateTime _lastChime = DateTime.fromMillisecondsSinceEpoch(0);
 
