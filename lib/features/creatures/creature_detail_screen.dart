@@ -23,6 +23,7 @@ import 'widgets/trading_card.dart';
 import '../common/widgets/monster_tile_grid.dart' show kMonsterTileAspect;
 import 'widgets/evolution_fx.dart';
 import 'widgets/monster_sheet.dart' show MonsterSheets;
+import 'widgets/monster_moves.dart' show MonsterMoves;
 import '../../core/ui/motion.dart';
 import 'services/creature_power.dart';
 import 'services/creatures_controller.dart';
@@ -143,11 +144,12 @@ class _CreatureDetailScreenState extends State<CreatureDetailScreen> {
   void initState() {
     super.initState();
     _refLevel = widget.initialRefLevel;
-    // Its voice, by type, once, when you open its page.
+    // Its voice, once, when you open its page: its own call if its line has
+    // one (monster_moves.dart), otherwise the voice of its type.
     final element = _creature?.species?.element;
     if (element != null)
       Feel.sfxLater(
-        element.crySfx,
+        MonsterMoves.cry(_creature?.speciesId) ?? element.crySfx,
         const Duration(milliseconds: 250),
         volume: 0.7,
       );

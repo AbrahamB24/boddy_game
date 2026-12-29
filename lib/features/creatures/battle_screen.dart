@@ -57,6 +57,7 @@ import 'widgets/creature_family.dart' show CreatureFace, SockelAvatar;
 import 'widgets/fight_cinema.dart';
 import 'widgets/creature_head_tile.dart' show CreatureHeadTile;
 import 'widgets/monster_sheet.dart';
+import 'widgets/monster_moves.dart';
 import 'widgets/creature_sprite.dart' show CreatureSprite, decodeWidthFor;
 import 'widgets/type_chart_screen.dart';
 import 'widgets/wild_preview.dart';
@@ -489,6 +490,25 @@ class _BattleScreenState extends State<BattleScreen>
     })
   >
   _flights = [];
+  // Signature attacks out of the attacker's own body (monster_moves.dart):
+  // the bull's volcano erupts. The probe tells where the crater is on screen.
+  final List<
+    ({
+      int id,
+      MonsterMoveSpec spec,
+      int stage,
+      MonsterAnchorProbe probe,
+      Offset source,
+      Offset? stomp,
+      List<Offset> targets,
+      List<Offset> feet,
+      Duration landAt,
+    })
+  >
+  _moves = [];
+  final Map<String, MonsterAnchorProbe> _probes = {};
+  MonsterAnchorProbe _probe(Combatant c) =>
+      _probes.putIfAbsent(c.id, MonsterAnchorProbe.new);
   final Map<String, GlobalKey> _spriteKeys = {};
   GlobalKey _spriteKey(Combatant c) => _spriteKeys.putIfAbsent(
     c.id,
@@ -898,7 +918,7 @@ class _BattleScreenState extends State<BattleScreen>
           Feel.sfxLater(
             lead.isBoss || lead.rarity == CreatureRarity.legendary
                 ? Sfx.cryRoar
-                : lead.element.crySfx,
+                : (MonsterMoves.cry(lead.speciesId) ?? lead.element.crySfx),
             const Duration(milliseconds: 1300),
             volume: 0.9,
           );
@@ -1569,6 +1589,9 @@ class _BattleScreenState extends State<BattleScreen>
     final windup = span * _kLungeWindupFraction;
     final fly = span - windup;
     final ability = _engine.lastAbility;
+    // The attacker's own signature (the bull's volcano) replaces the shared orb.
+    final sig = _signatureOf(events);
+    if (sig != null) _addMove(sig, landAt: span);
     for (final e in events) {
       final actor = e.actor;
       if (actor == null ||
@@ -1578,6 +1601,7 @@ class _BattleScreenState extends State<BattleScreen>
       }
       if (identical(actor, e.target)) continue;
       if (!e.miss && e.amount <= 0) continue;
+      if (sig != null && identical(actor, sig.actor)) continue;
       if (e.element != CreatureElement.neutral) {
         _addFlight(
           actor,
@@ -1607,6 +1631,101 @@ class _BattleScreenState extends State<BattleScreen>
       }
     }
   }
+
+  /// The striker's signature move for this action ([MonsterMoves.signature]),
+  /// with everyone it struck (misses included: the bomb still flies), or null.
+  ({MonsterMoveSpec spec, Combatant actor, List<Combatant> targets, bool landed})?
+  _signatureOf(List<CombatEvent> events) {
+    final struck = [
+      for (final e in events)
+        if (!e.heal &&
+            (e.miss || e.amount > 0) &&
+            e.actor != null &&
+            !identical(e.actor, e.target))
+          e,
+    ];
+    if (struck.isEmpty) return null;
+    final actor = struck.first.actor!;
+    final id = actor.speciesId;
+    if (id == null) return null;
+    final spec = MonsterMoves.signature(
+      speciesId: id,
+      own: actor.element,
+      hit: struck.first.element,
+      ability: _engine.lastAbility,
+    );
+    if (spec == null) return null;
+    final targets = <Combatant>[];
+    for (final e in struck) {
+      if (identical(e.actor, actor) && !targets.any((t) => identical(t, e.target))) {
+        targets.add(e.target);
+      }
+    }
+    return (
+      spec: spec,
+      actor: actor,
+      targets: targets,
+      landed: struck.any((e) => !e.miss),
+    );
+  }
+
+  void _addMove(
+    ({MonsterMoveSpec spec, Combatant actor, List<Combatant> targets, bool landed}) sig, {
+    required Duration landAt,
+  }) {
+    final source = _globalCentre(sig.actor, fy: sig.spec.sourceFy);
+    final targets = <Offset>[], feet = <Offset>[];
+    for (final t in sig.targets) {
+      final body = _globalCentre(t, fy: 0.62);
+      final ground = _globalCentre(t, fy: 0.97);
+      if (body == null || ground == null) continue;
+      targets.add(body);
+      feet.add(ground);
+    }
+    if (source == null || targets.isEmpty || !mounted) return;
+    setState(() {
+      _moves.add((
+        id: _fxSeq++,
+        spec: sig.spec,
+        stage: sig.actor.stage,
+        probe: _probe(sig.actor),
+        source: source,
+        stomp: _globalCentre(sig.actor, fy: 0.97),
+        targets: targets,
+        feet: feet,
+        landAt: landAt,
+      ));
+    });
+  }
+
+  /// Signature attacks in flight, over the whole screen.
+  Widget _movesLayer() => Positioned.fill(
+    child: IgnorePointer(
+      child: Stack(
+        children: [
+          for (final m in _moves)
+            Positioned.fill(
+              child: SignatureMoveFx(
+                key: ValueKey('move${m.id}'),
+                spec: m.spec,
+                stage: m.stage,
+                probe: m.probe,
+                fallbackSource: m.source,
+                stomp: m.stomp,
+                targets: m.targets,
+                targetFeet: m.feet,
+                landAt: m.landAt,
+                seed: m.id,
+                onDone: () {
+                  if (!mounted) return;
+                  setState(() => _moves.removeWhere((x) => x.id == m.id));
+                },
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 
   /// The burst / glow that goes with [e] over the monster it landed on.
   void _impactFx(CombatEvent e) {
@@ -1708,6 +1827,16 @@ class _BattleScreenState extends State<BattleScreen>
       Future<void>.delayed(swing, () {
         if (mounted) Feel.attackSound(hits.first.element);
       });
+      // The monster's own signature (monster_moves.dart) is an EXTRA layer:
+      // its windup + release with the action, its impact with the blow.
+      final sig = _signatureOf(events);
+      if (sig != null) {
+        final vol = MonsterMoves.volume(sig.actor.stage);
+        later(sig.spec.cast, Duration.zero, volume: 0.85 * vol);
+        if (!lean && sig.landed) {
+          landingCues.add((base) => later(sig.spec.hit, base, volume: 0.9 * vol));
+        }
+      }
       if (!lean &&
           ability != null &&
           (ability.target == AbilityTarget.allEnemies ||
@@ -2492,6 +2621,7 @@ class _BattleScreenState extends State<BattleScreen>
               ),
               body,
               if (_flights.isNotEmpty) _flightsLayer(),
+              if (_moves.isNotEmpty) _movesLayer(),
             ],
           ),
         ),
@@ -5414,6 +5544,10 @@ class _BattleScreenState extends State<BattleScreen>
             normMaxAspect: 2.0,
             flash: flash,
             flashColor: flashColor,
+            // Where its signature attack bursts out (the bull's crater).
+            anchorProbe: MonsterMoves.of(c.speciesId) == null
+                ? null
+                : _probe(c),
           ),
         ),
       ),

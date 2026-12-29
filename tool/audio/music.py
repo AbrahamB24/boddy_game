@@ -151,6 +151,23 @@ def c_chug(n, d):
 
 
 @lru_cache(maxsize=None)
+def c_gtr(n, d):
+    """Singing lead guitar: scoops up into the note from a semitone below, vibrato that
+    grows over the held note, a little tube-style distortion on top."""
+    m = int(d * SR)
+    t = np.arange(m) / SR
+    f0 = hz(n)
+    scoop = 2.0 ** (-1.0 / 12.0 * np.exp(-t / 0.05))
+    vib = 1.0 + 0.012 * np.clip((t - 0.18) / 0.35, 0, 1) * np.sin(2 * np.pi * 5.6 * t)
+    ph = 2 * np.pi * np.cumsum(f0 * scoop * vib) / SR
+    x = sum(np.sin(k * ph) / k ** 0.9 for k in range(1, 9) if f0 * k < 7000)
+    x = np.tanh(2.6 * x)
+    x = lowpass(x, 3300, 2)
+    env = np.minimum(1, t / 0.012) * (0.75 + 0.25 * np.exp(-t / 0.5))
+    return fade(x * env, 0, 0.06) * 0.35
+
+
+@lru_cache(maxsize=None)
 def c_sawbass(n, d):
     m = int(d * SR)
     t = np.arange(m) / SR
@@ -639,6 +656,16 @@ MEL = {
         A=P("r:.5 E5:.5 E5:.5 E5:.5 A5:1 G5:1 | E5:1.5 D5:.5 B4:2 | r:.5 G5:.5 G5:.5 G5:.5 C6:1 B5:1 | G5:2.5 E5:1.5 | r:.5 E5:.5 E5:.5 E5:.5 A5:1 G5:1 | D6:1.5 B5:.5 G5:2 | E5:.5 G5:.5 C6:1 B5:1 G5:1 | A5:2 B5:1 r:1"),
         B=P("A5:1 A5:.5 C6:.5 A5:1 F5:1 | G5:1 G5:.5 C6:.5 G5:1 E5:1 | B5:1 B5:.5 D6:.5 B5:1 G5:1 | C6:3 r:1 | A5:1 C6:.5 F6:.5 E6:1 C6:1 | E6:1 E6:.5 G6:.5 E6:1 C6:1 | D6:1 D6:.5 B5:.5 D6:1 G5:1 | G5:3 r:1"),
         C=P("E5:2 A5:2 | E5:2 C6:2 | F5:2 A5:2 | C6:4 | G5:2 E5:2 | G5:2 C6:2 | B5:3 D6:1 | G5:4")),
+    # "Herdfeuer" (2026-12-29, village, general): fully own tune and own chords. A = a rising step-and-leap
+    # phrase that sinks back; B = the bridge climbing to a high C; C = tender; S = the SOLO, one long soaring
+    # line on the horn (Dm F C Em Dm F G G): held notes, a climb to A6, then a slow fall home.
+    "hearth": dict(
+        ch=(["C", "Em", "F", "C", "Am", "Dm", "F", "G"], ["F", "G", "Em", "Am", "Dm", "G", "C", "C"], ["Dm", "Dm", "F", "F", "C", "C", "G", "G"]),
+        A=P("D5:1 E5:1 G5:2 | B5:1.5 A5:.5 G5:2 | A5:1 C6:1 A5:1 F5:1 | E5:3 G5:1 | A5:1 G5:.5 E5:.5 C5:2 | D5:1 F5:1 A5:2 | C6:1.5 A5:.5 F5:2 | G5:3 B4:1"),
+        B=P("C6:2 A5:1 F5:1 | B5:2 G5:1 D5:1 | G5:1 B5:1 E6:2 | C6:1.5 B5:.5 A5:2 | A5:1 D6:1 C6:1 A5:1 | B5:1 D6:1 G6:2 | E6:2 C6:1 G5:1 | C6:4"),
+        C=P("A4:2 D5:2 | F5:3 E5:1 | A5:2 C6:2 | A5:4 | G5:2 E5:2 | C5:2 E5:2 | D5:3 B4:1 | G4:4"),
+        S=P("A5:3 D6:1 | C6:3 A5:1 | G5:1 E6:3 | D6:2 B5:1 G5:1 | A5:.5 D6:.5 F6:1 E6:1 D6:1 | C6:1 F6:1 A6:2 | G6:2 D6:1 B5:1 | G5:3 r:1"),
+        S2=P("A5:1 C6:1 F6:2 | E6:3 D6:1 | C6:1 E6:1 A6:2 | G6:2 E6:1 B5:1 | F6:2 A6:2 | G6:1.5 F6:.5 C6:2 | D6:1 G6:1 B6:2 | G6:2 E6:1 C6:1")),
 }
 
 
@@ -665,7 +692,12 @@ def form(key, lead, second, color, lv, sec_notes=None):
     ]
 
 
+def _gtr(n, d, **k):
+    return c_gtr(n, d)
+
+
 FL, MA, BE, HA, HO, CE = ("flute", _flute), ("marimba", _mar), ("bells", _bel), ("harp", _harp), ("horn", _horn_soft), ("cello", _cello)
+GT = ("gtr", _gtr)
 
 
 def title():     # D major, broad anthem
@@ -706,6 +738,29 @@ def dawn():      # F major, sunrise
 
 def stay():      # E-flat major, 135 bpm alt-pop-rock
     return spec_piece(135, 3, 0.0, form("stay", MA, FL, BE, 2), _MIX, wet=0.2, rev_s=1.8, arp=[0, 1, 2, 1, 0, 1, 2, 1], arp_step=0.5, bass="drive", march=True)
+
+
+def hearth():    # F major, 92 bpm, village ballad with a horn solo in the middle
+    m = MEL["hearth"]
+    cA, cB, cC = m["ch"]
+    cS = ["Dm", "F", "C", "Em", "Dm", "F", "G", "G"]
+    A, B, C, S_, S2 = m["A"], m["B"], m["C"], m["S"], m["S2"]
+    cS2 = ["F", "G", "Am", "Em", "Dm", "F", "G", "C"]
+    ly = lambda v, notes, g, p=0.0, tail=0.25: (v[0], v[1], notes, g, p, tail)
+    secs = [
+        (cC, [ly(FL, C, 0.4, 0.1, 0.3), ly(BE, up(C, 12), 0.08, 0.3, 0)], 0),
+        (cA, [ly(MA, A, 0.6, 0.05), ly(FL, up(A, 12), 0.18, 0.2)], 1),
+        (cB, [ly(MA, B, 0.58, 0.08), ly(FL, B, 0.28, -0.12)], 2),
+        (cA, [ly(FL, A, 0.6, 0.05), ly(MA, up(A, 12), 0.28, 0.2), ly(BE, up(A, 12), 0.07, 0.35, 0)], 2),
+        # solo 1: the guitar sings the first line, horn underneath, cello holds it from below
+        (cS, [ly(GT, S_, 0.62, 0.0, 0.6), ly(HO, up(S_, -12), 0.2, -0.15, 0.4), ly(CE, up(S_, -12), 0.18, -0.1, 0.4)], 2),
+        # solo 2: a second, higher line over new chords, the climax; flute doubles it an octave up
+        (cS2, [ly(GT, S2, 0.68, 0.0, 0.8), ly(FL, up(S2, 12), 0.16, 0.2, 0.5), ly(HO, up(S2, -12), 0.2, -0.15, 0.4)], 2),
+        (cB, [ly(MA, B, 0.6, 0.05), ly(HO, B, 0.3, -0.12), ly(BE, up(B, 12), 0.07, 0.35, 0)], 2),
+        (cA, [ly(FL, A, 0.55, -0.1), ly(MA, up(A, 12), 0.3, 0.2)], 1),
+        (cC, [ly(FL, C, 0.5, -0.15, 0.6), ly(HA, up(C, 12), 0.2, 0.15, 0.5)], 0),
+    ]
+    return spec_piece(128, 5, 0.0, secs, dict(_MIX, gtr=(1.0, .3)), wet=0.24, rev_s=2.0, arp=[0, 1, 2, 1, 0, 1, 2, 1], arp_step=0.5, bass="drive", pad_dark=3.0, march=True)
 
 
 # ═══════ TWO MORE FIGHT PIECES (user 2026-12-12) ═══════
@@ -823,4 +878,4 @@ def siege():
 
 THEMES = {"village": village, "title": title, "wild": wild, "battle": battle, "clash": clash, "siege": siege,
           "expedition": expedition, "horizon": horizon, "drift": drift,
-          "harbor": harbor, "lanterns": lanterns, "festival": festival, "dawn": dawn, "stay": stay}
+          "harbor": harbor, "lanterns": lanterns, "festival": festival, "dawn": dawn, "stay": stay, "hearth": hearth}

@@ -20,6 +20,7 @@ Dev-Maschine ist. Deterministisch (fester Seed). Ein Stück braucht ~1–2 Minut
 | `tool/audio/synth.py` | Oszillatoren, Hüllkurven, FFT-Filter, Hall (loop-fähig), Instrumente, Schlagzeug |
 | `tool/audio/sfx.py` | 34 Effekte der ersten Runde (UI, Bau, Fortschritt, Fang, Zucht, Rufe) |
 | `tool/audio/sfx2.py` | 50 Effekte der Kampfrunde (Schwung, Einschlag, Status, Debuffs, Kosten, UI, Element-Rufe) |
+| `tool/audio/sfx_monsters.py` | Monster-Stimmen und Signatur-Attacken je Art (2026-12-29, `docs/monster_moves.md`): `cry_<linie>`, `cry_<linie>_b`, `move_<linie>_cast`, `move_<linie>_hit`; eigene Zufallsgeneratoren je Clip |
 | `tool/audio/music.py` | vier Stücke aus einem Leitmotiv |
 | `tool/audio/analyze.py` | Pegel, Clipping, DC, Loop-Naht, Spektrogramm-PNG |
 | `tool/audio/archive/` | das frühere Kampf-Theme (2026-08), nicht mehr im Spiel |

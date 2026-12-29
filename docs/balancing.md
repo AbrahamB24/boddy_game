@@ -1966,3 +1966,49 @@ Zeit des Spielers, nicht die Schwierigkeit.
 **Offen:** sparkit, pebblet, zappuppy haben kein Bild. Holz/Stein sammeln sich im Modell an
 (~2000+ Überschuss). Die Ära-I-Zeitziele (5–7 Tage) sind mit den neuen Dials
 nicht nachgemessen.
+
+### 4j. Kampf nur über Zahlen: gegen Attack-/Typ-Spam (User 2026-12-29)
+
+Auftrag: „Kein Attack-Button-Smashing; mehr AP-Kosten sollen mehr Schaden geben;
+Buffs/Debuffs sollen sich lohnen — alles nur über Werte (Schaden/Buffs) und AP-Kosten."
+Keine neue Mechanik, keine KI-Änderung, kein Code.
+
+**Befund (Messung `docs/qa/combat/2026-12-29/messung_vorher.txt`):**
+- Schaden pro AP (inkl. Typ-Bonus) war flach: 2 AP ≈ 20, 3 AP ≈ 18, 5 AP ≈ 16, nur
+  6 AP ≈ 28. Teurer ≠ stärker; ein 5-AP-Move war schlechter als Attack.
+- Spam des billigsten Typ-Moves schlug Attack-Spam um 16–25 Pp (61–79 %): Smashing
+  mit anderem Knopf.
+- Einzel-Buffs/-Debuffs lagen im 1v1 im Rauschen zu „nur Attack" (Armor Lv 30 sogar
+  schlechter). Rage 2 AP/+35 %/3 Z bringt ≈ 1,05 Angriffe für 1 Angriff Kosten.
+
+**Änderung** (`supabase/balance_kampf_zahlen_2026-12-29.sql`, 60 Fähigkeiten + 18 Beschreibungstexte,
+erzeugt aus `gen.py` + `gen_config.json`):
+1. Schadens-Moves: Soll-Schaden pro AP inkl. Typ-Bonus 20 (1–2 AP, = Attack), 24 (3), 30 (4–5),
+   31 (6). Erste Fassung mit 16 für 1–2 AP drückte Pfadknoten 5/8/14 (Wasser-Starter) um 15–35 Pp; 20 holt sie zurück. Attack (40 P, 2 AP = 20/AP) bleibt Anker und ist jetzt der Ersatz, nicht
+   die Wahl. Flächen ×0,6 pro Ziel, Priorität ×0,75, starker Rider ×0,92/0,8, Selbstkosten ×1,1.
+   Grösster Einzeltreffer bei gleichen Werten ≈ 94 % Max-HP (Gaia-Zorn bleibt 125, vorher ebenfalls ≈ 94 %): kein
+   Ein-Treffer-K.o.
+2. Reine Buffs/Debuffs (Power 0): Wirkung ×1,8 (Buff) / ×1,6 (Debuff), 4 Züge,
+   AP −1 (min. 1; Intimidate bleibt 2 AP, −40 %, 4 Z). Armor/Guard +160 %. Rider auf
+   Schadensmoves unverändert.
+3. `damage_scale` bleibt 0.55.
+
+**Nachher** (Taktik-KI gegen Spiel-KI, n = 100 je Zelle, ±8–10 Pp; Lv 10 / Lv 30):
+
+| Spielweise | 1v1 Lv10 | 1v1 Lv30 | 3v3 Lv10 | 3v3 Lv30 |
+|---|---|---|---|---|
+| Nur Attack (vorher) | 46 | 42 | 55 | 51 |
+| Nur Attack (nachher) | 40 | 15 | 35 | 19 |
+| Spam billigster Typ-Move (vorher) | 61 | 60 | 79 | 71 |
+| Spam billigster Typ-Move (nachher) | 54 | 39 | 56 | 38 |
+| Spam bester Typ-Move/AP (nachher) | 52 | 34 | 46 | 35 |
+| Schadensleiter 2/4/max AP (taktisch) | 62 | 42 | 58 | 41 |
+| Leiter + Rage | 73 | 61 | 75 | 76 |
+| Leiter + Intimidate | 64 | 47 | 71 | 76 |
+
+Plan (Leiter + Buff/Debuff) liegt 18–40 Pp über dem besten Ein-Knopf-Spam. Armor allein bleibt
+der schwächste (+10–18 Pp), Intimidate lohnt sich vor allem im 3v3.
+
+**Pfad-Feinschliff:** Schatten-/Licht-/Stein-Moves der mittleren Stufe (Dunkelpuls 42, Krallenserie 38, Strahlenstoss 72, Prisma 50, Felsschlag 72, Felssturm 50, Lichtblitz 25, Nachtschwinge 125, Sonnenzorn 125) zur Hälfte zurückgenommen: Pfad-Schnitt kit 78 % (vorher 77 %), naive 80 % (71 %); Knoten 5/7/8/14 = 62/75/80/48 % (68/79/90/57). Boss (Knoten 20) naive 69 % statt 47 %: etwas leichter. Erzeugung: `docs/qa/combat/2026-12-29/build_sql.py`.
+
+**Offen:** Boss naive leichter (s.o.); Armor allein bleibt der schwächste Buff (+9–18 Pp). SQL (79 Updates) noch nicht auf die Live-DB gespielt.

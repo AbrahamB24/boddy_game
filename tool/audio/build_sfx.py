@@ -13,10 +13,13 @@ import sfx
 import sfx2
 import sfx3
 import sfx4
+import sfx_monsters
 import analyze
 
 # Later passes override earlier ones (sfx3 = the 2026-11-30 warmth/one-gesture rework).
-CUES = {**sfx.ALL, **sfx2.ALL, **sfx3.OVERRIDES, **sfx4.ALL}
+# sfx_monsters (monster voices + signature moves) comes last and draws its noise
+# from its own seeded generators, so it never shifts the clips before it.
+CUES = {**sfx.ALL, **sfx2.ALL, **sfx3.OVERRIDES, **sfx4.ALL, **sfx_monsters.ALL}
 # The six oldest UI cues are played through FeelEvent (WAV), not through the Sfx enum.
 LEGACY = {"tap", "place", "success", "collect", "fanfare", "deny"}
 # The three element swings that were missing; the game looks them up by element
@@ -59,7 +62,7 @@ RMS = {"ui_": -20, "xp_": -21, "turn_": -19, "miss": -20, "hit_": -14, "coin": -
        "tick_": -20, "skip": -19, "effective": -17, "resisted": -18, "battle_start": -15, "ap_": -18,
        "switch": -18, "item_": -18, "flee": -18, "attack_wide": -16,
        "welcome": -17, "pvp_": -16, "energy_": -18, "page": -24, "paper": -22, "breed_": -18,
-       "research": -16, "hospital_": -17,
+       "research": -16, "hospital_": -17, "move_": -16,
        "tap": -19, "place": -18, "success": -17, "collect": -17, "fanfare": -15, "deny": -18}
 
 
@@ -77,7 +80,7 @@ WET = {  # room for the bell-ish ones; hits stay dry and punchy
 LP = {"hit_": 5200, "impact_": 5800, "tick_": 3500, "ice_attack": 5500, "lightning_attack": 6000,
       "stone_attack": 6000, "catch_throw": 5500, "attack_wide": 6000, "miss": 5000, "egg_crack": 6500,
       "flee": 5500, "status_": 7000, "cry_": 7500, "remove": 6000, "switch": 6500, "ui_": 7000, "drain": 6500,
-      "tap": 6500, "page": 5000, "paper": 6000}
+      "tap": 6500, "page": 5000, "paper": 6000, "move_": 5500}
 
 
 def lp_for(name):
@@ -195,7 +198,7 @@ PRIORITY = {"victory": 5, "defeat": 5, "levelup": 5, "evolve": 5, "hatch": 5, "c
             "faint": 4, "cry_": 4, "build_": 4, "upgrade": 4, "coins_big": 4, "welcome": 4, "pvp_": 4, "research": 4,
             "hit_": 3, "impact_": 3, "status_": 3, "debuff": 3, "buff": 3, "drain": 3, "recoil": 3, "heal": 3,
             "effective": 3, "resisted": 3, "catch_": 3, "egg_": 3, "flee": 3, "remove": 3, "message": 3, "energy_": 3,
-            "hospital_": 3, "breed_": 3, "turn_": 2, "coin": 2, "miss": 2, "regen": 2, "switch": 2, "item_": 2,
+            "hospital_": 3, "breed_": 3, "move_": 3, "turn_": 2, "coin": 2, "miss": 2, "regen": 2, "switch": 2, "item_": 2,
             "attack_wide": 2, "ui_": 1, "tap": 1, "tick_": 1, "ap_": 1, "skip": 1, "xp_": 1, "page": 1, "paper": 1}
 
 

@@ -30,6 +30,9 @@ enum Music {
   /// A warm Mundart ballad ("Bliib no chli", 2026-12-16).
   stay('music/theme_stay.mp3', 0.45),
 
+  /// "Herdfeuer" (2026-12-29): village ballad with a horn solo, own tune.
+  hearth('music/theme_hearth.mp3', 0.45),
+
   /// The only piece that belongs to one place: a fight.
   battle('music/theme_battle.mp3', 0.5),
   clash('music/theme_clash.mp3', 0.5),
@@ -45,7 +48,7 @@ enum Music {
 
   bool get isFight => fights.contains(this);
 
-  static const calm = [village, title, wild, expedition, horizon, drift, harbor, lanterns, festival, dawn, stay];
+  static const calm = [village, title, wild, expedition, horizon, drift, harbor, lanterns, festival, dawn, stay, hearth];
 }
 
 /// Decides which [Music] is audible. Only TWO situations exist (user 2026-11-30:

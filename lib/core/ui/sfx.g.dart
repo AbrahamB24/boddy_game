@@ -97,6 +97,10 @@ enum Sfx {
   hospitalStart,
   hospitalDone,
   hospitalRevive,
+  cryBull,
+  cryBullB,
+  moveBullCast,
+  moveBullHit,
   ;
 
   /// Asset path relative to assets/, as AssetSource expects (the first take).
@@ -199,6 +203,10 @@ enum Sfx {
     Sfx.hospitalStart => const ['sfx/hospital_start.mp3'],
     Sfx.hospitalDone => const ['sfx/hospital_done.mp3'],
     Sfx.hospitalRevive => const ['sfx/hospital_revive.mp3'],
+    Sfx.cryBull => const ['sfx/cry_bull.wav'],
+    Sfx.cryBullB => const ['sfx/cry_bull_b.wav'],
+    Sfx.moveBullCast => const ['sfx/move_bull_cast.wav'],
+    Sfx.moveBullHit => const ['sfx/move_bull_hit.wav'],
   };
 
   /// 1 (background) to 5 (must be heard): what survives when too many cues play at once.
@@ -298,6 +306,10 @@ enum Sfx {
     Sfx.hospitalStart => 3,
     Sfx.hospitalDone => 3,
     Sfx.hospitalRevive => 3,
+    Sfx.cryBull => 4,
+    Sfx.cryBullB => 4,
+    Sfx.moveBullCast => 3,
+    Sfx.moveBullHit => 3,
   };
 
   /// Length of the clip, to know how long it occupies a voice.
@@ -397,6 +409,10 @@ enum Sfx {
     Sfx.hospitalStart => 1300,
     Sfx.hospitalDone => 2311,
     Sfx.hospitalRevive => 3062,
+    Sfx.cryBull => 880,
+    Sfx.cryBullB => 900,
+    Sfx.moveBullCast => 564,
+    Sfx.moveBullHit => 575,
   };
 }
 

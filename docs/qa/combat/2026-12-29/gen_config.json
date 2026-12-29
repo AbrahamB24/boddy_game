@@ -1,0 +1,75 @@
+{
+ "curve": {
+  "1": 20,
+  "2": 20,
+  "3": 24,
+  "4": 30,
+  "5": 30,
+  "6": 31
+ },
+ "buff_mult": 1.8,
+ "buff_turns": 4,
+ "deb_mult": 1.6,
+ "deb_turns": 4,
+ "sup_ap_delta": 1,
+ "over": [
+  {
+   "id": "panzerung",
+   "self_buff_value": 1.6
+  },
+  {
+   "id": "deckung",
+   "self_buff_value": 1.6
+  },
+  {
+   "id": "einschuechterung",
+   "inflict_debuff_value": 0.4,
+   "inflict_debuff_turns": 4,
+   "ap_cost": 2
+  },
+  {
+   "id": "gaia_zorn",
+   "power": 125
+  },
+  {
+   "id": "aufladen",
+   "self_buff_value": 0.9
+  },
+  {
+   "id": "dunkelpuls",
+   "power": 42
+  },
+  {
+   "id": "krallenserie",
+   "power": 38
+  },
+  {
+   "id": "strahlenstoss",
+   "power": 72
+  },
+  {
+   "id": "prisma_strahl",
+   "power": 50
+  },
+  {
+   "id": "felsschlag",
+   "power": 72
+  },
+  {
+   "id": "felssturm",
+   "power": 50
+  },
+  {
+   "id": "lichtblitz",
+   "power": 25
+  },
+  {
+   "id": "nachtschwinge",
+   "power": 125
+  },
+  {
+   "id": "sonnenzorn",
+   "power": 125
+  }
+ ]
+}

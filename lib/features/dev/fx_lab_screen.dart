@@ -23,6 +23,9 @@ import '../creatures/widgets/evolution_fx.dart';
 import '../creatures/widgets/fight_cinema.dart';
 import '../creatures/widgets/hatch_reveal.dart';
 import '../creatures/widgets/level_up_fx.dart';
+import '../creatures/widgets/monster_moves.dart';
+import '../creatures/widgets/monster_sheet.dart'
+    show MonsterAnchorProbe, MonsterSheetPlayer, MonsterSheets;
 import '../creatures/widgets/monster_voxels.dart';
 import '../settlement/widgets/build_pop_fx.dart';
 import '../settlement/widgets/building_icon.dart';
@@ -353,6 +356,13 @@ class _FxLabScreenState extends State<FxLabScreen> {
               ),
             ],
           ),
+          const SizedBox(height: 14),
+          Text(
+            'Signature moves (stage from the picker)',
+            style: Ui.title(size: 13).copyWith(color: UiPalette.text),
+          ),
+          const SizedBox(height: 6),
+          _MoveLab(stage: _stage),
           const SizedBox(height: 8),
           Text(
             'Tap any scene to skip it. Nothing here is saved.',
@@ -360,6 +370,174 @@ class _FxLabScreenState extends State<FxLabScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A small arena to play every signature move (monster_moves.dart) with the
+/// real battle sheets: mine at the lower left (seen from behind, mirrored like
+/// the arena), the foe at the upper right. Both directions, the cry, and the
+/// sounds at the same moments as in a fight.
+class _MoveLab extends StatefulWidget {
+  final int stage;
+  const _MoveLab({required this.stage});
+
+  @override
+  State<_MoveLab> createState() => _MoveLabState();
+}
+
+class _MoveLabState extends State<_MoveLab> {
+  final List<String> _ids = kMonsterMoves.keys.toList();
+  int _i = 0;
+  final _probeMine = MonsterAnchorProbe(), _probeFoe = MonsterAnchorProbe();
+  final _keyMine = GlobalKey(), _keyFoe = GlobalKey();
+  bool _mineAttacks = false, _foeAttacks = false;
+  int _seq = 0;
+  final List<({int id, bool mine})> _live = [];
+
+  // As in the fight: the lunge (attack clip) runs 460 ms, the blow lands at
+  // its end plus the hit-stop.
+  static const Duration _lunge = Duration(milliseconds: 460);
+  static const Duration _hitStop = Duration(milliseconds: 45);
+
+  String get _id => _ids[_i % _ids.length];
+  int get _stage => widget.stage.clamp(0, 2);
+
+  Offset? _at(GlobalKey k, double fy) {
+    final b = k.currentContext?.findRenderObject();
+    if (b is! RenderBox || !b.hasSize) return null;
+    return b.localToGlobal(Offset(b.size.width / 2, b.size.height * fy));
+  }
+
+  void _play(bool mine) {
+    final spec = kMonsterMoves[_id]!;
+    setState(() {
+      if (mine) {
+        _mineAttacks = true;
+      } else {
+        _foeAttacks = true;
+      }
+      _live.add((id: _seq++, mine: mine));
+    });
+    final vol = MonsterMoves.volume(_stage);
+    Feel.sfx(spec.cast, volume: 0.85 * vol);
+    Feel.sfxLater(spec.hit, _lunge + _hitStop, volume: 0.9 * vol);
+    Future<void>.delayed(_lunge, () {
+      if (mounted) setState(() => mine ? _mineAttacks = false : _foeAttacks = false);
+    });
+  }
+
+  Widget _monster(bool mine) {
+    final set = MonsterSheets.battleIso(_id, _stage, mine: mine);
+    final attacking = mine ? _mineAttacks : _foeAttacks;
+    return SizedBox(
+      key: mine ? _keyMine : _keyFoe,
+      width: 190,
+      height: 150,
+      child: set == null
+          ? const SizedBox.shrink()
+          : Transform.flip(
+              flipX: mine,
+              child: MonsterSheetPlayer(
+                set: set,
+                anim: attacking ? 'attack' : 'idle',
+                height: 150,
+                normH: 0.62,
+                normMaxAspect: 2.0,
+                anchorProbe: mine ? _probeMine : _probeFoe,
+              ),
+            ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final spec = kMonsterMoves[_id];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            for (var i = 0; i < _ids.length; i++)
+              TileButton(
+                '${i == _i ? '● ' : ''}${kMonsterMoves[_ids[i]]!.line} · ${_ids[i]}',
+                height: 32,
+                onTap: () => setState(() => _i = i),
+              ),
+            SizedBox(
+              width: 150,
+              child: GoldButton('Mine attacks', height: 32, onTap: () => _play(true)),
+            ),
+            SizedBox(
+              width: 150,
+              child: GoldButton('Foe attacks', height: 32, onTap: () => _play(false)),
+            ),
+            SizedBox(
+              width: 110,
+              child: TileButton(
+                'Cry',
+                height: 32,
+                onTap: () {
+                  final c = MonsterMoves.cry(_id);
+                  if (c != null) Feel.sfx(c, volume: MonsterMoves.volume(_stage));
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Container(
+          width: 460,
+          height: 270,
+          decoration: BoxDecoration(
+            color: const Color(0xFF3E5A34),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(left: 10, bottom: 6, child: _monster(true)),
+              Positioned(right: 10, top: 6, child: _monster(false)),
+              if (spec != null)
+                for (final m in _live)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Builder(
+                        builder: (context) {
+                          final from = m.mine ? _keyMine : _keyFoe;
+                          final to = m.mine ? _keyFoe : _keyMine;
+                          final src = _at(from, 0.35), tgt = _at(to, 0.62);
+                          final feet = _at(to, 0.97);
+                          if (src == null || tgt == null || feet == null) {
+                            return const SizedBox.shrink();
+                          }
+                          return SignatureMoveFx(
+                            key: ValueKey('labmove${m.id}'),
+                            spec: spec,
+                            stage: _stage,
+                            probe: m.mine ? _probeMine : _probeFoe,
+                            fallbackSource: src,
+                            stomp: _at(from, 0.97),
+                            targets: [tgt],
+                            targetFeet: [feet],
+                            landAt: _lunge,
+                            seed: m.id + 1,
+                            onDone: () {
+                              if (mounted) {
+                                setState(() => _live.removeWhere((x) => x.id == m.id));
+                              }
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

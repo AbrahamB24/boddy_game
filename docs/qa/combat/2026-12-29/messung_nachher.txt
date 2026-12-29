@@ -1,0 +1,52 @@
+=== 1v1 Lv 10 N=100 ===
+Attack-Spam                        40% [31%–50%] n=100 HP-Verl 84% Aktionen 6.5
+Spam billigster Typ-Move           54% [44%–63%] n=100 HP-Verl 71% Aktionen 7.0
+Spam bester Typ-Move/AP            52% [42%–62%] n=100 HP-Verl 75% Aktionen 6.1
+Naiv-Auto (Spiel-KI)               50% [40%–60%] n=100 HP-Verl 71% Aktionen 7.0
+Taktik naive Moves                 69% [59%–77%] n=100 HP-Verl 61% Aktionen 13.1
+Taktik Attack+Typ2+Typ4+Typ6       62% [52%–71%] n=100 HP-Verl 67% Aktionen 6.1
+Taktik Attack+panzerung            50% [40%–60%] n=100 HP-Verl 80% Aktionen 10.3
+Taktik Attack+kampfrausch          60% [50%–69%] n=100 HP-Verl 65% Aktionen 6.8
+Taktik Attack+einschuechterung     45% [36%–55%] n=100 HP-Verl 82% Aktionen 10.2
+Taktik Attack+schlaflied           54% [44%–63%] n=100 HP-Verl 72% Aktionen 11.4
+Plan: Leiter+kampfrausch           73% [64%–81%] n=100 HP-Verl 54% Aktionen 6.2
+Plan: Leiter+einschuechterung      64% [54%–73%] n=100 HP-Verl 69% Aktionen 8.7
+=== 1v1 Lv 30 N=100 ===
+Attack-Spam                        15% [9%–23%] n=100 HP-Verl 92% Aktionen 7.5
+Spam billigster Typ-Move           39% [30%–49%] n=100 HP-Verl 77% Aktionen 8.5
+Spam bester Typ-Move/AP            34% [25%–44%] n=100 HP-Verl 82% Aktionen 6.1
+Naiv-Auto (Spiel-KI)               46% [37%–56%] n=100 HP-Verl 67% Aktionen 10.2
+Taktik naive Moves                 54% [44%–63%] n=100 HP-Verl 64% Aktionen 11.8
+Taktik Attack+Typ2+Typ4+Typ6       42% [33%–52%] n=100 HP-Verl 74% Aktionen 7.5
+Taktik Attack+panzerung            31% [23%–41%] n=100 HP-Verl 86% Aktionen 12.1
+Taktik Attack+kampfrausch          45% [36%–55%] n=100 HP-Verl 71% Aktionen 7.3
+Taktik Attack+einschuechterung     28% [20%–37%] n=100 HP-Verl 88% Aktionen 12.9
+Taktik Attack+schlaflied           54% [44%–63%] n=100 HP-Verl 60% Aktionen 15.4
+Plan: Leiter+kampfrausch           61% [51%–70%] n=100 HP-Verl 60% Aktionen 6.9
+Plan: Leiter+einschuechterung      47% [38%–57%] n=100 HP-Verl 74% Aktionen 12.2
+=== 3v3 Lv 10 N=100 ===
+Attack-Spam                        35% [26%–45%] n=100 HP-Verl 85% Aktionen 19.2
+Spam billigster Typ-Move           56% [46%–65%] n=100 HP-Verl 70% Aktionen 21.6
+Spam bester Typ-Move/AP            46% [37%–56%] n=100 HP-Verl 77% Aktionen 17.5
+Naiv-Auto (Spiel-KI)               53% [43%–62%] n=100 HP-Verl 70% Aktionen 23.6
+Taktik naive Moves                 64% [54%–73%] n=100 HP-Verl 66% Aktionen 36.7
+Taktik Attack+Typ2+Typ4+Typ6       58% [48%–67%] n=100 HP-Verl 68% Aktionen 16.9
+Taktik Attack+panzerung            47% [38%–57%] n=100 HP-Verl 78% Aktionen 29.2
+Taktik Attack+kampfrausch          64% [54%–73%] n=100 HP-Verl 68% Aktionen 21.3
+Taktik Attack+einschuechterung     52% [42%–62%] n=100 HP-Verl 72% Aktionen 26.4
+Taktik Attack+schlaflied           60% [50%–69%] n=100 HP-Verl 64% Aktionen 27.8
+Plan: Leiter+kampfrausch           75% [66%–82%] n=100 HP-Verl 56% Aktionen 18.9
+Plan: Leiter+einschuechterung      71% [61%–79%] n=100 HP-Verl 58% Aktionen 22.4
+=== 3v3 Lv 30 N=100 ===
+Attack-Spam                        19% [13%–28%] n=100 HP-Verl 89% Aktionen 24.1
+Spam billigster Typ-Move           38% [29%–48%] n=100 HP-Verl 76% Aktionen 28.1
+Spam bester Typ-Move/AP            35% [26%–45%] n=100 HP-Verl 81% Aktionen 17.6
+Naiv-Auto (Spiel-KI)               47% [38%–57%] n=100 HP-Verl 72% Aktionen 31.4
+Taktik naive Moves                 56% [46%–65%] n=100 HP-Verl 66% Aktionen 34.2
+Taktik Attack+Typ2+Typ4+Typ6       41% [32%–51%] n=100 HP-Verl 75% Aktionen 18.9
+Taktik Attack+panzerung            36% [27%–46%] n=100 HP-Verl 79% Aktionen 34.5
+Taktik Attack+kampfrausch          62% [52%–71%] n=100 HP-Verl 61% Aktionen 22.8
+Taktik Attack+einschuechterung     51% [41%–61%] n=100 HP-Verl 68% Aktionen 35.1
+Taktik Attack+schlaflied           62% [52%–71%] n=100 HP-Verl 56% Aktionen 38.8
+Plan: Leiter+kampfrausch           76% [67%–83%] n=100 HP-Verl 51% Aktionen 18.3
+Plan: Leiter+einschuechterung      76% [67%–83%] n=100 HP-Verl 50% Aktionen 28.7
