@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Blätter-Igel: Animationsvorschau</title>
+<style>
+  body { margin: 0; background: #262626; color: #eee; font: 15px/1.4 system-ui, sans-serif; text-align: center }
+  main { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 12px }
+  figure { margin: 0 } canvas { display: block; max-width: 100%; background: #333; border-radius: 8px }
+  button { margin: 6px 3px; padding: 6px 14px; border: 0; border-radius: 6px; background: #444; color: #eee; cursor: pointer }
+  button.on { background: #5e8b36 }
+</style>
+<h1>Blätter-Igel</h1>
+<div id="bar">
+  <button data-mode="auto" class="on">Wie im Spiel (ruhig, dann Idle)</button>
+  <button data-mode="calm">Nur ruhig</button>
+  <button data-mode="idle">Nur Idle</button>
+</div>
+<main></main>
+<script>
+const W = 448, H = 360, COLS = 8, N = 40, FPS = 12;
+const names = ['Stufe 1: Kugelrolle', 'Stufe 2: Blätterschütteln', 'Stufe 3: Brüllen mit Blattkamm'];
+let mode = 'auto';
+document.querySelectorAll('button').forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('button').forEach(o => o.classList.toggle('on', o === b));
+});
+const views = names.map((name, i) => {
+  const fig = document.createElement('figure');
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const cap = document.createElement('figcaption');
+  cap.textContent = name;
+  fig.append(c, cap);
+  document.querySelector('main').append(fig);
+  const img = {};
+  for (const clip of ['calm', 'idle']) { img[clip] = new Image(); img[clip].src = `s${i + 1}_${clip}.webp`; }
+  return { g: c.getContext('2d'), img };
+});
+const start = performance.now();
+(function tick(now) {
+  const f = Math.max(0, Math.floor((now - start) / 1000 * FPS));
+  const i = f % N, loop = Math.floor(f / N);
+  const clip = mode === 'auto' ? (loop % 2 ? 'idle' : 'calm') : mode;
+  for (const v of views) {
+    v.g.clearRect(0, 0, W, H);
+    v.g.drawImage(v.img[clip], (i % COLS) * W, Math.floor(i / COLS) * H, W, H, 0, 0, W, H);
+  }
+  requestAnimationFrame(tick);
+})(start);
+</script>

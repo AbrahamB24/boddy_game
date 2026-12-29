@@ -1,0 +1,17 @@
+﻿<!doctype html><meta charset="utf-8"><title>Brunnenfeld â€“ animiertes Wasser</title>
+<style>body{margin:0;background:#1b1b1b;color:#eee;font:14px sans-serif;text-align:center}
+#v{max-width:100vw;max-height:88vh;image-rendering:auto}
+button,input{margin:6px}</style>
+<div><img id="v" src="c00.png"></div>
+<div>Bild <span id="n">0</span> / 30 &nbsp;
+<button onclick="playing=!playing">Pause / Weiter</button>
+Tempo <input type="range" min="2" max="24" value="10" oninput="fps=+this.value"></div>
+<div>Von links: Schloss-Brunnen, Gildenhaus-Brunnen (zwei Schalen), Otter-Brunnen (BrutstÃ¤tte), Hospital-Brunnen. Die 30 Bilder laufen als Endlosschleife (kein RÃ¼ckwÃ¤rtslauf).</div>
+<script>
+var i=0,playing=true,fps=10,im=document.getElementById('v');
+var pics=[];for(var k=0;k<30;k++){var p=new Image();p.src='c'+String(k).padStart(2,'0')+'.png';pics.push(p);}
+function tick(){if(playing){i=(i+1)%30;im.src=pics[i].src;document.getElementById('n').textContent=i;}setTimeout(tick,1000/fps);}
+tick();
+</script>
+
+

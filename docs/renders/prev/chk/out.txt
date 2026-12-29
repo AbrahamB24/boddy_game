@@ -1,0 +1,12 @@
+ok scout_post
+ok training_grounds
+ok gold_vault
+ok trading_post
+ok builder_camp
+ok healing_hut
+ok fish_shop
+ok large_house
+ok hatchery
+ok castle
+ok gold_wagon
+CHKDONE
