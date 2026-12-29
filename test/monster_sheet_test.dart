@@ -90,6 +90,15 @@ void main() {
         for (final h in ['se', 'ne', 'nw', 'sw'])
           MonsterSheets.map('umbros', stage, h)!,
       ],
+      // Salamander line (species id emberkit): both views, flee, every map heading.
+      for (var stage = 0; stage < 3; stage++) ...[
+        MonsterSheets.battle('emberkit', stage, back: false)!,
+        MonsterSheets.battle('emberkit', stage, back: true)!,
+        MonsterSheets.battleIso('emberkit', stage, mine: true)!,
+        MonsterSheets.battleIso('emberkit', stage, mine: false)!,
+        for (final h in ['se', 'ne', 'nw', 'sw'])
+          MonsterSheets.map('emberkit', stage, h)!,
+      ],
     ];
     for (final s in sets) {
       for (final a in s.anims.values) {
@@ -188,7 +197,15 @@ void main() {
         }
       }
     }
-    for (final id in ['tidelord', 'vineguard', 'blazeling', 'infernoclaw', 'cinderhawk', 'umbros']) {
+    for (final id in [
+      'tidelord',
+      'vineguard',
+      'blazeling',
+      'infernoclaw',
+      'cinderhawk',
+      'umbros',
+      'emberkit',
+    ]) {
       expect(kPlaceholderArtSpecies.contains(id), isFalse, reason: id);
     }
   });

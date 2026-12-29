@@ -25,7 +25,36 @@ class SheetAnim {
   final int frames;
   final int fps;
   final bool loop;
-  const SheetAnim(this.asset, this.frames, this.fps, {this.loop = true});
+
+  /// Which clip of the live-element anchors (fire/ice/lamp/aura json) belongs
+  /// to this sheet when that is not its own name: the arena plays the CALM
+  /// sheet under the name 'idle' ([MonsterSheets.battleIso]), so its anchors
+  /// are the calm ones, not the special idle's. Null = the clip's own name.
+  final String? anchorClip;
+  const SheetAnim(
+    this.asset,
+    this.frames,
+    this.fps, {
+    this.loop = true,
+    this.anchorClip,
+  });
+}
+
+/// Where a named live-element anchor of a [MonsterSheetPlayer] is on screen
+/// RIGHT NOW (monster-moves pass 2026-12-29): the bull's volcano crater, so a
+/// signature attack can burst out of the crater and follow the body through
+/// its lunge, flip and scale. Hand one to [MonsterSheetPlayer.anchorProbe] and
+/// ask it while the player is on screen.
+class MonsterAnchorProbe {
+  _MonsterSheetPlayerState? _player;
+
+  bool get attached => _player != null;
+
+  /// The anchor [name] in GLOBAL coordinates, the on-screen length of 0.1
+  /// model units at it, and how tall the creature is drawn (global px), or null
+  /// when the player has no such anchor, is not laid out yet or is gone.
+  ({Offset at, double unit, double body})? global(String name) =>
+      _player?._anchorGlobal(name);
 }
 
 /// Everything one creature view needs: its animations by name ('idle',
@@ -206,7 +235,18 @@ abstract final class MonsterSheets {
     final base = battle(speciesId, stage, back: mine);
     if (base == null) return null;
     return _isoCache.putIfAbsent('$speciesId/$stage/$mine', () {
-      final idle = base.anims['calm'] ?? base.anims['idle']!;
+      final calm = base.anims['calm'];
+      // The calm loop stands in as 'idle': its live element must follow the
+      // calm anchors (the special idle's moved the bull's smoke off the crater).
+      final idle = calm == null
+          ? base.anims['idle']!
+          : SheetAnim(
+              calm.asset,
+              calm.frames,
+              calm.fps,
+              loop: calm.loop,
+              anchorClip: 'calm',
+            );
       return MonsterSheetSet(
         frameW: base.frameW,
         frameH: base.frameH,
@@ -2101,6 +2141,10 @@ class MonsterSheetPlayer extends StatefulWidget {
   final double? normH;
   final double normMaxAspect;
 
+  /// Reports where the live-element anchors are on screen (see
+  /// [MonsterAnchorProbe]); null = nobody asks.
+  final MonsterAnchorProbe? anchorProbe;
+
   const MonsterSheetPlayer({
     super.key,
     required this.set,
@@ -2114,6 +2158,7 @@ class MonsterSheetPlayer extends StatefulWidget {
     this.tight = false,
     this.normH,
     this.normMaxAspect = 1.5,
+    this.anchorProbe,
   });
 
   @override
@@ -2160,6 +2205,41 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
       return _special ? 'idle' : 'calm';
     }
     return widget.set.anims.containsKey(widget.anim) ? widget.anim : 'idle';
+  }
+
+  /// The anchor clip of the sheet that is showing ([SheetAnim.anchorClip]).
+  String get _anchorKey => (_twoTier ? null : _anim.anchorClip) ?? _animKey;
+
+  // ── Anchor probe (signature attacks, monster_moves.dart) ──
+  final _DstBox _dst = _DstBox();
+
+  void _bindProbe(MonsterAnchorProbe? old) {
+    if (old != null && old != widget.anchorProbe && old._player == this) {
+      old._player = null;
+    }
+    widget.anchorProbe?._player = this;
+  }
+
+  ({Offset at, double unit, double body})? _anchorGlobal(String name) {
+    final n = _auraNow();
+    final dst = _dst.rect;
+    if (n == null || dst == null || !mounted) return null;
+    final i = n.$1.indexOf(name);
+    final row = n.$2;
+    if (i < 0 || row.length < i * 4 + 4) return null;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    final sc = dst.width / widget.set.frameW;
+    final p = dst.topLeft + Offset(row[i * 4], row[i * 4 + 1]) * sc;
+    final up = Offset(row[i * 4 + 2], row[i * 4 + 3]) * sc;
+    // The creature's own drawn height (its opaque bounds), whatever the zoom.
+    final bodyPx = (_crop?.height ?? 0.45) * dst.height;
+    final g = box.localToGlobal(p);
+    return (
+      at: g,
+      unit: (box.localToGlobal(p + up) - g).distance,
+      body: (box.localToGlobal(p + Offset(0, bodyPx)) - g).distance,
+    );
   }
 
   void _ensureFire() {
@@ -2217,7 +2297,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     final d = _lampData;
     if (d == null) return null;
     final list =
-        d.clips[_animKey] ??
+        d.clips[_anchorKey] ??
         d.clips['calm'] ??
         (d.clips.isEmpty ? null : d.clips.values.first);
     if (list == null || list.isEmpty) return null;
@@ -2276,7 +2356,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
   (AuraData, Float32List)? _auraNow() {
     final d = _auraData;
     if (d == null) return null;
-    final list = d.clips[_animKey] ?? d.clips['calm'] ?? d.clips['idle'];
+    final list = d.clips[_anchorKey] ?? d.clips['calm'] ?? d.clips['idle'];
     if (list == null || list.isEmpty) return null;
     return (d, list[_frame.value.clamp(0, list.length - 1)]);
   }
@@ -2326,7 +2406,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
   (IceData, List<double>)? _iceNow() {
     final d = _iceData;
     if (d == null) return null;
-    final list = d.clips[_animKey] ?? d.clips['calm'];
+    final list = d.clips[_anchorKey] ?? d.clips['calm'];
     if (list == null || list.isEmpty) return null;
     return (d, list[_frame.value.clamp(0, list.length - 1)]);
   }
@@ -2354,7 +2434,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     final dt = (elapsed - _fireLast).inMicroseconds / 1e6;
     _fireLast = elapsed;
     final key = _animKey;
-    final list = data[key] ?? data['idle'] ?? data['calm'];
+    final list = data[_anchorKey] ?? data['idle'] ?? data['calm'];
     if (list == null || list.isEmpty) return;
     final a = list[_frame.value.clamp(0, list.length - 1)];
     _fireAnch.value = a;
@@ -2381,11 +2461,13 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
     _ensureIce();
     _ensureLamp();
     _ensureAura();
+    _bindProbe(null);
   }
 
   @override
   void didUpdateWidget(MonsterSheetPlayer old) {
     super.didUpdateWidget(old);
+    _bindProbe(old.anchorProbe);
     if (old.animate != widget.animate) {
       if (widget.animate && !_ticker.isActive) _ticker.start();
       if (!widget.animate && _ticker.isActive) _ticker.stop();
@@ -2660,6 +2742,8 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
 
   @override
   void dispose() {
+    final probe = widget.anchorProbe;
+    if (probe != null && probe._player == this) probe._player = null;
     _scrollPos?.removeListener(_onScrolled);
     _hold(null);
     _ticker.dispose();
@@ -2698,6 +2782,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
               lampNow: _lampNow,
               aura: _aura,
               auraNow: _auraNow,
+              dstOut: _dst,
             ),
           ),
         ),
@@ -2735,6 +2820,7 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
             lampNow: _lampNow,
             aura: _aura,
             auraNow: _auraNow,
+            dstOut: _dst,
           ),
         ),
       ),
@@ -2748,6 +2834,11 @@ class _MonsterSheetPlayerState extends State<MonsterSheetPlayer>
       child: art,
     );
   }
+}
+
+/// The cell rect a [_SheetPainter] last drew into (its own canvas pixels).
+class _DstBox {
+  Rect? rect;
 }
 
 /// Fire anchors by asset, then clip name -> one [FireAnchors] per frame.
@@ -2786,6 +2877,9 @@ class _SheetPainter extends CustomPainter {
   final List<double>? Function()? lampNow;
   final AuraSim? aura;
   final (AuraData, Float32List)? Function()? auraNow;
+
+  /// Receives the cell rect each paint, for [MonsterAnchorProbe].
+  final _DstBox? dstOut;
   final Rect? crop;
   final bool tight;
   final double? normH;
@@ -2810,6 +2904,7 @@ class _SheetPainter extends CustomPainter {
     this.lampNow,
     this.aura,
     this.auraNow,
+    this.dstOut,
     Listenable? fireTick,
   }) : super(repaint: Listenable.merge([frame, breath, ?fireTick]));
 
@@ -2896,6 +2991,7 @@ class _SheetPainter extends CustomPainter {
         canvas.scale(1 - 0.008 * b, 1 + 0.025 * b);
         canvas.translate(-px, -py);
       }
+      dstOut?.rect = dstT;
       _behind(canvas, dstT);
       canvas.drawImageRect(img, src, dstT, _paint);
       _glow(canvas, dstT);
@@ -2933,6 +3029,7 @@ class _SheetPainter extends CustomPainter {
         canvas.scale(1 - 0.008 * bN, 1 + 0.025 * bN);
         canvas.translate(-px, -footY);
       }
+      dstOut?.rect = dstN;
       _behind(canvas, dstN);
       canvas.drawImageRect(img, src, dstN, _paint);
       _glow(canvas, dstN);
@@ -2961,6 +3058,7 @@ class _SheetPainter extends CustomPainter {
       canvas.scale(1 - 0.008 * b, 1 + 0.025 * b);
       canvas.translate(-px, -py);
     }
+    dstOut?.rect = dst;
     _behind(canvas, dst);
     canvas.drawImageRect(img, src, dst, _paint);
     _glow(canvas, dst);

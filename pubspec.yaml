@@ -67,6 +67,9 @@ flutter:
     - assets/images/monsters/axolotl_s0/
     - assets/images/monsters/axolotl_s1/
     - assets/images/monsters/axolotl_s2/
+    - assets/images/monsters/salamander_s0/
+    - assets/images/monsters/salamander_s1/
+    - assets/images/monsters/salamander_s2/
     - assets/images/monsters/hedgehog_s0/
     - assets/images/monsters/hedgehog_s1/
     - assets/images/monsters/hedgehog_s2/

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Salamander – Animationsplayer</title>
+<style>
+  body { margin: 0; background: #1d2330; color: #eee; font: 15px system-ui, sans-serif; text-align: center; }
+  h1 { font-size: 20px; margin: 14px 0 6px; }
+  .row { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 6px; }
+  button { background: #333d52; color: #eee; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; font: inherit; }
+  button.on { background: #e8940f; color: #1d2330; font-weight: 600; }
+  .stage { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 10px; }
+  figure { margin: 0; }
+  canvas { border-radius: 10px; max-width: 96vw; height: auto; }
+  figcaption { opacity: .75; margin-top: 4px; }
+</style>
+</head>
+<body>
+<h1>Cindle → Ashscale → Lavazard</h1>
+<div class="row" id="stages"></div>
+<div class="row" id="clips"></div>
+<div class="row" id="opts"></div>
+<div class="stage" id="stage"></div>
+<p style="opacity:.6">Tasten: 1–3 Stufe · Leertaste Pause · ← → Einzelbild</p>
+<script>
+const COLS = 8;
+const CLIPS = { calm: ['Ruhe', 40, 12], idle: ['Spezial', 40, 12], attack: ['Angriff', 26, 16], hurt: ['Treffer', 10, 14], flee: ['Flucht', 8, 14],
+  mapwalk: ['Karte: Laufen', 8, 10], mapcalm: ['Karte: Ruhe', 40, 12] };
+const BG = { Wiese: ['#9fd3e8', '#6f9e4c'], Dunkel: ['#262b38', '#1a1e28'], Hell: ['#f2efe6', '#d8d2c2'] };
+const state = { stage: 0, clip: 'calm', bg: 'Wiese', speed: 1, playing: true, run: true, time: 0 };
+const cache = {};
+
+function sheet(stage, name) {
+  const key = `anim/s${stage}/${name}.webp`;
+  let e = cache[key];
+  if (!e || (e.failed && Date.now() - e.at > 4000)) {
+    e = cache[key] = { img: new Image(), failed: false, at: Date.now() };
+    e.img.onerror = () => { e.failed = true; };
+    e.img.src = key + '?v=' + e.at;
+  }
+  return e;
+}
+
+function buttons(id, items, current, pick) {
+  const box = document.getElementById(id);
+  box.innerHTML = '';
+  for (const [value, label] of items) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    if (value === current) b.className = 'on';
+    b.onclick = () => { pick(value); b.blur(); };
+    box.appendChild(b);
+  }
+}
+
+function menus() {
+  buttons('stages', [[0, 'Stufe 1'], [1, 'Stufe 2'], [2, 'Stufe 3']], state.stage, v => { state.stage = v; state.time = 0; menus(); });
+  buttons('clips', Object.entries(CLIPS).map(([k, v]) => [k, v[0]]), state.clip, v => { state.clip = v; state.time = 0; menus(); views(); });
+  const opts = [['pause', state.playing ? 'Pause' : 'Abspielen'], ['speed', `Tempo ${state.speed}×`], ['bg', `Hintergrund: ${state.bg}`]];
+  if (state.clip === 'flee') opts.push(['run', state.run ? 'Läuft übers Bild' : 'Am Ort']);
+  buttons('opts', opts, null, v => {
+    if (v === 'pause') state.playing = !state.playing;
+    if (v === 'speed') state.speed = { 1: 0.5, 0.5: 0.25, 0.25: 1 }[state.speed];
+    if (v === 'bg') { const k = Object.keys(BG); state.bg = k[(k.indexOf(state.bg) + 1) % k.length]; }
+    if (v === 'run') state.run = !state.run;
+    menus();
+  });
+}
+
+function views() {
+  const box = document.getElementById('stage');
+  box.innerHTML = '';
+  const map = state.clip.startsWith('map');
+  const list = state.clip === 'flee' ? [['side', 'Seite (Fangscreen)']]
+    : map ? [['sw', 'Südwest'], ['se', 'Südost'], ['nw', 'Nordwest'], ['ne', 'Nordost']]
+    : [['front', 'Vorne'], ['back', 'Hinten']];
+  for (const [view, label] of list) {
+    const fig = document.createElement('figure');
+    const c = document.createElement('canvas');
+    const fw = map ? 544 : 560;
+    c.width = state.clip === 'flee' ? fw * 2 : fw;
+    c.height = map ? 435 : 448;
+    if (map) c.style.width = '360px';
+    c.dataset.view = view;
+    const cap = document.createElement('figcaption');
+    cap.textContent = label;
+    fig.append(c, cap);
+    box.appendChild(fig);
+  }
+}
+
+function draw() {
+  const [, frames, fps] = CLIPS[state.clip];
+  const map = state.clip.startsWith('map');
+  const fw = map ? 544 : 560, fh = map ? 435 : 448;
+  const frame = Math.floor(state.time * fps) % frames;
+  for (const c of document.querySelectorAll('canvas')) {
+    const g = c.getContext('2d');
+    g.fillStyle = BG[state.bg][map ? 1 : 0];
+    g.fillRect(0, 0, c.width, c.height);
+    if (!map) { g.fillStyle = BG[state.bg][1]; g.fillRect(0, c.height * 0.78, c.width, c.height); }
+    const e = sheet(state.stage, `${c.dataset.view}_${map ? state.clip.slice(3) : state.clip}`);
+    if (!e.img.complete || !e.img.naturalWidth) {
+      g.fillStyle = '#000';
+      g.textAlign = 'center';
+      g.font = '22px system-ui';
+      g.fillText(e.failed ? 'fehlt' : 'lädt …', c.width / 2, c.height / 2);
+      continue;
+    }
+    let x = (c.width - fw) / 2;
+    if (state.clip === 'flee' && state.run) x = c.width - ((state.time * 420) % (c.width + fw));
+    g.drawImage(e.img, (frame % COLS) * fw, Math.floor(frame / COLS) * fh, fw, fh, x, 0, fw, fh);
+  }
+}
+
+let last = 0;
+function tick(now) {
+  if (state.playing && last) state.time += Math.min(now - last, 100) / 1000 * state.speed;
+  last = now;
+  draw();
+  requestAnimationFrame(tick);
+}
+
+addEventListener('keydown', e => {
+  if ('123'.includes(e.key)) { state.stage = +e.key - 1; state.time = 0; }
+  else if (e.key === ' ') { e.preventDefault(); state.playing = !state.playing; }
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    const [, frames, fps] = CLIPS[state.clip];
+    const f = (Math.floor(state.time * fps) + (e.key === 'ArrowRight' ? 1 : frames - 1)) % frames;
+    state.playing = false;
+    state.time = (f + 0.5) / fps;
+  } else return;
+  menus();
+});
+
+menus();
+views();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
