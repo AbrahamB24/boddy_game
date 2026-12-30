@@ -31,16 +31,21 @@ FW, FH, COLS = 560, 448, 8
 EL = math.radians(28)
 TURN = {'front': -40, 'back': -136, 'side': -72}
 # pivots in cells (x from the middle, y = depth from the nose, z = height); legs are given for +x
-CFG = {1: dict(head=(0, 17, 17), jaw=(0, 9, 22), tail=(0, 37, 6), front=(8, 17, 9), hind=(9, 33, 7),
-               grounded=('lf', 'rf', 'lh', 'rh')),
-       2: dict(head=(0, 21, 58), jaw=(0, 12, 61), tail=(0, 45, 17), front=(9, 29, 46), hind=(9, 42, 23),
-               grounded=('lh', 'rh')),
-       3: dict(head=(0, 22, 53), jaw=(0, 17, 53), tail=(0, 73, 21), front=(19, 36, 38), hind=(17, 66, 27),
-               grounded=('lf', 'rf', 'lh', 'rh'))}
+# stages 2 and 3 were remodelled 1.5x finer (v7); their numbers below are the old cell values times SC
+SC = {1: 1.0, 2: 1.5, 3: 1.5}
+_OLD = {1: dict(head=(0, 17, 17), jaw=(0, 9, 22), tail=(0, 37, 6), front=(8, 17, 9), hind=(9, 33, 7),
+                grounded=('lf', 'rf', 'lh', 'rh')),
+        2: dict(head=(0, 21, 58), jaw=(0, 12, 61), tail=(0, 45, 17), front=(9, 29, 46), hind=(9, 42, 23),
+                grounded=('lh', 'rh')),
+        3: dict(head=(0, 22, 53), jaw=(0, 17, 53), tail=(0, 73, 21), front=(19, 36, 38), hind=(17, 66, 27),
+                grounded=('lf', 'rf', 'lh', 'rh'))}
+CFG = {st: {k_: (tuple(c * SC[st] for c in v) if k_ != 'grounded' else v) for k_, v in d.items()}
+       for st, d in _OLD.items()}
+CUR = [1.0]          # cell scale of the stage being baked (Pose offsets x, y, z)
 CLIPS = {'calm': (40, 12), 'idle': (40, 12), 'attack': (26, 16), 'hurt': (10, 14), 'flee': (8, 14), 'walk': (8, 10)}
 HEADINGS = {'se': 0, 'ne': 90, 'nw': 180, 'sw': 270}
 MAP_W, MAP_H, MAP_FEET, MAP_EL = 544, 435, .66, math.radians(30)
-MAP_SIZE = {1: 107.0, 2: 146.0, 3: 165.0}
+MAP_SIZE = {1: 107.0, 2: 146.0 * 1.5, 3: 165.0 * 1.5}
 LEGS = ('lf', 'rf', 'lh', 'rh')
 PARTS = ('body', 'head', 'jaw', 'tail') + LEGS
 ONLY = next((a[5:].split(',') for a in ARGS if a.startswith('only=')), None)
@@ -75,11 +80,12 @@ def build(st):
     if st == 1:                  # the little muzzle: lower lip and chin
         jaw = head & (z < 21) & (y < 7) & (np.abs(x) < 7)
     elif st == 2:                # under the mouth line
-        jaw = head & (z < 60) & (y < 12)
+        jaw = head & (z < 60 * 1.5) & (y < 12 * 1.5)
     else:                        # the open lower jaw; fangs, beak tip and the back of the mouth stay with the head
-        jaw = head & (z < 54) & (y < 18) & ~((y < 3) & (z >= 52) & (np.abs(x) < 2.5))
-        jaw &= ~((z >= 52) & (np.abs(x) > 4.6) & (np.abs(x) < 6.2) & (y >= 6) & (y < 8))
-        jaw &= ~((z >= 52) & (y >= 7) & (y < 11))
+        q = 1.5
+        jaw = head & (z < 54 * q) & (y < 18 * q) & ~((y < 3 * q) & (z >= 52 * q) & (np.abs(x) < 2.5 * q))
+        jaw &= ~((z >= 52 * q) & (np.abs(x) > 4.6 * q) & (np.abs(x) < 6.2 * q) & (y >= 6 * q) & (y < 8 * q))
+        jaw &= ~((z >= 52 * q) & (y >= 7 * q) & (y < 11 * q))
     rest = head & ~jaw
 
     floor_ = jaw & ~np.roll(jaw, -1, 2) & inner
@@ -136,7 +142,7 @@ class Pose(dict):
 
     def add(self, name, rx=0, ry=0, rz=0, x=0, y=0, z=0):
         o = self.setdefault(name, [0.0] * 6)
-        for i, val in enumerate((rx, ry, rz, x, y, z)):
+        for i, val in enumerate((rx, ry, rz, x * CUR[0], y * CUR[0], z * CUR[0])):
             o[i] += val
 
 
@@ -461,6 +467,7 @@ def main():
     stages = [int(a) for a in (ARGS[1] if len(ARGS) > 1 else '1,2,3').split(',')]
     for st in stages:
         bpy.ops.wm.read_factory_settings(use_empty=True)
+        CUR[0] = SC[st]
         meshes, pivot = build(st)
         VERTS.clear()
         for n, me in meshes.items():
